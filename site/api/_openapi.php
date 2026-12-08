@@ -1,0 +1,84 @@
+<?php
+
+namespace ProcessWire;
+
+/**
+ * OpenAPI details for site endpoints in site/api/, keyed by file path relative to this
+ * folder (without .php and method suffix). Summary and description come from each file's
+ * docblock. See site/modules/ApiRouter/README.md → "Metadata reference".
+ */
+
+// Shared shapes of the website API (site/classes/WebsiteApi.php)
+$lang = ['lang' => 'string'];
+$website = [
+	'name' => 'string', 'title' => 'string', 'url' => 'string', 'language' => 'string',
+	'languages' => 'array', 'settings' => 'object',
+];
+$route = [
+	'id' => 'integer', 'name' => 'string', 'template' => 'string', 'title' => 'string',
+	'path' => 'string', 'paths' => 'object', 'parentId' => 'integer', 'modified' => 'string',
+];
+$page = $route + ['seo' => ['title' => 'string', 'description' => 'string', 'image' => 'object'], 'fields' => 'object', 'blocks' => 'array'];
+$item = ['id' => 'integer', 'name' => 'string', 'template' => 'string', 'title' => 'string', 'modified' => 'string', 'fields' => 'object'];
+$tags = ['tags' => ['Websites']];
+
+return [
+	'me/websites' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'responses' => [200 => ['items' => 'array', 'adminUrl' => 'string']],
+	],
+	'me/block-groups' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'responses' => [200 => ['items' => 'array']],
+	],
+	'me/blocks' => [
+		'post' => [
+			'auth' => true,
+			'tags' => ['CMS'],
+			'requestBody' => ['page' => 'integer', 'block' => 'integer'],
+			'responses' => [201 => ['id' => 'integer', 'fields' => 'object'], 422 => ['message' => 'string', 'errors' => 'object']],
+		],
+	],
+	'[website]/index' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => $website],
+	],
+	'[website]/common' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => ['website' => $website, 'menus' => 'object', 'routes' => 'array']],
+	],
+	'[website]/pages' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => ['items' => 'array']],
+	],
+	'[website]/pages/[id]' => $tags + [
+		'parameters' => $lang,
+		'pathParameters' => ['id' => 'integer'],
+		'responses' => [200 => $page],
+	],
+	'[website]/route' => $tags + [
+		'parameters' => ['path' => 'string'] + $lang,
+		'responses' => [200 => $page, 422 => ['message' => 'string', 'errors' => 'object']],
+	],
+	'[website]/menus/[menu]' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => ['name' => 'string', 'items' => 'array']],
+	],
+	'[website]/collections/[collection]' => $tags + [
+		'parameters' => ['start' => 'integer', 'limit' => 'integer'] + $lang,
+		'responses' => [
+			200 => ['collection' => ['name' => 'string', 'title' => 'string', 'itemTemplate' => 'string'], 'total' => 'integer', 'start' => 'integer', 'limit' => 'integer', 'items' => 'array'],
+			422 => ['message' => 'string', 'errors' => 'object'],
+		],
+	],
+	'[website]/collections/[collection]/[item]' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => $item],
+	],
+	'[website]/blocks' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => ['items' => 'array']],
+	],
+];

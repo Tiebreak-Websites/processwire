@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+## Description: Run an npm script of the CMS app (cms/), e.g. `ddev cms typecheck`
+## Usage: cms [script] [args...]
+## Example: "ddev cms lint" or "ddev cms build" or "ddev cms install"
+
+cd /var/www/html/cms || exit 1
+case "${1:-}" in
+  "") npm run ;;
+  install|ci|add) cmd="$1"; shift; [ "$cmd" = add ] && cmd=install; exec npm "$cmd" "$@" ;;
+  *) exec npm run "$@" ;;
+esac

@@ -1,0 +1,618 @@
+<?php namespace ProcessWire;
+
+/**
+ * Websites: structure rules and access of the multisite CMS (see site/AGENTS.md)
+ *
+ * Used by the hooks in site/hooks/access/ and site/hooks/websites/. Get it with
+ * `Websites::instance()`.
+ *
+ * Access: users with the website-admin or website-editor role (not superusers) may only
+ * work on pages of the websites in their `websites` field. These decisions replace
+ * ProcessWire's template access for them, so templates made in the admin need no access
+ * setup. Everyone else (guests, superusers) gets ProcessWire's own decisions.
+ *
+ */
+class Websites extends Wire {
+
+	const roleAdmin = 'website-admin';
+	const roleEditor = 'website-editor';
+
+	/**
+	 * Templates of the website structure (not offered as page or item templates)
+	 */
+	const structureTemplates = [
+		'home', 'website', 'website_pages', 'website_menus', 'website_collections', 'website_blocks',
+		'menu', 'menu_item', 'collection', 'block',
+	];
+
+	/**
+	 * Child templates only website admins may add
+	 */
+	const adminOnlyTemplates = ['menu', 'collection', 'block'];
+
+	/**
+	 * First API path segments that can't be website names, besides ApiRouter's routes
+	 */
+	const reservedNames = ['auth', 'pw', 'openapi', 'abilities', 'mcp', 'oauth', 'me', 'well-known'];
+
+	protected static ?Websites $instance = null;
+
+	/**
+	 * The shared instance
+	 *
+	 * @return Websites
+	 *
+	 */
+	public static function instance(): Websites {
+		if(self::$instance === null) self::$instance = wire()->wire(new Websites());
+		return self::$instance;
+	}
+
+	/**
+	 * "a b,c" → ['a', 'b', 'c']
+	 *
+	 * @param string $value Names separated by spaces, commas or pipes
+	 * @return string[]
+	 *
+	 */
+	public static function splitNames(string $value): array {
+		return array_values(array_filter(preg_split('/[\s,|]+/', $value) ?: [], 'strlen'));
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Structure                                                                          */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * The website a page belongs to (the website page itself for a website)
+	 *
+	 * A repeater item belongs to the website of the page that holds it. Works for new pages
+	 * that have a parent.
+	 *
+	 * @param Page $page
+	 * @return WebsitePage|null
+	 *
+	 */
+	public function websiteOf(Page $page): ?WebsitePage {
+		if($page instanceof RepeaterPage) {
+			$forPage = $page->getForPageRoot();
+			if(!$forPage || !$forPage->id) return null;
+			$page = $forPage;
+		}
+		$p = $page;
+		while($p && $p->id !== 1) {
+			if($p instanceof WebsitePage) return $p;
+			if(!$p->parent_id) break;
+			$p = $p->parent;
+			if(!$p || !$p->id) break;
+		}
+		return null;
+	}
+
+	/**
+	 * The container a page is in (pages, menus, collections, blocks), null for the website itself
+	 *
+	 * @param Page $page
+	 * @return string|null
+	 *
+	 */
+	public function sectionOf(Page $page): ?string {
+		if($page instanceof RepeaterPage) $page = $page->getForPageRoot();
+		$p = $page;
+		if(!$p) return null;
+		while($p && $p->id && $p->id !== 1) {
+			$section = array_search($p->template->name, WebsitePage::containers, true);
+			if($section !== false) return $section;
+			if($p instanceof WebsitePage) return null;
+			$p = $p->parent;
+		}
+		return null;
+	}
+
+	/**
+	 * Templates websites can use for pages and collection items: name => label
+	 *
+	 * Every template except system, repeater and structure templates.
+	 *
+	 * @return array<string, string>
+	 *
+	 */
+	public function contentTemplates(): array {
+		$out = [];
+		foreach($this->wire()->templates as $template) {
+			/** @var Template $template */
+			if($template->flags & Template::flagSystem) continue;
+			if(str_starts_with($template->name, 'repeater_')) continue;
+			if(in_array($template->name, self::structureTemplates, true)) continue;
+			$out[$template->name] = $template->getLabel() ?: $template->name;
+		}
+		ksort($out);
+		return $out;
+	}
+
+	/**
+	 * Templates allowed for new children of a page in a website (for everyone)
+	 *
+	 * @param Page $parent
+	 * @return string[]|null Template names, or null when no website rule applies (outside websites)
+	 *
+	 */
+	public function allowedChildTemplates(Page $parent): ?array {
+		$website = $this->websiteOf($parent);
+		if(!$website) return null;
+		$name = $parent->template->name;
+		if($parent instanceof WebsitePage) return array_values(WebsitePage::containers);
+		switch($name) {
+			case 'website_pages': return $website->pageTemplates();
+			case 'website_menus': return ['menu'];
+			case 'menu':
+			case 'menu_item': return ['menu_item'];
+			case 'website_collections': return ['collection'];
+			case 'collection':
+				$template = $parent instanceof CollectionPage ? $parent->itemTemplate() : null;
+				return $template ? [$template->name] : [];
+			case 'website_blocks': return ['block'];
+		}
+		// A page in the pages tree may have child pages; collection items and blocks may not
+		return $this->sectionOf($parent) === 'pages' ? $website->pageTemplates() : [];
+	}
+
+	/**
+	 * Names that can't be website names: they are API paths
+	 *
+	 * @return string[]
+	 *
+	 */
+	public function reservedNames(): array {
+		$names = self::reservedNames;
+		$router = $this->wire()->modules->get('ApiRouter');
+		if($router instanceof ApiRouter) {
+			$names = array_merge($names, $router->getReservedRoutes());
+			foreach($router->getRoutes() as $route) {
+				$first = $route['segments'][0] ?? '';
+				if($first !== '' && $first[0] !== '[') $names[] = strtolower($first);
+			}
+		}
+		return array_values(array_unique($names));
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Users                                                                              */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Is the user a website user: website-admin or website-editor, not superuser?
+	 *
+	 * Only website users get this class's access decisions.
+	 *
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function isWebsiteUser(?User $user = null): bool {
+		$user = $user ?: $this->wire()->user;
+		if(!$user->isLoggedin() || $user->isSuperuser()) return false;
+		return $user->hasRole(self::roleAdmin) || $user->hasRole(self::roleEditor);
+	}
+
+	/**
+	 * Is the user a website admin (role website-admin)?
+	 *
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function isWebsiteAdmin(?User $user = null): bool {
+		$user = $user ?: $this->wire()->user;
+		return $user->hasRole(self::roleAdmin);
+	}
+
+	/**
+	 * Websites the user works on (their websites field)
+	 *
+	 * @param User|null $user Default: current user
+	 * @return PageArray Of WebsitePage
+	 *
+	 */
+	public function websitesOf(?User $user = null): PageArray {
+		$user = $user ?: $this->wire()->user;
+		$websites = $user->getUnformatted('websites');
+		return $websites instanceof PageArray ? $websites : $this->wire()->pages->newPageArray();
+	}
+
+	/**
+	 * Are both the same website (or both none)?
+	 *
+	 * @param Page|null $a
+	 * @param Page|null $b
+	 * @return bool
+	 *
+	 */
+	public static function same(?Page $a, ?Page $b): bool {
+		return ($a ? $a->id : 0) === ($b ? $b->id : 0);
+	}
+
+	/**
+	 * Does the user work on this website?
+	 *
+	 * @param WebsitePage|null $website
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function hasWebsite(?WebsitePage $website, ?User $user = null): bool {
+		return $website !== null && $this->websitesOf($user)->has($website);
+	}
+
+	/**
+	 * Websites of the user for the CMS app (GET /api/me/websites/)
+	 *
+	 * Superusers: every website, as admin. Website users: their websites with their role.
+	 * Others: none.
+	 *
+	 * @param User|null $user Default: current user
+	 * @return array
+	 *
+	 */
+	public function cmsWebsites(?User $user = null): array {
+		$user = $user ?: $this->wire()->user;
+		$pages = $this->wire()->pages;
+		if($user->isSuperuser()) {
+			$websites = $pages->find('parent=1, template=website, include=all, sort=sort');
+			$role = 'admin';
+		} else if($this->isWebsiteUser($user)) {
+			$websites = $this->websitesOf($user);
+			$role = $this->isWebsiteAdmin($user) ? 'admin' : 'editor';
+		} else {
+			return [];
+		}
+		$title = fn(Page $p) => (string) $p->getUnformatted('title');
+		$out = [];
+		foreach($websites as $website) {
+			/** @var WebsitePage $website */
+			if(!$website instanceof WebsitePage || $website->isTrash()) continue;
+			$collections = [];
+			foreach($website->container('collections')->children('include=all') as $c) {
+				/** @var CollectionPage $c */
+				$template = $c instanceof CollectionPage ? $c->itemTemplate() : null;
+				$collections[] = [
+					'id' => $c->id, 'name' => $c->name, 'title' => $title($c), 'published' => !$c->isUnpublished(),
+					'itemTemplate' => $template ? $template->name : null,
+					'columns' => $c instanceof CollectionPage ? $c->columnNames() : [],
+					// The effective "Children sorted by": the template's setting overrides the page's
+					'sort' => (string) ($c->sortfield() ?: 'sort'),
+				];
+			}
+			$menus = [];
+			foreach($website->container('menus')->children('include=all') as $m) {
+				$menus[] = ['id' => $m->id, 'name' => $m->name, 'title' => $title($m)];
+			}
+			$blocks = [];
+			foreach($website->container('blocks')->children('include=all') as $b) {
+				$blocks[] = [
+					'id' => $b->id, 'name' => $b->name, 'title' => $title($b),
+					// Blocks of pages using this type: the block builder warns before removing fields
+					'usage' => $pages->count("template=repeater_blocks, block=$b->id, include=all, check_access=0"),
+				];
+			}
+			$out[] = [
+				'id' => $website->id,
+				'name' => $website->name,
+				'title' => $title($website),
+				'published' => !$website->isUnpublished(),
+				'hidden' => $website->isHidden(),
+				'role' => $role,
+				'url' => (string) $website->getUnformatted('link_url'),
+				'languages' => $website->languageNames(),
+				'pageTemplates' => $website->pageTemplates(),
+				'pagesId' => $website->container('pages')->id ?: null,
+				'menusId' => $website->container('menus')->id ?: null,
+				'collectionsId' => $website->container('collections')->id ?: null,
+				'blocksId' => $website->container('blocks')->id ?: null,
+				'collections' => $collections,
+				'menus' => $menus,
+				'blocks' => $blocks,
+			];
+		}
+		return $out;
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Access of website users                                                            */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * May the website user edit the page?
+	 *
+	 * website-editor: pages, menu items and collection items of their websites.
+	 * website-admin: also the website (settings), menus, collections and block types.
+	 * Nobody but superusers edits the containers.
+	 *
+	 * @param Page $page
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function canEdit(Page $page, ?User $user = null): bool {
+		$user = $user ?: $this->wire()->user;
+		if($page instanceof RepeaterPage) {
+			$page = $page->getForPageRoot();
+			if(!$page || !$page->id) return false;
+		}
+		$website = $this->websiteOf($page);
+		if(!$this->hasWebsite($website, $user)) return false;
+		if($page->isLocked() || $page->isTrash()) return false;
+		$name = $page->template->name;
+		if(in_array($name, WebsitePage::containers, true)) return false;
+		if($name === 'website' || in_array($name, self::adminOnlyTemplates, true)) return $this->isWebsiteAdmin($user);
+		return true;
+	}
+
+	/**
+	 * May the website user edit this field of the website page?
+	 *
+	 * @param Page $page
+	 * @param Field|string $field
+	 * @return bool False for the superuser-only fields of a website (languages, templates)
+	 *
+	 */
+	public function canEditField(Page $page, Field|string $field): bool {
+		if(!$page instanceof WebsitePage) return true;
+		$name = $field instanceof Field ? $field->name : $field;
+		return !in_array($name, WebsitePage::superuserFields, true);
+	}
+
+	/**
+	 * May the website user add a child to the parent?
+	 *
+	 * @param Page $parent
+	 * @param Page|Template|string|null $child A new or existing page (move), a template, or null for "any"
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function canAdd(Page $parent, Page|Template|string|null $child = null, ?User $user = null): bool {
+		$user = $user ?: $this->wire()->user;
+		$website = $this->websiteOf($parent);
+		if(!$this->hasWebsite($website, $user)) return false;
+		if($parent->isTrash() || $parent->template->noChildren) return false;
+
+		$template = null;
+		if($child instanceof Page) {
+			// Moving an existing page: never to another website
+			if($child->id && !self::same($this->websiteOf($child), $website)) return false;
+			$template = $child->template;
+		} else if($child instanceof Template) {
+			$template = $child;
+		} else if(is_string($child) && $child !== '') {
+			$template = $this->wire()->templates->get($child);
+			if(!$template) return false;
+		}
+
+		$allowed = $this->allowedChildTemplates($parent) ?? [];
+		if(!$this->isWebsiteAdmin($user)) {
+			$allowed = array_values(array_diff($allowed, self::adminOnlyTemplates, array_values(WebsitePage::containers)));
+		}
+		return $template ? in_array($template->name, $allowed, true) : count($allowed) > 0;
+	}
+
+	/**
+	 * May the website user delete (or trash) the page?
+	 *
+	 * @param Page $page
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function canDelete(Page $page, ?User $user = null): bool {
+		if($page instanceof WebsitePage) return false;
+		return $this->canEdit($page, $user) && ($user ?: $this->wire()->user)->hasPermission('page-delete');
+	}
+
+	/**
+	 * May the website user sort the page among its siblings?
+	 *
+	 * @param Page $page
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function canSort(Page $page, ?User $user = null): bool {
+		if($page instanceof WebsitePage) return false;
+		return $this->canEdit($page, $user) && ($user ?: $this->wire()->user)->hasPermission('page-sort');
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Rules (for everyone)                                                               */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Check a page about to be saved against the structure rules
+	 *
+	 * Called from Pages::saveReady for every page, by every user (also superusers, the
+	 * API and MCP): keeps the structure valid whoever writes.
+	 *
+	 * @param Page $page
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	public function checkSave(Page $page): void {
+		if($page instanceof RepeaterPage) {
+			$this->checkReferences($page);
+			if($page->template->name === 'repeater_blocks') $this->checkBlockItem($page);
+			return;
+		}
+
+		$website = $this->websiteOf($page);
+		if($page instanceof WebsitePage) {
+			$this->checkWebsite($page);
+		} else if(!$website) {
+			return;
+		}
+
+		// Template allowed under the parent: on new pages, moves and template changes
+		$isNew = !$page->id;
+		if(!$page instanceof WebsitePage && ($isNew || $page->isChanged('parent') || $page->isChanged('template') || $page->isChanged('templates_id'))) {
+			if($page->isChanged('parent') && !$isNew) {
+				$previous = $page->parentPrevious;
+				if($previous && $previous->id && !$previous->isTrash() && !self::same($this->websiteOf($previous), $website) && !$this->wire()->user->isSuperuser()) {
+					throw new WebsiteRuleException('Pages can not move to another website');
+				}
+			}
+			$allowed = $this->allowedChildTemplates($page->parent);
+			if($allowed !== null && !in_array($page->template->name, $allowed, true)) {
+				$where = $page->parent->template->name === 'collection'
+					? 'this collection only holds ' . ($allowed ? "\"$allowed[0]\" items" : 'items once its item template is set')
+					: ($allowed ? 'allowed: ' . implode(', ', $allowed) : 'no pages can be added here');
+				throw new WebsiteRuleException("Template \"{$page->template->name}\" is not allowed here ($where)", ['template' => $where]);
+			}
+		}
+
+		if($page instanceof CollectionPage) $this->checkCollection($page);
+		if($page->template->name === 'block') $this->checkBlockType($page);
+		$this->checkReferences($page);
+	}
+
+	/**
+	 * Block type: its json_data is a valid schema (BlockSchema), stored normalized
+	 *
+	 * @param Page $blockType
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkBlockType(Page $blockType): void {
+		if($blockType->id && !$blockType->isChanged('json_data')) return;
+		$schema = BlockSchema::parseSchema((string) $blockType->getUnformatted('json_data'));
+		$blockType->set('json_data', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+	}
+
+	/**
+	 * Website: name is not an API path, templates are content templates
+	 *
+	 * @param WebsitePage $website
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkWebsite(WebsitePage $website): void {
+		if(!$website->id || $website->isChanged('name')) {
+			if(in_array(strtolower($website->name), $this->reservedNames(), true)) {
+				throw new WebsiteRuleException("\"$website->name\" can not be a website name: /api/$website->name/ is used by the API", [
+					'name' => 'Reserved for the API: ' . implode(', ', $this->reservedNames()),
+				]);
+			}
+		}
+		$invalid = array_diff(self::splitNames((string) $website->getUnformatted('templates')), array_keys($this->contentTemplates()));
+		if(count($invalid)) {
+			throw new WebsiteRuleException('Not page templates: ' . implode(', ', $invalid), ['templates' => 'Not page templates: ' . implode(', ', $invalid)]);
+		}
+	}
+
+	/**
+	 * Collection: one valid item template, which its items use
+	 *
+	 * @param CollectionPage $collection
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkCollection(CollectionPage $collection): void {
+		$names = self::splitNames((string) $collection->getUnformatted('templates'));
+		if(count($names) > 1) {
+			throw new WebsiteRuleException('A collection holds items of one template', ['templates' => 'Choose one item template']);
+		}
+		if(count($names) && !array_key_exists($names[0], $this->contentTemplates())) {
+			throw new WebsiteRuleException("\"$names[0]\" can not be an item template", ['templates' => "\"$names[0]\" can not be an item template"]);
+		}
+		if($collection->id && $collection->isChanged('templates')) {
+			$other = $collection->numChildren(count($names) ? "include=all, template!=$names[0]" : 'include=all');
+			if($other) {
+				throw new WebsiteRuleException("The item template can not change: the collection has $other items of another template", [
+					'templates' => 'The collection has items of another template',
+				]);
+			}
+		}
+	}
+
+	/**
+	 * Page references point to pages of the same website (or outside websites, like languages)
+	 *
+	 * @param Page $page
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkReferences(Page $page): void {
+		$website = $this->websiteOf($page);
+		if(!$website) return;
+		foreach($page->template->fieldgroup as $field) {
+			/** @var Field $field */
+			if(!$field->type instanceof FieldtypePage) continue;
+			if(!$page->isChanged($field->name) && $page->id) continue;
+			$value = $page->getUnformatted($field->name);
+			$refs = $value instanceof PageArray ? $value : ($value instanceof Page && $value->id ? [$value] : []);
+			foreach($refs as $ref) {
+				$refWebsite = $this->websiteOf($ref);
+				if($refWebsite && !self::same($refWebsite, $website)) {
+					throw new WebsiteRuleException("\"{$field->getLabel()}\" can only reference pages of this website", [
+						$field->name => 'Only pages of this website',
+					]);
+				}
+			}
+		}
+	}
+
+	/**
+	 * Block of a page: json_data is checked against the block type's schema and stored
+	 * normalized (BlockSchema::normalizeValues): unknown fields dropped, values converted,
+	 * required fields, options, page references and files checked
+	 *
+	 * Runs when the values or the block type change. A block without a block type, or whose
+	 * type has no valid schema, only needs a JSON object.
+	 *
+	 * @param RepeaterPage $item
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkBlockItem(RepeaterPage $item): void {
+		if($item->id && !$item->isChanged('json_data') && !$item->isChanged('block')) return;
+		$json = trim((string) $item->getUnformatted('json_data'));
+		$data = $json === '' ? [] : json_decode($json, true);
+		if(!is_array($data) || ($data !== [] && array_is_list($data))) {
+			throw new WebsiteRuleException('Block content must be a JSON object', ['json_data' => 'Must be a JSON object']);
+		}
+		$type = $item->getUnformatted('block');
+		$website = $this->websiteOf($item);
+		$schema = $type instanceof Page && $type->id ? BlockSchema::schemaOf($type) : null;
+		if($schema === null || !$website) return;
+		try {
+			$values = $this->wire(new BlockSchema())->normalizeValues($schema, $data, $item, $website);
+		} catch(WebsiteRuleException $e) {
+			// Errors with the block's place, as JsonApi keys repeater errors: "blocks.0.json_data.headline"
+			$prefix = $this->repeaterPath($item);
+			if($prefix === '') throw $e;
+			$errors = [];
+			foreach($e->errors as $key => $message) $errors[$prefix . $key] = $message;
+			throw new WebsiteRuleException($e->getMessage(), $errors);
+		}
+		$item->set('json_data', $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '');
+	}
+
+	/**
+	 * "blocks.2." for the third item of a page's blocks repeater, "" when unknown
+	 *
+	 * @param RepeaterPage $item
+	 * @return string
+	 *
+	 */
+	protected function repeaterPath(RepeaterPage $item): string {
+		$field = $item->getForField();
+		$page = $item->getForPage();
+		if(!$field || !$page || !$page->id) return '';
+		$items = $page->getUnformatted($field->name);
+		if(!$items instanceof PageArray) return '';
+		$index = 0;
+		foreach($items as $i) {
+			if($i === $item || ($item->id && $i->id === $item->id)) return "$field->name.$index.";
+			$index++;
+		}
+		return '';
+	}
+}

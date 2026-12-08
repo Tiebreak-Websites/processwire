@@ -1,0 +1,584 @@
+<?php namespace ProcessWire;
+
+/**
+ * Block schemas and block values (see site/AGENTS.md, "Blocks")
+ *
+ * A block type (`block` page) holds its schema in `json_data`:
+ *
+ * ~~~~~
+ * { "fields": [
+ *   { "name": "headline", "kind": "text", "label": "Headline", "required": true },
+ *   { "name": "image", "kind": "image", "maxFiles": 1 },
+ *   { "name": "cards", "kind": "repeater", "fields": [ { "name": "title", "kind": "text" } ] }
+ * ] }
+ * ~~~~~
+ *
+ * Field definitions use the keys of JsonApi's field descriptions (`GET /api/pw/fields/{name}/`),
+ * so the CMS renders block fields with the same components as page fields:
+ *
+ * - name: [a-z][a-z0-9_]*, unique, never changes once content exists
+ * - kind: text, textarea, richtext, integer, decimal, checkbox, toggle, options, datetime,
+ *   email, url, page, image, file, repeater (a list of items with sub-`fields`, one level)
+ * - label, description, notes, columnWidth (10-100): form only
+ * - required: a value is needed (the default language for multi-language text), once the block
+ *   has any content (an empty block is a placeholder). For image and file only enforced by the
+ *   CMS form: files are uploaded after the block is saved
+ * - multilanguage: text kinds; default true. Values are { "default": "…", "de": "…" }
+ * - maxlength (text kinds), min / max (integer, decimal), maxItems (repeater)
+ * - options (options): [ { "value": "left", "title": "Left" } ]; multiple: several values
+ * - templates (page): template names the pages must use (e.g. ["collection"]); multiple
+ * - maxFiles (image, file): 1 for a single file; 0 for any number
+ * - group: a field group, `field` = the name of a FieldsetPage field (e.g. "button"). Its
+ *   fields are that FieldsetPage's fields, mapped to these kinds (groupDef()), repeaters and
+ *   nested groups included, so a group is defined once in ProcessWire and reused by page
+ *   templates and block types. The block builder offers every FieldsetPage field.
+ *   The value is an object keyed by the group's field names.
+ *
+ * Values of a block on a page (`json_data` of a `blocks` repeater item) are an object keyed
+ * by field name. Stored forms: text kinds a string or { language: string }; integer/decimal a
+ * number; checkbox/toggle a boolean; options a value or list; datetime an ISO 8601 string;
+ * page an ID or list of IDs; image/file a basename or list of basenames of files in the
+ * item's `images` / `files` field; repeater a list of objects.
+ *
+ */
+class BlockSchema extends Wire {
+
+	const kinds = [
+		'text', 'textarea', 'richtext', 'integer', 'decimal', 'checkbox', 'toggle', 'options',
+		'datetime', 'email', 'url', 'page', 'image', 'file', 'repeater', 'group',
+	];
+
+	const textKinds = ['text', 'textarea', 'richtext'];
+
+	const namePattern = '/^[a-z][a-z0-9_]{0,63}$/';
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Schema                                                                             */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Parse, check and normalize a block type's schema
+	 *
+	 * @param string $json The block type's json_data
+	 * @return array{fields: array} Normalized schema
+	 * @throws WebsiteRuleException With errors keyed by path ("fields.2.kind")
+	 *
+	 */
+	public static function parseSchema(string $json): array {
+		$json = trim($json);
+		if($json === '') return ['fields' => []];
+		$data = json_decode($json, true);
+		if(!is_array($data) || (array_is_list($data) && $data !== [])) {
+			throw new WebsiteRuleException('The block schema must be a JSON object', ['json_data' => 'Must be a JSON object with "fields"']);
+		}
+		$errors = [];
+		$defs = $data['fields'] ?? [];
+		if(!is_array($defs) || !array_is_list($defs)) {
+			$errors['fields'] = 'Must be a list of field definitions';
+			$defs = [];
+		}
+		$fields = self::normalizeDefs($defs, 'fields', 0, $errors);
+		if(count($errors)) throw new WebsiteRuleException('Invalid block schema: ' . implode('; ', array_map(fn($k, $v) => "$k: $v", array_keys($errors), $errors)), $errors);
+		return ['fields' => $fields];
+	}
+
+	/**
+	 * The schema of a block type, or null when it has none or it is invalid
+	 *
+	 * @param Page $blockType
+	 * @return array|null
+	 *
+	 */
+	public static function schemaOf(Page $blockType): ?array {
+		if(!$blockType->id) return null;
+		try {
+			return self::parseSchema((string) $blockType->getUnformatted('json_data'));
+		} catch(WebsiteRuleException $e) {
+			return null;
+		}
+	}
+
+	/**
+	 * @param array $defs
+	 * @param string $path
+	 * @param int $depth 0 for the block, 1 inside a repeater
+	 * @param array $errors
+	 * @return array
+	 *
+	 */
+	protected static function normalizeDefs(array $defs, string $path, int $depth, array &$errors): array {
+		$out = [];
+		$names = [];
+		foreach($defs as $i => $def) {
+			$p = "$path.$i";
+			if(!is_array($def)) { $errors[$p] = 'Must be an object'; continue; }
+			$name = (string) ($def['name'] ?? '');
+			$kind = (string) ($def['kind'] ?? '');
+			if(!preg_match(self::namePattern, $name)) { $errors["$p.name"] = 'Lowercase letters, digits and _, starting with a letter'; continue; }
+			if(isset($names[$name])) { $errors["$p.name"] = "Duplicate name \"$name\""; continue; }
+			$names[$name] = true;
+			if(!in_array($kind, self::kinds, true)) { $errors["$p.kind"] = 'One of: ' . implode(', ', self::kinds); continue; }
+			if($kind === 'repeater' && $depth > 0) { $errors["$p.kind"] = 'Repeaters can not be nested'; continue; }
+			$group = null;
+			if($kind === 'group') {
+				$group = self::groupDef((string) ($def['field'] ?? ''));
+				if(!$group) { $errors["$p.field"] = 'Not a field group (FieldsetPage field)'; continue; }
+			}
+
+			$field = ['name' => $name, 'kind' => $kind, 'label' => trim((string) ($def['label'] ?? '')) ?: ($group['label'] ?? ucfirst(str_replace('_', ' ', $name)))];
+			if($group) $field['field'] = $group['name'];
+			foreach(['description', 'notes'] as $key) {
+				if(isset($def[$key]) && trim((string) $def[$key]) !== '') $field[$key] = (string) $def[$key];
+			}
+			if(!empty($def['required'])) $field['required'] = true;
+			if(isset($def['columnWidth'])) $field['columnWidth'] = max(10, min(100, (int) $def['columnWidth']));
+
+			if(in_array($kind, self::textKinds, true)) {
+				$field['multilanguage'] = array_key_exists('multilanguage', $def) ? (bool) $def['multilanguage'] : true;
+				if(!empty($def['maxlength'])) $field['maxlength'] = max(1, (int) $def['maxlength']);
+			}
+			if($kind === 'integer' || $kind === 'decimal') {
+				foreach(['min', 'max'] as $key) {
+					if(isset($def[$key]) && is_numeric($def[$key])) $field[$key] = $kind === 'integer' ? (int) $def[$key] : (float) $def[$key];
+				}
+			}
+			if($kind === 'options') {
+				$options = [];
+				foreach((array) ($def['options'] ?? []) as $j => $option) {
+					$value = is_array($option) ? (string) ($option['value'] ?? '') : (string) $option;
+					if($value === '') { $errors["$p.options.$j"] = 'Needs a value'; continue; }
+					$options[] = ['value' => $value, 'title' => is_array($option) && isset($option['title']) ? (string) $option['title'] : $value];
+				}
+				if(!count($options)) $errors["$p.options"] = 'At least one option';
+				$field['options'] = $options;
+				$field['multiple'] = !empty($def['multiple']);
+			}
+			if($kind === 'page') {
+				$field['templates'] = array_values(array_filter(array_map('strval', (array) ($def['templates'] ?? [])), 'strlen'));
+				$field['multiple'] = !empty($def['multiple']);
+			}
+			if($kind === 'image' || $kind === 'file') {
+				$field['maxFiles'] = max(0, (int) ($def['maxFiles'] ?? 0));
+			}
+			if($kind === 'repeater') {
+				$sub = $def['fields'] ?? [];
+				if(!is_array($sub) || !array_is_list($sub) || !count($sub)) {
+					$errors["$p.fields"] = 'A repeater needs fields';
+					$sub = [];
+				}
+				$field['fields'] = self::normalizeDefs($sub, "$p.fields", $depth + 1, $errors);
+				if(!empty($def['maxItems'])) $field['maxItems'] = max(1, (int) $def['maxItems']);
+			}
+			$out[] = $field;
+		}
+		return $out;
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Field groups (FieldsetPage fields)                                                 */
+	/* ---------------------------------------------------------------------------------- */
+
+	/** Field kinds (JsonApi::fieldKind) a group may hold, mapped to block kinds */
+	const groupKinds = [
+		'text' => 'text', 'textarea' => 'textarea', 'richtext' => 'richtext', 'integer' => 'integer',
+		'decimal' => 'decimal', 'float' => 'decimal', 'checkbox' => 'checkbox', 'toggle' => 'toggle',
+		'options' => 'options', 'datetime' => 'datetime', 'email' => 'email', 'url' => 'url',
+		'page' => 'page', 'image' => 'image', 'file' => 'file', 'repeater' => 'repeater',
+		'fieldsetPage' => 'group',
+	];
+
+	/** @var array<string, array|null> groupDef() results of this request */
+	protected static array $groupCache = [];
+
+	/**
+	 * A field group: a FieldsetPage field as block field definitions
+	 *
+	 * `{ name, label, description, fields: [definitions] }`, the fields from the
+	 * FieldsetPage's template with their template context (labels, required, column widths).
+	 * A repeater in it becomes a `repeater` with its fields, another FieldsetPage a `group`
+	 * (e.g. a slider: a repeater of slides, each with an image, a text and a button group).
+	 * Fields of kinds a block can't hold are left out.
+	 *
+	 * @param string $name Name of a FieldsetPage field
+	 * @return array|null Null when there is no such FieldsetPage field
+	 *
+	 */
+	public static function groupDef(string $name): ?array {
+		if(array_key_exists($name, self::$groupCache)) return self::$groupCache[$name];
+		$field = $name !== '' ? wire()->fields->get($name) : null;
+		if(!$field || !$field->type instanceof FieldtypeFieldsetPage) return self::$groupCache[$name] = null;
+		self::$groupCache[$name] = null; // a group that contains itself maps to nothing inside
+		return self::$groupCache[$name] = [
+			'name' => $field->name,
+			'label' => $field->getLabel() ?: $field->name,
+			'description' => (string) $field->getDescription(),
+			'fields' => self::mapFields($field->type->getRepeaterTemplate($field)),
+		];
+	}
+
+	/**
+	 * The fields of a template (a FieldsetPage's or repeater's) as block field definitions
+	 *
+	 * @param Template $template
+	 * @return array
+	 *
+	 */
+	protected static function mapFields(Template $template): array {
+		$wire = wire();
+		/** @var JsonApi $jsonApi */
+		$jsonApi = $wire->modules->get('JsonApi');
+		$fields = [];
+		foreach($template->fieldgroup as $sub) {
+			$sub = $template->fieldgroup->getFieldContext($sub) ?: $sub;
+			$kind = self::groupKinds[$jsonApi->fieldKind($sub)] ?? null;
+			if(!$kind) continue;
+			$def = ['name' => $sub->name, 'kind' => $kind, 'label' => $sub->getLabel() ?: $sub->name];
+			if($sub->getDescription()) $def['description'] = $sub->getDescription();
+			if($sub->required) $def['required'] = true;
+			if((int) $sub->columnWidth && (int) $sub->columnWidth < 100) $def['columnWidth'] = (int) $sub->columnWidth;
+			if(in_array($kind, self::textKinds, true)) {
+				$def['multilanguage'] = $sub->type instanceof FieldtypeLanguageInterface;
+				if((int) $sub->get('maxlength')) $def['maxlength'] = (int) $sub->get('maxlength');
+			}
+			if($kind === 'options') {
+				$def['options'] = [];
+				foreach($wire->modules->get('SelectableOptionManager')->getOptions($sub) as $option) {
+					$def['options'][] = ['value' => (string) ($option->value !== '' ? $option->value : $option->title), 'title' => (string) $option->title];
+				}
+				$class = (string) ($sub->get('inputfieldClass') ?: 'InputfieldSelect');
+				$def['multiple'] = in_array('InputfieldHasArrayValue', wireClassImplements($class), true);
+			}
+			if($kind === 'page') {
+				$ids = array_filter(array_merge((array) $sub->get('template_ids'), [(int) $sub->get('template_id')]));
+				$def['templates'] = array_values(array_filter(array_map(fn($id) => $wire->templates->get((int) $id)?->name, $ids)));
+				$def['multiple'] = (int) $sub->get('derefAsPage') === FieldtypePage::derefAsPageArray;
+			}
+			if($kind === 'image' || $kind === 'file') $def['maxFiles'] = (int) $sub->get('maxFiles');
+			if($kind === 'repeater') {
+				$def['fields'] = self::mapFields($sub->type->getRepeaterTemplate($sub));
+				if((int) $sub->get('repeaterMaxItems')) $def['maxItems'] = (int) $sub->get('repeaterMaxItems');
+			}
+			if($kind === 'group') {
+				if(!self::groupDef($sub->name)) continue;
+				$def['field'] = $sub->name;
+			}
+			$fields[] = $def;
+		}
+		return $fields;
+	}
+
+	/**
+	 * Every field group (FieldsetPage field), for the block builder: a FieldsetPage made in the
+	 * admin (e.g. a slider) is a field type for block types right away
+	 *
+	 * @return array[] groupDef() of each
+	 *
+	 */
+	public static function groups(): array {
+		$out = [];
+		foreach(wire()->fields as $field) {
+			if($field->type instanceof FieldtypeFieldsetPage && ($group = self::groupDef($field->name))) $out[] = $group;
+		}
+		return $out;
+	}
+
+	/**
+	 * A schema with each group's fields filled in (`fields` on group definitions), for clients
+	 * that read the schema (the public API's block types)
+	 *
+	 * @param array $schema
+	 * @return array
+	 *
+	 */
+	public static function expand(array $schema): array {
+		$walk = function(array $defs, int $depth = 0) use (&$walk) {
+			if($depth > 8) return $defs;
+			foreach($defs as $i => $def) {
+				if($def['kind'] === 'group') $defs[$i]['fields'] = $walk(self::groupDef((string) ($def['field'] ?? ''))['fields'] ?? [], $depth + 1);
+				if($def['kind'] === 'repeater') $defs[$i]['fields'] = $walk($def['fields'] ?? [], $depth + 1);
+			}
+			return $defs;
+		};
+		$schema['fields'] = $walk($schema['fields'] ?? []);
+		return $schema;
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Values: normalize on save                                                          */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Check and normalize a block's values against its schema (on save)
+	 *
+	 * Drops values of fields the schema doesn't have; converts values to their stored form.
+	 *
+	 * @param array $schema From parseSchema()
+	 * @param mixed $values Decoded json_data of the block
+	 * @param RepeaterPage $item The block (for its images and files)
+	 * @param WebsitePage $website
+	 * @return array Normalized values
+	 * @throws WebsiteRuleException With errors keyed by "json_data.{path}"
+	 *
+	 */
+	public function normalizeValues(array $schema, mixed $values, RepeaterPage $item, WebsitePage $website): array {
+		$errors = [];
+		if(!is_array($values) || (array_is_list($values) && $values !== [])) {
+			throw new WebsiteRuleException('Block content must be a JSON object', ['json_data' => 'Must be a JSON object']);
+		}
+		// A block without any content is a placeholder (just added in the CMS, files can be
+		// uploaded to it): nothing is required yet, and the public API leaves it out
+		if($values === []) return [];
+		$languages = $website->languageNames() ?: ['default'];
+		$out = $this->normalizeLevel($schema['fields'], $values, $item, $website, $languages, '', $errors);
+		if(count($errors)) {
+			$keyed = [];
+			foreach($errors as $path => $message) $keyed["json_data.$path"] = $message;
+			throw new WebsiteRuleException('Invalid block content: ' . implode('; ', array_map(fn($k, $v) => "$k: $v", array_keys($errors), $errors)), $keyed);
+		}
+		return $out;
+	}
+
+	/**
+	 * @return array
+	 */
+	protected function normalizeLevel(array $defs, array $values, RepeaterPage $item, WebsitePage $website, array $languages, string $path, array &$errors): array {
+		$out = [];
+		foreach($defs as $def) {
+			$name = $def['name'];
+			$p = $path === '' ? $name : "$path.$name";
+			$value = $values[$name] ?? null;
+			$value = $this->normalizeValue($def, $value, $item, $website, $languages, $p, $errors);
+			if($this->isEmpty($def, $value, $languages)) {
+				// Files are uploaded to a saved block, after it is created: the CMS form
+				// enforces their `required`, the server can't on the first save
+				if(!empty($def['required']) && $def['kind'] !== 'image' && $def['kind'] !== 'file' && !isset($errors[$p])) $errors[$p] = 'Required';
+				continue;
+			}
+			$out[$name] = $value;
+		}
+		return $out;
+	}
+
+	/**
+	 * @return mixed The stored form, or null when empty or invalid (an error is added)
+	 */
+	protected function normalizeValue(array $def, mixed $value, RepeaterPage $item, WebsitePage $website, array $languages, string $path, array &$errors): mixed {
+		if($value === null || $value === '' || $value === []) return null;
+		$sanitizer = $this->wire()->sanitizer;
+		$kind = $def['kind'];
+
+		switch($kind) {
+			case 'text':
+			case 'textarea':
+			case 'richtext':
+				$clean = function($text) use ($kind, $def, $sanitizer) {
+					if(!is_scalar($text)) return null;
+					$text = (string) $text;
+					$max = (int) ($def['maxlength'] ?? 0);
+					$text = match($kind) {
+						'text' => $sanitizer->text($text, ['maxLength' => $max ?: 4096]),
+						'textarea' => $sanitizer->textarea($text, ['maxLength' => $max ?: 65535]),
+						default => $sanitizer->purify($text),
+					};
+					return $text;
+				};
+				if(!empty($def['multilanguage'])) {
+					// A plain string is the website's default language
+					if(!is_array($value)) $value = [$languages[0] => $value];
+					$out = [];
+					foreach($value as $language => $text) {
+						if(!in_array($language, $languages, true)) continue;
+						$text = $clean($text);
+						if($text !== null && $text !== '') $out[$language] = $text;
+					}
+					return $out ?: null;
+				}
+				if(is_array($value)) $value = $value[$languages[0]] ?? reset($value);
+				$text = $clean($value);
+				if($text === null) { $errors[$path] = 'Expected text'; return null; }
+				return $text === '' ? null : $text;
+
+			case 'integer':
+			case 'decimal':
+				if(!is_numeric($value) || ($kind === 'integer' && filter_var($value, FILTER_VALIDATE_INT) === false)) {
+					$errors[$path] = $kind === 'integer' ? 'Expected a whole number' : 'Expected a number';
+					return null;
+				}
+				$number = $kind === 'integer' ? (int) $value : (float) $value;
+				if(isset($def['min']) && $number < $def['min']) { $errors[$path] = "Must be at least $def[min]"; return null; }
+				if(isset($def['max']) && $number > $def['max']) { $errors[$path] = "Must be at most $def[max]"; return null; }
+				return $number;
+
+			case 'checkbox':
+			case 'toggle':
+				return (bool) filter_var($value, FILTER_VALIDATE_BOOLEAN);
+
+			case 'options':
+				$allowed = array_column($def['options'], 'value');
+				$list = is_array($value) ? $value : [$value];
+				$list = array_values(array_unique(array_map('strval', $list)));
+				$bad = array_diff($list, $allowed);
+				if(count($bad)) { $errors[$path] = 'Not an option: ' . implode(', ', $bad); return null; }
+				return !empty($def['multiple']) ? $list : ($list[0] ?? null);
+
+			case 'datetime':
+				$time = is_int($value) ? $value : strtotime((string) $value);
+				if(!$time) { $errors[$path] = 'Expected a date'; return null; }
+				return date('c', $time);
+
+			case 'email':
+				$email = $sanitizer->email((string) $value);
+				if($email === '') { $errors[$path] = 'Not a valid email address'; return null; }
+				return $email;
+
+			case 'url':
+				$url = $sanitizer->url((string) $value, ['allowRelative' => true, 'allowIDN' => true]);
+				if($url === '') { $errors[$path] = 'Not a valid address'; return null; }
+				return $url;
+
+			case 'page':
+				$ids = is_array($value) ? $value : [$value];
+				$out = [];
+				$websites = Websites::instance();
+				foreach($ids as $id) {
+					if(is_array($id)) $id = $id['id'] ?? 0;
+					$page = ctype_digit((string) $id) ? $this->wire()->pages->get((int) $id) : null;
+					if(!$page || !$page->id) { $errors[$path] = "Page not found: $id"; continue; }
+					if(!Websites::same($websites->websiteOf($page), $website)) { $errors[$path] = 'Only pages of this website'; continue; }
+					if(!empty($def['templates']) && !in_array($page->template->name, $def['templates'], true)) {
+						$errors[$path] = 'Must use template: ' . implode(', ', $def['templates']);
+						continue;
+					}
+					$out[] = $page->id;
+				}
+				$out = array_values(array_unique($out));
+				return !empty($def['multiple']) ? $out : ($out[0] ?? null);
+
+			case 'image':
+			case 'file':
+				$fieldName = $kind === 'image' ? 'images' : 'files';
+				$files = $item->getUnformatted($fieldName);
+				$list = is_array($value) ? $value : [$value];
+				$out = [];
+				foreach($list as $basename) {
+					if(is_array($basename)) $basename = $basename['basename'] ?? '';
+					$basename = basename((string) $basename);
+					if(!$files instanceof Pagefiles || !$files->get($basename)) {
+						$errors[$path] = "\"$basename\" is not in this block's $fieldName (upload it first)";
+						continue;
+					}
+					$out[] = $basename;
+				}
+				$max = (int) ($def['maxFiles'] ?? 0);
+				if($max === 1) return $out[0] ?? null;
+				if($max > 1 && count($out) > $max) { $errors[$path] = "At most $max files"; return null; }
+				return $out;
+
+			case 'group':
+				$group = self::groupDef((string) ($def['field'] ?? ''));
+				if(!$group) return null;
+				if(!is_array($value) || array_is_list($value)) { $errors[$path] = 'Expected an object'; return null; }
+				return $this->normalizeLevel($group['fields'], $value, $item, $website, $languages, $path, $errors) ?: null;
+
+			case 'repeater':
+				if(!is_array($value) || !array_is_list($value)) { $errors[$path] = 'Expected a list'; return null; }
+				if(!empty($def['maxItems']) && count($value) > $def['maxItems']) { $errors[$path] = "At most $def[maxItems] items"; return null; }
+				$out = [];
+				foreach($value as $i => $row) {
+					if(!is_array($row)) { $errors["$path.$i"] = 'Expected an object'; continue; }
+					$out[] = $this->normalizeLevel($def['fields'], $row, $item, $website, $languages, "$path.$i", $errors);
+				}
+				return $out;
+		}
+		return null;
+	}
+
+	/**
+	 * Is a normalized value empty? Multi-language text: the default language is what counts.
+	 */
+	protected function isEmpty(array $def, mixed $value, array $languages): bool {
+		if($value === null || $value === '' || $value === []) return true;
+		if(!empty($def['multilanguage']) && is_array($value)) return !isset($value[$languages[0]]) || $value[$languages[0]] === '';
+		return false;
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Values: resolve for the API                                                        */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * A block's values for the public API
+	 *
+	 * Filtered through the current schema (removed fields disappear), text in the given
+	 * language with per-field fallback, page IDs as references, file names as files.
+	 *
+	 * @param array $schema
+	 * @param array $values Stored values
+	 * @param RepeaterPage $item
+	 * @param WebsiteApi $api For languages, page references and files
+	 * @return array
+	 *
+	 */
+	public function resolveValues(array $schema, array $values, RepeaterPage $item, WebsiteApi $api): array {
+		return $this->resolveLevel($schema['fields'], $values, $item, $api);
+	}
+
+	protected function resolveLevel(array $defs, array $values, RepeaterPage $item, WebsiteApi $api): array {
+		$out = [];
+		foreach($defs as $def) {
+			$out[$def['name']] = $this->resolveValue($def, $values[$def['name']] ?? null, $item, $api);
+		}
+		return $out;
+	}
+
+	protected function resolveValue(array $def, mixed $value, RepeaterPage $item, WebsiteApi $api): mixed {
+		$kind = $def['kind'];
+		$multiple = !empty($def['multiple']) || (in_array($kind, ['image', 'file'], true) && (int) ($def['maxFiles'] ?? 0) !== 1);
+
+		switch($kind) {
+			case 'text':
+			case 'textarea':
+			case 'richtext':
+				if(is_array($value)) return $api->translate($value);
+				return $value === null ? '' : (string) $value;
+
+			case 'page':
+				$refs = [];
+				foreach((array) $value as $id) {
+					$page = $this->wire()->pages->get((int) $id);
+					$ref = $page->id ? $api->pageRef($page) : null;
+					if($ref) $refs[] = $ref;
+				}
+				return $multiple ? $refs : ($refs[0] ?? null);
+
+			case 'image':
+			case 'file':
+				$files = $item->getUnformatted($kind === 'image' ? 'images' : 'files');
+				$out = [];
+				foreach((array) $value as $basename) {
+					$file = $files instanceof Pagefiles ? $files->get((string) $basename) : null;
+					if($file) $out[] = $api->file($file);
+				}
+				return $multiple ? $out : ($out[0] ?? null);
+
+			case 'group':
+				$group = self::groupDef((string) ($def['field'] ?? ''));
+				return $group ? (object) $this->resolveLevel($group['fields'], is_array($value) ? $value : [], $item, $api) : null;
+
+			case 'repeater':
+				$rows = [];
+				foreach((array) $value as $row) {
+					if(is_array($row)) $rows[] = $this->resolveLevel($def['fields'], $row, $item, $api);
+				}
+				return $rows;
+
+			case 'options':
+				return $multiple ? array_values((array) $value) : $value;
+
+			case 'checkbox':
+			case 'toggle':
+				return (bool) $value;
+		}
+		return $value;
+	}
+}

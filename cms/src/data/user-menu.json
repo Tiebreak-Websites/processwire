@@ -1,0 +1,12 @@
+{
+  "groups": [
+    [
+      { "type": "website-settings", "label": "Website settings", "icon": "settings" },
+      { "type": "admin", "label": "ProcessWire admin", "icon": "server-cog" },
+      { "type": "theme" }
+    ],
+    [
+      { "type": "logout", "label": "Log out", "icon": "logout" }
+    ]
+  ]
+}

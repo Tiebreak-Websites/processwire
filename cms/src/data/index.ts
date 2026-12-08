@@ -1,0 +1,26 @@
+import { z } from "zod"
+
+import { iconNames } from "@/lib/icons"
+import userMenuJson from "./user-menu.json"
+
+/**
+ * App-wide data that people edit (the user menu). Each JSON file in this folder has a zod
+ * schema here and is parsed when the app loads; components import the parsed values from
+ * "@/data". The sidebar is not a data file: it lists the current website's pages,
+ * collections, menus and block types, which come from GET /api/me/websites/.
+ */
+
+const icon = z.enum(iconNames)
+
+const userMenuItemSchema = z.discriminatedUnion("type", [
+  /** The current website's settings page; only for website admins, only inside a website */
+  z.object({ type: z.literal("website-settings"), label: z.string(), icon }),
+  /** The ProcessWire admin, in a new tab; only for superusers (adminUrl from /api/me/websites/) */
+  z.object({ type: z.literal("admin"), label: z.string(), icon }),
+  /** Light/dark mode switch (label and icon follow the current mode) */
+  z.object({ type: z.literal("theme") }),
+  z.object({ type: z.literal("logout"), label: z.string(), icon }),
+])
+export type UserMenuItem = z.infer<typeof userMenuItemSchema>
+
+export const userMenu = z.object({ groups: z.array(z.array(userMenuItemSchema)) }).parse(userMenuJson)

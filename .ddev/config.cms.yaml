@@ -1,0 +1,12 @@
+# CMS app (cms/, Vite dev server) inside the web container.
+# Starts with `ddev start` and is served at https://cms.ddev.site
+# (routed to port 5174 by .ddev/traefik/config/processwire-cms.yaml).
+# Dependencies are installed on first start; logs: `ddev logs -s web`.
+# Restart after changing vite.config.ts or .env: `ddev restart`.
+additional_hostnames:
+  - cms
+
+web_extra_daemons:
+  - name: cms
+    command: "bash -c '[ -d node_modules ] || npm ci; exec npm run dev'"
+    directory: /var/www/html/cms

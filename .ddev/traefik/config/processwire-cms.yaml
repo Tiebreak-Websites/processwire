@@ -1,0 +1,26 @@
+# Routes https://cms.ddev.site to the CMS Vite dev server (port 5174 in the web container).
+# Not ddev-generated: DDEV keeps this file as-is. The generated processwire.yaml also matches
+# cms.ddev.site (it is an additional_hostname, so it gets a TLS cert), so these routers set a
+# higher priority to win. The dev server is started by web_extra_daemons in config.cms.yaml.
+http:
+  routers:
+    processwire-cms-http:
+      entrypoints:
+        - http-80
+      rule: Host(`cms.ddev.site`)
+      priority: 1000
+      service: processwire-cms-5174
+      tls: false
+    processwire-cms-https:
+      entrypoints:
+        - http-443
+      rule: Host(`cms.ddev.site`)
+      priority: 1000
+      service: processwire-cms-5174
+      tls: true
+
+  services:
+    processwire-cms-5174:
+      loadbalancer:
+        servers:
+          - url: http://ddev-processwire-web:5174

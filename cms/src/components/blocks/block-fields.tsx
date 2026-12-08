@@ -1,0 +1,429 @@
+import { useRef, useState } from "react"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { IconFile, IconTrash, IconUpload } from "@tabler/icons-react"
+
+import { ChoiceCheckboxes, ChoiceSelect, type Choice } from "@/components/fields/choice-controls"
+import { FieldControl } from "@/components/fields/field-control"
+import { FieldShell, fieldId } from "@/components/fields/field-shell"
+import { ItemTabs } from "@/components/item-tabs"
+import { widthStyle } from "@/components/fields/rules"
+import type { FieldContext } from "@/components/fields/types"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Spinner } from "@/components/ui/spinner"
+import { ApiError } from "@/lib/api"
+import { blockGroupsQueryOptions, isMultilanguage, type BlockFieldDef } from "@/lib/blocks"
+import type { Website } from "@/lib/cms"
+import { fileSchema, pw, type FieldDescriptor, type PwFile } from "@/lib/pw"
+
+type Values = Record<string, unknown>
+
+/** A block's media: the files in its `images` and `files` fields (the values reference them by basename) */
+export type BlockMedia = {
+  /** The block (repeater item) id; null until the page is saved with it */
+  itemId: number | null
+  images: PwFile[]
+  files: PwFile[]
+  onChange: (field: "images" | "files", files: PwFile[]) => void
+}
+
+type Props = {
+  defs: BlockFieldDef[]
+  values: Values
+  onChange: (name: string, value: unknown) => void
+  editable: boolean
+  /** Error path prefix ("blocks.0.json_data.") */
+  pathPrefix: string
+  ctx: FieldContext
+  website: Website
+  media: BlockMedia
+}
+
+/**
+ * The fields of a block (its type's schema) with their values, side by side by column width.
+ * Kinds whose stored value matches JsonApi's format use the page form's components
+ * (components/fields); options, page references, images, files and lists have their own
+ * controls, because block values store plain values, ids and basenames.
+ */
+export function BlockFields(props: Props) {
+  if (!props.defs.length) return <p className="text-muted-foreground text-sm">This block type has no fields yet.</p>
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-6">
+      {props.defs.map((def) => (
+        <div key={def.name} className="w-full min-w-0 md:w-(--field-w)" style={widthStyle(descriptor(def))}>
+          <BlockField {...props} def={def} value={props.values[def.name]} onChange={(v) => props.onChange(def.name, v)} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** A schema field as a JsonApi field descriptor, for the shared field components */
+function descriptor(def: BlockFieldDef): FieldDescriptor {
+  return {
+    name: def.name,
+    // Numbers: the component's float handling keeps them numbers (decimal would make strings)
+    kind: def.kind === "decimal" ? "float" : def.kind,
+    type: def.kind,
+    label: def.label || def.name,
+    description: def.description ?? null,
+    notes: def.notes ?? null,
+    required: !!def.required,
+    columnWidth: def.columnWidth ?? null,
+    multilanguage: isMultilanguage(def),
+    maxlength: def.maxlength ?? null,
+    min: def.min ?? null,
+    max: def.max ?? null,
+    multiple: !!def.multiple,
+    maxFiles: def.maxFiles ?? null,
+    maxItems: def.maxItems ?? null,
+  }
+}
+
+type FieldProps = Omit<Props, "defs" | "values" | "onChange"> & {
+  def: BlockFieldDef
+  value: unknown
+  onChange: (value: unknown) => void
+}
+
+function BlockField(props: FieldProps) {
+  const { def, value, onChange, editable, pathPrefix, ctx } = props
+  const path = pathPrefix + def.name
+  const field = descriptor(def)
+
+  switch (def.kind) {
+    case "options":
+      return <OptionsControl {...props} field={field} path={path} />
+    case "page":
+      return <PageControl {...props} field={field} path={path} />
+    case "image":
+    case "file":
+      return <MediaControl {...props} field={field} path={path} />
+    case "repeater":
+      return <ListControl {...props} field={field} path={path} />
+    case "group":
+      return <GroupControl {...props} field={field} path={path} />
+    default: {
+      // Multi-language text: every language of the website present, "" when not translated yet
+      let v = value
+      if (field.multilanguage) {
+        const stored =
+          value && typeof value === "object" && !Array.isArray(value)
+            ? (value as Record<string, string>)
+            : typeof value === "string"
+              ? { [ctx.languages[0]?.name ?? "default"]: value }
+              : {}
+        v = Object.fromEntries(ctx.languages.map((l) => [l.name, stored[l.name] ?? ""]))
+      } else if (def.kind === "checkbox" || def.kind === "toggle") {
+        v = !!value
+      }
+      return <FieldControl field={field} value={v ?? null} onChange={onChange} editable={editable} path={path} ctx={ctx} />
+    }
+  }
+}
+
+type ControlProps = FieldProps & { field: FieldDescriptor; path: string }
+
+/** Options: stored as the option's value (a list when multiple) */
+function OptionsControl({ def, field, path, value, onChange, editable, ctx }: ControlProps) {
+  const options = def.options ?? []
+  const choices: Choice[] = options.map((o, i) => ({
+    id: i + 1,
+    label: o.title || o.value,
+    raw: {},
+  }))
+  const idOf = (v: unknown) => {
+    const i = options.findIndex((o) => o.value === v)
+    return i < 0 ? null : i + 1
+  }
+  const valueOf = (id: number) => options[id - 1]?.value
+  if (def.multiple) {
+    const selected = (Array.isArray(value) ? value : []).flatMap((v) => idOf(v) ?? [])
+    return (
+      <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable} group>
+        <ChoiceCheckboxes
+          id={fieldId(path)}
+          choices={choices}
+          selected={selected}
+          disabled={!editable}
+          onChange={(ids) => onChange(ids.map(valueOf))}
+        />
+      </FieldShell>
+    )
+  }
+  return (
+    <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable}>
+      <ChoiceSelect
+        id={fieldId(path)}
+        choices={choices}
+        selected={idOf(value)}
+        disabled={!editable}
+        invalid={!!ctx.errors[path]}
+        onChange={(id) => onChange(id == null ? null : valueOf(id))}
+      />
+    </FieldShell>
+  )
+}
+
+const pageChoiceSchema = pw.listSchema
+
+/**
+ * Page reference: pages of the website (its page tree), or, with templates, pages using
+ * them anywhere in the website (e.g. collections). Stored as ids.
+ */
+function PageControl({ def, field, path, value, onChange, editable, ctx, website }: ControlProps) {
+  const templates = def.templates ?? []
+  const selector = templates.length ? `has_parent=${website.id}, template=${templates.join("|")}` : `has_parent=${website.pagesId ?? website.id}`
+  const { data, isPending } = useQuery({
+    queryKey: ["blocks", "page-choices", website.id, selector],
+    queryFn: () => pw.findPages({ selector, status: "all", sort: "title", limit: 500 }, pageChoiceSchema),
+    staleTime: 60 * 1000,
+  })
+  const choices: Choice[] = (data?.items ?? []).map((p) => ({
+    id: p.id,
+    label: p.title || p.name,
+    raw: {},
+  }))
+  const ids = (Array.isArray(value) ? value : value == null ? [] : [value]).filter((v): v is number => typeof v === "number")
+  for (const id of ids) if (!choices.some((c) => c.id === id)) choices.push({ id, label: `#${id}`, raw: {} })
+
+  if (def.multiple) {
+    return (
+      <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable} group>
+        {isPending ? (
+          <p className="text-muted-foreground text-sm">Loading…</p>
+        ) : (
+          <ChoiceCheckboxes id={fieldId(path)} choices={choices} selected={ids} disabled={!editable} onChange={onChange} />
+        )}
+      </FieldShell>
+    )
+  }
+  return (
+    <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable}>
+      <ChoiceSelect
+        id={fieldId(path)}
+        choices={choices}
+        selected={ids[0] ?? null}
+        disabled={!editable || isPending}
+        invalid={!!ctx.errors[path]}
+        onChange={(id) => onChange(id)}
+      />
+    </FieldShell>
+  )
+}
+
+/**
+ * Image or file: uploaded to the block's `images` / `files` field right away; the value is
+ * the basename (one file) or a list of basenames. Needs a saved block.
+ */
+function MediaControl({ def, field, path, value, onChange, editable, ctx, media }: ControlProps) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [error, setError] = useState<string | null>(null)
+  const isImage = def.kind === "image"
+  const target = isImage ? "images" : "files"
+  const pool = isImage ? media.images : media.files
+  const single = def.maxFiles === 1
+  const names = (Array.isArray(value) ? value : value ? [value] : []).filter((v): v is string => typeof v === "string")
+  const files = names.flatMap((name) => pool.filter((f) => f.basename === name))
+  const canAdd = editable && media.itemId !== null && (single || !def.maxFiles || names.length < def.maxFiles)
+
+  const upload = useMutation({
+    mutationFn: (list: File[]) => pw.uploadFiles(media.itemId!, target, list),
+    onSuccess: (result) => {
+      const all = (Array.isArray(result.value) ? result.value : [result.value]).flatMap((f) => {
+        const parsed = fileSchema.safeParse(f)
+        return parsed.success ? [parsed.data] : []
+      })
+      const added = all.filter((f) => !pool.some((p) => p.basename === f.basename)).map((f) => f.basename)
+      media.onChange(target, all)
+      onChange(single ? (added[added.length - 1] ?? null) : [...names, ...added])
+      setError(null)
+    },
+    onError: (e) => setError(e instanceof ApiError ? (Object.values(e.errors)[0] ?? e.message) : "Upload failed. Try again."),
+  })
+
+  const remove = (basename: string) => onChange(single ? null : names.filter((n) => n !== basename))
+
+  return (
+    <FieldShell field={field} path={path} error={error ?? ctx.errors[path]} editable={editable} group>
+      <div className="flex flex-col gap-3">
+        {files.length > 0 && (
+          <ul className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
+            {files.map((file) => (
+              <li key={file.basename} className="flex flex-col overflow-hidden rounded-lg border">
+                {isImage ? (
+                  <img
+                    src={file.url}
+                    alt={typeof file.description === "string" ? file.description : ""}
+                    className="bg-muted aspect-4/3 w-full object-cover"
+                  />
+                ) : (
+                  <div className="bg-muted flex aspect-4/3 items-center justify-center">
+                    <IconFile className="text-muted-foreground size-8" />
+                  </div>
+                )}
+                <div className="flex items-center gap-1 p-1 pl-2">
+                  <span className="min-w-0 flex-1 truncate text-xs">{file.basename}</span>
+                  {editable && (
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${file.basename}`} onClick={() => remove(file.basename)}>
+                      <IconTrash />
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {media.itemId === null ? (
+          <p className="text-muted-foreground text-sm">Save the page with this block first, then add {isImage ? "images" : "files"}.</p>
+        ) : (
+          canAdd && (
+            <>
+              <input
+                ref={inputRef}
+                id={fieldId(path)}
+                type="file"
+                className="sr-only"
+                accept={isImage ? "image/*" : undefined}
+                multiple={!single}
+                onChange={(event) => {
+                  const list = Array.from(event.target.files ?? [])
+                  event.target.value = ""
+                  if (list.length) upload.mutate(single ? list.slice(0, 1) : list)
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="self-start"
+                disabled={upload.isPending}
+                onClick={() => inputRef.current?.click()}
+              >
+                {upload.isPending ? <Spinner data-icon="inline-start" /> : <IconUpload data-icon="inline-start" />}
+                {files.length && single ? `Replace ${isImage ? "image" : "file"}` : `Add ${isImage ? "image" : "file"}${single ? "" : "s"}`}
+              </Button>
+            </>
+          )
+        )}
+      </div>
+    </FieldShell>
+  )
+}
+
+/** Text of a list item for its tab: its first text value, in the website's default language */
+function rowLabel(defs: BlockFieldDef[], row: Values, language: string): string {
+  for (const def of defs) {
+    if (!["text", "textarea", "richtext"].includes(def.kind)) continue
+    const v = row[def.name]
+    const text = typeof v === "string" ? v : v && typeof v === "object" ? ((v as Record<string, string>)[language] ?? "") : ""
+    const plain = text
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+    if (plain) return plain
+  }
+  return ""
+}
+
+/**
+ * List (repeater): the items as vertical tabs with the selected item's fields beside them
+ * (ItemTabs, DESIGN.md → "Repeaters"). Stored as a list of objects.
+ */
+function ListControl(props: ControlProps) {
+  const { def, field, path, value, onChange, editable, ctx } = props
+  const rows = (Array.isArray(value) ? value : []).filter((r): r is Values => !!r && typeof r === "object" && !Array.isArray(r))
+  const [active, setActive] = useState(0)
+  const max = def.maxItems ?? 0
+  const noun = def.label || "Item"
+  const language = ctx.languages[0]?.name ?? "default"
+  const set = (next: Values[]) => onChange(next)
+
+  return (
+    <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable} group>
+      <ItemTabs
+        label={noun}
+        noun={noun}
+        items={rows.map((row, index) => ({
+          key: String(index),
+          label: rowLabel(def.fields ?? [], row, language) || `${noun} ${index + 1}`,
+          invalid: Object.keys(ctx.errors).some((key) => key.startsWith(`${path}.${index}.`)),
+        }))}
+        active={active}
+        onActiveChange={setActive}
+        onAdd={
+          editable && (!max || rows.length < max)
+            ? () => {
+                set([...rows, {}])
+                setActive(rows.length)
+              }
+            : undefined
+        }
+        onMove={
+          editable
+            ? (index, by) => {
+                const next = [...rows]
+                const [row] = next.splice(index, 1)
+                next.splice(index + by, 0, row)
+                set(next)
+                setActive(index + by)
+              }
+            : undefined
+        }
+        onRemove={
+          editable
+            ? (index) => {
+                set(rows.filter((_, i) => i !== index))
+                setActive(Math.max(0, index - 1))
+              }
+            : undefined
+        }
+        renderItem={(index) => (
+          <BlockFields
+            {...props}
+            defs={def.fields ?? []}
+            values={rows[index]}
+            onChange={(name, v) => set(rows.map((r, i) => (i === index ? { ...r, [name]: v } : r)))}
+            pathPrefix={`${path}.${index}.`}
+          />
+        )}
+      />
+    </FieldShell>
+  )
+}
+
+/**
+ * Field group (e.g. a button): the fields of the FieldsetPage that defines it, in a card
+ * (DESIGN.md → "Cards"). Stored as an object keyed by the group's field names.
+ */
+function GroupControl(props: ControlProps) {
+  const { def, path, value, onChange, ctx } = props
+  const { data: groups, isPending } = useQuery(blockGroupsQueryOptions)
+  const group = groups?.find((g) => g.name === def.field)
+  const values = value && typeof value === "object" && !Array.isArray(value) ? (value as Values) : {}
+
+  return (
+    <Card role="group" aria-label={def.label || def.name} data-invalid={!!ctx.errors[path] || undefined}>
+      <CardHeader>
+        <CardTitle>{def.label || group?.label || def.name}</CardTitle>
+        {def.description && <CardDescription>{def.description}</CardDescription>}
+      </CardHeader>
+      <CardContent>
+        {isPending ? (
+          <p className="text-muted-foreground text-sm">Loading…</p>
+        ) : group ? (
+          <BlockFields
+            {...props}
+            defs={group.fields}
+            values={values}
+            onChange={(name, v) => onChange({ ...values, [name]: v })}
+            pathPrefix={`${path}.`}
+          />
+        ) : (
+          <p className="text-destructive text-sm">The field group "{def.field}" doesn't exist in ProcessWire anymore.</p>
+        )}
+        {ctx.errors[path] && <p className="text-destructive mt-3 text-sm">{ctx.errors[path]}</p>}
+      </CardContent>
+    </Card>
+  )
+}

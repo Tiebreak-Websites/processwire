@@ -1,0 +1,276 @@
+<?php namespace ProcessWire;
+
+/**
+ * Seed: the Example website, for development and testing
+ *
+ * Creates (or completes; idempotent) the "example" website with pages built from blocks,
+ * block types, menus, an FAQ collection, the faq_item template it uses (a template as made
+ * in the admin), and two users: example-admin (website-admin) and example-editor
+ * (website-editor), both with access to the Example website only. Also creates an empty
+ * "other" website, to test that users can't reach websites that aren't theirs.
+ *
+ * Development only (APP_ENV=development). Run:
+ *   ddev exec php site/seeds/example.php
+ *
+ * Users' password: env EXAMPLE_PASSWORD, default "example-password-1".
+ *
+ * Block types and the pages' blocks are reset to the definitions here on every run.
+ *
+ */
+
+if(PHP_SAPI !== 'cli') exit(1);
+include(dirname(__DIR__, 2) . '/index.php');
+
+/** @var ProcessWire $wire */
+$config = $wire->config;
+$pages = $wire->pages;
+$templates = $wire->templates;
+$fields = $wire->fields;
+$users = $wire->users;
+
+if($config->get('env') !== 'development') {
+	echo "The example seed only runs with APP_ENV=development\n";
+	exit(1);
+}
+
+$users->setCurrentUser($users->get($config->superUserPageID));
+
+/**
+ * Get a child page by name, or create it; then set values that are missing (or always, with $force)
+ */
+$page = function(Page $parent, string $template, string $name, array $values = [], bool $force = false) use ($pages): Page {
+	$p = $parent->child("name=$name, include=all");
+	$new = !$p->id;
+	if($new) $p = $pages->new(['template' => $template, 'parent' => $parent, 'name' => $name]);
+	$p->of(false);
+	foreach($values as $key => $value) {
+		$current = $p->getUnformatted($key);
+		$empty = $current === null || $current === "" || $current === 0 || ($current instanceof WireArray && !$current->count()) || ($current instanceof Page && !$current->id);
+		if($new || $force || $empty) $p->set($key, $value);
+	}
+	$p->save();
+	echo ($new ? "created " : "ok      ") . $p->path . "\n";
+	return $p;
+};
+
+/** JSON helper */
+$json = fn(array $data): string => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+// --- An item template, as it would be made in the admin -------------------------------
+
+if(!$templates->get('faq_item')) {
+	$fieldgroup = new Fieldgroup();
+	$fieldgroup->name = 'faq_item';
+	$fieldgroup->add($fields->get('title'));
+	$fieldgroup->add($fields->get('body'));
+	$fieldgroup->save();
+	$template = new Template();
+	$template->name = 'faq_item';
+	$template->label = 'FAQ item';
+	$template->fieldgroup = $fieldgroup;
+	$template->noChildren = 1;
+	$template->save();
+	foreach(['title' => 'Question', 'body' => 'Answer'] as $fieldName => $label) {
+		$field = $template->fieldgroup->getFieldContext($fieldName);
+		$field->label = $label;
+		$fields->saveFieldgroupContext($field, $template->fieldgroup);
+	}
+	echo "created template faq_item\n";
+}
+
+// --- The website and its block types ---------------------------------------------------
+
+$home = $pages->get(1);
+$website = $page($home, 'website', 'example', [
+	'title' => 'Example',
+	'link_url' => 'https://example.com',
+	'templates' => 'blocks-page basic-page',
+]);
+if(!$website->languages->count()) {
+	$website->languages->add($wire->languages->getDefault());
+	$website->save('languages');
+}
+/** @var WebsitePage $website */
+// Page templates: both, also when the website exists from an earlier run
+$names = Websites::splitNames((string) $website->getUnformatted('templates'));
+if(array_diff(['blocks-page', 'basic-page'], $names)) {
+	$website->of(false);
+	$website->templates = implode(' ', array_unique(array_merge($names, ['blocks-page', 'basic-page'])));
+	$website->save('templates');
+}
+$website->ensureContainers();
+
+$blocks = $website->container('blocks');
+// Block types: their schemas are always reset to these (BlockSchema format, see site/classes/BlockSchema.php)
+$blockType = function(string $name, string $title, array $fields) use ($page, $blocks, $json): Page {
+	return $page($blocks, 'block', $name, ['title' => $title, 'json_data' => $json(['fields' => $fields])], true);
+};
+$hero = $blockType('hero', 'Hero', [
+	['name' => 'headline', 'kind' => 'text', 'label' => 'Headline', 'required' => true],
+	['name' => 'text', 'kind' => 'textarea', 'label' => 'Text'],
+	['name' => 'image', 'kind' => 'image', 'label' => 'Image', 'maxFiles' => 1],
+	['name' => 'button', 'kind' => 'group', 'field' => 'button', 'label' => 'Button'],
+]);
+$text = $blockType('text', 'Text', [
+	['name' => 'body', 'kind' => 'richtext', 'label' => 'Text', 'required' => true],
+]);
+$faqBlock = $blockType('faq', 'FAQ', [
+	['name' => 'heading', 'kind' => 'text', 'label' => 'Heading'],
+	['name' => 'collection', 'kind' => 'page', 'label' => 'Questions from', 'templates' => ['collection'], 'required' => true],
+]);
+$cards = $blockType('cards', 'Cards', [
+	['name' => 'heading', 'kind' => 'text', 'label' => 'Heading'],
+	['name' => 'layout', 'kind' => 'options', 'label' => 'Layout', 'options' => [
+		['value' => 'grid', 'title' => 'Grid'],
+		['value' => 'list', 'title' => 'List'],
+	]],
+	['name' => 'cards', 'kind' => 'repeater', 'label' => 'Cards', 'maxItems' => 12, 'fields' => [
+		['name' => 'title', 'kind' => 'text', 'label' => 'Title', 'required' => true],
+		['name' => 'text', 'kind' => 'textarea', 'label' => 'Text'],
+		['name' => 'link', 'kind' => 'page', 'label' => 'Link'],
+	]],
+]);
+
+// --- Collections -----------------------------------------------------------------------
+
+$faq = $page($website->container('collections'), 'collection', 'faq', [
+	'title' => 'FAQ',
+	'templates' => 'faq_item',
+	'columns' => 'title modified',
+]);
+$questions = [
+	'what-is-example' => ['What is Example?', '<p>A website to develop and test the CMS with.</p>'],
+	'who-can-edit' => ['Who can edit it?', '<p>example-admin and example-editor, and superusers.</p>'],
+	'how-are-pages-built' => ['How are pages built?', '<p>From blocks: each block type is defined per website.</p>'],
+];
+foreach($questions as $name => [$question, $answer]) {
+	$page($faq, 'faq_item', $name, ['title' => $question, 'body' => $answer]);
+}
+
+// --- Pages -----------------------------------------------------------------------------
+
+/**
+ * Give a page these blocks (replacing its blocks): [ [block type, values, image file or null], … ]
+ */
+$setBlocks = function(Page $p, array $items) use ($json, $pages) {
+	$p->of(false);
+	foreach($p->blocks as $old) $pages->delete($old);
+	$p->blocks->removeAll();
+	$p->save('blocks');
+	foreach($items as $entry) {
+		[$block, $values] = $entry;
+		$image = $entry[2] ?? null;
+		$item = $p->blocks->getNewItem();
+		$item->of(false);
+		$item->block = $block;
+		$item->json_data = $json($values);
+		$item->save();
+		if($image) { // files need a saved block; then reference the file in the values
+			$item->images->add($image);
+			$item->save('images');
+			$values['image'] = $item->images->last()->basename;
+			$item->json_data = $json($values);
+			$item->save();
+		}
+	}
+	$p->save('blocks');
+};
+
+/**
+ * A generated placeholder image (PNG) with a color and a label
+ */
+$placeholder = function(string $name, array $rgb, string $label): string {
+	$file = sys_get_temp_dir() . "/$name.png";
+	$img = imagecreatetruecolor(1200, 600);
+	imagefill($img, 0, 0, imagecolorallocate($img, ...$rgb));
+	imagestring($img, 5, 40, 40, $label, imagecolorallocate($img, 255, 255, 255));
+	imagepng($img, $file);
+	imagedestroy($img);
+	return $file;
+};
+
+$pagesRoot = $website->container('pages');
+$homePage = $page($pagesRoot, 'blocks-page', 'home', ['title' => 'Home']);
+$about = $page($pagesRoot, 'blocks-page', 'about', ['title' => 'About']);
+// SEO (the seo field group): description of the pages that have one
+foreach([[$homePage, 'The Example website of the CMS.'], [$about, 'About the Example website.']] as [$p, $description]) {
+	$p->of(false);
+	if((string) $p->seo->getUnformatted('summary') === '') {
+		$p->seo->of(false);
+		$p->seo->summary = $description;
+		$p->save('seo');
+	}
+}
+$team = $page($about, 'blocks-page', 'team', ['title' => 'Team']);
+$contact = $page($pagesRoot, 'blocks-page', 'contact', ['title' => 'Contact']);
+// A basic page: title and rich text
+$privacy = $page($pagesRoot, 'basic-page', 'privacy', [
+	'title' => 'Privacy',
+	'body' => '<p>The Example website stores no personal data. This page shows the basic page template: a title and rich text.</p>',
+]);
+
+$setBlocks($homePage, [
+	[$hero, [
+		'headline' => ['default' => 'Welcome to Example'],
+		'text' => ['default' => 'A website built from blocks.'],
+		'button' => ['title' => ['default' => 'About us'], 'link_page' => $about->id],
+	], $placeholder('example-hero', [40, 90, 160], 'Example hero')],
+	[$cards, [
+		'heading' => ['default' => 'What we do'],
+		'layout' => 'grid',
+		'cards' => [
+			['title' => ['default' => 'Pages'], 'text' => ['default' => 'Built from blocks.'], 'link' => $about->id],
+			['title' => ['default' => 'Collections'], 'text' => ['default' => 'Lists of items, like this FAQ.']],
+			['title' => ['default' => 'Menus'], 'text' => ['default' => 'Links to pages and other addresses.']],
+		],
+	]],
+	[$faqBlock, ['heading' => ['default' => 'Questions'], 'collection' => $faq->id]],
+]);
+$setBlocks($about, [
+	[$text, ['body' => ['default' => '<p>Example is the test website of the CMS.</p>']]],
+]);
+$setBlocks($team, [
+	[$text, ['body' => ['default' => '<p>The people behind Example.</p>']]],
+]);
+$setBlocks($contact, [
+	[$hero, ['headline' => ['default' => 'Contact us']]],
+]);
+
+// --- Menus -----------------------------------------------------------------------------
+
+$menus = $website->container('menus');
+$main = $page($menus, 'menu', 'main', ['title' => 'Main menu']);
+$page($main, 'menu_item', 'home', ['title' => 'Home', 'link_page' => $homePage]);
+$aboutItem = $page($main, 'menu_item', 'about', ['title' => 'About', 'link_page' => $about]);
+$page($aboutItem, 'menu_item', 'team', ['title' => 'Team', 'link_page' => $team]);
+$page($main, 'menu_item', 'contact', ['title' => 'Contact', 'link_page' => $contact]);
+$footer = $page($menus, 'menu', 'footer', ['title' => 'Footer menu']);
+$page($footer, 'menu_item', 'privacy', ['title' => 'Privacy', 'link_page' => $privacy]);
+$page($footer, 'menu_item', 'processwire', ['title' => 'Built with ProcessWire', 'link_url' => 'https://processwire.com', 'new_tab' => 1]);
+
+// --- Another website (empty), to test access between websites ---------------------------
+
+$other = $page($home, 'website', 'other', ['title' => 'Other website', 'link_url' => 'https://other.example']);
+if(!$other->languages->count()) {
+	$other->languages->add($wire->languages->getDefault());
+	$other->save('languages');
+}
+
+// --- Users -----------------------------------------------------------------------------
+
+$password = (string) (getenv('EXAMPLE_PASSWORD') ?: 'example-password-1');
+foreach(['example-admin' => Websites::roleAdmin, 'example-editor' => Websites::roleEditor] as $name => $role) {
+	$u = $users->get("name=$name");
+	$new = !$u->id;
+	if($new) $u = $users->new(['name' => $name]);
+	$u->of(false);
+	$u->email = "$name@example.com";
+	$u->pass = $password;
+	$u->addRole($role);
+	$u->websites->removeAll();
+	$u->websites->add($website);
+	$u->save();
+	echo ($new ? "created " : "ok      ") . "user $name ($role) on " . $website->name . "\n";
+}
+
+echo "\nDone. Users example-admin and example-editor, password: $password\n";

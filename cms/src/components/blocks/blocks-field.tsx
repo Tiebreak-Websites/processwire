@@ -1,0 +1,341 @@
+import { useMemo, useState } from "react"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { IconAlertCircle, IconCube, IconDots, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
+
+import { FieldShell } from "@/components/fields/field-shell"
+import type { FieldProps } from "@/components/fields/types"
+import { MoveMenu } from "@/components/move-menu"
+import { PickerDialog } from "@/components/picker-dialog"
+import { SortableTree } from "@/components/sortable-tree"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/components/ui/toast"
+import { ApiError } from "@/lib/api"
+import { addBlock, blockSummary, blockTypesQueryOptions, parseValues, type BlockType } from "@/lib/blocks"
+import { useCurrentWebsite, type Website } from "@/lib/cms"
+import { fileSchema, type PwFile } from "@/lib/pw"
+import { BlockFields } from "./block-fields"
+
+type Obj = Record<string, unknown>
+/** A block as the page form holds it: JsonApi's repeater item, plus a stable key for new ones */
+type Item = { id?: number; key: string; fields: Obj }
+type Row = {
+  id: number
+  parentId: number
+  sort: number
+  title: string
+  index: number
+}
+
+let counter = 0
+const newKey = () => `new-${++counter}`
+
+const toFiles = (value: unknown): PwFile[] =>
+  (Array.isArray(value) ? value : value ? [value] : []).flatMap((f) => {
+    const parsed = fileSchema.safeParse(f)
+    return parsed.success ? [parsed.data] : []
+  })
+
+const refId = (v: unknown) => (v && typeof v === "object" && typeof (v as Obj).id === "number" ? ((v as Obj).id as number) : null)
+
+/**
+ * A page's blocks: the list (drag by the handle, or Move in the row menu), Add block (a type
+ * of the website), and a dialog per block with its type's fields.
+ *
+ * - On a saved page, Add block creates the (empty) block in Core right away, so images and
+ *   files can be uploaded at once; removing it and saving the page deletes it. On a new page,
+ *   blocks are created when the page is saved.
+ * - Values are saved with the page; uploads go to the block right away.
+ * - Core's errors on a block's values ("blocks.0.json_data.headline") mark the block and show
+ *   in its dialog.
+ */
+export function BlocksField(props: FieldProps) {
+  const website = useCurrentWebsite()
+  if (!website) return null
+  return <BlocksList {...props} website={website} />
+}
+
+function BlocksList({ field, value, onChange, editable, path, ctx, website }: FieldProps & { website: Website }) {
+  const { data: types = [], isPending } = useQuery(blockTypesQueryOptions(website.blocksId ?? 0))
+  const typeById = useMemo(() => new Map(types.map((t) => [t.id, t])), [types])
+  const [editing, setEditing] = useState<string | null>(null)
+  const [picking, setPicking] = useState(false)
+  const language = ctx.languages[0]?.name ?? "default"
+
+  const items: Item[] = (Array.isArray(value) ? value : []).map((raw) => {
+    const item = (raw ?? {}) as Obj
+    return {
+      id: typeof item.id === "number" ? item.id : undefined,
+      key: typeof item.key === "string" ? item.key : typeof item.id === "number" ? String(item.id) : newKey(),
+      fields: (item.fields as Obj) ?? {},
+    }
+  })
+  const update = (next: Item[]) => onChange(next)
+  const typeOf = (item: Item) => typeById.get(refId(item.fields.block) ?? 0) ?? null
+  const hasErrors = (index: number) => Object.keys(ctx.errors).some((key) => key.startsWith(`${path}.${index}.`))
+
+  // Tree rows: numeric ids (saved block id, or negative for new ones) in list order
+  const rows: Row[] = items.map((item, index) => ({
+    id: item.id ?? -Number(item.key.replace(/\D/g, "") || index + 1) - 1_000_000,
+    parentId: 0,
+    sort: index,
+    title: typeOf(item)?.title ?? "Block",
+    index,
+  }))
+
+  const pageId = ctx.pageId
+  const create = useMutation({
+    mutationFn: (type: BlockType) => addBlock(pageId!, type.id),
+    onSuccess: (added) => {
+      const item: Item = {
+        id: added.id,
+        key: String(added.id),
+        fields: { ...added.fields, json_data: "", images: [], files: [] },
+      }
+      update([...items, item])
+      setEditing(item.key)
+    },
+    onError: (error) =>
+      toast.add({
+        title: "Couldn't add the block",
+        description: error instanceof ApiError ? error.message : "Try again.",
+        type: "error",
+      }),
+  })
+
+  function add(type: BlockType) {
+    // A saved page: create the block in Core now (files can be added at once)
+    if (pageId !== null) {
+      create.mutate(type)
+      return
+    }
+    const item: Item = {
+      key: newKey(),
+      fields: {
+        block: { id: type.id, name: type.name, title: type.title },
+        json_data: "",
+        images: [],
+        files: [],
+      },
+    }
+    update([...items, item])
+    setEditing(item.key)
+  }
+
+  const editingIndex = items.findIndex((item) => item.key === editing)
+  const editingItem = editingIndex >= 0 ? items[editingIndex] : null
+
+  return (
+    <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable} group>
+      <div className="flex flex-col gap-2">
+        {isPending ? (
+          <Skeleton className="h-24 w-full" />
+        ) : (
+          <SortableTree
+            items={rows}
+            rootId={0}
+            label={field.label || "Blocks"}
+            canNest={() => false}
+            canSort={editable}
+            onMove={(_, __, ___, next) => update(next.map((row) => items[row.index]))}
+            empty={<p className="text-muted-foreground rounded-lg border border-dashed p-6 text-sm">No blocks yet. Add the first one.</p>}
+            renderRow={(row, rowCtx) => {
+              const item = items[row.index]
+              const type = typeOf(item)
+              const summary = type ? blockSummary(type.schema, parseValues(item.fields.json_data), language) : ""
+              return (
+                <div className="hover:bg-muted/50 flex min-h-12 items-center gap-2 px-2 py-1.5">
+                  {rowCtx.handle}
+                  <IconCube className="text-muted-foreground size-4 shrink-0" />
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 flex-col items-start text-left"
+                    onClick={() => setEditing(item.key)}
+                    aria-label={`Edit ${type?.title ?? "block"}${summary ? `: ${summary}` : ""}`}
+                  >
+                    <span className="font-medium">{type?.title ?? "Unknown block type"}</span>
+                    {summary && <span className="text-muted-foreground w-full truncate text-xs">{summary}</span>}
+                  </button>
+                  <div className="ml-auto flex shrink-0 items-center gap-2">
+                    {item.id === undefined && <Badge variant="outline">New</Badge>}
+                    {hasErrors(row.index) && (
+                      <Badge variant="destructive">
+                        <IconAlertCircle data-icon="inline-start" />
+                        Check
+                      </Badge>
+                    )}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={<Button type="button" variant="ghost" size="icon-sm" aria-label={`Actions for ${type?.title ?? "block"}`} />}
+                      >
+                        <IconDots />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-auto min-w-44">
+                        <DropdownMenuItem onClick={() => setEditing(item.key)}>
+                          <IconPencil />
+                          {editable ? "Edit" : "View"}
+                        </DropdownMenuItem>
+                        {editable && (
+                          <MoveMenu
+                            move={{
+                              up: rowCtx.move.up,
+                              down: rowCtx.move.down,
+                            }}
+                          />
+                        )}
+                        {editable && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem variant="destructive" onClick={() => update(items.filter((_, i) => i !== row.index))}>
+                              <IconTrash />
+                              Remove
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+              )
+            }}
+          />
+        )}
+        {editable && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-start"
+            disabled={!types.length || create.isPending}
+            onClick={() => setPicking(true)}
+          >
+            {create.isPending ? <Spinner data-icon="inline-start" /> : <IconPlus data-icon="inline-start" />}
+            Add block
+          </Button>
+        )}
+        <PickerDialog
+          open={picking}
+          onOpenChange={setPicking}
+          title="Add block"
+          sections={[
+            {
+              label: "Block types",
+              items: types
+                .filter((t) => t.published)
+                .map((type) => ({
+                  key: String(type.id),
+                  icon: IconCube,
+                  title: type.title,
+                  keywords: [type.name],
+                })),
+              empty: "This website has no block types yet.",
+            },
+          ]}
+          onSelect={(key) => {
+            const type = types.find((t) => String(t.id) === key)
+            if (type) add(type)
+          }}
+        />
+        {editable && !isPending && !types.length && (
+          <p className="text-muted-foreground text-sm">
+            This website has no block types yet. {website.role === "admin" ? "Create them under Blocks." : "Ask a website admin to create them."}
+          </p>
+        )}
+      </div>
+      {editingItem && (
+        <BlockDialog
+          key={editingItem.key}
+          item={editingItem}
+          type={typeOf(editingItem)}
+          editable={editable}
+          pathPrefix={`${path}.${editingIndex}.json_data.`}
+          ctx={ctx}
+          website={website}
+          onApply={(fields) => update(items.map((item, i) => (i === editingIndex ? { ...item, fields: { ...item.fields, ...fields } } : item)))}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </FieldShell>
+  )
+}
+
+/**
+ * One block's fields in a dialog. Values are edited here and applied to the page form with
+ * Done; uploads go to the block's media right away and are applied with it.
+ */
+function BlockDialog({
+  item,
+  type,
+  editable,
+  pathPrefix,
+  ctx,
+  website,
+  onApply,
+  onClose,
+}: {
+  item: Item
+  type: BlockType | null
+  editable: boolean
+  pathPrefix: string
+  ctx: FieldProps["ctx"]
+  website: Website
+  onApply: (fields: Obj) => void
+  onClose: () => void
+}) {
+  const [values, setValues] = useState<Obj>(() => parseValues(item.fields.json_data))
+  const [images, setImages] = useState<PwFile[]>(() => toFiles(item.fields.images))
+  const [files, setFiles] = useState<PwFile[]>(() => toFiles(item.fields.files))
+
+  function done() {
+    if (editable) onApply({ json_data: JSON.stringify(values), images, files })
+    onClose()
+  }
+
+  return (
+    // Only Done, Cancel or Escape close it: a click beside it would lose the edits
+    <Dialog open disablePointerDismissal onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl lg:max-w-5xl">
+        <DialogHeader>
+          <DialogTitle>{type?.title ?? "Unknown block type"}</DialogTitle>
+          {/* Only when there is something to tell */}
+          {(!type || !editable) && (
+            <DialogDescription>
+              {type ? "You can't change this page." : "This block's type was deleted. Remove the block, or ask a website admin."}
+            </DialogDescription>
+          )}
+        </DialogHeader>
+        {type && (
+          <BlockFields
+            defs={type.schema.fields}
+            values={values}
+            onChange={(name, v) => setValues((current) => ({ ...current, [name]: v }))}
+            editable={editable}
+            pathPrefix={pathPrefix}
+            ctx={{ ...ctx, pageId: item.id ?? null }}
+            website={website}
+            media={{
+              itemId: item.id ?? null,
+              images,
+              files,
+              onChange: (field, list) => (field === "images" ? setImages(list) : setFiles(list)),
+            }}
+          />
+        )}
+        <DialogFooter>
+          {editable && (
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+          )}
+          <Button type="button" onClick={done}>
+            {editable ? "Done" : "Close"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

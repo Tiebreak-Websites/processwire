@@ -1,0 +1,150 @@
+import { useMemo, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
+import { IconDots, IconFile, IconHome, IconPencilBolt, IconTrash } from "@tabler/icons-react"
+
+import { DeletePageDialog } from "@/components/delete-page-dialog"
+import { SortableTree } from "@/components/sortable-tree"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Skeleton } from "@/components/ui/skeleton"
+import type { Website } from "@/lib/cms"
+import { descendantsQueryOptions, type PageListItem } from "@/lib/pw"
+import { isHomePage, websiteUrl } from "./api"
+import { QuickEditDialog } from "./quick-edit-dialog"
+
+const noMove = () => {}
+
+/**
+ * The website's pages as a tree under its "pages" container, always expanded (no drag and
+ * drop: pages move with Quick edit → Parent). The home page (house icon) is always first.
+ * Titles open the editor; the row menu has Quick edit (name, parent, template, status) and
+ * Delete, following each page's access from Core.
+ *
+ * With a search (`query`), a flat list of the pages whose title, name or URL contains it,
+ * each with its parents (About › Team), in tree order.
+ */
+export function PageTree({
+  website,
+  root,
+  labels,
+  query = "",
+}: {
+  website: Website
+  root: { id: number; path: string }
+  /** Search text: shows the matching pages as a list */
+  query?: string
+  labels: Record<string, string>
+}) {
+  const [deleting, setDeleting] = useState<PageListItem | null>(null)
+  const [editing, setEditing] = useState<PageListItem | null>(null)
+  const { data, isPending, isError } = useQuery(descendantsQueryOptions(root.id))
+  const site = website.name
+  // The home page always comes first
+  const items = useMemo(() => (data ?? []).map((page) => (isHomePage(page, root) ? { ...page, sort: -1 } : page)), [data, root])
+
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return null
+    const byId = new Map(items.map((page) => [page.id, page]))
+    // Tree order: parents before children, siblings by sort
+    const children = new Map<number, PageListItem[]>()
+    for (const page of items) children.set(page.parentId, [...(children.get(page.parentId) ?? []), page])
+    const ordered: PageListItem[] = []
+    const walk = (parent: number) => {
+      for (const page of (children.get(parent) ?? []).sort((a, b) => a.sort - b.sort)) {
+        ordered.push(page)
+        walk(page.id)
+      }
+    }
+    walk(root.id)
+    return ordered
+      .filter((page) => [page.title, page.name, websiteUrl(page, root)].some((text) => text.toLowerCase().includes(q)))
+      .map((page) => {
+        const trail: string[] = []
+        for (let parent = byId.get(page.parentId); parent; parent = byId.get(parent.parentId)) trail.unshift(parent.title)
+        return { page, trail }
+      })
+  }, [items, query, root])
+
+  if (isPending) return <Skeleton className="h-48 w-full" />
+  if (isError) return <p className="text-destructive text-sm">Couldn't load the pages. Reload to try again.</p>
+
+  /** A page's row: icon, title (opens the editor), parents (search results), URL, status, template, menu */
+  const row = (page: PageListItem, trail?: string[]) => {
+    const url = websiteUrl(page, root)
+    return (
+      <div className="hover:bg-muted/50 flex min-h-11 items-center gap-2 px-3 py-1.5">
+        {url === "/" ? (
+          <IconHome className="text-muted-foreground size-4 shrink-0" />
+        ) : (
+          <IconFile className="text-muted-foreground size-4 shrink-0" />
+        )}
+        <Link to="/$site/pages/$id" params={{ site, id: page.id }} className="min-w-0 truncate font-medium underline-offset-4 hover:underline">
+          {page.title}
+        </Link>
+        {trail && trail.length > 0 && <span className="text-muted-foreground hidden truncate text-xs md:inline">in {trail.join(" › ")}</span>}
+        <span className="text-muted-foreground hidden truncate text-xs sm:inline">{url}</span>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {!page.published && <Badge variant="outline">Unpublished</Badge>}
+          {page.hidden && <Badge variant="secondary">Hidden</Badge>}
+          <span className="text-muted-foreground hidden text-xs md:inline">{labels[page.template] ?? page.template}</span>
+          {(page.access.edit || (page.access.delete && !isHomePage(page, root))) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${page.title}`} />}>
+                <IconDots />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-auto min-w-44">
+                {page.access.edit && (
+                  <DropdownMenuItem onClick={() => setEditing(page)}>
+                    <IconPencilBolt />
+                    Quick edit
+                  </DropdownMenuItem>
+                )}
+                {page.access.delete && !isHomePage(page, root) && (
+                  <>
+                    {page.access.edit && <DropdownMenuSeparator />}
+                    <DropdownMenuItem variant="destructive" onClick={() => setDeleting(page)}>
+                      <IconTrash />
+                      Delete
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      {matches ? (
+        matches.length ? (
+          <ul aria-label={`Pages matching “${query.trim()}”`} className="flex flex-col divide-y rounded-lg border">
+            {matches.map(({ page, trail }) => (
+              <li key={page.id}>{row(page, trail)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted-foreground rounded-lg border p-6 text-sm">No page matches “{query.trim()}”.</p>
+        )
+      ) : (
+        <SortableTree
+          items={items}
+          rootId={root.id}
+          label="Pages"
+          canNest={() => false}
+          canSort={false}
+          onMove={noMove}
+          empty={<p className="text-muted-foreground rounded-lg border p-6 text-sm">No pages yet.</p>}
+          renderRow={(page) => row(page)}
+        />
+      )}
+      <QuickEditDialog website={website} root={root} page={editing} onClose={() => setEditing(null)} />
+      <DeletePageDialog page={deleting} noun="page" onOpenChange={(open) => !open && setDeleting(null)} />
+    </>
+  )
+}

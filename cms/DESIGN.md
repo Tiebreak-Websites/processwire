@@ -1,0 +1,152 @@
+# CMS design rules
+
+How the CMS app looks and behaves. Follow these when adding or changing screens; structure
+and code conventions are in `AGENTS.md`.
+
+## In sync with the ProcessWire admin
+
+**The CMS is a second editor for what ProcessWire has, never more.** Everything it shows or
+changes is a ProcessWire page, field, template or setting that the ProcessWire admin shows
+and changes too, laid out the same way (the template's tabs, field groups, labels,
+descriptions, required, column widths), so both editors stay in sync:
+
+- No CMS-only data, settings or features. A new feature starts in ProcessWire (a field, a
+  template setting, a FieldsetPage), and the CMS follows it (e.g. the SEO tab: a ProcessWire
+  tab and FieldsetPage, shown as a tab in both).
+- The CMS may make the same thing easier (block dialogs instead of raw JSON, pickers, bulk
+  actions, search, drag and drop), but what it changes is the same ProcessWire data.
+- When the ProcessWire admin does something its own way (Content tab for fields outside
+  tabs, "Children sorted by" deciding manual sort), the CMS does the same.
+
+## Components
+
+- Use the stock shadcn components (`src/components/ui/`) with their **default variants**.
+  Customize only when a rule below or a request asks for it.
+- Icons: Tabler (`@tabler/icons-react`).
+
+## Cards
+
+**Forms in the main content area are in a card. Never a card inside a card.**
+
+- Plain fields of a form share a card (on a page: the title).
+- Field groups (ProcessWire fieldsets, FieldsetPages like `seo`) are their own cards, with
+  their title in the card header. A group that is the only field of its tab has no header:
+  the tab names it (the SEO tab).
+- Lists of items that are edited one by one are not in a card: a page's blocks, the block
+  builder's field list.
+- Small side panels (page status, URL, settings in the page sidebar) are cards.
+- Dialogs and sheets don't wrap their form in a card.
+
+The page editor does this with `FieldList grouped` (`components/fields/field-list.tsx`).
+
+## Text
+
+- Field descriptions and notes show under the label in small text (`FieldDescription`:
+  `text-xs`, muted).
+- Spacing inside a field is tight: 8px between label, description and control, the
+  description 4px under its label (`Field` in `components/ui/field.tsx`).
+
+## Tabs
+
+- Default shadcn tabs, not the `line` variant.
+- Tabs that switch a whole form or view (a template's Content | SEO, the block builder's
+  Fields | Preview) go **above** the content, outside the cards, with one action bar for all
+  tabs. A tab with errors gets a red dot; after a failed save the tab of the first error opens.
+- Tabs inside a form (ProcessWire tabs in a dialog or field group) stay in the form.
+
+## Repeaters
+
+Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
+(`components/item-tabs.tsx`):
+
+- Default shadcn **vertical tabs** on the left, one per item, labelled with the item's first
+  text (or "Card 2"); the selected item's fields in a bordered panel on the right. Stacked on
+  small screens.
+- **Add New** is a dashed outline button at the bottom of the tabs, so it doesn't look like a
+  tab. It adds an item and selects it.
+- The panel's header ("Card 2 of 3") moves the item up or down and removes it.
+- A tab with errors inside its item gets an alert icon; new (unsaved) items say "New".
+
+## Blocks
+
+- A page's blocks are a list (drag by the handle, or Move in the row menu), not in a card.
+- Each block is edited in a **wide dialog** (`sm:max-w-3xl lg:max-w-5xl`) that closes only
+  with Done, Cancel or Escape: a click beside it doesn't close it (edits would be lost).
+- On a saved page, Add block creates the block in Core right away, so files can be uploaded
+  at once.
+
+## Dialogs
+
+- A dialog's title is `text-lg`, semibold, with no divider under it (`DialogTitle` in
+  `components/ui/dialog.tsx`). Confirmations (`AlertDialog`) use the same title size.
+- A description under the title only when it tells something the title and the form don't:
+  context ("In About."), a consequence (what a delete removes), a reason (can't edit). Not
+  instructions like "Choose what the field holds" or "You fill in its content next".
+
+## Actions and feedback
+
+- A screen's form actions (Discard changes, Save) are in the sticky `ActionBar` at the bottom
+  (`components/page-editor`); Ctrl/Cmd+S saves.
+- Actions on the edited thing itself (Delete page, Delete item) are in the top bar on the
+  right (`HeaderActions`), as a ghost button in the destructive color; the label hides on
+  small screens (it keeps an `aria-label`). Deleting asks first.
+- Leaving with unsaved changes asks first.
+- Results are toasts (`components/ui/toast`); Core's field errors show on their fields.
+- Empty states use `Empty` with a short explanation of what to do.
+
+## Pickers
+
+- Choosing one of several kinds of thing to add (a field in the block builder, a block on a
+  page) is a dialog with a search box and a grid of tiles (`PickerDialog`,
+  `components/picker-dialog.tsx`): each tile an icon and a name, plus a one-line
+  description where it helps choose (field types; field groups list their fields). Block
+  types are icon and title only. Choosing one adds it and closes the
+  dialog. Not a dropdown menu.
+
+## Creating pages
+
+- Two steps: **New page** opens a small dialog with the title, the template (when the
+  website has several) and the name (URL segment, from the title until edited). OK creates
+  the page, unpublished, and opens it in the editor, where its content is filled in and it
+  is published. If the name is taken, Core makes it unique and the toast says so.
+
+## Block builder
+
+- "Add field" is a picker: field types (`features/blocks/kind-info.ts`) and field groups.
+- The field list shows each field's kind with its icon.
+
+## Bulk actions
+
+- Tables whose rows can be changed together (collections) have a checkbox column: select all
+  on the page in the header, shift-click for a range. The selection resets with the page,
+  search or sort.
+- While rows are selected, a **floating bar at the bottom center** (`BulkActionBar`,
+  `components/bulk-actions.tsx`) shows the count, the actions (ghost buttons; Delete in the
+  destructive color) and Clear; Escape clears too.
+- Each action applies to the selected rows it fits and the user may change; it's disabled
+  when it fits none. Delete asks first. A toast reports how many worked (and failed).
+
+## Sorting
+
+- Lists in a manual order can be reordered by drag and drop: a grip handle first in each
+  row (`DataTable reorder`, the page tree's `SortableTree`). A line shows where the row
+  lands, Escape cancels; the handle also moves the row with ↑/↓ (announced to screen
+  readers). The new order shows at once and is saved right away.
+- Collections: only in the collection's manual order (ProcessWire's "Children sorted by"
+  is manual) and without a search or column sort; otherwise there are no handles.
+
+## Search
+
+- Lists have a search box above them (`InputGroup` with a search icon, `max-w-sm`); the text
+  is kept in the URL (`?q=`). Pages: filters the loaded tree by title, name or URL and shows a
+  flat list of matches with their parents ("in About › Team"); clearing it shows the tree
+  again. Collections: searched by Core (title).
+
+## Loading
+
+- A refresh shows a **full-page spinner** (a centred ring) until the app can show the
+  screen: `index.html` shows it while the JavaScript loads, and `FullPageSpinner`
+  (`components/full-page-spinner.tsx`, same styles) while the session and websites load
+  (`pendingComponent` of the signed-in layout, login and no-access routes). The saved theme
+  is applied in `index.html` first, so dark mode doesn't flash white.
+- Within the app, lists and forms show `Skeleton`s or a small `Spinner` while they load.

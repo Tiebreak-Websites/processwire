@@ -1,0 +1,170 @@
+# Headless multisite CMS: architecture and rules
+
+This ProcessWire install is a headless CMS that manages many websites. Editors work in the
+CMS app (`cms/`, React); websites' front ends (Astro) read content from the public API.
+Only superusers use the ProcessWire admin. For the ProcessWire API itself, see `/AGENTS.md`
+and the `API.md` files in `/wire/`. The build plan and its status is in `/PLAN.md`.
+
+## Goal: new websites without code
+
+Adding a website, its page types, collections and block types must never need code or a
+deploy. Only the **core schema** (below) is in code. Everything website-specific is content
+or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP.
+
+- Core schema: `site/RockMigrations/` (RockMigrations config migrations, one file per
+  field, template or role). Changes are additive: core templates keep fields added in the
+  admin.
+- Website-specific templates and fields: made in the admin. They live in the database, so
+  production is their source of truth: copy the database down to other environments, never
+  push this schema up.
+
+## Page tree
+
+```
+/                              home (root, not a website)
+  {website}/                   website              settings, options, info
+    pages/                     website_pages        page tree of the website
+      home/                    blocks-page or basic-page (the website's page templates)
+    menus/                     website_menus
+      {menu}/                  menu
+        {item}/                menu_item            nested for submenus
+    collections/               website_collections
+      {collection}/            collection           holds items of ONE template
+        {item}/                {item template}
+    blocks/                    website_blocks
+      {block}/                 block                a block type: title + json_data schema
+```
+
+- A website is a child of the root with the `website` template. Its name is its API path
+  (`/api/{website}/`), so it can't be a reserved API name (`auth`, `pw`, `openapi`,
+  `abilities`, `mcp`, `oauth`, `me`).
+- The four containers are created automatically when a website is created.
+- Pages never move between websites (superusers excepted).
+
+## Rules for content modelling (people and agents)
+
+1. **Reuse before creating.** Templates and fields form one shared library for all websites.
+   Use an existing template or field whenever it fits; relabel a field per template with
+   field context (label, description, columnWidth) instead of creating a copy. Name fields
+   for what they hold (`summary`, `image`, `link_url`, `json_data`), never for a website
+   (no `acme_faq`).
+2. **Page templates: `blocks-page` and `basic-page`.** `blocks-page` is built from blocks
+   (`title`, `blocks` repeater); `basic-page` is `title` and rich text (`body`). Both have the
+   SEO tab (`tab_seo` + `seo`: a field group reusing `title`, `summary` and `image`); the
+   fields before it are the Content tab (ProcessWire's own, mirrored by the CMS). Prefer a
+   new block type (a `block` page under the website's `blocks/`) over a new page template;
+   add a page template only for pages whose data must be real fields, and give it the SEO tab.
+3. **A collection holds items of exactly one template**, set in the collection's `templates`
+   field. Never mix item templates in one collection. Collections are data shown as tables
+   in the CMS; anything that needs its own URL in the site belongs under `pages/`.
+4. **Block types belong to a website.** A block page holds its schema in `json_data`.
+5. **Field groups are FieldsetPage fields** (e.g. `button`: label, page or address, new tab;
+   a `slider`: a repeater of slides). Page templates use them as fields; every FieldsetPage
+   is offered in the block builder as a field type (`group` fields,
+   `site/classes/BlockSchema.php`), with its repeaters and nested groups. A group is defined
+   once, in the ProcessWire admin, and needs no code.
+
+## Blocks
+
+- **Block type** (`block` template under `{website}/blocks/`): `title` and `json_data`, which
+  holds the block's schema `{ "fields": [ … ] }`, built in the CMS app's block builder. The
+  format is documented in `site/classes/BlockSchema.php`: field definitions use JsonApi's
+  field description keys (`name`, `kind`, `label`, `required`, `multilanguage`, `options`,
+  `templates`, `maxFiles`, `fields`…) so the CMS renders them with its field components.
+  Kinds: text, textarea, richtext, integer, decimal, checkbox, toggle, options, datetime,
+  email, url, page, image, file, repeater (a list of sub-fields, one level).
+- Each schema field has a stable `name` that never changes once content exists (the label
+  may). Text kinds are `multilanguage` unless set false.
+- **Block on a page** (item of the `blocks` repeater): `block` (reference to a block type of
+  the same website), `json_data` (the values, keyed by schema field name), `images` and
+  `files` (media the values reference by file name).
+- On a saved page, the CMS creates a block in Core as soon as it is added
+  (`POST /api/me/blocks/`), so files can be uploaded to it at once. A block without any
+  content is a placeholder: nothing is required yet and the public API leaves it out. Saving
+  the page without a block deletes it.
+- The schema is never copied to pages. Saving a page rebuilds its values from the current
+  schema, and the API filters values through the current schema when reading, so removed
+  fields disappear. The block builder warns "used on N pages" before a field is removed.
+- Translatable values are stored in the one JSON as `{"default": "…", "de": "…"}`, limited to
+  the website's languages. The API returns the requested language with per-field fallback to
+  the default language. Non-translatable values are stored once.
+- The server checks a block type's schema when it is saved, and checks and normalizes a
+  block's values against its schema on every save, whoever writes them (CMS, API, MCP).
+  `required` on image/file fields is only enforced by the CMS form: files are uploaded to a
+  block after it is saved.
+
+## Users and access
+
+- `website-admin` and `website-editor` roles, plus the `websites` field on the user: the
+  websites the user works on. Both roles work only in the CMS app; non-superusers are kept
+  out of the ProcessWire admin.
+- website-editor: pages, collection items and menus of their websites.
+  website-admin: also the website's settings and block types.
+- Access is enforced with hooks (`site/hooks/access/`, logic in `site/classes/Websites.php`),
+  not with template access settings, so templates made in the admin need no access setup.
+  For website users they decide `editable`, `addable`, `deleteable`, `trashable`,
+  `sortable` and page-context permissions (`$user->hasPermission('page-move', $page)`):
+  their roles' permissions apply in their websites and nowhere else. They don't see other
+  websites' pages through JsonApi either. Guests and superusers keep ProcessWire's rules.
+- Only superusers change a website's `languages` and `templates`.
+
+## Structure rules (enforced on every save, for everyone)
+
+`Websites::checkSave()` (hook `site/hooks/websites/check-structure-rules.php`) rejects a
+save that breaks the structure with `WebsiteRuleException` (JsonApi: `422` with `errors`):
+
+- Templates per parent: containers under a website; pages (the website's page templates)
+  under `pages/` and under pages; `menu` → `menu_item` (nested); `collection` under
+  `collections/`; items of the collection's template in a collection; `block` under `blocks/`.
+- A collection has one item template, which can't change while items of another template exist.
+- Website names can't be API paths (`/api/{name}/` taken by a module or `site/api/`).
+- Page references only point to pages of the same website (or outside websites).
+- Pages don't move between websites (superusers excepted).
+- A block's `json_data` is a JSON object.
+
+## Example website (development)
+
+`ddev exec php site/seeds/example.php` creates or completes the `example` website (pages
+from blocks, block types, menus, an FAQ collection with the `faq_item` template), an empty
+`other` website, and users `example-admin` / `example-editor` (password `EXAMPLE_PASSWORD`,
+default `example-password-1`) on `example` only. Idempotent; development only.
+
+## APIs
+
+- **Public website API** (`site/api/[website]/…`, ApiRouter; responses shaped by
+  `site/classes/WebsiteApi.php`), no API key:
+
+  | Endpoint | Returns |
+  |---|---|
+  | `GET /api/{website}/` | name, title, url, languages, settings (website fields added in the admin) |
+  | `GET /api/{website}/common/` | website + menus + routes: for every page and `getStaticPaths()` |
+  | `GET /api/{website}/pages/` | routes: id, name, template, title, path, paths per language, parentId |
+  | `GET /api/{website}/pages/{id}/` | a route + `seo` { title, description, image } + `fields` (JsonApi format) + `blocks` [ { id, type, data } ] |
+  | `GET /api/{website}/route/?path=/about/` | the same, by path (server-side rendering) |
+  | `GET /api/{website}/menus/{menu}/` | nested items { title, url, page, external, children } |
+  | `GET /api/{website}/collections/{c}/` | items, `?start&limit` (max 500), in the collection's order |
+  | `GET /api/{website}/collections/{c}/{item}/` | one item by name |
+  | `GET /api/{website}/blocks/` | block types with their schemas |
+
+  Paths are relative to the website's `pages/` container; the page named `home` directly in
+  it is `/`. Public: the page and its parents published and not hidden. `?lang` must be one
+  of the website's languages (400 otherwise); without it, the website's first language.
+  Multi-language block values fall back to the website's default language.
+- **CMS app:** `GET /api/me/websites/` (websites of the current user),
+  `POST /api/me/blocks/` (add a block to a page), editing through JsonApi (`/api/pw/`), which
+  respects the access hooks.
+- Endpoints validate input with the Validation module (`processwire-validation` skill).
+- Configuration comes from environment variables, read only in `site/config.php`
+  (`.env.example`).
+
+## Code locations
+
+| What | Where |
+|---|---|
+| Core schema | `site/RockMigrations/{fields,templates,roles}/` |
+| Hooks | `site/hooks/` (AutoloadHooks, one hook per file) |
+| Public and CMS endpoints | `site/api/` (ApiRouter) |
+| Structure, access, page classes | `site/classes/` (`Websites`, `WebsitePage`, `CollectionPage`) |
+| Development seed | `site/seeds/example.php` |
+| CMS app | `cms/` |
+| Later: MCP, OAuth | `site/modules/Mcp`, `site/modules/Oauth` (not installed yet) |

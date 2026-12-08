@@ -1,0 +1,281 @@
+import { queryOptions } from "@tanstack/react-query"
+import { z } from "zod"
+
+import { api } from "@/lib/api"
+
+import { BLOCK_TYPE_TEMPLATE } from "@/lib/cms"
+import { pw, type FieldDescriptor } from "@/lib/pw"
+
+/**
+ * Block types and block values (site/AGENTS.md → "Blocks"; the format and its rules are
+ * site/classes/BlockSchema.php, which checks everything again on save).
+ *
+ * - A block type is a `block` page under the website's `blocks/` container: `title` and
+ *   `json_data` = its schema `{ fields: BlockFieldDef[] }`.
+ * - A block on a page is an item of the page's `blocks` repeater: `block` (the type),
+ *   `json_data` (its values, keyed by field name), `images` and `files` (its media, referenced
+ *   from the values by basename).
+ */
+
+export const BLOCK_KINDS = [
+  "text",
+  "textarea",
+  "richtext",
+  "integer",
+  "decimal",
+  "checkbox",
+  "toggle",
+  "options",
+  "datetime",
+  "email",
+  "url",
+  "page",
+  "image",
+  "file",
+  "repeater",
+  "group",
+] as const
+export type BlockKind = (typeof BLOCK_KINDS)[number]
+
+/** Kinds offered in the builder's kind picker (a group is added from "Field groups") */
+export const FIELD_KINDS = BLOCK_KINDS.filter((kind) => kind !== "group")
+
+export const KIND_LABELS: Record<BlockKind, string> = {
+  text: "Text",
+  textarea: "Textarea",
+  richtext: "Rich text",
+  integer: "Whole number",
+  decimal: "Number",
+  checkbox: "Checkbox",
+  toggle: "Toggle",
+  options: "Options",
+  datetime: "Date",
+  email: "Email",
+  url: "Address (URL)",
+  page: "Page reference",
+  image: "Image",
+  file: "File",
+  repeater: "Repeater",
+  group: "Field group",
+}
+
+export const TEXT_KINDS: BlockKind[] = ["text", "textarea", "richtext"]
+
+export type BlockFieldDef = {
+  name: string
+  kind: BlockKind
+  label: string
+  description?: string
+  notes?: string
+  required?: boolean
+  columnWidth?: number
+  /** Text kinds; default true */
+  multilanguage?: boolean
+  maxlength?: number
+  min?: number
+  max?: number
+  /** options */
+  options?: { value: string; title: string }[]
+  /** options and page: several values */
+  multiple?: boolean
+  /** page: templates the pages must use (empty: any page of the website) */
+  templates?: string[]
+  /** image and file: 1 = one file, 0 = any number */
+  maxFiles?: number
+  /** repeater */
+  maxItems?: number
+  fields?: BlockFieldDef[]
+  /** group: the name of the FieldsetPage field that defines it (e.g. "button") */
+  field?: string
+}
+
+export type BlockSchema = { fields: BlockFieldDef[] }
+
+const fieldDefSchema: z.ZodType<BlockFieldDef> = z.lazy(() =>
+  z
+    .object({
+      name: z.string(),
+      kind: z.enum(BLOCK_KINDS),
+      label: z.string().catch(""),
+      description: z.string().optional(),
+      notes: z.string().optional(),
+      required: z.boolean().optional(),
+      columnWidth: z.number().optional(),
+      multilanguage: z.boolean().optional(),
+      maxlength: z.number().optional(),
+      min: z.number().optional(),
+      max: z.number().optional(),
+      options: z.array(z.object({ value: z.string(), title: z.string() })).optional(),
+      multiple: z.boolean().optional(),
+      templates: z.array(z.string()).optional(),
+      maxFiles: z.number().optional(),
+      maxItems: z.number().optional(),
+      fields: z.array(fieldDefSchema).optional(),
+      field: z.string().optional(),
+    })
+    .loose(),
+)
+
+/** A block type's json_data → its schema ({ fields: [] } when empty or unreadable) */
+export function parseSchema(json: unknown): BlockSchema {
+  if (typeof json !== "string" || !json.trim()) return { fields: [] }
+  try {
+    const parsed = z.object({ fields: z.array(fieldDefSchema) }).safeParse(JSON.parse(json))
+    return parsed.success ? parsed.data : { fields: [] }
+  } catch {
+    return { fields: [] }
+  }
+}
+
+/** Whether a repeater field is a page's `blocks` (items with a block type and json_data) */
+export const isBlocksField = (field: FieldDescriptor) => field.kind === "repeater" && !!field.fields?.block && !!field.fields?.json_data
+
+/** A block's json_data → its values ({} when empty or unreadable) */
+export function parseValues(json: unknown): Record<string, unknown> {
+  if (typeof json !== "string" || !json.trim()) return {}
+  try {
+    const value = JSON.parse(json)
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {}
+  } catch {
+    return {}
+  }
+}
+
+/** Whether a text field is multi-language (the default) */
+export const isMultilanguage = (def: BlockFieldDef) => TEXT_KINDS.includes(def.kind) && def.multilanguage !== false
+
+/** "Button label" → "button_label" (schema field names: [a-z][a-z0-9_]*) */
+export function toFieldName(label: string): string {
+  const name = label
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .replace(/^[0-9_]+/, "")
+    .slice(0, 64)
+  return name || "field"
+}
+
+/** "Hero banner" → "hero-banner" (page names of block types) */
+export const toPageName = (title: string) =>
+  title
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 128) || "block"
+
+/** First text of a block's values, for its row in a page ("Welcome to Example") */
+export function blockSummary(schema: BlockSchema, values: Record<string, unknown>, language: string): string {
+  for (const def of schema.fields) {
+    if (!TEXT_KINDS.includes(def.kind)) continue
+    const value = values[def.name]
+    const text =
+      typeof value === "string"
+        ? value
+        : value && typeof value === "object"
+          ? ((value as Record<string, string>)[language] ?? Object.values(value as Record<string, string>).find(Boolean) ?? "")
+          : ""
+    const plain = text
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+    if (plain) return plain
+  }
+  return ""
+}
+
+// ─── Block types of a website ───────────────────────────────────────────────
+
+export type BlockType = {
+  id: number
+  name: string
+  title: string
+  published: boolean
+  schema: BlockSchema
+  access: { edit: boolean; delete: boolean }
+}
+
+export const blockKeys = {
+  all: ["blocks"] as const,
+  types: (blocksId: number) => ["blocks", blocksId] as const,
+}
+
+const blockTypeListSchema = z.object({
+  items: z.array(
+    z
+      .object({
+        id: z.number(),
+        name: z.string(),
+        title: z.string(),
+        published: z.boolean(),
+        access: z.object({ edit: z.boolean(), delete: z.boolean() }).loose(),
+        fields: z.object({ json_data: z.unknown().optional() }).loose().optional(),
+      })
+      .loose(),
+  ),
+})
+
+/** The block types under a website's blocks/ container, with their schemas (JsonApi) */
+export const blockTypesQueryOptions = (blocksId: number) =>
+  queryOptions({
+    queryKey: blockKeys.types(blocksId),
+    queryFn: async (): Promise<BlockType[]> => {
+      const list = await pw.findPages(
+        {
+          parent: blocksId,
+          template: BLOCK_TYPE_TEMPLATE,
+          status: "all",
+          sort: "sort",
+          fields: "json_data",
+          limit: 500,
+        },
+        blockTypeListSchema,
+      )
+      return list.items.map((item) => ({
+        id: item.id,
+        name: item.name,
+        title: item.title,
+        published: item.published,
+        access: item.access,
+        schema: parseSchema(item.fields?.json_data),
+      }))
+    },
+    enabled: blocksId > 0,
+  })
+
+// ─── Adding a block to a page ───────────────────────────────────────────────
+
+const addedBlockSchema = z.object({
+  id: z.number(),
+  fields: z.record(z.string(), z.unknown()),
+})
+
+/**
+ * Add an empty block of a type to a saved page right away (`POST /api/me/blocks/`), so files
+ * can be uploaded to it. Returns it like JsonApi's repeater items: `{ id, fields }`. The page
+ * form then lists it; saving the page without it deletes it. An empty block is a placeholder
+ * the public API leaves out.
+ */
+export const addBlock = (pageId: number, blockTypeId: number) => api.post("/api/me/blocks/", { page: pageId, block: blockTypeId }, addedBlockSchema)
+
+// ─── Field groups ───────────────────────────────────────────────────────────
+
+/**
+ * A field group a block can use: a FieldsetPage field of ProcessWire (e.g. "button"), its
+ * fields as block field definitions (`GET /api/me/block-groups/`, BlockSchema::groupDef).
+ * Groups are made in ProcessWire, not in the CMS.
+ */
+export type BlockGroup = { name: string; label: string; description: string; fields: BlockFieldDef[] }
+
+const blockGroupsSchema = z.object({
+  items: z.array(z.object({ name: z.string(), label: z.string(), description: z.string(), fields: z.array(fieldDefSchema) })),
+})
+
+export const blockGroupsQueryOptions = queryOptions({
+  queryKey: [...blockKeys.all, "groups"] as const,
+  queryFn: async (): Promise<BlockGroup[]> => (await api.get("/api/me/block-groups/", blockGroupsSchema)).items,
+  staleTime: 5 * 60 * 1000,
+})

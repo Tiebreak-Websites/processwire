@@ -1,0 +1,45 @@
+# ---------------------------------------------------------------
+# ProcessWire
+# ---------------------------------------------------------------
+
+# Runtime assets: uploads, cache, sessions, logs, backups, etc.
+# Keep only the protective .htaccess / index.php in site/assets.
+/site/assets/*
+!/site/assets/.htaccess
+!/site/assets/index.php
+
+# site/config.php reads all secrets from .env / environment variables and is committed.
+/site/config-dev.php
+/site/config-local.php
+
+# Installer leftovers (remove these from the server after install)
+/install.php
+/site-*/
+
+# ---------------------------------------------------------------
+# Dependencies / build output
+# ---------------------------------------------------------------
+/vendor/
+node_modules/
+.env
+.env.*
+!.env.example
+
+# ---------------------------------------------------------------
+# Editors / OS
+# ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# ---------------------------------------------------------------
+# Claude Code (local settings only)
+# ---------------------------------------------------------------
+.claude/settings.local.json
+/cms/dist/

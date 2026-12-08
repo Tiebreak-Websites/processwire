@@ -1,0 +1,132 @@
+import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { useParams } from "@tanstack/react-router"
+import { z } from "zod"
+
+import { api } from "@/lib/api"
+
+/**
+ * The websites the current user works on (`GET /api/me/websites/`, site/api/me/), with their
+ * role, containers, collections, menus and block types. Everything else (pages, items, menu
+ * items, block types, settings) is read and written through JsonApi (`lib/pw.ts`). See
+ * site/AGENTS.md for the website structure.
+ */
+
+export const collectionSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  title: z.string(),
+  published: z.boolean(),
+  /** Template of the collection's items, null until it is set */
+  itemTemplate: z.string().nullable(),
+  /** Item fields shown as table columns, in order */
+  columns: z.array(z.string()),
+  /** Default sort, JsonApi format: "-date", "title", "sort" (manual) */
+  sort: z.string(),
+})
+export type Collection = z.infer<typeof collectionSchema>
+
+export const menuSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  title: z.string(),
+})
+export type Menu = z.infer<typeof menuSchema>
+
+export const blockTypeSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  title: z.string(),
+  /** Blocks of pages using this type (the block builder warns before removing fields) */
+  usage: z.number(),
+})
+export type BlockTypeRef = z.infer<typeof blockTypeSchema>
+
+export const websiteSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  title: z.string(),
+  published: z.boolean(),
+  /** Hidden in ProcessWire: only superusers get it */
+  hidden: z.boolean(),
+  /** admin: also the website's settings and block types; editor: pages, items and menus */
+  role: z.enum(["admin", "editor"]),
+  /** Front-end address of the website ("" when not set) */
+  url: z.string(),
+  /** Language names the website uses, default first */
+  languages: z.array(z.string()),
+  /** Templates offered for new pages */
+  pageTemplates: z.array(z.string()),
+  /** The website's containers */
+  pagesId: z.number().nullable(),
+  menusId: z.number().nullable(),
+  collectionsId: z.number().nullable(),
+  blocksId: z.number().nullable(),
+  collections: z.array(collectionSchema),
+  menus: z.array(menuSchema),
+  blocks: z.array(blockTypeSchema),
+})
+export type Website = z.infer<typeof websiteSchema>
+
+const websitesSchema = z.object({
+  items: z.array(websiteSchema),
+  /** The ProcessWire admin, for superusers (null for others) */
+  adminUrl: z.string().nullable(),
+})
+
+export const cmsKeys = {
+  all: ["cms"] as const,
+  websites: ["cms", "websites"] as const,
+}
+
+/** The whole response, fetched once; the options below read from it */
+const websitesResponseQueryOptions = queryOptions({
+  queryKey: [...cmsKeys.all, "me"] as const,
+  queryFn: () => api.get("/api/me/websites/", websitesSchema),
+  staleTime: 60 * 1000,
+})
+
+/** The user's websites (a list; invalidate `cmsKeys.all` to reload) */
+export const websitesQueryOptions = queryOptions({
+  queryKey: cmsKeys.websites,
+  queryFn: async ({ client }) => (await client.fetchQuery(websitesResponseQueryOptions)).items,
+  staleTime: 60 * 1000,
+})
+
+/** The ProcessWire admin URL (superusers only, else null) */
+export const adminUrlQueryOptions = queryOptions({
+  queryKey: [...cmsKeys.all, "adminUrl"] as const,
+  queryFn: async ({ client }) => (await client.fetchQuery(websitesResponseQueryOptions)).adminUrl,
+  staleTime: 60 * 1000,
+})
+
+/** The template of menu items (site/RockMigrations/templates/menu_item.php) */
+export const MENU_ITEM_TEMPLATE = "menu_item"
+
+/** The template of block types (site/RockMigrations/templates/block.php) */
+export const BLOCK_TYPE_TEMPLATE = "block"
+
+/** Last website the user worked on, to open it again */
+const LAST_SITE_KEY = "cms.lastWebsite"
+export const lastWebsite = {
+  get: () => localStorage.getItem(LAST_SITE_KEY),
+  set: (name: string) => localStorage.setItem(LAST_SITE_KEY, name),
+}
+
+/**
+ * The website of the current route (`/$site/…`). Only use under `routes/_app/$site/`, whose
+ * layout loads the websites and 404s unknown names.
+ */
+export function useWebsite(): Website {
+  const { site } = useParams({ strict: false }) as { site?: string }
+  const { data } = useSuspenseQuery(websitesQueryOptions)
+  const website = data.find((w) => w.name === site)
+  if (!website) throw new Error(`Website "${site}" is not loaded`)
+  return website
+}
+
+/** The website of the current route, or null outside `/$site/…` */
+export function useCurrentWebsite(): Website | null {
+  const { site } = useParams({ strict: false }) as { site?: string }
+  const { data } = useQuery(websitesQueryOptions)
+  return data?.find((w) => w.name === site) ?? null
+}
