@@ -74,6 +74,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   with Done, Cancel or Escape: a click beside it doesn't close it (edits would be lost).
 - On a saved page, Add block creates the block in Core right away, so files can be uploaded
   at once.
+- A block type may split its fields into **tabs** (a `tab` entry in the schema, layout only,
+  like a ProcessWire tab): the block dialog shows default tabs at its top, fields before the
+  first tab on "Content". Not saved with the content.
 
 ## Dialogs
 
@@ -97,11 +100,11 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 ## Pickers
 
 - Choosing one of several kinds of thing to add (a field in the block builder, a block on a
-  page) is a dialog with a search box and a grid of tiles (`PickerDialog`,
-  `components/picker-dialog.tsx`): each tile an icon and a name, plus a one-line
-  description where it helps choose (field types; field groups list their fields). Block
-  types are icon and title only. Choosing one adds it and closes the
-  dialog. Not a dropdown menu.
+  page) is a **command palette**: shadcn `Command` in a dialog (`PickerDialog`,
+  `components/picker-dialog.tsx`). Type to filter, ↑/↓ and Enter to choose, or click. Rows
+  have an icon and a name, plus a short description where it helps choose (field types;
+  field groups list their fields); block types are icon and title. Sections are the list's
+  groups. Choosing one adds it and closes the palette.
 
 ## Creating pages
 

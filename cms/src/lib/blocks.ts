@@ -34,11 +34,12 @@ export const BLOCK_KINDS = [
   "file",
   "repeater",
   "group",
+  "tab",
 ] as const
 export type BlockKind = (typeof BLOCK_KINDS)[number]
 
-/** Kinds offered in the builder's kind picker (a group is added from "Field groups") */
-export const FIELD_KINDS = BLOCK_KINDS.filter((kind) => kind !== "group")
+/** Kinds offered in the builder's kind picker (groups and tabs have their own sections) */
+export const FIELD_KINDS = BLOCK_KINDS.filter((kind) => kind !== "group" && kind !== "tab")
 
 export const KIND_LABELS: Record<BlockKind, string> = {
   text: "Text",
@@ -57,6 +58,7 @@ export const KIND_LABELS: Record<BlockKind, string> = {
   file: "File",
   repeater: "Repeater",
   group: "Field group",
+  tab: "Tab",
 }
 
 export const TEXT_KINDS: BlockKind[] = ["text", "textarea", "richtext"]

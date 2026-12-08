@@ -221,6 +221,8 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
           open={picking}
           onOpenChange={setPicking}
           title="Add block"
+          placeholder="Search block types…"
+          empty={types.length ? "No block type matches." : "This website has no block types yet."}
           sections={[
             {
               label: "Block types",
@@ -232,7 +234,6 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
                   title: type.title,
                   keywords: [type.name],
                 })),
-              empty: "This website has no block types yet.",
             },
           ]}
           onSelect={(key) => {

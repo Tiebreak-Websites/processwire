@@ -11,6 +11,7 @@ import type { FieldContext } from "@/components/fields/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ApiError } from "@/lib/api"
 import { blockGroupsQueryOptions, isMultilanguage, type BlockFieldDef } from "@/lib/blocks"
 import type { Website } from "@/lib/cms"
@@ -47,6 +48,7 @@ type Props = {
  */
 export function BlockFields(props: Props) {
   if (!props.defs.length) return <p className="text-muted-foreground text-sm">This block type has no fields yet.</p>
+  if (props.defs.some((def) => def.kind === "tab")) return <BlockTabs {...props} />
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-6">
       {props.defs.map((def) => (
@@ -55,6 +57,45 @@ export function BlockFields(props: Props) {
         </div>
       ))}
     </div>
+  )
+}
+
+/**
+ * A block's fields split by its tabs (layout only, like ProcessWire tabs): default tabs at the
+ * top, the fields before the first tab on a "Content" tab. A tab with errors gets a dot; the
+ * dialog opens on the tab of the first error.
+ */
+function BlockTabs(props: Props) {
+  const tabs: { key: string; label: string; defs: BlockFieldDef[] }[] = []
+  for (const def of props.defs) {
+    if (def.kind === "tab") tabs.push({ key: def.name, label: def.label || def.name, defs: [] })
+    else {
+      if (!tabs.length) tabs.push({ key: "_content", label: "Content", defs: [] })
+      tabs[tabs.length - 1].defs.push(def)
+    }
+  }
+  const hasErrors = (tab: (typeof tabs)[number]) =>
+    Object.keys(props.ctx.errors).some((key) =>
+      tab.defs.some((def) => key === props.pathPrefix + def.name || key.startsWith(`${props.pathPrefix}${def.name}.`)),
+    )
+  const [active, setActive] = useState(() => (tabs.find(hasErrors) ?? tabs[0]).key)
+
+  return (
+    <Tabs value={tabs.some((t) => t.key === active) ? active : tabs[0].key} onValueChange={(v) => setActive(String(v))} className="gap-4">
+      <TabsList className="max-w-full justify-start overflow-x-auto">
+        {tabs.map((tab) => (
+          <TabsTrigger key={tab.key} value={tab.key}>
+            {tab.label}
+            {hasErrors(tab) && <span className="bg-destructive size-1.5 rounded-full" aria-label="Has errors" />}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {tabs.map((tab) => (
+        <TabsContent key={tab.key} value={tab.key}>
+          {tab.defs.length ? <BlockFields {...props} defs={tab.defs} /> : <p className="text-muted-foreground text-sm">No fields on this tab yet.</p>}
+        </TabsContent>
+      ))}
+    </Tabs>
   )
 }
 

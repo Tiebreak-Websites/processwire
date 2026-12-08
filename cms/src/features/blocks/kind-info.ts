@@ -4,6 +4,7 @@ import {
   IconCalendar,
   IconDecimal,
   IconFileSymlink,
+  IconLayoutNavbar,
   IconLetterT,
   IconLink,
   IconListDetails,
@@ -38,4 +39,5 @@ export const KIND_INFO: Record<BlockKind, { icon: Icon; description: string }> =
   file: { icon: IconPaperclip, description: "One or several files" },
   repeater: { icon: IconStack2, description: "A list of items with their own fields" },
   group: { icon: IconBoxMultiple, description: "A field group from ProcessWire" },
+  tab: { icon: IconLayoutNavbar, description: "Puts the fields after it on a tab" },
 }

@@ -1,9 +1,7 @@
-import { useState } from "react"
-import { IconSearch, type Icon } from "@tabler/icons-react"
+import { Fragment } from "react"
+import type { Icon } from "@tabler/icons-react"
 
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command"
 
 export type PickerItem = {
   key: string
@@ -17,106 +15,69 @@ export type PickerItem = {
 
 export type PickerSection = {
   label: string
-  /** Small text under the section label */
-  note?: string
   items: PickerItem[]
-  /** Shown when the section has no items at all (not when the search hides them) */
-  empty?: string
 }
 
 /**
- * Choose one thing from a grid of tiles (DESIGN.md → "Pickers"): icon, name and a one-line
- * description, grouped in sections, filtered by a search box. Choosing one closes the dialog.
- * Used for Add field (block builder) and Add block (pages).
+ * Choose one thing to add (DESIGN.md → "Pickers"): a command palette (shadcn `Command` in a
+ * dialog). Type to filter, ↑/↓ and Enter to choose, or click; sections are the list's groups.
+ * Choosing one closes it. Used for Add field (block builder) and Add block (pages).
  */
 export function PickerDialog({
   open,
   onOpenChange,
   title,
-  description,
+  placeholder = "Search…",
   sections,
+  empty = "Nothing matches.",
   onSelect,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** For screen readers (the palette shows no title) */
   title: string
-  description?: string
+  placeholder?: string
   sections: PickerSection[]
+  /** Shown when nothing matches the search, or there is nothing to choose */
+  empty?: string
   onSelect: (key: string) => void
 }) {
-  const [query, setQuery] = useState("")
-  const q = query.trim().toLowerCase()
-  const matches = (item: PickerItem) => !q || [item.title, item.description ?? "", ...(item.keywords ?? [])].some((t) => t.toLowerCase().includes(q))
-
-  function close() {
-    onOpenChange(false)
-    setQuery("")
-  }
-
+  const shown = sections.filter((section) => section.items.length)
   return (
-    <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
-        </DialogHeader>
-        <InputGroup>
-          <InputGroupAddon>
-            <IconSearch />
-          </InputGroupAddon>
-          <InputGroupInput aria-label="Search" placeholder="Search…" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
-        </InputGroup>
-        {sections.map((section) => {
-          if (!section.items.length && !section.empty) return null
-          const items = section.items.filter(matches)
-          return (
-            <section key={section.label} aria-label={section.label} className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">{section.label}</h3>
-                {section.note && <p className="text-muted-foreground text-xs">{section.note}</p>}
-              </div>
-              {!section.items.length ? (
-                <p className="text-muted-foreground text-sm">{section.empty}</p>
-              ) : items.length ? (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.map((item) => (
-                    <Tile
+    <CommandDialog open={open} onOpenChange={onOpenChange} title={title} description={placeholder} className="sm:max-w-xl">
+      <Command>
+        <CommandInput placeholder={placeholder} autoFocus />
+        <CommandList className="max-h-[min(28rem,60svh)]">
+          <CommandEmpty>{empty}</CommandEmpty>
+          {shown.map((section, index) => (
+            <Fragment key={section.label}>
+              {index > 0 && <CommandSeparator />}
+              <CommandGroup heading={section.label}>
+                {section.items.map((item) => {
+                  const ItemIcon = item.icon
+                  return (
+                    <CommandItem
                       key={item.key}
-                      item={item}
-                      onClick={() => {
+                      value={item.key}
+                      keywords={[item.title, item.description ?? "", ...(item.keywords ?? [])]}
+                      onSelect={() => {
                         onSelect(item.key)
-                        close()
+                        onOpenChange(false)
                       }}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <p className="text-muted-foreground text-sm">Nothing matches “{query.trim()}”.</p>
-              )}
-            </section>
-          )
-        })}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function Tile({ item, onClick }: { item: PickerItem; onClick: () => void }) {
-  const TileIcon = item.icon
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      className={`h-auto justify-start gap-3 p-3 text-left whitespace-normal ${item.description ? "items-start" : "items-center"}`}
-      onClick={onClick}
-    >
-      <span className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-md">
-        <TileIcon className="size-5" />
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-medium">{item.title}</span>
-        {item.description && <span className="text-muted-foreground line-clamp-2 text-xs font-normal">{item.description}</span>}
-      </span>
-    </Button>
+                    >
+                      <ItemIcon />
+                      <div className="flex min-w-0 flex-col">
+                        <span>{item.title}</span>
+                        {item.description && <span className="text-muted-foreground truncate text-xs">{item.description}</span>}
+                      </div>
+                    </CommandItem>
+                  )
+                })}
+              </CommandGroup>
+            </Fragment>
+          ))}
+        </CommandList>
+      </Command>
+    </CommandDialog>
   )
 }

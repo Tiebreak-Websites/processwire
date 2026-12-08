@@ -68,6 +68,8 @@ const toDrafts = (defs: BlockFieldDef[]): Draft[] =>
 /** Drafts → the schema's field definitions: only the keys that apply to each kind */
 function toDefs(drafts: Draft[]): BlockFieldDef[] {
   return drafts.map((d) => {
+    // A tab is layout only: name and label
+    if (d.kind === "tab") return { name: d.name, kind: d.kind, label: d.label.trim() || d.name }
     const def: BlockFieldDef = {
       name: d.name,
       kind: d.kind,
@@ -124,7 +126,7 @@ function check(drafts: Draft[], out: Record<string, string> = {}): Record<string
 }
 
 /** Names of fields (top level, the ones that hold content) */
-const names = (defs: BlockFieldDef[]) => new Set(defs.map((d) => d.name))
+const names = (defs: BlockFieldDef[]) => new Set(defs.filter((d) => d.kind !== "tab").map((d) => d.name))
 
 const blockTypeSavedSchema = z.object({ id: z.number() }).loose()
 
@@ -350,7 +352,7 @@ function DraftList({ drafts, onChange, open, setOpen, problems, locked, depth, w
             key={draft.key}
             open={isOpen}
             onOpenChange={(o) => setOpen((s) => ({ ...s, [draft.key]: o }))}
-            className="bg-card rounded-lg border"
+            className={draft.kind === "tab" ? "bg-muted/60 mt-2 rounded-lg border border-dashed" : "bg-card rounded-lg border"}
             data-invalid={!!problem || undefined}
           >
             <div className="flex items-center gap-1 p-1 pl-2">
@@ -448,6 +450,35 @@ function DraftSettings({
     : draft.templates.length === 1 && draft.templates[0] === "collection"
       ? "collections"
       : "templates"
+
+  // A tab: its label (shown on the tab) and name only
+  if (draft.kind === "tab") {
+    return (
+      <div className="flex flex-col gap-5">
+        {problem && <FieldError>{problem}</FieldError>}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor={id("label")}>Label</FieldLabel>
+            <Input
+              id={id("label")}
+              value={draft.label}
+              onChange={(e) => patch({ label: e.target.value, ...(!draft.nameEdited ? { name: `tab_${toFieldName(e.target.value)}` } : {}) })}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={id("name")}>Name</FieldLabel>
+            <Input
+              id={id("name")}
+              value={draft.name}
+              className="font-mono"
+              onChange={(e) => patch({ name: e.target.value.toLowerCase(), nameEdited: true })}
+            />
+          </Field>
+        </div>
+        <FieldDescription>The fields after this tab, until the next one, are on it. Not saved with the content.</FieldDescription>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-5">

@@ -5,8 +5,8 @@ import { FIELD_KINDS, KIND_LABELS, type BlockGroup, type BlockKind } from "@/lib
 import { KIND_INFO } from "./kind-info"
 
 /**
- * Add a field to a block type: field kinds and field groups (FieldsetPage fields of
- * ProcessWire) as tiles (PickerDialog). Choosing one adds it.
+ * Add a field to a block type: field kinds, layout (tab) and field groups (FieldsetPage
+ * fields of ProcessWire) in a command palette (PickerDialog). Choosing one adds it.
  */
 export function AddFieldDialog({
   open,
@@ -18,7 +18,7 @@ export function AddFieldDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   groups: BlockGroup[]
-  /** False inside a repeater (repeaters can't be nested) */
+  /** False inside a repeater (no repeaters or tabs inside repeaters) */
   allowRepeater: boolean
   onSelect: (kind: BlockKind, group?: BlockGroup) => void
 }) {
@@ -28,6 +28,7 @@ export function AddFieldDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Add field"
+      placeholder="Search field types…"
       sections={[
         {
           label: "Fields",
@@ -39,9 +40,24 @@ export function AddFieldDialog({
             keywords: [kind],
           })),
         },
+        ...(allowRepeater
+          ? [
+              {
+                label: "Layout",
+                items: [
+                  {
+                    key: "kind:tab",
+                    icon: KIND_INFO.tab.icon,
+                    title: KIND_LABELS.tab,
+                    description: KIND_INFO.tab.description,
+                    keywords: ["tab", "layout"],
+                  },
+                ],
+              },
+            ]
+          : []),
         {
           label: "Field groups",
-          note: "Defined in ProcessWire (FieldsetPage fields); changes there apply to every block using them.",
           items: groups.map((group) => ({
             key: `group:${group.name}`,
             icon: IconBoxMultiple,

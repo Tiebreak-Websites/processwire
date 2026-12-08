@@ -108,6 +108,7 @@ $blockType = function(string $name, string $title, array $fields) use ($page, $b
 $hero = $blockType('hero', 'Hero', [
 	['name' => 'headline', 'kind' => 'text', 'label' => 'Headline', 'required' => true],
 	['name' => 'text', 'kind' => 'textarea', 'label' => 'Text'],
+	['name' => 'tab_media', 'kind' => 'tab', 'label' => 'Media'], // layout only: a tab in the form
 	['name' => 'image', 'kind' => 'image', 'label' => 'Image', 'maxFiles' => 1],
 	['name' => 'button', 'kind' => 'group', 'field' => 'button', 'label' => 'Button'],
 ]);

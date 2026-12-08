@@ -33,6 +33,9 @@
  *   nested groups included, so a group is defined once in ProcessWire and reused by page
  *   templates and block types. The block builder offers every FieldsetPage field.
  *   The value is an object keyed by the group's field names.
+ * - tab: layout only, like a ProcessWire tab: the fields after it (until the next tab) are on
+ *   that tab in the form; fields before the first tab are on a "Content" tab. Top level only;
+ *   it has no value (left out of json_data and of the API's data).
  *
  * Values of a block on a page (`json_data` of a `blocks` repeater item) are an object keyed
  * by field name. Stored forms: text kinds a string or { language: string }; integer/decimal a
@@ -45,7 +48,7 @@ class BlockSchema extends Wire {
 
 	const kinds = [
 		'text', 'textarea', 'richtext', 'integer', 'decimal', 'checkbox', 'toggle', 'options',
-		'datetime', 'email', 'url', 'page', 'image', 'file', 'repeater', 'group',
+		'datetime', 'email', 'url', 'page', 'image', 'file', 'repeater', 'group', 'tab',
 	];
 
 	const textKinds = ['text', 'textarea', 'richtext'];
@@ -119,6 +122,12 @@ class BlockSchema extends Wire {
 			$names[$name] = true;
 			if(!in_array($kind, self::kinds, true)) { $errors["$p.kind"] = 'One of: ' . implode(', ', self::kinds); continue; }
 			if($kind === 'repeater' && $depth > 0) { $errors["$p.kind"] = 'Repeaters can not be nested'; continue; }
+			if($kind === 'tab') {
+				// Layout only: a name and a label, no value
+				if($depth > 0) { $errors["$p.kind"] = 'Tabs only at the top level of a block'; continue; }
+				$out[] = ['name' => $name, 'kind' => 'tab', 'label' => trim((string) ($def['label'] ?? '')) ?: ucfirst(str_replace('_', ' ', $name))];
+				continue;
+			}
 			$group = null;
 			if($kind === 'group') {
 				$group = self::groupDef((string) ($def['field'] ?? ''));
@@ -344,6 +353,7 @@ class BlockSchema extends Wire {
 	protected function normalizeLevel(array $defs, array $values, RepeaterPage $item, WebsitePage $website, array $languages, string $path, array &$errors): array {
 		$out = [];
 		foreach($defs as $def) {
+			if($def['kind'] === 'tab') continue; // layout, no value
 			$name = $def['name'];
 			$p = $path === '' ? $name : "$path.$name";
 			$value = $values[$name] ?? null;
@@ -526,6 +536,7 @@ class BlockSchema extends Wire {
 	protected function resolveLevel(array $defs, array $values, RepeaterPage $item, WebsiteApi $api): array {
 		$out = [];
 		foreach($defs as $def) {
+			if($def['kind'] === 'tab') continue; // layout, no value
 			$out[$def['name']] = $this->resolveValue($def, $values[$def['name']] ?? null, $item, $api);
 		}
 		return $out;
