@@ -1,6 +1,16 @@
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query"
+import { IconLanguage } from "@tabler/icons-react"
 import { z } from "zod"
 
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
@@ -13,9 +23,11 @@ import { pw, pwKeys, type PageAccess } from "@/lib/pw"
  * publish access. Hidden pages are not on the website (only requests with ?env=dev, in
  * development, get them).
  *
- * Stacked (the sidebar), on websites with several languages: "Active in …" for each language
- * but the default, ProcessWire's "Active" checkbox next to the language's page name
- * (JsonApi `languageStatus`). A page inactive in a language isn't on the website in it.
+ * Stacked (the sidebar), on websites with several languages: an "Active languages" dropdown
+ * with a checkbox per language (DESIGN.md → "Languages"): ProcessWire's "Active" checkbox
+ * next to the language's page name (JsonApi `languageStatus`), each saved right away. A page
+ * inactive in a language isn't on the website in it. The default language follows Published
+ * (shown, not changeable there).
  */
 export function PageStatus({
   page,
@@ -34,6 +46,9 @@ export function PageStatus({
   const stacked = layout === "stacked"
   const locked = !!lockPublished && page.published
   const languages = useWebsiteLanguages()
+  // The install's default language counts as active: it follows Published
+  const defaultLanguage = languages.find((l) => l.default)
+  const defaultCount = defaultLanguage ? 1 : 0
   const otherLanguages = stacked && page.languageStatus ? languages.filter((l) => !l.default && l.name in page.languageStatus!) : []
   const update = useMutation({
     mutationFn: (body: { published?: boolean; hidden?: boolean; languageStatus?: Record<string, boolean> }) =>
@@ -89,24 +104,41 @@ export function PageStatus({
           {stacked && <FieldDescription>Not on the website. Front ends in dev mode (?env=dev) still get it.</FieldDescription>}
         </FieldContent>
       </Field>
-      {otherLanguages.map((lang) => (
-        <Field key={lang.name} orientation="horizontal" data-disabled={!page.access.edit || undefined}>
-          <Switch
-            id={`active-${lang.name}-${page.id}`}
-            checked={!!page.languageStatus?.[lang.name]}
-            disabled={!page.access.edit || update.isPending}
-            onCheckedChange={(active) => update.mutate({ languageStatus: { [lang.name]: active } })}
-          />
-          <FieldContent>
-            <FieldLabel htmlFor={`active-${lang.name}-${page.id}`}>Active in {lang.title || lang.name}</FieldLabel>
-            <FieldDescription>
-              {page.languageStatus?.[lang.name]
-                ? `On the website in ${lang.title || lang.name}.`
-                : `Not on the website in ${lang.title || lang.name}.`}
-            </FieldDescription>
-          </FieldContent>
-        </Field>
-      ))}
+      {otherLanguages.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="w-full justify-between" />}>
+            <span className="flex items-center gap-1.5">
+              <IconLanguage />
+              Active languages
+            </span>
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {otherLanguages.filter((l) => page.languageStatus?.[l.name]).length + defaultCount} of {otherLanguages.length + defaultCount}
+            </span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="max-h-80 w-56">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Active languages</DropdownMenuLabel>
+              {defaultLanguage && (
+                // Follows Published: shown for completeness, changed with the Published switch
+                <DropdownMenuCheckboxItem checked={page.published} disabled>
+                  {defaultLanguage.title || defaultLanguage.name}
+                  <span className="text-muted-foreground text-xs">(Published)</span>
+                </DropdownMenuCheckboxItem>
+              )}
+              {otherLanguages.map((lang) => (
+                <DropdownMenuCheckboxItem
+                  key={lang.name}
+                  checked={!!page.languageStatus?.[lang.name]}
+                  disabled={!page.access.edit || update.isPending}
+                  onCheckedChange={(active) => update.mutate({ languageStatus: { [lang.name]: active } })}
+                >
+                  {lang.title || lang.name}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   )
 }

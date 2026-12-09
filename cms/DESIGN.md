@@ -94,8 +94,11 @@ every field.
   in their placeholder (the files are shared, their descriptions translated).
 - Lists and block summaries show text in the language being edited (the default language's
   when it's empty).
-- A page's Status card has **Active in …** for each language but the default
-  (ProcessWire's "Active" checkbox next to the language's page name), saved right away.
+- A page's Status card has an **Active languages** dropdown (outline button with "8 of 10")
+  with a checkbox per language (`DropdownMenuCheckboxItem`; ProcessWire's "Active" checkbox
+  next to the language's page name), each saved right away; the menu stays open. The default
+  language is listed checked and disabled: it follows Published. Never a switch per
+  language in the card itself: a website may have many languages.
 - A block's row menu has **Show in** (a checkbox per language; the item's `languages`
   field, none = all), saved with the page. A block limited to some languages has a badge
   with them ("English only"); one that doesn't show in the language being edited is muted.
