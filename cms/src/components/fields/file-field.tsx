@@ -167,14 +167,15 @@ export function FileField({ field, value, onChange, editable, path, ctx }: Field
                   onChange={(d) => setDescription(file.basename, d)}
                   languages={typeof file.description === "object" && file.description ? ctx.languages : []}
                   id={`${id}-${file.basename}-description`}
-                  render={(text, set, inputId) => (
+                  render={(text, set, inputId, lang) => (
                     <Input
                       id={inputId}
                       value={text}
                       onChange={(event) => set(event.target.value)}
                       disabled={!editable}
-                      placeholder={isImage ? "Alternative text" : "Description"}
-                      aria-label={`${isImage ? "Alternative text" : "Description"} for ${file.basename}`}
+                      // The file is shared by all languages; its description is translated
+                      placeholder={`${isImage ? "Alternative text" : "Description"}${lang && lang !== ctx.languages[0] ? ` (${lang.title || lang.name})` : ""}`}
+                      aria-label={`${isImage ? "Alternative text" : "Description"}${lang && lang !== ctx.languages[0] ? ` in ${lang.title || lang.name}` : ""} for ${file.basename}`}
                       className="h-8 text-xs"
                     />
                   )}

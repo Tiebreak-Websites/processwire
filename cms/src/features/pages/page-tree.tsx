@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router"
 import { IconDots, IconFile, IconHome, IconPencilBolt, IconTrash } from "@tabler/icons-react"
 
 import { DeletePageDialog } from "@/components/delete-page-dialog"
+import { PageStatusMenuItems, hasStatusItems } from "@/components/page-status-menu"
 import { SortableTree } from "@/components/sortable-tree"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -11,6 +12,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Website } from "@/lib/cms"
 import { descendantsQueryOptions, type PageListItem } from "@/lib/pw"
+import { statusClass } from "@/lib/status"
+import { cn } from "@/lib/utils"
 import { isHomePage, websiteUrl } from "./api"
 import { QuickEditDialog } from "./quick-edit-dialog"
 
@@ -19,8 +22,9 @@ const noMove = () => {}
 /**
  * The website's pages as a tree under its "pages" container, always expanded (no drag and
  * drop: pages move with Quick edit → Parent). The home page (house icon) is always first.
- * Titles open the editor; the row menu has Quick edit (name, parent, template, status) and
- * Delete, following each page's access from Core.
+ * Titles open the editor; the row menu has Quick edit (name, parent, template, status),
+ * Publish / Unpublish, Hide / Show and Delete, following each page's access from Core (the
+ * home page can't be unpublished).
  *
  * With a search (`query`), a flat list of the pages whose title, name or URL contains it,
  * each with its parents (About › Team), in tree order.
@@ -74,6 +78,9 @@ export function PageTree({
   /** A page's row: icon, title (opens the editor), parents (search results), URL, status, template, menu */
   const row = (page: PageListItem, trail?: string[]) => {
     const url = websiteUrl(page, root)
+    const isHome = isHomePage(page, root)
+    const canDelete = page.access.delete && !isHome
+    const hasStatus = hasStatusItems(page, isHome)
     return (
       <div className="hover:bg-muted/50 flex min-h-11 items-center gap-2 px-3 py-1.5">
         {url === "/" ? (
@@ -81,7 +88,11 @@ export function PageTree({
         ) : (
           <IconFile className="text-muted-foreground size-4 shrink-0" />
         )}
-        <Link to="/$site/pages/$id" params={{ site, id: page.id }} className="min-w-0 truncate font-medium underline-offset-4 hover:underline">
+        <Link
+          to="/$site/pages/$id"
+          params={{ site, id: page.id }}
+          className={cn("min-w-0 truncate font-medium underline-offset-4 hover:underline", statusClass(page))}
+        >
           {page.title}
         </Link>
         {trail && trail.length > 0 && <span className="text-muted-foreground hidden truncate text-xs md:inline">in {trail.join(" › ")}</span>}
@@ -90,7 +101,7 @@ export function PageTree({
           {!page.published && <Badge variant="outline">Unpublished</Badge>}
           {page.hidden && <Badge variant="secondary">Hidden</Badge>}
           <span className="text-muted-foreground hidden text-xs md:inline">{labels[page.template] ?? page.template}</span>
-          {(page.access.edit || (page.access.delete && !isHomePage(page, root))) && (
+          {(page.access.edit || hasStatus || canDelete) && (
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${page.title}`} />}>
                 <IconDots />
@@ -102,9 +113,10 @@ export function PageTree({
                     Quick edit
                   </DropdownMenuItem>
                 )}
-                {page.access.delete && !isHomePage(page, root) && (
+                <PageStatusMenuItems page={page} lockPublished={isHome} />
+                {canDelete && (
                   <>
-                    {page.access.edit && <DropdownMenuSeparator />}
+                    {(page.access.edit || hasStatus) && <DropdownMenuSeparator />}
                     <DropdownMenuItem variant="destructive" onClick={() => setDeleting(page)}>
                       <IconTrash />
                       Delete

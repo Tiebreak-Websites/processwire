@@ -1,0 +1,52 @@
+import { useMemo } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { useSearch } from "@tanstack/react-router"
+
+import { useCurrentWebsite } from "@/lib/cms"
+import { languagesQueryOptions, type Language } from "@/lib/pw"
+
+/**
+ * The language being edited: one choice for the whole website (the language switch in the top
+ * bar), kept in the URL as `?lang=es` so it stays while moving between screens and on reload.
+ * Multi-language fields show this language's value; the website's default language when there
+ * is no `?lang` or it isn't one of the website's.
+ */
+export type EditLanguage = {
+  /** The language being edited */
+  language: Language
+  /** The website's languages, default first */
+  languages: Language[]
+  /** Editing the website's default language */
+  isDefault: boolean
+}
+
+/** The website's languages as Language objects (names from `/api/me/websites/`, titles from JsonApi), default first */
+export function useWebsiteLanguages(names?: string[]): Language[] {
+  const website = useCurrentWebsite()
+  const { data: all = [] } = useQuery(languagesQueryOptions)
+  const list = names ?? website?.languages
+  return useMemo(() => {
+    const byName = new Map(all.map((l) => [l.name, l]))
+    const out = (list ?? []).flatMap((name) => (byName.has(name) ? [byName.get(name)!] : []))
+    return out.length ? out : all
+  }, [list, all])
+}
+
+/** The language being edited on the current website, or null outside a website or with one language */
+export function useEditLanguage(): EditLanguage | null {
+  const languages = useWebsiteLanguages()
+  const { lang } = useSearch({ strict: false }) as { lang?: string }
+  return useMemo(() => {
+    if (languages.length < 2) return null
+    const language = languages.find((l) => l.name === lang) ?? languages[0]
+    return { language, languages, isDefault: language === languages[0] }
+  }, [languages, lang])
+}
+
+/** Plain text of a value for hints and summaries: tags removed, spaces collapsed */
+export const plainText = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()

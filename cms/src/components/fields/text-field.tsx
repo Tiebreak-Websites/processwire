@@ -7,7 +7,7 @@ import type { FieldProps } from "./types"
 const inputType: Record<string, string> = { email: "email", url: "url" }
 const identifierKinds = new Set(["email", "url", "selector", "module"])
 
-/** Text, email, URL, selector and module fields (single line); multi-language with tabs. */
+/** Text, email, URL, selector and module fields (single line); multi-language: the language being edited. */
 export function TextField({ field, value, onChange, editable, path, ctx }: FieldProps) {
   const isIdentifier = identifierKinds.has(field.kind)
   return (
@@ -37,7 +37,7 @@ export function TextField({ field, value, onChange, editable, path, ctx }: Field
   )
 }
 
-/** Plain textarea (no HTML); multi-language with tabs. */
+/** Plain textarea (no HTML); multi-language: the language being edited. */
 export function TextareaField({ field, value, onChange, editable, path, ctx }: FieldProps) {
   return (
     <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable}>

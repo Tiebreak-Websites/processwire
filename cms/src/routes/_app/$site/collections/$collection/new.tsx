@@ -28,7 +28,7 @@ function NewItem() {
 
   return (
     <>
-      <PageHeader title={`New ${noun.toLowerCase()}`} description={collection.title} />
+      <PageHeader title={`New ${noun.toLowerCase()}`} description={collection.title} language />
       <PageEditor
         create={{ template, parent: collection.id }}
         languages={website.languages}

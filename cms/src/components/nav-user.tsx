@@ -17,14 +17,15 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { toast } from "@/components/ui/toast"
 import { userMenu, type UserMenuItem } from "@/data"
-import { displayName, initials, logout, meQueryOptions } from "@/lib/auth"
+import { apiUrl } from "@/lib/api"
+import { displayName, initials, isDeveloper, logout, meQueryOptions } from "@/lib/auth"
 import { icons } from "@/lib/icons"
 import { adminUrlQueryOptions, useCurrentWebsite } from "@/lib/cms"
 
 /**
  * User menu at the bottom of the sidebar. Entries come from src/data/user-menu.json: Website
- * settings for admins of the current website, the ProcessWire admin for superusers, theme
- * and log out.
+ * settings for admins of the current website, the ProcessWire admin for superusers, API docs
+ * and the OpenAPI spec for developers, theme and log out.
  */
 export function NavUser() {
   const { theme, setTheme } = useTheme()
@@ -51,6 +52,7 @@ export function NavUser() {
 
   const name = displayName(me)
   const email = me?.user?.email ?? ""
+  const developer = isDeveloper(me)
   const isDark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
 
   /** One entry of src/data/user-menu.json; entries that don't apply render nothing */
@@ -71,6 +73,18 @@ export function NavUser() {
         const ItemIcon = icons[item.icon]
         return (
           <DropdownMenuItem key={index} render={<a href={adminUrl} target="_blank" rel="noopener" />}>
+            <ItemIcon />
+            {item.label}
+            <IconArrowUpRight className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
+          </DropdownMenuItem>
+        )
+      }
+      case "developer-link": {
+        if (!developer) return null
+        const ItemIcon = icons[item.icon]
+        // Through apiUrl: the CMS origin in dev (proxied, with the session), Core in production
+        return (
+          <DropdownMenuItem key={index} render={<a href={apiUrl(item.path)} target="_blank" rel="noopener" />}>
             <ItemIcon />
             {item.label}
             <IconArrowUpRight className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
@@ -119,12 +133,14 @@ export function NavUser() {
                 </div>
               </DropdownMenuLabel>
             </DropdownMenuGroup>
-            {userMenu.groups.map((group, index) => (
-              <Fragment key={index}>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>{group.map(renderItem)}</DropdownMenuGroup>
-              </Fragment>
-            ))}
+            {userMenu.groups
+              .filter((group) => developer || group.some((item) => item.type !== "developer-link"))
+              .map((group, index) => (
+                <Fragment key={index}>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>{group.map(renderItem)}</DropdownMenuGroup>
+                </Fragment>
+              ))}
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

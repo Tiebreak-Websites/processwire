@@ -1,6 +1,8 @@
 import type { ReactNode } from "react"
 
+import { Badge } from "@/components/ui/badge"
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { useEditLanguage } from "@/lib/edit-language"
 import type { FieldDescriptor } from "@/lib/pw"
 
 /** DOM id for a value path ("gallery.0.caption" → "f-gallery-0-caption") */
@@ -12,6 +14,24 @@ export function RequiredMark({ field }: { field: FieldDescriptor }) {
       *
     </span>
   ) : null
+}
+
+/** Kinds that hold other fields: their own fields say whether they are translated */
+const CONTAINER_KINDS = new Set(["repeater", "fieldsetPage", "group"])
+
+/**
+ * "All languages" on a field that isn't translated, while another language than the default
+ * is edited (the language switch): changing it changes every language. The language being
+ * edited shows once, next to the screen's or dialog's title (EditingLanguage), not per field.
+ */
+function LanguageMark({ field }: { field: FieldDescriptor }) {
+  const edit = useEditLanguage()
+  if (!edit || edit.isDefault || field.multilanguage || CONTAINER_KINDS.has(field.kind)) return null
+  return (
+    <Badge variant="outline" className="font-normal">
+      All languages
+    </Badge>
+  )
 }
 
 /**
@@ -49,6 +69,7 @@ export function FieldShell({
         <FieldLegend variant="label" className="mb-0">
           {label}
           <RequiredMark field={field} />
+          <LanguageMark field={field} />
         </FieldLegend>
         {field.description && <FieldDescription className="-mt-1">{field.description}</FieldDescription>}
         {children}
@@ -63,6 +84,7 @@ export function FieldShell({
         <FieldLabel htmlFor={fieldId(path)}>
           {label}
           <RequiredMark field={field} />
+          <LanguageMark field={field} />
         </FieldLabel>
       )}
       {field.description && <FieldDescription>{field.description}</FieldDescription>}

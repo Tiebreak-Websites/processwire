@@ -241,7 +241,7 @@ function RichTextEditor({
   )
 }
 
-/** Rich text (HTML) fields; multi-language with tabs. */
+/** Rich text (HTML) fields; multi-language: the language being edited. */
 export function RichTextField({ field, value, onChange, editable, path, ctx }: FieldProps) {
   return (
     <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable}>

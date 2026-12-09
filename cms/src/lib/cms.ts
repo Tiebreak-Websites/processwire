@@ -52,6 +52,8 @@ export const websiteSchema = z.object({
   role: z.enum(["admin", "editor"]),
   /** Front-end address of the website ("" when not set) */
   url: z.string(),
+  /** Accent color in the CMS while editing it, #rrggbb ("": the theme's accent) */
+  accentColor: z.string(),
   /** Language names the website uses, default first */
   languages: z.array(z.string()),
   /** Templates offered for new pages */

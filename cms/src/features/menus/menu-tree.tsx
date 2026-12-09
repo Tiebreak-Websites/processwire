@@ -4,37 +4,27 @@ import { IconDots, IconExternalLink, IconMenu2, IconPencil, IconPlus, IconTrash 
 
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { MoveMenu } from "@/components/move-menu"
+import { PageStatusMenuItems } from "@/components/page-status-menu"
 import { SortableTree } from "@/components/sortable-tree"
 import { useTreeMove } from "@/components/tree-move"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { descendantsQueryOptions, type PageListItem } from "@/lib/pw"
+import { statusClass } from "@/lib/status"
+import { cn } from "@/lib/utils"
 import { linkLabel, linkType, MENU_ITEM_FIELDS } from "./api"
 import { MenuItemDialog, type MenuItemTarget } from "./menu-item-dialog"
 
 /**
  * A menu's items as a tree (submenus indented). Drag an item by its handle to reorder it or
  * put it into another item (a submenu), or use Move in its menu. Items are added and edited
- * in a dialog with the item template's fields.
+ * in a dialog with the item template's fields. Publish / Unpublish and Hide / Unhide in its
+ * menu are saved right away.
  */
-export function MenuTree({
-  menu,
-  languages,
-  canAdd,
-}: {
-  menu: { id: number; title: string }
-  languages: string[]
-  canAdd: boolean
-}) {
+export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; title: string }; languages: string[]; canAdd: boolean }) {
   const [dialog, setDialog] = useState<MenuItemTarget | null>(null)
   const [deleting, setDeleting] = useState<PageListItem | null>(null)
   const options = descendantsQueryOptions(menu.id, { fields: MENU_ITEM_FIELDS })
@@ -73,26 +63,27 @@ export function MenuTree({
           const target = linkLabel(item.fields)
           const external = linkType(item.fields) === "url"
           return (
-            <div className="flex min-h-11 items-center gap-2 px-2 py-1.5 hover:bg-muted/50">
+            <div className="hover:bg-muted/50 flex min-h-11 items-center gap-2 px-2 py-1.5">
               {handle}
-              <IconMenu2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <IconMenu2 className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
               <button
                 type="button"
-                className="min-w-0 truncate text-left font-medium underline-offset-4 hover:underline"
+                className={cn("min-w-0 truncate text-left font-medium underline-offset-4 hover:underline", statusClass(item))}
                 onClick={() => setDialog({ edit: item.id })}
               >
                 {item.title}
               </button>
               {target ? (
-                <span className="hidden min-w-0 items-center gap-1 truncate text-xs text-muted-foreground sm:flex">
+                <span className="text-muted-foreground hidden min-w-0 items-center gap-1 truncate text-xs sm:flex">
                   → {target}
                   {item.fields?.new_tab === true && <IconExternalLink className="size-3" aria-label="Opens in a new tab" />}
                 </span>
               ) : (
-                <span className="text-xs text-destructive">No link</span>
+                <span className="text-destructive text-xs">No link</span>
               )}
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 {!item.published && <Badge variant="outline">Unpublished</Badge>}
+                {item.hidden && <Badge variant="secondary">Hidden</Badge>}
                 {external && <Badge variant="secondary">External</Badge>}
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${item.title}`} />}>
@@ -109,6 +100,7 @@ export function MenuTree({
                         Add submenu item
                       </DropdownMenuItem>
                     )}
+                    <PageStatusMenuItems page={item} />
                     <MoveMenu move={actions} intoLabel="Into the item above" outLabel="Out of its submenu" />
                     {item.access.delete && (
                       <>

@@ -4,6 +4,7 @@ import { createFileRoute, stripSearchParams } from "@tanstack/react-router"
 import { IconSearch } from "@tabler/icons-react"
 import { z } from "zod"
 
+import { publicApi } from "@/components/api-links"
 import { PageHeader } from "@/components/page-header"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_app/$site/pages/")({
     const websites = await context.queryClient.ensureQueryData(websitesQueryOptions)
     const website = websites.find((w) => w.name === params.site)
     if (website?.pagesId) await context.queryClient.ensureQueryData(pagesRootQueryOptions(website.pagesId))
+    return { api: publicApi.pages(params.site) }
   },
   component: PagesPage,
 })

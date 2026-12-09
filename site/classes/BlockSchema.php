@@ -520,7 +520,8 @@ class BlockSchema extends Wire {
 	 * A block's values for the public API
 	 *
 	 * Filtered through the current schema (removed fields disappear), text in the given
-	 * language with per-field fallback, page IDs as references, file names as files.
+	 * language (blank: the default language's text when the `json_data` field inherits blank
+	 * values, see WebsiteApi::inherits()), page IDs as references, file names as files.
 	 *
 	 * @param array $schema
 	 * @param array $values Stored values
@@ -550,8 +551,13 @@ class BlockSchema extends Wire {
 			case 'text':
 			case 'textarea':
 			case 'richtext':
-				if(is_array($value)) return $api->translate($value);
-				return $value === null ? '' : (string) $value;
+				if($value === null) return '';
+				if(!empty($def['multilanguage'])) {
+					// A plain string is the website's default language (BlockSchema::normalizeValue())
+					if(!is_array($value)) $value = [$api->website()->languageNames()[0] ?? 'default' => (string) $value];
+					return $api->translate($value, $api->inherits('json_data', $item));
+				}
+				return is_array($value) ? $api->translate($value) : (string) $value;
 
 			case 'page':
 				$refs = [];

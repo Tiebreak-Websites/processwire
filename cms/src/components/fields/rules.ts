@@ -154,6 +154,8 @@ export function toWriteValue(field: FieldDescriptor, value: unknown): unknown {
         const row = isObj(item) ? item : {}
         return {
           ...(typeof row.id === "number" ? { id: row.id } : {}),
+          // Left out, Core keeps an item's status (new items are published)
+          ...(typeof row.published === "boolean" ? { published: row.published } : {}),
           fields: toWriteFields(subFields(field), isObj(row.fields) ? row.fields : {}),
         }
       })

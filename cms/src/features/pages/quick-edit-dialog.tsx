@@ -1,3 +1,4 @@
+import { EditingLanguage } from "@/components/editing-language"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
@@ -21,7 +22,10 @@ export function QuickEditDialog({
     <Dialog open={!!page} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Quick edit</DialogTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <DialogTitle>Quick edit</DialogTitle>
+            <EditingLanguage fixed="default" />
+          </div>
           <DialogDescription>{page?.title}</DialogDescription>
         </DialogHeader>
         {page && (

@@ -59,7 +59,7 @@ function LoginPage() {
     <main className="bg-background flex min-h-svh items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-lg">Log in to the CMS</CardTitle>
+          <CardTitle className="text-lg">Log in to {__CMS_NAME__}</CardTitle>
           <CardDescription>Edit your websites with your account.</CardDescription>
         </CardHeader>
         <CardContent>

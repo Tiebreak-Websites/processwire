@@ -102,7 +102,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 			'publicPaths'    => '',
 			'corsOrigins'    => '',
 			'corsMethods'    => 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
-			'corsHeaders'    => 'Content-Type, Authorization, X-CSRF-Token',
+			'corsHeaders'    => 'Content-Type, Authorization, X-CSRF-Token, Env',
 			'corsCredentials' => 0,
 			'corsMaxAge'     => 0,
 		];
@@ -261,7 +261,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		$origins     = array_filter(array_map('trim', explode("\n", $this->get('corsOrigins') ?? '')));
 		// Strip CR/LF to prevent header injection from admin-supplied config values.
 		$methods     = str_replace(["\r", "\n"], '', $this->get('corsMethods') ?: 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
-		$headers     = str_replace(["\r", "\n"], '', $this->get('corsHeaders') ?: 'Content-Type, Authorization, X-CSRF-Token');
+		$headers     = str_replace(["\r", "\n"], '', $this->get('corsHeaders') ?: 'Content-Type, Authorization, X-CSRF-Token, Env');
 		$credentials = (bool) $this->get('corsCredentials');
 		$maxAge      = (int) $this->get('corsMaxAge');
 		$wildcard    = in_array('*', $origins, true);

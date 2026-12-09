@@ -245,6 +245,20 @@ class Websites extends Wire {
 	}
 
 	/**
+	 * A website's accent color in the CMS app: its accent_color as #rrggbb, or "" when it is
+	 * empty or not a hex color (the CMS then uses its theme's accent)
+	 *
+	 * @param Page $website
+	 * @return string
+	 *
+	 */
+	public function accentColor(Page $website): string {
+		if(!$website->template->hasField('accent_color')) return '';
+		$color = trim((string) $website->getUnformatted('accent_color'));
+		return preg_match('/^#[0-9a-fA-F]{6}$/', $color) ? strtolower($color) : '';
+	}
+
+	/**
 	 * Websites of the user for the CMS app (GET /api/me/websites/)
 	 *
 	 * Superusers: every website, as admin. Website users: their websites with their role.
@@ -303,6 +317,8 @@ class Websites extends Wire {
 				'hidden' => $website->isHidden(),
 				'role' => $role,
 				'url' => (string) $website->getUnformatted('link_url'),
+				// The CMS app's accent while editing this website: a hex color, or "" for the theme's
+				'accentColor' => $this->accentColor($website),
 				'languages' => $website->languageNames(),
 				'pageTemplates' => $website->pageTemplates(),
 				'pagesId' => $website->container('pages')->id ?: null,

@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { z } from "zod"
 
+import { publicApi } from "@/components/api-links"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageEditor } from "@/components/page-editor"
 import { PageHeader } from "@/components/page-header"
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/_app/$site/pages/$id")({
   params: { parse: (p) => ({ ...p, id: z.coerce.number().int().positive().parse(p.id) }), stringify: (p) => ({ ...p, id: String(p.id) }) },
   loader: async ({ context, params }) => {
     const page = await context.queryClient.ensureQueryData(pageWithSchemaQueryOptions(params.id))
-    return { crumb: page.title }
+    return { crumb: page.title, api: publicApi.page(params.site, page.id, page.path) }
   },
   component: EditPage,
 })
@@ -36,6 +37,7 @@ function EditPage() {
     <>
       <PageHeader
         title={page.title}
+        language
         description={
           <span className="flex items-center gap-1.5">
             {isHomePage(page, root) && <IconHome className="size-4" aria-label="Home page" />}

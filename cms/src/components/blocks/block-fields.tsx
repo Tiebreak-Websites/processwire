@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ApiError } from "@/lib/api"
 import { blockGroupsQueryOptions, isMultilanguage, type BlockFieldDef } from "@/lib/blocks"
 import type { Website } from "@/lib/cms"
+import { useEditLanguage } from "@/lib/edit-language"
 import { fileSchema, pw, type FieldDescriptor, type PwFile } from "@/lib/pw"
 
 type Values = Record<string, unknown>
@@ -352,7 +353,7 @@ function MediaControl({ def, field, path, value, onChange, editable, ctx, media 
   )
 }
 
-/** Text of a list item for its tab: its first text value, in the website's default language */
+/** Text of a list item for its tab: its first text value in a language */
 function rowLabel(defs: BlockFieldDef[], row: Values, language: string): string {
   for (const def of defs) {
     if (!["text", "textarea", "richtext"].includes(def.kind)) continue
@@ -377,7 +378,9 @@ function ListControl(props: ControlProps) {
   const [active, setActive] = useState(0)
   const max = def.maxItems ?? 0
   const noun = def.label || "Item"
-  const language = ctx.languages[0]?.name ?? "default"
+  // Labels in the language being edited, else the default language's
+  const fallback = ctx.languages[0]?.name ?? "default"
+  const language = useEditLanguage()?.language.name ?? fallback
   const set = (next: Values[]) => onChange(next)
 
   return (
@@ -387,7 +390,7 @@ function ListControl(props: ControlProps) {
         noun={noun}
         items={rows.map((row, index) => ({
           key: String(index),
-          label: rowLabel(def.fields ?? [], row, language) || `${noun} ${index + 1}`,
+          label: rowLabel(def.fields ?? [], row, language) || rowLabel(def.fields ?? [], row, fallback) || `${noun} ${index + 1}`,
           invalid: Object.keys(ctx.errors).some((key) => key.startsWith(`${path}.${index}.`)),
         }))}
         active={active}

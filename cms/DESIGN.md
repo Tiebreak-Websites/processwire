@@ -18,6 +18,18 @@ descriptions, required, column widths), so both editors stay in sync:
 - When the ProcessWire admin does something its own way (Content tab for fields outside
   tabs, "Children sorted by" deciding manual sort), the CMS does the same.
 
+## Theme and style
+
+- **Colors, radius and font come from a theme** (`src/themes/`, chosen with
+  `VITE_CMS_THEME`; `default` is the green "ledger" look with the dark ink sidebar). Use
+  the shadcn tokens (`bg-primary`, `text-muted-foreground`, `border`, `bg-sidebar`…), never
+  palette colors (`bg-green-600`) or color values in components, so every theme applies.
+- A website may have its own **accent color** (its Accent color setting): it replaces the
+  theme's accent while that website is open; empty means the theme's accent.
+- Status colors: `destructive` for errors and deleting; nothing else gets its own color.
+- Light and dark mode both work in every theme (user menu); check both.
+- Layout, spacing and components are the same in every theme: themes don't change them.
+
 ## Components
 
 - Use the stock shadcn components (`src/components/ui/`) with their **default variants**.
@@ -53,6 +65,40 @@ The page editor does this with `FieldList grouped` (`components/fields/field-lis
   Fields | Preview) go **above** the content, outside the cards, with one action bar for all
   tabs. A tab with errors gets a red dot; after a failed save the tab of the first error opens.
 - Tabs inside a form (ProcessWire tabs in a dialog or field group) stay in the form.
+- Several things of one kind on one screen get a tab each above it, with its own URL: the
+  Menus screen (one sidebar item under Pages) has a tab per menu.
+
+## Languages
+
+On websites with several languages, the language being edited is **one choice for the whole
+website**: a select in the top bar (language icon, before the API button), kept in the URL as
+`?lang=es` (none: the default language) while moving between screens. Not a language tab on
+every field.
+
+- **The language being edited is always visible** where content is edited: a badge with the
+  language icon and name next to the title of edit screens (a page, a collection item, a new
+  item, website settings, menus; `PageHeader language`) and of dialogs that edit content (a
+  block, a menu item), `EditingLanguage` (`components/editing-language.tsx`). Another
+  language than the default is a primary badge, the default an outline one. Forms that
+  always write the default language (Quick edit, New page: a plain title) show the default
+  language, whatever the switch says.
+- Multi-language fields (text, textarea, rich text, file descriptions, block text) show the
+  value in that language. An empty translation shows the default language's text under the
+  field in small muted text, as a hint; it is never copied into the field. Whether the
+  website shows the default text for a blank translation is the field's Blank behavior in
+  ProcessWire.
+- The language shows once per screen or dialog, not on every field. While another language
+  than the default is edited, only fields that aren't translated get a badge next to their
+  label, **All languages** (changing them changes every language); fields that hold other
+  fields (repeaters, field groups) have none. File and image descriptions name the language
+  in their placeholder (the files are shared, their descriptions translated).
+- Lists and block summaries show text in the language being edited (the default language's
+  when it's empty).
+- A page's Status card has **Active in …** for each language but the default
+  (ProcessWire's "Active" checkbox next to the language's page name), saved right away.
+- A block's row menu has **Show in** (a checkbox per language; the item's `languages`
+  field, none = all), saved with the page. A block limited to some languages has a badge
+  with them ("English only"); one that doesn't show in the language being edited is muted.
 
 ## Repeaters
 
@@ -74,9 +120,31 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   with Done, Cancel or Escape: a click beside it doesn't close it (edits would be lost).
 - On a saved page, Add block creates the block in Core right away, so files can be uploaded
   at once.
+- A block can be unpublished from its row menu (Unpublish / Publish), as with the repeater
+  item toggle in the ProcessWire admin: it stays in the list with an "Unpublished" badge,
+  the public API leaves it out. Saved with the page.
 - A block type may split its fields into **tabs** (a `tab` entry in the schema, layout only,
   like a ProcessWire tab): the block dialog shows default tabs at its top, fields before the
   first tab on "Content". Not saved with the content.
+
+## Status in lists
+
+- Wherever pages are listed (page tree, collections, menus, a page's blocks), an
+  **unpublished** item's title is crossed out and a **hidden** one is muted
+  (`statusClass` in `src/lib/status.ts`), next to its Unpublished / Hidden badge.
+- Row menus have Publish / Unpublish (ban and circle-check icons) and Hide / Unhide (eye
+  icons), saved right away. Hidden means not on the website: only requests with `?env=dev`
+  (or an `Env: dev` header), in development, get hidden content.
+
+## Public API links
+
+- Screens of public content (pages, a page, a menu, a collection, an item, blocks, the
+  website) have an **API** button (outline) in the top bar, on the right. It opens a wide
+  floating drawer with the endpoint (copy, open the JSON), `fetch` examples (a page: by id
+  and by path), the `?lang` values and how to get hidden content in development
+  (`?env=dev`). Endpoints aren't written in page text.
+- Code is shown with the shadcn Code Block (highlighted, copy button, line numbers; no line
+  numbers for one-line values such as a URL).
 
 ## Dialogs
 

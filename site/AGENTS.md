@@ -82,12 +82,20 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   (`POST /api/me/blocks/`), so files can be uploaded to it at once. A block without any
   content is a placeholder: nothing is required yet and the public API leaves it out. Saving
   the page without a block deletes it.
+- A block is published or unpublished with its repeater item's status (the toggle in the
+  admin; JsonApi's `published` on repeater items, the row menu in the CMS). Unpublished
+  blocks stay on the page for editors; the public API leaves them out.
+- A block's `languages` (labelled "Show in") limits the languages it shows in; none
+  selected = all. The public API leaves a block out of the other languages. Blocks can't use
+  ProcessWire's per-language page status: repeater items take their page's status.
 - The schema is never copied to pages. Saving a page rebuilds its values from the current
   schema, and the API filters values through the current schema when reading, so removed
   fields disappear. The block builder warns "used on N pages" before a field is removed.
 - Translatable values are stored in the one JSON as `{"default": "…", "de": "…"}`, limited to
-  the website's languages. The API returns the requested language with per-field fallback to
-  the default language. Non-translatable values are stored once.
+  the website's languages. The API returns the requested language; a blank one is the
+  default language's text only when the `json_data` field inherits blank values (ProcessWire's
+  "Blank behavior", `langBlankInherit`, inherit by default). Non-translatable values are
+  stored once, shared by all languages. One schema per block type for all languages.
 - The server checks a block type's schema when it is saved, and checks and normalizes a
   block's values against its schema on every save, whoever writes them (CMS, API, MCP).
   `required` on image/file fields is only enforced by the CMS form: files are uploaded to a
@@ -107,6 +115,15 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   their roles' permissions apply in their websites and nowhere else. They don't see other
   websites' pages through JsonApi either. Guests and superusers keep ProcessWire's rules.
 - Only superusers change a website's `languages` and `templates`.
+- The admin's user dropdown links to the CMS app ("CMS app", `CMS_URL`,
+  `site/hooks/admin/cms-app-link.php`); the CMS user menu links back to the admin for
+  superusers.
+- **developer** role: a label for the people who build the CMS and the websites' front ends.
+  Developers get both `superuser` and `developer`, so their rights are a superuser's; the
+  role only says who is a developer, for developer-only things: "API docs" and "OpenAPI
+  spec" in the CMS user menu (`isDeveloper()`, `cms/src/data/user-menu.json`) and in the
+  admin's user dropdown (`site/hooks/admin/developer-api-links.php`). It has no permissions
+  of its own: never give it without `superuser`. Check it with `$user->hasRole('developer')`.
 
 ## Structure rules (enforced on every save, for everyone)
 
@@ -136,26 +153,48 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 
   | Endpoint | Returns |
   |---|---|
-  | `GET /api/{website}/` | name, title, url, languages, settings (website fields added in the admin) |
-  | `GET /api/{website}/common/` | website + menus + routes: for every page and `getStaticPaths()` |
-  | `GET /api/{website}/pages/` | routes: id, name, template, title, path, paths per language, parentId |
+  | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `menus`, `collections`, `blocks`, `static-paths`: full URLs of those endpoints (any new top-level endpoint file in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
+  | `GET /api/{website}/common/` | what every page needs: `website` (as the index, without links) + URLs of global endpoints (`static-paths`) |
+  | `GET /api/{website}/static-paths/` | for Astro's `getStaticPaths()`: [ { params: { slug }, props: { id, template, title, parentId, depth, api } } ]: `slug` is the full path (`about/team`), the home page has none; one `[...slug].astro` builds every level |
+  | `GET /api/{website}/pages/` | `total`, `items`: id, name, template, title, path, paths per language, parentId, depth, modified, link (address on the website), api (the page's endpoint) |
+  | `GET /api/{website}/pages/?path=/about/team/` | one page, as `pages/{id}/`, by its website path (`/` = home) or full ProcessWire path (`/{website}/pages/about/team/`) |
   | `GET /api/{website}/pages/{id}/` | a route + `seo` { title, description, image } + `fields` (JsonApi format) + `blocks` [ { id, type, data } ] |
-  | `GET /api/{website}/route/?path=/about/` | the same, by path (server-side rendering) |
+  | `GET /api/{website}/route/?path=/about/` | the same as `pages/?path=` (server-side rendering) |
+  | `GET /api/{website}/menus/` | the menus { name, title, api } (`api`: the menu's endpoint) |
   | `GET /api/{website}/menus/{menu}/` | nested items { title, url, page, external, children } |
+  | `GET /api/{website}/collections/` | the collections { name, title, itemTemplate, api } |
   | `GET /api/{website}/collections/{c}/` | items, `?start&limit` (max 500), in the collection's order |
   | `GET /api/{website}/collections/{c}/{item}/` | one item by name |
   | `GET /api/{website}/blocks/` | block types with their schemas |
 
   Paths are relative to the website's `pages/` container; the page named `home` directly in
-  it is `/`. Public: the page and its parents published and not hidden. `?lang` must be one
+  it is `/`. Public: the page and its parents published and not hidden. Hidden pages,
+  collection items and menu items are returned only in development (`APP_ENV=development`)
+  to requests that ask for them (`?env=dev` or an `Env: dev` header, a front end's dev
+  mode), never in production or staging; unpublished ones never. `?lang` must be one
   of the website's languages (400 otherwise); without it, the website's first language.
-  Multi-language block values fall back to the website's default language.
+  Endpoint URLs in responses are full URLs (keys: the endpoint's name in the index and
+  `common`, `api` elsewhere; `url` / `link` are addresses on the website) and keep the
+  request's `lang` and `env=dev`.
+  Languages follow ProcessWire: a blank value is the default language's only when its field
+  inherits blank values ("Blank behavior", `langBlankInherit`; block text: the `json_data`
+  field's setting), and a page inactive in a language (the "Active" checkbox of
+  LanguageSupportPageNames, JsonApi's `languageStatus`) is a 404 and left out of lists in it.
 - **CMS app:** `GET /api/me/websites/` (websites of the current user),
   `POST /api/me/blocks/` (add a block to a page), editing through JsonApi (`/api/pw/`), which
   respects the access hooks.
 - Endpoints validate input with the Validation module (`processwire-validation` skill).
 - Configuration comes from environment variables, read only in `site/config.php`
   (`.env.example`).
+
+## Skills
+
+Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
+`processwire-cms-websites` (structure, collections, menus, access),
+`processwire-cms-blocks` (block types, field groups, blocks on pages),
+`processwire-cms-api` (public website API, with a smoke test) and `processwire-cms-app`
+(the React app). Module skills: `processwire-json-api`, `processwire-api-router`,
+`processwire-auth`, `processwire-migrations` and others.
 
 ## Code locations
 

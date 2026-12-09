@@ -18,6 +18,10 @@ tree, blocks, access, APIs).
   everything again (`site/hooks/access/`).
 - After a write, invalidate what shows it: `pwKeys.all`, `cmsKeys.all` (sidebar, counts),
   `blockKeys.all`.
+- The language being edited is `?lang` on `/$site/…` routes (`src/lib/edit-language.ts`:
+  `useEditLanguage()`, kept across screens by the `$site` route); the top bar's
+  `LanguageSwitcher` changes it and `MultiLanguage` (components/fields) shows that language.
+  Never add language tabs to a field (DESIGN.md → "Languages").
 - Core's 422 errors are keyed by field path (`title`, `gallery.0.caption`,
   `blocks.2.json_data.headline`); the page editor puts them on the fields.
 
@@ -33,6 +37,9 @@ tree, blocks, access, APIs).
 - `src/components/blocks/`: the page's blocks (list, dialog per block) and `block-fields.tsx`,
   which renders a block type's schema with the field components.
 - `src/features/blocks/block-builder.tsx`: the block builder (block type fields → schema).
+- Top bar: a route's loader returns `{ crumb }` for the breadcrumb and `{ api }` (`publicApi.*`
+  in `components/api-links.tsx`) for the API drawer of its content in the public
+  website API; the deepest route's `api` wins. Give new screens of public content one.
 - `src/components/ui/`: shadcn components (add with the shadcn CLI, don't edit by hand
   unless needed).
 - `src/data/`: JSON the app reads (user menu), parsed with zod in `src/data/index.ts`.
@@ -62,12 +69,21 @@ is the reference and validates everything again on save):
 The design rules (cards, tabs, repeaters, blocks, actions) are in `DESIGN.md`: read it before
 changing a screen.
 
+The app's name is `VITE_CMS_NAME` (`__CMS_NAME__`, default "CMS"). Colors, radius and font
+come from a theme in `src/themes/` (`VITE_CMS_THEME`, build time;
+`src/themes/README.md`). Components use the shadcn tokens only, never palette colors.
+
 ## Forms
 
 - A page or template's own fields: `PageEditor` (`components/page-editor`).
 - Hand-built forms: `components/custom-form` (React Hook Form + zod + Field) or plain
   controlled state for small dialogs, with `noValidate` and errors from Core shown on fields.
 - Ctrl/Cmd+S saves the page editor; leaving with unsaved changes asks first.
+
+## Skills
+
+`processwire-cms-app` (workflows for this app), `processwire-cms-blocks`,
+`processwire-cms-websites`, `processwire-cms-api` in `.agents/skills/`.
 
 ## Checks
 

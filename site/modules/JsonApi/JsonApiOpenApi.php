@@ -107,8 +107,8 @@ class JsonApiOpenApi extends Wire {
 			$p => ['get' => [
 				'tags' => ['Pages'], 'summary' => 'Endpoint index',
 				'responses' => ['200' => $response('Endpoints of this API, the site\'s languages, the Auth endpoints and ApiRouter routes', ['type' => 'object', 'additionalProperties' => true, 'properties' => [
-					'languages' => ['type' => 'array', 'description' => 'Values for ?lang. Empty without LanguageSupport', 'items' => ['type' => 'object', 'required' => ['name', 'title', 'default'], 'properties' => [
-						'name' => ['type' => 'string'], 'title' => ['type' => 'string'], 'default' => ['type' => 'boolean'],
+					'languages' => ['type' => 'array', 'description' => 'Values for ?lang. Empty without LanguageSupport', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'title', 'default'], 'properties' => [
+						'id' => ['type' => 'integer'], 'name' => ['type' => 'string'], 'title' => ['type' => 'string'], 'default' => ['type' => 'boolean'],
 					]]],
 				]])],
 			]],
@@ -250,6 +250,7 @@ class JsonApiOpenApi extends Wire {
 				'id' => ['type' => 'integer'], 'name' => ['type' => 'string'], 'title' => ['type' => 'string'],
 				'path' => ['type' => 'string'], 'template' => ['type' => 'string'], 'parentId' => ['type' => 'integer'],
 				'published' => ['type' => 'boolean'], 'hidden' => ['type' => 'boolean'], 'locked' => ['type' => 'boolean'],
+				'languageStatus' => ['type' => ['object', 'null'], 'additionalProperties' => ['type' => 'boolean'], 'description' => 'Languages the page is active in: { "default": true, "es": false } (null without LanguageSupportPageNames). The default language follows published'],
 				'created' => $date, 'modified' => $date, 'publishedAt' => ['type' => ['string', 'null'], 'format' => 'date-time'],
 				'createdBy' => ['type' => ['object', 'null'], 'description' => 'Logged-in requests only', 'properties' => ['id' => ['type' => 'integer'], 'name' => ['type' => 'string']]],
 				'modifiedBy' => ['type' => ['object', 'null'], 'description' => 'Logged-in requests only', 'properties' => ['id' => ['type' => 'integer'], 'name' => ['type' => 'string']]],
@@ -320,6 +321,7 @@ class JsonApiOpenApi extends Wire {
 			'parent'    => ['description' => 'Parent: ID, path or { id }', 'oneOf' => [['type' => 'integer'], ['type' => 'string'], ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]]]],
 			'published' => ['type' => 'boolean'],
 			'hidden'    => ['type' => 'boolean'],
+			'languageStatus' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean'], 'description' => 'Languages the page is active in: { "es": false }. The default language is read-only (it follows published). Left out on create: the parent\'s, as in the admin'],
 			'title'     => ['type' => 'string', 'description' => 'Shortcut for fields.title'],
 			'fields'    => ['type' => 'object', 'description' => 'Field values in the same format they are read (see the {Template}Fields schemas)', 'additionalProperties' => true],
 		];
@@ -555,6 +557,12 @@ class JsonApiOpenApi extends Wire {
 			: ['type' => 'object'];
 
 		$properties = ['id' => ['type' => 'integer']];
+		if ($suffix === 'Item') {
+			$properties['published'] = [
+				'type' => 'boolean',
+				'description' => 'Unpublished items are only listed for users who may edit the page. To write: false unpublishes, true publishes; left out, existing items keep their status and new ones are published',
+			];
+		}
 		if ($suffix === 'Item' && (int) $field->get('repeaterDepth') > 0) {
 			$properties['depth'] = ['type' => 'integer', 'minimum' => 0, 'maximum' => (int) $field->get('repeaterDepth')];
 		}

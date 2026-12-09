@@ -16,7 +16,8 @@ $website = [
 ];
 $route = [
 	'id' => 'integer', 'name' => 'string', 'template' => 'string', 'title' => 'string',
-	'path' => 'string', 'paths' => 'object', 'parentId' => 'integer', 'modified' => 'string',
+	'path' => 'string', 'paths' => 'object', 'parentId' => 'integer', 'depth' => 'integer',
+	'modified' => 'string', 'link' => 'string', 'api' => 'string',
 ];
 $page = $route + ['seo' => ['title' => 'string', 'description' => 'string', 'image' => 'object'], 'fields' => 'object', 'blocks' => 'array'];
 $item = ['id' => 'integer', 'name' => 'string', 'template' => 'string', 'title' => 'string', 'modified' => 'string', 'fields' => 'object'];
@@ -43,15 +44,27 @@ return [
 	],
 	'[website]/index' => $tags + [
 		'parameters' => $lang,
-		'responses' => [200 => $website],
+		'responses' => [200 => $website + ['pages' => 'string', 'menus' => 'string', 'collections' => 'string', 'blocks' => 'string', 'static-paths' => 'string']],
+	],
+	'[website]/menus' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => ['items' => 'array']],
+	],
+	'[website]/collections' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => ['items' => 'array']],
 	],
 	'[website]/common' => $tags + [
 		'parameters' => $lang,
-		'responses' => [200 => ['website' => $website, 'menus' => 'object', 'routes' => 'array']],
+		'responses' => [200 => ['website' => $website, 'static-paths' => 'string']],
+	],
+	'[website]/static-paths' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => 'array'],
 	],
 	'[website]/pages' => $tags + [
-		'parameters' => $lang,
-		'responses' => [200 => ['items' => 'array']],
+		'parameters' => ['path' => 'string'] + $lang,
+		'responses' => [200 => ['total' => 'integer', 'items' => 'array']],
 	],
 	'[website]/pages/[id]' => $tags + [
 		'parameters' => $lang,

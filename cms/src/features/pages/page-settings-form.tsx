@@ -74,7 +74,9 @@ export function PageSettingsForm({
   const { data: next } = useQuery({ ...templateSchemaQueryOptions(template), enabled: template !== page.template })
   const lost =
     current && next && template !== page.template
-      ? current.order.filter((name) => !next.fields[name] && !["fieldsetOpen", "fieldsetClose", "tabOpen"].includes(current.fields[name]?.kind)).map((name) => current.fields[name]?.label || name)
+      ? current.order
+          .filter((name) => !next.fields[name] && !["fieldsetOpen", "fieldsetClose", "tabOpen"].includes(current.fields[name]?.kind))
+          .map((name) => current.fields[name]?.label || name)
       : []
   const [confirming, setConfirming] = useState<PageSettings | null>(null)
 
@@ -139,7 +141,13 @@ export function PageSettingsForm({
                 description={isHome ? "The home page is always published." : undefined}
                 disabled={!page.access.publish || (isHome && page.published)}
               />
-              <FormSwitch control={form.control} name="hidden" label="Hidden" description="Hidden pages stay online but out of menus and lists." disabled={!page.access.edit} />
+              <FormSwitch
+                control={form.control}
+                name="hidden"
+                label="Hidden"
+                description="Not on the website. Front ends in dev mode (?env=dev) still get it."
+                disabled={!page.access.edit}
+              />
             </>
           )}
           {footer?.(save.isPending, form.formState.isDirty)}

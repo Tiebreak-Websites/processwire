@@ -17,6 +17,11 @@ const userMenuItemSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("website-settings"), label: z.string(), icon }),
   /** The ProcessWire admin, in a new tab; only for superusers (adminUrl from /api/me/websites/) */
   z.object({ type: z.literal("admin"), label: z.string(), icon }),
+  /**
+   * A Core URL in a new tab, only for developers (superuser + developer role): `path` below
+   * Core, e.g. "/api/openapi/ui/". A group with only these is left out for everyone else.
+   */
+  z.object({ type: z.literal("developer-link"), label: z.string(), icon, path: z.string().startsWith("/") }),
   /** Light/dark mode switch (label and icon follow the current mode) */
   z.object({ type: z.literal("theme") }),
   z.object({ type: z.literal("logout"), label: z.string(), icon }),

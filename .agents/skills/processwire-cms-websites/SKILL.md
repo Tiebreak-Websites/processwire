@@ -1,0 +1,137 @@
+---
+name: processwire-cms-websites
+description: Workflows for the structure of the headless multisite CMS - websites (`website` pages under the root) and their containers (pages, menus, collections, blocks), page templates (blocks-page, basic-page), collections (one item template, table columns), menus and menu items, website users and access (website-admin / website-editor roles, the `websites` user field, access hooks in site/hooks/access/), structure rules (Websites::checkSave, WebsiteRuleException 422s), published and hidden status, and what is core schema versus schema made in the admin. Use when adding a website, page template, collection or menu, deciding where new content or a new field belongs, giving a user access to a website, changing access or structure rules, or debugging a 403/422 when saving pages, a page or collection missing from the CMS, or a user who sees too much or too little.
+---
+
+# Website structure workflows
+
+## Source of truth
+
+- `site/AGENTS.md`: the page tree, content modelling rules, users and access, structure
+  rules. Read it before changing the structure.
+- `site/classes/Websites.php` (structure rules, access decisions), `WebsitePage.php`
+  (containers, page templates, languages), `CollectionPage.php` (item template, columns).
+- `site/hooks/access/`, `site/hooks/websites/`: the hooks that apply them.
+- Related skills: `processwire-cms-blocks`, `processwire-cms-api` (what the public sees),
+  `processwire-cms-app` (CMS screens), `processwire-migrations` (core schema),
+  `processwire-auth` (logging in as a test user).
+
+This skill covers workflows only. If it disagrees with those files, the files win; update
+this skill.
+
+## Principles
+
+- **New websites, page types, collections and block types never need code or a deploy.**
+  Only the core schema (`site/RockMigrations/`) is code. Website-specific templates and
+  fields are made in the ProcessWire admin, live in the database, and production is their
+  source of truth (copy the database down, never push that schema up).
+- **ProcessWire first, the CMS follows.** Every CMS feature edits ProcessWire data that the
+  admin shows too. No CMS-only data or settings (`cms/DESIGN.md` → "In sync with the
+  ProcessWire admin").
+- **Reuse before creating** templates and fields; relabel with field context. Name fields
+  for what they hold, never for a website.
+- **Access comes from hooks**, not template access settings, so admin-made templates need
+  no access setup.
+
+## Status: published and hidden
+
+| Status | CMS | Public website API |
+|---|---|---|
+| Unpublished | Crossed out, "Unpublished" badge | Never (404, left out of lists) |
+| Hidden | Muted, "Hidden" badge | Only in development with `?env=dev` / `Env: dev` |
+
+Pages, collection items and menu items have Publish / Unpublish and Hide / Unhide in their
+row menu; blocks have Publish / Unpublish (their repeater item status). A hidden or
+unpublished page hides its subtree.
+
+---
+
+## 1. Add a website
+
+1. ProcessWire admin (superuser) → new page under the root (Home), template **website**.
+   - **Name** = its API path `/api/{name}/`. Not a reserved name (`auth`, `pw`, `openapi`,
+     `abilities`, `mcp`, `oauth`, `me`, `well-known`) or an ApiRouter route; the structure
+     rules reject those.
+   - Title, Website URL (the front end's address), **Languages**, **Page templates**
+     (empty = `blocks-page`). Languages and page templates are superuser-only.
+2. Save: the `pages/`, `menus/`, `collections/`, `blocks/` containers are created
+   (`site/hooks/websites/create-containers.php`).
+3. In the CMS (or admin): create the home page, a page named `home` directly under
+   `pages/` (its path is `/`), block types, menus and collections.
+4. Give users access (section 5). The website appears in their CMS website switcher.
+5. Check `GET /api/{name}/` (`processwire-cms-api`).
+
+From code (seeds, tests): see `site/seeds/example.php`.
+
+## 2. Add a page template (rare)
+
+Prefer a new **block type** (`processwire-cms-blocks`). Add a page template only when the
+page's data must be real fields.
+
+1. Admin → Setup → Templates: new template with `title`, its fields (reuse existing ones),
+   then `tab_seo` and `seo` at the end (the fields before the tab are the Content tab).
+2. Add it to the websites' **Page templates** field. Only those can be created under
+   `pages/` (structure rules), and the CMS offers only those in New page.
+3. Nothing else: the CMS renders the template's fields and tabs from JsonApi's schema; the
+   public API returns them in `fields`.
+
+## 3. Add a collection
+
+A collection is a table of items of exactly **one** template (FAQ, team, products). Things
+that need their own URL on the site belong under `pages/` instead.
+
+1. Admin → Setup → Templates: create the item template (e.g. `faq_item`: `title`, `body`).
+   Reuse fields.
+2. Create a **collection** page under the website's `collections/` (admin, superuser or
+   website admin): title, **Item template** (`templates`, one), **Table columns**
+   (`columns`: item fields shown in the CMS table, in order; empty = title and date).
+3. The CMS sidebar lists it on the next load (`GET /api/me/websites/`); editors add items,
+   with bulk actions and the row menu. Public: `GET /api/{website}/collections/{name}/`.
+4. The item template can't change while items of another template exist.
+
+## 4. Add a menu
+
+1. Create a **menu** page under the website's `menus/` (admin; website admins may add menus
+   too). Its name is its API path: `/api/{website}/menus/{name}/`.
+2. Editors build it in the CMS (Menus → a tab per menu): `menu_item` pages, nested for
+   submenus, each linking to a page of the same website (`link_page`) or an address
+   (`link_url`). Items linking to non-public pages are left out of the API.
+
+## 5. Users and access
+
+- Roles: **website-editor** (pages, collection items, menus of their websites) and
+  **website-admin** (also website settings and block types; may add menus, collections,
+  block types). Superusers do everything, in the admin too.
+- **developer**: a label on top of `superuser` for people who build the CMS and front ends
+  (developer-only tools such as API docs). Always together with `superuser`; it grants
+  nothing by itself. Check with `$user->hasRole('developer')`.
+- The user's **`websites`** field lists the websites they work on. Their roles'
+  permissions apply there and nowhere else; other websites' pages are invisible to them,
+  also through JsonApi. Non-superusers are kept out of the ProcessWire admin.
+- Logic: `Websites.php`; hooks: `site/hooks/access/` (`editable`, `addable`, `deleteable`,
+  `trashable`, `sortable`, field editability, page-context permissions).
+- Test as `example-admin` / `example-editor` (password `EXAMPLE_PASSWORD`, default
+  `example-password-1`, from `site/seeds/example.php`): log in through Auth
+  (`processwire-auth`) and check `/api/me/websites/` and JsonApi `access` flags. The CMS
+  reads those flags; never hard-code access in the app.
+
+## 6. Change the structure or access rules
+
+- Structure rules run on every save for everyone (`Websites::checkSave()`, hook
+  `site/hooks/websites/check-structure-rules.php`) and throw `WebsiteRuleException` with
+  errors keyed by field, which JsonApi returns as 422. Keep messages short and say what to do.
+- Core schema (fields/templates/roles every website needs) changes go in
+  `site/RockMigrations/` (`processwire-migrations`), additively.
+- Update `site/AGENTS.md` and test both as a superuser and as a website editor.
+
+## Debugging
+
+| Symptom | Look at |
+|---|---|
+| 422 "not allowed here" saving a page | Template not allowed under that parent: page templates under `pages/` (and only the website's Page templates), items of the collection's template, `menu_item` under menus |
+| 422 on a page reference | It points to another website's page |
+| 403 / access false for an editor | User's `websites` field, role, or the page is in another website; `admin`-only actions (block types, settings) |
+| Collection or menu missing from the CMS | The app has an old `/api/me/websites/` (reload), or it's under another website's container. The CMS lists every collection, unpublished or without an item template too; the public API only published ones |
+| Page template not offered in New page | Not in the website's Page templates field |
+| Website name rejected | Reserved name or taken by an ApiRouter route |
+| Editor sees nothing in the CMS | No websites in their `websites` field |

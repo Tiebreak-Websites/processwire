@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 
+import { EditingLanguage } from "@/components/editing-language"
 import { PageEditor } from "@/components/page-editor"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -19,7 +20,10 @@ export function MenuItemDialog({ target, languages, onClose }: { target: MenuIte
     <Dialog open={!!target} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{editId !== null ? "Edit menu item" : "Add menu item"}</DialogTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <DialogTitle>{editId !== null ? "Edit menu item" : "Add menu item"}</DialogTitle>
+            <EditingLanguage />
+          </div>
           {target && "parent" in target && <DialogDescription>In {target.parentTitle}.</DialogDescription>}
         </DialogHeader>
         {editId !== null ? (

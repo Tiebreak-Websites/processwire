@@ -227,6 +227,8 @@ export const pageWithSchemaSchema = z
     parentId: z.number(),
     published: z.boolean(),
     hidden: z.boolean(),
+    /** Languages the page is active in ({ default: true, es: false }); null without per-language status */
+    languageStatus: z.record(z.string(), z.boolean()).nullable().optional(),
     modified: z.string(),
     access: pageAccessSchema,
     fields: z.record(z.string(), z.unknown()),
@@ -245,6 +247,8 @@ export type PageWithSchema = {
   parentId: number
   published: boolean
   hidden: boolean
+  /** Languages the page is active in ({ default: true, es: false }); null without per-language status */
+  languageStatus?: Record<string, boolean> | null
   modified: string
   created?: string
   publishedAt?: string | null
@@ -293,10 +297,11 @@ export const pageNameSchema = z
 /** The site's languages (`GET /api/pw/` → languages) */
 const indexSchema = z
   .object({
-    languages: z.array(z.object({ name: z.string(), title: z.string(), default: z.boolean() })).optional(),
+    languages: z.array(z.object({ id: z.number().optional(), name: z.string(), title: z.string(), default: z.boolean() })).optional(),
   })
   .loose()
-export type Language = { name: string; title: string; default: boolean }
+/** A language: `id` for page references that select languages (a block's Show in) */
+export type Language = { id?: number; name: string; title: string; default: boolean }
 
 const uploadSchema = z.object({ field: z.string(), value: z.unknown() })
 

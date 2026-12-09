@@ -15,6 +15,15 @@ return [
 		'json_data' => ['label' => 'Content'],
 		'images',
 		'files',
+		// The languages the block shows in (WebsiteApi::blockShowsInLanguage()). Repeater
+		// items can't use the core per-language page status: they take their page's status,
+		// and the default language can't be turned off.
+		'languages' => [
+			'label' => 'Show in',
+			'description' => 'Languages this block shows in. None selected: all languages.',
+			'required' => 0,
+			'collapsed' => Inputfield::collapsedBlank,
+		],
 	],
 	'repeaterTitle' => '{block.title}',
 	'repeaterDepth' => 0,

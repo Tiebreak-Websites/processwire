@@ -96,7 +96,8 @@ const created = await api('/pages/', {
   body: JSON.stringify({ template: 'article', parent: '/blog/', title: 'Hello', fields: { body: '<p>Hi</p>' } }),
 });
 
-// Update: only what you send changes. Repeaters: { id } updates, no id adds, left out = removed
+// Update: only what you send changes. Repeaters: { id } updates, no id adds, left out = removed,
+// { id, published: false } unpublishes an item (editors also read unpublished items)
 await api(`/pages/${created.id}/`, {
   method: 'PATCH',
   body: JSON.stringify({ published: true, fields: { gallery: [{ fields: { caption: 'First' } }] } }),

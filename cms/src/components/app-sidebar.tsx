@@ -20,10 +20,10 @@ import { WebsiteSwitcher } from "@/components/website-switcher"
 import { useCurrentWebsite } from "@/lib/cms"
 
 /**
- * The current website's parts, as Core lists them (GET /api/me/websites/): its pages, each
- * collection, each menu, and for website admins its block types (Website settings is in the
- * user menu). Nothing here is configured in the app: a collection or menu added in Core
- * appears on the next load.
+ * The current website's parts, as Core lists them (GET /api/me/websites/): its pages, its
+ * menus (one screen, a tab per menu), each collection, and for website admins its block
+ * types (Website settings is in the user menu). Nothing here is configured in the app: a
+ * collection or menu added in Core appears on the next load.
  */
 export function AppSidebar() {
   const website = useCurrentWebsite()
@@ -62,6 +62,18 @@ export function AppSidebar() {
                         fuzzy: true,
                       }),
                     )}
+                  {website.menus.length > 0 &&
+                    item(
+                      "menus",
+                      "Menus",
+                      <IconMenu2 />,
+                      <Link to="/$site/menus" params={{ site: website.name }} />,
+                      !!matchRoute({
+                        to: "/$site/menus",
+                        params: { site: website.name },
+                        fuzzy: true,
+                      }),
+                    )}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
@@ -89,27 +101,6 @@ export function AppSidebar() {
                             collection: collection.name,
                           },
                           fuzzy: true,
-                        }),
-                      ),
-                    )}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            )}
-            {website.menus.length > 0 && (
-              <SidebarGroup>
-                <SidebarGroupLabel>Menus</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {website.menus.map((menu) =>
-                      item(
-                        `m-${menu.id}`,
-                        menu.title,
-                        <IconMenu2 />,
-                        <Link to="/$site/menus/$menu" params={{ site: website.name, menu: menu.name }} />,
-                        !!matchRoute({
-                          to: "/$site/menus/$menu",
-                          params: { site: website.name, menu: menu.name },
                         }),
                       ),
                     )}

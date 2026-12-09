@@ -73,7 +73,9 @@ const page = await api('/pages/', { method: 'POST', body: JSON.stringify({
   fields: { body: '<p>Hi</p>', category: 1042, tags: [12, 15] },
 }) });
 
-// Repeater: send the FULL list in order. { id } updates, no id adds, left out = removed
+// Repeater: send the FULL list in order. { id } updates, no id adds, left out = removed.
+// Items have `published`: false unpublishes one (kept, but not public). Editors read unpublished
+// items too, so a value read and sent back keeps them.
 await api(`/pages/${page.id}/`, { method: 'PATCH', body: JSON.stringify({ fields: {
   gallery: [{ fields: { caption: 'New first' } }, { id: 2051, fields: { caption: 'Edited' } }],
   seo: { fields: { meta_title: 'Hello' } },  // FieldsetPage: partial, inside "fields"

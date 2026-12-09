@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { IconEye, IconEyeOff, IconSend, IconSendOff, IconTrash } from "@tabler/icons-react"
+import { IconBan, IconCircleCheck, IconEye, IconEyeOff, IconTrash } from "@tabler/icons-react"
 import { z } from "zod"
 
 import { BulkActionBar } from "@/components/bulk-actions"
@@ -21,21 +21,21 @@ import { collectionKeys } from "@/features/collections/api"
 import { cmsKeys } from "@/lib/cms"
 import { pw, pwKeys, type PageListItem } from "@/lib/pw"
 
-type Action = "publish" | "unpublish" | "hide" | "show" | "delete"
+type Action = "publish" | "unpublish" | "hide" | "unhide" | "delete"
 
-const DONE: Record<Action, string> = { publish: "published", unpublish: "unpublished", hide: "hidden", show: "shown", delete: "deleted" }
+const DONE: Record<Action, string> = { publish: "published", unpublish: "unpublished", hide: "hidden", unhide: "unhidden", delete: "deleted" }
 
 /** Whether an action applies to an item and the user may do it (JsonApi access flags) */
 const applies: Record<Action, (item: PageListItem) => boolean> = {
   publish: (item) => !item.published && item.access.publish,
   unpublish: (item) => item.published && item.access.publish,
   hide: (item) => !item.hidden && item.access.edit,
-  show: (item) => item.hidden && item.access.edit,
+  unhide: (item) => item.hidden && item.access.edit,
   delete: (item) => item.access.delete,
 }
 
 /**
- * Bulk actions for a collection's selected items: Publish, Unpublish, Hide, Show, Delete (asks
+ * Bulk actions for a collection's selected items: Publish, Unpublish, Hide, Unhide, Delete (asks
  * first). Each applies to the selected items it fits and the user may change; the rest are
  * skipped. Requests run one after another; the toast says how many worked.
  */
@@ -107,10 +107,10 @@ export function BulkItemActions({ items, noun, onClear }: { items: PageListItem[
   return (
     <>
       <BulkActionBar count={items.length} noun={noun} onClear={onClear}>
-        {button("publish", "Publish", <IconSend data-icon="inline-start" />)}
-        {button("unpublish", "Unpublish", <IconSendOff data-icon="inline-start" />)}
+        {button("publish", "Publish", <IconCircleCheck data-icon="inline-start" />)}
+        {button("unpublish", "Unpublish", <IconBan data-icon="inline-start" />)}
         {button("hide", "Hide", <IconEyeOff data-icon="inline-start" />)}
-        {button("show", "Show", <IconEye data-icon="inline-start" />)}
+        {button("unhide", "Unhide", <IconEye data-icon="inline-start" />)}
         {button("delete", "Delete", <IconTrash data-icon="inline-start" />)}
       </BulkActionBar>
       <AlertDialog open={confirmDelete} onOpenChange={(open) => !open && !run.isPending && setConfirmDelete(false)}>

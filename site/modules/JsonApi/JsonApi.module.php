@@ -84,6 +84,9 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	/** Read-only page keys ignored in write requests, so a read response can be sent back. */
 	const readOnlyPageKeys = ['id', 'path', 'parentId', 'locked', 'created', 'modified', 'publishedAt', 'createdBy', 'modifiedBy', 'sort', 'numChildren', 'access'];
 
+	/** @var array<int, int> Language ID => status to store after the page is saved (saveLanguageStatus()) */
+	protected array $languageStatusToSave = [];
+
 	/** Image variation sizes from module config: name => [width, height]. */
 	protected ?array $imageSizes = null;
 
@@ -310,9 +313,10 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	// ─────────────────────────────────────────────────────────────────
 
 	/**
-	 * The site's languages: [{ name, title, default }], empty without LanguageSupport
+	 * The site's languages: [{ id, name, title, default }], empty without LanguageSupport
 	 *
-	 * `name` is the value for ?lang. `title` is in the request language.
+	 * `name` is the value for ?lang. `title` is in the request language. `id`: for page
+	 * reference fields that select languages.
 	 */
 	public function getLanguages(): array {
 		$languages = $this->wire()->languages;
@@ -320,7 +324,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		$out = [];
 		foreach ($languages as $language) {
 			/** @var Language $language */
-			$out[] = ['name' => $language->name, 'title' => (string) $language->getFormatted('title'), 'default' => $language->isDefault()];
+			$out[] = ['id' => $language->id, 'name' => $language->name, 'title' => (string) $language->getFormatted('title'), 'default' => $language->isDefault()];
 		}
 		return $out;
 	}
@@ -593,9 +597,10 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	 */
 	public function createPage(array $data): Page {
 		$this->errors = [];
+		$this->languageStatusToSave = [];
 		$sanitizer = $this->wire()->sanitizer;
 
-		$this->checkKeys($data, ['template', 'parent', 'name', 'title', 'published', 'hidden', 'fields']);
+		$this->checkKeys($data, ['template', 'parent', 'name', 'title', 'published', 'hidden', 'languageStatus', 'fields']);
 		$data = $this->withoutReadOnlyKeys($data);
 
 		$templateName = $sanitizer->templateName((string) ($data['template'] ?? ''));
@@ -630,6 +635,14 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		if (!$published) $page->addStatus(Page::statusUnpublished);
 		if (!empty($data['hidden'])) $page->addStatus(Page::statusHidden);
 
+		// Active languages: the parent's, as a new page in the admin (ProcessPageAdd), then the body's
+		if ($this->hasLanguageStatus()) {
+			$parentStatus = $this->getLanguageStatus($parent);
+			unset($parentStatus[$this->wire()->languages->getDefault()->name]);
+			$this->setLanguageStatus($page, $parentStatus);
+		}
+		if (array_key_exists('languageStatus', $data)) $this->applyLanguageStatus($page, $data['languageStatus']);
+
 		// Required fields (template context) must be present. Fields required only under a
 		// condition (requiredIf) are not checked here: the condition isn't evaluated by this API
 		foreach ($template->fieldgroup as $field) {
@@ -652,6 +665,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			$deferred = $this->applyFields($page, $fields, false);
 			$this->throwIfErrors();
 			$this->wire()->pages->save($page, ['adjustName' => true]);
+			$this->saveLanguageStatus($page);
 
 			// Phase 2: repeaters, fieldset pages and files need the page ID
 			if (count($deferred)) {
@@ -677,6 +691,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	 */
 	public function updatePage(Page $page, array $data): Page {
 		$this->errors = [];
+		$this->languageStatusToSave = [];
 		if (!$page->editable()) throw new JsonApiException('Access denied', 403);
 
 		if (!count($data)) throw new JsonApiException('Empty request body', 400);
@@ -701,7 +716,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			$position = $data['position'];
 			unset($data['position']);
 		}
-		$this->checkKeys($data, ['name', 'parent', 'published', 'hidden', 'title', 'fields']);
+		$this->checkKeys($data, ['name', 'parent', 'published', 'hidden', 'languageStatus', 'title', 'fields']);
 		$data = $this->withoutReadOnlyKeys($data);
 		if (!count($data) && $position === null && !$newTemplate) throw new JsonApiException('Empty request body', 400);
 
@@ -739,6 +754,12 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			(bool) $data['hidden'] ? $page->addStatus(Page::statusHidden) : $page->removeStatus(Page::statusHidden);
 		}
 
+		if (array_key_exists('languageStatus', $data) && $this->languageStatusChanges($page, $data['languageStatus'])) {
+			// In the admin the language checkboxes belong to the name field
+			if (!$page->editable('name', false)) throw new JsonApiException('Not allowed to change the languages of this page', 403);
+			$this->applyLanguageStatus($page, $data['languageStatus']);
+		}
+
 		if ($newTemplate) {
 			$parent = $page->parent;
 			$family = (!count($parent->template->childTemplates) || in_array($newTemplate->id, $parent->template->childTemplates))
@@ -766,6 +787,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			$this->applyFields($page, $deferred, true);
 			$this->throwIfErrors();
 			$this->wire()->pages->save($page, ['adjustName' => true]);
+			$this->saveLanguageStatus($page);
 			if ($position !== null) $this->movePageTo($page, $position);
 			$database->commit();
 		} catch (\Throwable $e) {
@@ -985,9 +1007,15 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			case 'repeater':
 				$items = [];
 				if ($depth >= self::maxDepth) return [];
-				foreach ($page->getFormatted($name) as $item) {
+				// Users who may edit the page also get unpublished items (as the admin shows them),
+				// so a value read and sent back keeps them; others get the published items only.
+				// "Ready" items (hidden placeholders of the admin) are never output.
+				$editable = $this->repeaterEditable($page, $field);
+				foreach ($editable ? $page->getUnformatted($name) : $page->getFormatted($name) as $item) {
 					/** @var RepeaterPage $item */
-					$row = ['id' => $item->id];
+					if ($item->isHidden()) continue;
+					$item->of(true);
+					$row = ['id' => $item->id, 'published' => !$item->isUnpublished()];
 					if ((int) $field->get('repeaterDepth') > 0) $row['depth'] = (int) $item->depth;
 					$row['fields'] = $this->formatFields($item, $depth + 1);
 					$items[] = $row;
@@ -1388,7 +1416,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 
 	/**
 	 * Repeater: full list of items in order. { id } updates an item, no id adds one,
-	 * items left out are removed.
+	 * items left out are removed. { published: false } unpublishes an item, true publishes it.
 	 */
 	protected function setRepeaterValue(Page $page, Field $field, mixed $value, string $errorKey, int $depth): void {
 		if ($value === null) $value = [];
@@ -1403,8 +1431,9 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		foreach ($value as $index => $row) {
 			$rowKey = "$errorKey.$index";
 			if (!is_array($row) || array_is_list($row) && count($row)) { $this->errors[$rowKey] = 'Expected an object { id?, fields }'; continue; }
-			$extra = array_diff(array_keys($row), ['id', 'fields', 'depth']);
+			$extra = array_diff(array_keys($row), ['id', 'fields', 'depth', 'published']);
 			if ($extra) { $this->errors[$rowKey] = 'Unknown keys: ' . implode(', ', $extra); continue; }
+			if (array_key_exists('published', $row) && !is_bool($row['published'])) { $this->errors["$rowKey.published"] = 'Expected true or false'; continue; }
 
 			if (isset($row['id'])) {
 				$item = $items->get('id=' . (int) $row['id']);
@@ -1428,9 +1457,15 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 				$item->depth = $d;
 			}
 
-			// Publish the item (RepeaterPage keeps its statusOn flag in sync)
-			$item->removeStatus(Page::statusUnpublished);
+			// Publish or unpublish the item (RepeaterPage keeps its statusOn flag in sync).
+			// Without "published": new and "ready" items are published, others keep their status.
+			$published = $row['published'] ?? ($item->isHidden() || !$item->isUnpublished());
 			$item->removeStatus(Page::statusHidden);
+			if ($published) {
+				$item->removeStatus(Page::statusUnpublished);
+			} else {
+				$item->addStatus(Page::statusUnpublished);
+			}
 			$item->sort = $index;
 			$keep[spl_object_id($item)] = $item; // new items may not have an ID yet
 		}
@@ -1580,6 +1615,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			'parentId'    => $page->parent_id,
 			'published'   => !$page->isUnpublished(),
 			'hidden'      => $page->isHidden(),
+			'languageStatus' => $this->hasLanguageStatus() ? (object) $this->getLanguageStatus($page) : null,
 			'locked'      => $page->isLocked(),
 			'created'     => date('c', $page->created),
 			'modified'    => date('c', $page->modified),
@@ -1991,6 +2027,16 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		return $page->isNew() ? (!$field->useRoles || $field->editable()) : $page->editable($field->name);
 	}
 
+	/**
+	 * Whether the user may edit a repeater field's items on a page (or on a repeater item /
+	 * FieldsetPage, checked against the page that owns it)
+	 */
+	protected function repeaterEditable(Page $page, Field $field): bool {
+		$root = $page instanceof RepeaterPage ? $page->getForPageRoot() : $page;
+		if (!$root || !$root->id || !$root->editable()) return false;
+		return $this->fieldEditable($page, $field);
+	}
+
 	// ─────────────────────────────────────────────────────────────────
 	// Helpers
 	// ─────────────────────────────────────────────────────────────────
@@ -2144,6 +2190,117 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	/**
 	 * @param string[] $allowed
 	 */
+	/**
+	 * Are pages active per language? (core LanguageSupportPageNames: "Active" next to each
+	 * language's page name in the admin)
+	 */
+	protected function hasLanguageStatus(): bool {
+		return $this->wire()->languages !== null && $this->wire()->modules->isInstalled('LanguageSupportPageNames');
+	}
+
+	/**
+	 * The languages a "languageStatus" body value would change: { "es": false } => ["es"]
+	 *
+	 * The default language is read-only: it is the page's "published" status. Sending it back
+	 * unchanged (as read) is allowed. Errors go to $this->errors.
+	 *
+	 * @param Page $page
+	 * @param mixed $value
+	 * @return array<string, bool> Language name => active, only the changes
+	 */
+	protected function languageStatusChanges(Page $page, mixed $value): array {
+		if (!$this->hasLanguageStatus()) {
+			$this->errors['languageStatus'] = 'Pages are not active per language (LanguageSupportPageNames is not installed)';
+			return [];
+		}
+		if (!is_array($value) || (count($value) && array_is_list($value))) {
+			$this->errors['languageStatus'] = 'Expected an object of language name => true or false';
+			return [];
+		}
+		$languages = $this->wire()->languages;
+		$current   = $this->getLanguageStatus($page);
+		$changes   = [];
+		foreach ($value as $name => $active) {
+			$language = $languages->get((string) $name);
+			if (!$language instanceof Language || !$language->id) { $this->errors["languageStatus.$name"] = 'Unknown language'; continue; }
+			if (!is_bool($active)) { $this->errors["languageStatus.$name"] = 'Expected true or false'; continue; }
+			if ($language->isDefault()) {
+				if ($active !== (bool) ($current[$language->name] ?? true)) {
+					$this->errors["languageStatus.$name"] = 'The default language follows "published"';
+				}
+				continue;
+			}
+			if ($active !== (bool) ($current[$language->name] ?? false)) $changes[$language->name] = $active;
+		}
+		return $changes;
+	}
+
+	/**
+	 * Apply a "languageStatus" body value: { "es": false } (see languageStatusChanges())
+	 */
+	protected function applyLanguageStatus(Page $page, mixed $value): void {
+		$this->setLanguageStatus($page, $this->languageStatusChanges($page, $value));
+	}
+
+	/**
+	 * Languages the page is active in: { "default": true, "es": false }
+	 *
+	 * The `status{languageID}` properties of LanguageSupportPageNames, read directly: its
+	 * Page::getLanguageStatus() is added in its ready(), after this API runs. As in
+	 * Page::viewable($language); the default language is the page's published status.
+	 *
+	 * @return array<string, bool>
+	 */
+	protected function getLanguageStatus(Page $page): array {
+		$out = [];
+		foreach ($this->wire()->languages as $language) {
+			/** @var Language $language */
+			if ($language->isDefault()) {
+				$out[$language->name] = !$page->isUnpublished();
+			} else {
+				$status = (int) $page->get("status$language->id");
+				$out[$language->name] = $status > 0 && $status < Page::statusUnpublished;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Set the status of languages other than the default: [ "es" => false ]
+	 *
+	 * @param array<string, bool> $status
+	 */
+	protected function setLanguageStatus(Page $page, array $status): void {
+		$languages = $this->wire()->languages;
+		$this->languageStatusToSave = [];
+		foreach ($status as $name => $active) {
+			$language = $languages->get((string) $name);
+			if (!$language instanceof Language || !$language->id || $language->isDefault()) continue;
+			$value = $active ? Page::statusOn : 0;
+			// A new page has no such property yet (core sets it quietly too)
+			$page->id ? $page->set("status$language->id", $value) : $page->setQuietly("status$language->id", $value);
+			$this->languageStatusToSave[(int) $language->id] = $value;
+		}
+	}
+
+	/**
+	 * Store the statuses set by setLanguageStatus(), after the page is saved
+	 *
+	 * Core stores them in a Pages::saveReady hook that LanguageSupportPageNames adds in its
+	 * ready(), after this API runs: without it they wouldn't be saved.
+	 */
+	protected function saveLanguageStatus(Page $page): void {
+		if (!$page->id || !count($this->languageStatusToSave)) return;
+		$database = $this->wire()->database;
+		foreach ($this->languageStatusToSave as $languageId => $value) {
+			$query = $database->prepare("UPDATE pages SET status$languageId=:value WHERE id=:id");
+			$query->bindValue(':value', $value, \PDO::PARAM_INT);
+			$query->bindValue(':id', $page->id, \PDO::PARAM_INT);
+			$query->execute();
+		}
+		$this->languageStatusToSave = [];
+	}
+
 	protected function checkKeys(array $body, array $allowed): void {
 		$extra = array_diff(array_keys($body), $allowed, self::readOnlyPageKeys);
 		if ($extra) {

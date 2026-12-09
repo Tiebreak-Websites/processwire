@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router"
 
+import { publicApi } from "@/components/api-links"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { blockTypesQueryOptions } from "@/lib/blocks"
 import { useWebsite, websitesQueryOptions } from "@/lib/cms"
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/_app/$site/blocks")({
     const websites = await context.queryClient.ensureQueryData(websitesQueryOptions)
     const website = websites.find((w) => w.name === params.site)
     if (website?.blocksId) await context.queryClient.ensureQueryData(blockTypesQueryOptions(website.blocksId))
-    return { crumb: "Blocks" }
+    return { crumb: "Blocks", api: publicApi.blocks(params.site) }
   },
   component: BlocksLayout,
 })

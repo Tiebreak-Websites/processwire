@@ -1,0 +1,64 @@
+/*
+ * Theme "tiebreak": the look of tiebreak.dev. Dark mode is the site's own colors (dark teal
+ * #001e22, cyan #00eaec with #002024 text, Outfit); light mode keeps its dark teal sidebar,
+ * with a deeper teal accent so it stays readable as text on white.
+ * See README.md in this folder for what a theme sets.
+ */
+@import "@fontsource-variable/outfit";
+
+:root {
+  /* Light mode accent (white text on it); dark mode and the sidebar use the site's cyan */
+  --brand: oklch(0.5 0.09 196);
+  --brand-on-dark: #00eaec;
+  --radius: 0.375rem;
+  --app-font: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --background: oklch(0.977 0.005 207);
+  --foreground: #001e22;
+  --card: oklch(1 0 0);
+  --card-foreground: #001e22;
+  --popover: oklch(1 0 0);
+  --popover-foreground: #001e22;
+  --secondary: oklch(0.95 0.012 207);
+  --secondary-foreground: #001e22;
+  --muted: oklch(0.95 0.012 207);
+  --muted-foreground: oklch(0.48 0.03 207);
+  --destructive: oklch(0.55 0.2 27);
+  --border: oklch(0.905 0.014 207);
+  --input: oklch(0.85 0.02 207);
+  --chart-2: #007cba;
+  --chart-3: oklch(0.67 0.136 73);
+  --chart-4: oklch(0.557 0.156 295);
+  --chart-5: oklch(0.48 0.03 207);
+  /* The site's dark teal, in both modes */
+  --sidebar: #001e22;
+  --sidebar-foreground: #c3c3c3;
+  --sidebar-primary-foreground: #002024;
+  --sidebar-accent: #112e32;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: oklch(0.478 0.055 207.3 / 35%);
+}
+
+.dark {
+  --background: #001e22;
+  --foreground: oklch(0.975 0.004 207);
+  --card: #002b31;
+  --card-foreground: oklch(0.975 0.004 207);
+  --popover: #002b31;
+  --popover-foreground: oklch(0.975 0.004 207);
+  --primary-foreground: #002024;
+  --secondary: #112e32;
+  --secondary-foreground: oklch(0.975 0.004 207);
+  --muted: #112e32;
+  --muted-foreground: #c3c3c3;
+  --destructive: oklch(0.704 0.191 22.2);
+  --border: #2d5156;
+  --input: #34666d;
+  --chart-2: oklch(0.68 0.13 241);
+  --chart-3: oklch(0.758 0.137 77.7);
+  --chart-4: oklch(0.68 0.13 295);
+  --chart-5: #c3c3c3;
+  --sidebar: oklch(0.19 0.033 207);
+  --sidebar-accent: #112e32;
+  --sidebar-border: #112e32;
+}

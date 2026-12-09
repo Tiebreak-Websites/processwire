@@ -33,7 +33,7 @@ export function WebsiteSwitcher() {
             </div>
             <div className="grid flex-1 text-left leading-tight">
               <span className="truncate font-medium">{current?.title ?? "Choose a website"}</span>
-              <span className="text-sidebar-foreground/70 truncate text-xs">CMS</span>
+              <span className="text-sidebar-foreground/70 truncate text-xs">{__CMS_NAME__}</span>
             </div>
             <IconSelector className="ml-auto" />
           </DropdownMenuTrigger>

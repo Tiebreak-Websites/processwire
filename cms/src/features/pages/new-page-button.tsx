@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { IconPlus } from "@tabler/icons-react"
 import { z } from "zod"
 
+import { EditingLanguage } from "@/components/editing-language"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -123,7 +124,10 @@ function NewPageDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>New page</DialogTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <DialogTitle>New page</DialogTitle>
+              <EditingLanguage fixed="default" />
+            </div>
           </DialogHeader>
           <Field data-invalid={!!shown("title") || undefined}>
             <FieldLabel htmlFor="new-page-title">Title</FieldLabel>

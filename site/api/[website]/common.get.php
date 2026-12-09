@@ -1,10 +1,10 @@
 <?php namespace ProcessWire;
 
 /**
- * Website, menus and routes in one call
+ * Website and global endpoints
  *
- * What a front end needs on every page and to build: the website (as `GET /api/{website}/`),
- * all menus (nested) and all public pages as routes in tree order, with their path in each
- * language: use `routes` for Astro's getStaticPaths().
+ * What every page of a front end needs: `website` (as `GET /api/{website}/`, without its
+ * links) and the URLs of the website's global endpoints: `static-paths` (for Astro's
+ * getStaticPaths()).
  */
 return WebsiteApi::forRequest($params['website'])->common();

@@ -1,10 +1,12 @@
-import { IconLogout, IconServerCog, IconSettings, type Icon } from "@tabler/icons-react"
+import { IconApi, IconBook, IconLogout, IconServerCog, IconSettings, type Icon } from "@tabler/icons-react"
 
 /**
  * Icons that data files (src/data/*.json) may name, by Tabler name (https://tabler.io/icons).
  * To use another icon in a JSON file, import it here and add it under its Tabler name.
  */
 export const icons = {
+  api: IconApi,
+  book: IconBook,
   logout: IconLogout,
   "server-cog": IconServerCog,
   settings: IconSettings,

@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client"
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createRouter, RouterProvider } from "@tanstack/react-router"
 
+// The theme (VITE_CMS_THEME, see src/themes/README.md), then the app styles derived from it
+import "@cms-theme"
 import "./index.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toast"

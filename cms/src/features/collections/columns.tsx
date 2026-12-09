@@ -4,10 +4,14 @@ import { IconDots, IconPencil, IconTrash } from "@tabler/icons-react"
 import { columnHelper } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { PageStatusMenuItems } from "@/components/page-status-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { collectionKeys } from "@/features/collections/api"
 import type { Collection } from "@/lib/cms"
 import { formatDate, formatDateTime } from "@/lib/format"
 import type { FieldDescriptor, PageListItem } from "@/lib/pw"
+import { statusClass } from "@/lib/status"
+import { cn } from "@/lib/utils"
 
 type Obj = Record<string, unknown>
 
@@ -20,14 +24,20 @@ function CellValue({ value, field }: { value: unknown; field?: FieldDescriptor }
     return typeof first?.url === "string" ? <img src={first.url} alt="" loading="lazy" className="size-10 rounded object-cover" /> : null
   }
   if (kind === "checkbox" || typeof value === "boolean") return <>{value ? "Yes" : "No"}</>
-  if (kind === "datetime" && typeof value === "string") return <span className="tabular-nums">{field?.timeInputFormat ? formatDateTime(value) : formatDate(value)}</span>
+  if (kind === "datetime" && typeof value === "string")
+    return <span className="tabular-nums">{field?.timeInputFormat ? formatDateTime(value) : formatDate(value)}</span>
   if (Array.isArray(value)) return <>{value.map((v) => text(v)).join(", ")}</>
   return <span className={typeof value === "number" || kind === "decimal" ? "tabular-nums" : undefined}>{text(value)}</span>
 }
 
 function text(value: unknown): string {
   if (value == null) return ""
-  if (typeof value === "string") return value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120)
+  if (typeof value === "string")
+    return value
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 120)
   if (typeof value === "object") {
     const o = value as Obj
     if (typeof o.title === "string") return o.title
@@ -61,7 +71,7 @@ export function itemColumns({
         <Link
           to="/$site/collections/$collection/$id"
           params={{ site, collection: collection.name, id: row.original.id }}
-          className="font-medium underline-offset-4 hover:underline"
+          className={cn("font-medium underline-offset-4 hover:underline", statusClass(row.original))}
         >
           {row.original.title}
         </Link>
@@ -75,7 +85,7 @@ export function itemColumns({
           header: fields[name]?.label || name,
           enableSorting: !["image", "file", "repeater", "fieldsetPage", "page", "options"].includes(fields[name]?.kind ?? ""),
           cell: ({ row }) => <CellValue value={row.original.fields?.[name]} field={fields[name]} />,
-        })
+        }),
       ),
     col.accessor("published", {
       header: "Status",
@@ -107,11 +117,15 @@ export function itemColumns({
                 <IconPencil />
                 Edit
               </DropdownMenuItem>
+              <PageStatusMenuItems page={row.original} invalidates={[collectionKeys.all]} />
               {row.original.access.delete && (
-                <DropdownMenuItem variant="destructive" onClick={() => onDelete(row.original)}>
-                  <IconTrash />
-                  Delete
-                </DropdownMenuItem>
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={() => onDelete(row.original)}>
+                    <IconTrash />
+                    Delete
+                  </DropdownMenuItem>
+                </>
               )}
             </DropdownMenuContent>
           </DropdownMenu>

@@ -6,7 +6,9 @@
       { "type": "theme" }
     ],
     [
-      { "type": "logout", "label": "Log out", "icon": "logout" }
-    ]
+      { "type": "developer-link", "label": "API docs", "icon": "book", "path": "/api/openapi/ui/" },
+      { "type": "developer-link", "label": "OpenAPI spec", "icon": "api", "path": "/api/openapi/" }
+    ],
+    [{ "type": "logout", "label": "Log out", "icon": "logout" }]
   ]
 }

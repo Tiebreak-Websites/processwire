@@ -17,8 +17,9 @@
     <style>
       /* Full-page spinner: shown while the app loads, and by FullPageSpinner (components) while
          the session and websites load, so both look the same */
-      html { background: oklch(0.976 0.003 264.5); }
-      html.dark { background: oklch(0.21 0.029 266.1); }
+      /* The theme's background once its CSS has loaded (production: before the first paint) */
+      html { background: var(--background, oklch(0.976 0.003 264.5)); }
+      html.dark { background: var(--background, oklch(0.21 0.029 266.1)); }
       .boot-spinner { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 100; }
       .boot-spinner::after {
         content: ""; width: 2rem; height: 2rem; border-radius: 9999px;

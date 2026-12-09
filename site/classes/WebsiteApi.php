@@ -3,9 +3,15 @@
 /**
  * Public website API: shapes the responses of site/api/[website]/ (see site/AGENTS.md)
  *
- * Only published, non-hidden pages of the website are returned. Text is in the request
+ * Only published, non-hidden pages of the website are returned. Hidden pages, collection
+ * items and menu items are returned too only in development (`$config->env`) to requests that
+ * ask for them with `?env=dev` or an `Env: dev` header (see showsHidden()), never in
+ * production. Text is in the request
  * language (`?lang`, limited to the website's languages; default: the website's first
- * language), with fallback to the website's default language.
+ * language). A blank value falls back to the website's default language only when its field
+ * inherits blank values (ProcessWire's "Blank behavior", `langBlankInherit`, see inherits()):
+ * block text follows the `json_data` field's setting. Pages inactive in the language (core
+ * LanguageSupportPageNames status) aren't public in it (see isPublic()).
  *
  * ~~~~~
  * $api = WebsiteApi::forRequest($params['website']); // 404 / 400 as ApiRouterException
@@ -26,6 +32,15 @@ class WebsiteApi extends Wire {
 
 	/** Core fields of the website page: not part of its settings */
 	const websiteCoreFields = ['title', 'link_url', 'languages', 'templates'];
+
+	/** Whether hidden pages are included (null: not checked yet), see showsHidden() */
+	protected ?bool $showsHidden = null;
+
+	/** Top-level endpoints listed first in the website index (links()) */
+	const indexFirst = ['pages', 'menus', 'collections', 'blocks'];
+
+	/** Top-level endpoints not linked from the website index: route needs ?path, common repeats the website */
+	const indexSkip = ['route', 'common'];
 
 	/** Fields of a page that the API returns on their own, not in `fields` */
 	const pageOwnFields = ['title', 'blocks', 'seo'];
@@ -94,17 +109,52 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * A stored multi-language value { language: text } in the current language, with fallback
+	 * A stored multi-language value { language: text } in the current language
 	 *
 	 * @param array $values
+	 * @param bool $inherit Blank: use the website's default language (see inherits())
 	 * @return string
 	 *
 	 */
-	public function translate(array $values): string {
+	public function translate(array $values, bool $inherit = true): string {
 		foreach($this->fallback as $name) {
 			if(isset($values[$name]) && $values[$name] !== '') return (string) $values[$name];
+			if(!$inherit) break;
 		}
 		return '';
+	}
+
+	/**
+	 * Does a blank multi-language value of this field use the default language's value?
+	 *
+	 * ProcessWire's "Blank behavior" of the field (`langBlankInherit`), in the template's
+	 * context when a page is given: inherit (the default) or stay blank.
+	 *
+	 * @param string $fieldName
+	 * @param Page|null $page For the field's setting in its template
+	 * @return bool
+	 *
+	 */
+	public function inherits(string $fieldName, ?Page $page = null): bool {
+		$field = $this->wire()->fields->get($fieldName);
+		if(!$field) return true;
+		if($page && $page->template && $page->template->fieldgroup->hasFieldContext($field)) {
+			$field = $page->template->fieldgroup->getFieldContext($field);
+		}
+		return (int) $field->get('langBlankInherit') === LanguagesPageFieldValue::langBlankInheritDefault;
+	}
+
+	/**
+	 * Is the page active in the current language? Core LanguageSupportPageNames status, as in
+	 * Page::viewable($language): always for the install's default language; repeater items
+	 * have their page's status.
+	 */
+	public function isActiveInLanguage(Page $page): bool {
+		$language = $this->language;
+		if(!$language || $language->isDefault()) return true;
+		if(!$this->wire()->modules->isInstalled('LanguageSupportPageNames')) return true;
+		$status = (int) $page->get("status$language->id");
+		return $status > 0 && $status < Page::statusUnpublished;
 	}
 
 	/**
@@ -124,26 +174,28 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * Title of a page in the current language (with the website's fallback)
+	 * Title of a page in the current language (see textOf())
 	 */
 	protected function titleOf(Page $page): string {
 		return $this->textOf($page, 'title');
 	}
 
 	/**
-	 * A text field of a page in the current language (with the website's fallback)
+	 * A text field of a page in the current language
+	 *
+	 * Blank: the website's default language, then the install's default language, when the
+	 * field inherits blank values (inherits()); otherwise blank.
 	 */
 	protected function textOf(Page $page, string $field): string {
-		$title = $page->getUnformatted($field);
-		if($title instanceof LanguagesPageFieldValue) {
-			$values = [];
-			foreach($this->fallback as $name) {
-				$language = $this->wire()->languages->get($name);
-				if($language && $language->id) $values[$name] = (string) $title->getLanguageValue($language);
-			}
-			return $this->translate($values) ?: (string) $title->getDefaultValue();
+		$value = $page->getUnformatted($field);
+		if(!$value instanceof LanguagesPageFieldValue) return (string) $value;
+		$values = [];
+		foreach($this->fallback as $name) {
+			$language = $this->wire()->languages->get($name);
+			if($language && $language->id) $values[$name] = (string) $value->getLanguageValue($language);
 		}
-		return (string) $title;
+		$inherit = $this->inherits($field, $page);
+		return $this->translate($values, $inherit) ?: ($inherit ? (string) $value->getDefaultValue() : '');
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -151,17 +203,55 @@ class WebsiteApi extends Wire {
 	/* ---------------------------------------------------------------------------------- */
 
 	/**
-	 * May the public see this page? It and its parents up to the website are published and
-	 * not hidden (as in the routes: a hidden or unpublished page hides its subtree), not in
-	 * the trash, in this website
+	 * Does this request get hidden pages too? Only in development (`$config->env`), when the
+	 * request asks for it: `?env=dev` or an `Env: dev` header (a front end's dev mode). Never
+	 * in production or staging, whatever is sent. Unpublished pages are never public.
+	 */
+	public function showsHidden(): bool {
+		if($this->showsHidden === null) {
+			$asked = (string) $this->wire()->input->get('env') ?: (string) ($_SERVER['HTTP_ENV'] ?? '');
+			$this->showsHidden = $this->wire()->config->env === 'development' && strtolower(trim($asked)) === 'dev';
+		}
+		return $this->showsHidden;
+	}
+
+	/**
+	 * May the public see this page? It and its parents up to the website are published, not
+	 * hidden and active in the current language (as in the routes: such a page hides its
+	 * subtree; hidden ones are allowed when showsHidden()), not in the trash, in this website.
+	 * Lists get the language rule from core: in a language other than the install's default,
+	 * find() and children() leave out pages inactive in it (LanguageSupportPageNames).
 	 */
 	public function isPublic(Page $page): bool {
 		if(!$page->id || $page->isTrash()) return false;
 		if(!Websites::same(Websites::instance()->websiteOf($page), $this->website)) return false;
+		$hidden = $this->showsHidden();
 		for($p = $page; $p->id && $p->id !== $this->website->id; $p = $p->parent) {
-			if($p->isUnpublished() || $p->isHidden()) return false;
+			if($p->isUnpublished() || ($p->isHidden() && !$hidden)) return false;
+			if(!$this->isActiveInLanguage($p)) return false;
 		}
 		return true;
+	}
+
+	/**
+	 * Public children of a page: published, not hidden (hidden too when showsHidden())
+	 *
+	 * @param Page $parent
+	 * @param string $selector More selector, e.g. "template=faq_item, start=0, limit=20"
+	 * @return PageArray
+	 *
+	 */
+	protected function publicChildren(Page $parent, string $selector = ''): PageArray {
+		if($this->showsHidden()) $selector = trim("$selector, include=hidden", ', ');
+		return $parent->children($selector);
+	}
+
+	/**
+	 * A public child of a page by selector, or null
+	 */
+	protected function publicChild(Page $parent, string $selector): ?Page {
+		$child = $this->publicChildren($parent, "$selector, limit=1")->first();
+		return $child instanceof Page && $child->id ? $child : null;
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -190,7 +280,38 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * Everything a website's front end needs on every page: website, menus, routes
+	 * Links of the website index: { pages, menus, collections, blocks, … } => endpoint URL
+	 *
+	 * From ApiRouter's route table: every top-level GET endpoint in site/api/[website]/
+	 * ({name}.get.php), so a new one appears on its own. Left out: `route` (needs ?path) and
+	 * `common` (the website again, with the global endpoints). pages, menus,
+	 * collections and blocks come first.
+	 *
+	 * @return array<string, string>
+	 *
+	 */
+	public function links(): array {
+		$router = $this->wire()->modules->get('ApiRouter');
+		if(!$router instanceof ApiRouter) return [];
+		$names = [];
+		foreach($router->getRoutes() as $route) {
+			$segments = $route['segments'];
+			if(count($segments) !== 2 || $segments[0] !== '[website]' || $segments[1][0] === '[') continue;
+			if(in_array($segments[1], self::indexSkip, true)) continue;
+			if(!in_array('GET', $router->routeMethods($route), true)) continue;
+			$names[] = $segments[1];
+		}
+		$first = array_values(array_intersect(self::indexFirst, $names));
+		$rest = array_diff($names, $first);
+		sort($rest);
+		$out = [];
+		foreach(array_merge($first, $rest) as $name) $out[$name] = $this->endpoint($name);
+		return $out;
+	}
+
+	/**
+	 * What every page of a front end needs: the website (as the index, without its links) and
+	 * links to the website's global endpoints (static-paths)
 	 *
 	 * @return array
 	 *
@@ -198,9 +319,34 @@ class WebsiteApi extends Wire {
 	public function common(): array {
 		return [
 			'website' => $this->info(),
-			'menus' => $this->menus(),
-			'routes' => $this->routes(),
+			'static-paths' => $this->endpoint('static-paths'),
 		];
+	}
+
+	/**
+	 * The public pages for Astro's getStaticPaths(), in tree order:
+	 * [ { params: { slug: "about/team" }, props: { id, template, title, parentId, depth, api } } ]
+	 *
+	 * For one `[...slug].astro` route that builds every level: `slug` is the full path below
+	 * the home page (the home page has none: Astro's undefined rest parameter), so pages can
+	 * be nested at any depth without a new route file. Paths are in the request language (`?lang`).
+	 *
+	 * @return array
+	 *
+	 */
+	public function staticPaths(): array {
+		$out = [];
+		foreach($this->routes() as $route) {
+			$slug = trim($route['path'], '/');
+			$out[] = [
+				'params' => $slug === '' ? (object) [] : ['slug' => $slug],
+				'props' => [
+					'id' => $route['id'], 'template' => $route['template'], 'title' => $route['title'],
+					'parentId' => $route['parentId'], 'depth' => $route['depth'], 'api' => $route['api'],
+				],
+			];
+		}
+		return $out;
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -248,7 +394,9 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * A page as a route: id, name, template, title, path (current language), paths, parentId
+	 * A page as a route: id, name, template, title, path (current language), paths, parentId,
+	 * depth (0 = top level), modified, link (its address on the website, null without the
+	 * website's URL) and api (its endpoint)
 	 *
 	 * @param Page $page
 	 * @return array
@@ -256,20 +404,27 @@ class WebsiteApi extends Wire {
 	 */
 	public function route(Page $page): array {
 		$container = $this->website->container('pages');
+		$path = $this->path($page, $this->language);
+		$depth = 0;
+		for($p = $page->parent; $p->id && $p->id !== $container->id; $p = $p->parent) $depth++;
+		$site = rtrim((string) $this->website->getUnformatted('link_url'), '/');
 		return [
 			'id' => $page->id,
 			'name' => $page->name,
 			'template' => $page->template->name,
 			'title' => $this->titleOf($page),
-			'path' => $this->path($page, $this->language),
+			'path' => $path,
 			'paths' => (object) $this->paths($page),
 			'parentId' => $page->parent_id === $container->id ? null : $page->parent_id,
+			'depth' => $depth,
 			'modified' => date('c', $page->modified),
+			'link' => $site !== '' ? $site . $path : null,
+			'api' => $this->endpoint("pages/$page->id"),
 		];
 	}
 
 	/**
-	 * All public pages of the website, as routes, in tree order (for getStaticPaths)
+	 * All public pages of the website in tree order (see route() for each page's keys)
 	 *
 	 * @return array
 	 *
@@ -277,7 +432,7 @@ class WebsiteApi extends Wire {
 	public function routes(): array {
 		$out = [];
 		$walk = function(Page $parent) use (&$walk, &$out) {
-			foreach($parent->children() as $child) { // children(): published, not hidden
+			foreach($this->publicChildren($parent) as $child) {
 				$out[] = $this->route($child);
 				if($child->numChildren()) $walk($child);
 			}
@@ -288,15 +443,23 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * Find a public page by its path in the current language (or any of the website's)
+	 * Find a public page by its path: a website path in the current language or any of the
+	 * website's ("/about/team/", "about/team", "/" for the home page), or its full ProcessWire
+	 * path ("/example/pages/about/team/", the home page "/example/pages/home/")
 	 *
-	 * @param string $path e.g. "/about/team/" or "/"
+	 * @param string $path
 	 * @return Page|null
 	 *
 	 */
 	public function findByPath(string $path): ?Page {
 		$path = '/' . trim($path, '/') . '/';
 		if($path === '//') $path = '/';
+		// Full ProcessWire path: /{website}/pages/…
+		$container = $this->website->container('pages');
+		if($container->id && $path !== $container->path && str_starts_with($path, $container->path)) {
+			$page = $this->wire()->pages->get($this->wire()->sanitizer->pagePathName($path));
+			return $page->id && $this->isPublic($page) && Websites::instance()->sectionOf($page) === 'pages' ? $page : null;
+		}
 		foreach($this->routes() as $route) {
 			if($route['path'] === $path || in_array($path, (array) $route['paths'], true)) {
 				return $this->wire()->pages->get((int) $route['id']);
@@ -376,6 +539,7 @@ class WebsiteApi extends Wire {
 
 	/**
 	 * The blocks of a page: [ { id, type, data } ], published blocks with a valid block type
+	 * that show in the current language (the item's `languages`; none selected: all)
 	 *
 	 * @param Page $page
 	 * @return array
@@ -387,6 +551,7 @@ class WebsiteApi extends Wire {
 		foreach($page->getUnformatted('blocks') as $item) {
 			/** @var RepeaterPage $item */
 			if($item->isUnpublished() || $item->isHidden()) continue;
+			if(!$this->blockShowsInLanguage($item)) continue;
 			$type = $item->getUnformatted('block');
 			if(!$type instanceof Page || !$type->id) continue;
 			$blockSchema = BlockSchema::schemaOf($type);
@@ -400,6 +565,17 @@ class WebsiteApi extends Wire {
 			];
 		}
 		return $out;
+	}
+
+	/**
+	 * Does a block of a page show in the current language? Its `languages` field: the
+	 * languages it shows in, none selected = all of them.
+	 */
+	public function blockShowsInLanguage(Page $item): bool {
+		if(!$this->language || !$item->template->hasField('languages')) return true;
+		$languages = $item->getUnformatted('languages');
+		if(!$languages instanceof PageArray || !$languages->count()) return true;
+		return $languages->has($this->language);
 	}
 
 	/**
@@ -425,16 +601,32 @@ class WebsiteApi extends Wire {
 	/* ---------------------------------------------------------------------------------- */
 
 	/**
-	 * All menus: { menu name: items }
+	 * The website's public menus: [ { name, title, api } ] (`api`: the menu's endpoint)
 	 *
-	 * @return object
+	 * @return array
 	 *
 	 */
-	public function menus(): object {
-		$out = [];
+	public function menuList(): array {
 		$container = $this->website->container('menus');
-		if($container->id) foreach($container->children() as $menu) $out[$menu->name] = $this->menuItems($menu);
-		return (object) $out;
+		$out = [];
+		if($container->id) foreach($this->publicChildren($container) as $menu) {
+			$out[] = ['name' => $menu->name, 'title' => $this->titleOf($menu), 'api' => $this->endpoint("menus/$menu->name")];
+		}
+		return $out;
+	}
+
+	/**
+	 * Full URL of one of the website's endpoints, to click or fetch:
+	 * endpoint("menus/main") → https://cms.example.com/api/example/menus/main/
+	 *
+	 * Keeps the request's `lang` and `env` (dev mode), so following links stays in them.
+	 */
+	public function endpoint(string $path): string {
+		$url = rtrim($this->wire()->config->urls->httpRoot, '/') . '/' . ApiRouter::prefix . '/' . $this->website->name . '/' . trim($path, '/') . '/';
+		$query = [];
+		if($this->language && $this->wire()->input->get('lang') !== null) $query['lang'] = $this->language->name;
+		if($this->showsHidden()) $query['env'] = 'dev';
+		return $query ? $url . '?' . http_build_query($query) : $url;
 	}
 
 	/**
@@ -443,8 +635,7 @@ class WebsiteApi extends Wire {
 	public function findMenu(string $name): ?Page {
 		$container = $this->website->container('menus');
 		$name = $this->wire()->sanitizer->pageName($name);
-		$menu = $container->id && $name !== '' ? $container->child("name=$name") : null;
-		return $menu && $menu->id ? $menu : null;
+		return $container->id && $name !== '' ? $this->publicChild($container, "name=$name") : null;
 	}
 
 	/**
@@ -459,7 +650,7 @@ class WebsiteApi extends Wire {
 	 */
 	public function menuItems(Page $parent): array {
 		$out = [];
-		foreach($parent->children() as $item) {
+		foreach($this->publicChildren($parent) as $item) {
 			$linked = $item->getUnformatted('link_page');
 			$page = $linked instanceof Page && $linked->id ? $this->pageRef($linked) : null;
 			$url = (string) $item->getUnformatted('link_url');
@@ -486,12 +677,35 @@ class WebsiteApi extends Wire {
 	/* ---------------------------------------------------------------------------------- */
 
 	/**
+	 * The website's public collections: [ { name, title, itemTemplate, api } ] (`api`: the
+	 * collection's endpoint)
+	 *
+	 * @return array
+	 *
+	 */
+	public function collectionList(): array {
+		$container = $this->website->container('collections');
+		$out = [];
+		if($container->id) foreach($this->publicChildren($container) as $collection) {
+			if(!$collection instanceof CollectionPage) continue;
+			$template = $collection->itemTemplate();
+			$out[] = [
+				'name' => $collection->name,
+				'title' => $this->titleOf($collection),
+				'itemTemplate' => $template ? $template->name : null,
+				'api' => $this->endpoint("collections/$collection->name"),
+			];
+		}
+		return $out;
+	}
+
+	/**
 	 * Find a public collection by name
 	 */
 	public function findCollection(string $name): ?CollectionPage {
 		$container = $this->website->container('collections');
 		$name = $this->wire()->sanitizer->pageName($name);
-		$collection = $container->id && $name !== '' ? $container->child("name=$name") : null;
+		$collection = $container->id && $name !== '' ? $this->publicChild($container, "name=$name") : null;
 		return $collection instanceof CollectionPage && $collection->id ? $collection : null;
 	}
 
@@ -507,7 +721,7 @@ class WebsiteApi extends Wire {
 	public function collection(CollectionPage $collection, int $start, int $limit): array {
 		$template = $collection->itemTemplate();
 		$items = $template
-			? $collection->children("template=$template, start=$start, limit=$limit") // collection's own sort
+			? $this->publicChildren($collection, "template=$template, start=$start, limit=$limit") // collection's own sort
 			: $this->wire()->pages->newPageArray();
 		return [
 			'collection' => ['name' => $collection->name, 'title' => $this->titleOf($collection), 'itemTemplate' => $template ? $template->name : null],
@@ -523,8 +737,7 @@ class WebsiteApi extends Wire {
 	 */
 	public function findItem(CollectionPage $collection, string $name): ?Page {
 		$name = $this->wire()->sanitizer->pageName($name);
-		$item = $name !== '' ? $collection->child("name=$name") : null;
-		return $item && $item->id ? $item : null;
+		return $name !== '' ? $this->publicChild($collection, "name=$name") : null;
 	}
 
 	/**

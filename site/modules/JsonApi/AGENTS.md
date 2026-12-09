@@ -61,7 +61,7 @@ field schema), `lang` and `translations` (see [Languages](#languages)), `pretty`
 {
   "id": 1042, "name": "hello", "title": "Hello", "path": "/blog/hello/",
   "template": "article", "parentId": 1030,
-  "published": true, "hidden": false, "locked": false,
+  "published": true, "hidden": false, "languageStatus": { "default": true, "es": true }, "locked": false,
   "created": "2026-12-02T08:44:19-05:00", "modified": "…", "publishedAt": "…",
   "sort": 3, "numChildren": 0,
   "access": { "edit": true, "publish": true, "delete": true, "move": true, "addChildren": false },
@@ -89,7 +89,7 @@ mirrors the ProcessWire API with `fields` between each step:
 already being expanded (a cycle), they are compact: `{ id, name, title, path, template }`.
 `depth=0` gives compact references only. Only pages the user can view are included.
 
-Repeater items are `{ id, depth?, fields }`; FieldsetPage values are `{ id, fields }`;
+Repeater items are `{ id, published, depth?, fields }`; FieldsetPage values are `{ id, fields }`;
 PageTable items are full pages. These belong to the page itself, so `depth` doesn't limit them
 (nesting stops at 5 levels).
 
@@ -115,7 +115,7 @@ value read from the API can be sent back.
 | `options` | `{ id, value, title }`, or a list when the field allows several | ID, value, title or `{ id }`; a list for multiple |
 | `page` | the referenced page (expanded with `fields` up to `depth`, else compact `{ id, name, title, path, template }`), or a list when multiple | ID, path or any object with `id` (so read values can be sent back); a list for multiple. Must be selectable in that field (same rules as the admin) |
 | `file`, `image` | `{ url, basename, description, tags, ext, filesize, modified }` (+ `width`, `height`, `focus`, `variations` for images), or a list when multiple | List of `{ basename, description?, tags? }` for existing files, in order. Files left out are deleted. Upload new files with the files endpoint |
-| `repeater` | list of `{ id, depth?, fields: { … } }` | Full list in order: `{ id, fields }` updates an item, `{ fields }` adds one, items left out are removed. Nested repeaters work the same way |
+| `repeater` | list of `{ id, published, depth?, fields: { … } }`. Unpublished items (`published: false`, toggled off in the admin) only for users who may edit the page | Full list in order: `{ id, fields }` updates an item, `{ fields }` adds one, items left out are removed. `published: false` unpublishes an item, `true` publishes it; left out, existing items keep their status and new ones are published. Nested repeaters work the same way |
 | `fieldsetPage` | `{ id, fields: { … } }` | `{ fields: { … } }` (partial; `id` is ignored) |
 | `pageTable` | list of full pages (`{ id, …, fields }`) | read-only |
 | `comments` | list of approved comments `{ id, parentId, cite, website, text, created, stars, upvotes, downvotes }` (no emails or IPs) | read-only |
@@ -144,8 +144,16 @@ the `X-CSRF-Token` header (see Auth).
 generated from the title when omitted and made unique. `published` defaults to whether the
 user may publish. Required fields (template context) must be present.
 
+`languageStatus` (with LanguageSupportPageNames installed, else `null`) is the languages the
+page is active in: ProcessWire's "Active" checkbox next to each language's page name. A page
+inactive in a language isn't viewable in it (`Page::viewable($language)`), and core `find()`
+leaves it out when the user's language is that one. Send `{ "es": false }` to change it
+(create or update; on update it needs `editable('name')`, as the checkboxes in the admin).
+The default language is read-only: it follows `published`. On create, languages left out
+get the parent's status, as a new page in the admin.
+
 **Update** `PATCH /pages/{id}/`: any of `name`, `parent` (move), `position`, `template`,
-`published`, `hidden`, `title`, `fields`. Only the given keys change. Field values go inside `fields`.
+`published`, `hidden`, `languageStatus`, `title`, `fields`. Only the given keys change. Field values go inside `fields`.
 `position` puts the page at that place among its siblings (0 = first; with `parent`, among
 the new parent's children) and renumbers them; it needs sort access (`page-sort`) and a
 parent whose children are sorted manually (409 otherwise). Drag-and-drop sorting sends

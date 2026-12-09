@@ -27,7 +27,7 @@ trash are never returned. Errors are thrown as `JsonApiException`.
 | `deletePage(Page $page)` | `void` | Delete permanently (delete access, no children: 409) |
 | `canPublish(Template $template)` | `bool` | Whether the user may publish new pages of the template |
 | `fieldKind(Field $field)` | `string` | Kind used for reading/writing (`text`, `image`, `repeater`, …). Hookable |
-| `getLanguages()` | `array` | The site's languages as `[{name, title, default}]` (`languages` in `GET /api/pw/`); `[]` without LanguageSupport |
+| `getLanguages()` | `array` | The site's languages as `[{id, name, title, default}]` (`languages` in `GET /api/pw/`); `[]` without LanguageSupport |
 
 Values are read and plain strings written in the current user's language: on an API request, the
 `?lang` language Auth applied (default language without it).

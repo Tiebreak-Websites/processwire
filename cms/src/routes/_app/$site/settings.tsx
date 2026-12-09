@@ -43,7 +43,7 @@ function SettingsForm({ id }: { id: number }) {
   const { data: page } = useSuspenseQuery(pageWithSchemaQueryOptions(id))
   return (
     <>
-      <PageHeader title="Website settings" description={`Name, address and settings of ${website.title}.`} />
+      <PageHeader title="Website settings" description={`Name, address and settings of ${website.title}.`} language />
       <PageEditor page={page} languages={website.languages} title="Website settings" invalidates={[cmsKeys.all]} exclude={ADMIN_ONLY_FIELDS} />
     </>
   )

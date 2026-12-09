@@ -1,14 +1,19 @@
 import type { ReactNode } from "react"
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { plainText, useEditLanguage } from "@/lib/edit-language"
 import type { Language } from "@/lib/pw"
 
 type Translations = Record<string, string>
 
 /**
- * A multi-language value (`{ default: "…", es: "…" }`, read with `?translations=1`): one tab
- * per website language, each rendering the same control. Languages the website doesn't use
- * keep their stored values. A plain string (no translations loaded) renders one control.
+ * A multi-language value (`{ default: "…", es: "…" }`, read with `?translations=1`): the
+ * control for the language being edited (the language switch in the top bar, `?lang`), not a
+ * tab per language. Languages the website doesn't use keep their stored values.
+ *
+ * In another language than the default, an empty translation shows the default language's
+ * text under the control, as a hint. Whether the website shows that text for a blank
+ * translation is the field's "Blank behavior" in ProcessWire; the CMS never copies it.
+ * A plain string (no translations loaded) renders one control.
  */
 export function MultiLanguage({
   value,
@@ -19,36 +24,30 @@ export function MultiLanguage({
 }: {
   value: unknown
   onChange: (value: unknown) => void
+  /** The website's languages (default first); [] for a value that isn't translated */
   languages: Language[]
   id: string
   /** The control for one language: its value, setter and DOM id */
   render: (value: string, onChange: (value: string) => void, id: string, language: Language | null) => ReactNode
 }) {
+  const edit = useEditLanguage()
   if (typeof value === "string" || value == null || !languages.length) {
     return <>{render(typeof value === "string" ? value : "", (v) => onChange(v), id, null)}</>
   }
   const translations = value as Translations
-  const set = (lang: string, text: string) => onChange({ ...translations, [lang]: text })
-  if (languages.length === 1) {
-    const lang = languages[0]
-    return <>{render(translations[lang.name] ?? "", (v) => set(lang.name, v), id, lang)}</>
-  }
+  const fallback = languages[0]
+  const lang = languages.find((l) => l.name === edit?.language.name) ?? fallback
+  const text = translations[lang.name] ?? ""
+  const hint = lang !== fallback && text === "" ? plainText(translations[fallback.name] ?? "") : ""
 
   return (
-    <Tabs defaultValue={languages[0].name} className="gap-2">
-      <TabsList className="h-8">
-        {languages.map((lang) => (
-          <TabsTrigger key={lang.name} value={lang.name} className="px-2 text-xs">
-            {lang.title}
-            {!translations[lang.name] && <span className="sr-only"> (empty)</span>}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-      {languages.map((lang, index) => (
-        <TabsContent key={lang.name} value={lang.name}>
-          {render(translations[lang.name] ?? "", (v) => set(lang.name, v), index === 0 ? id : `${id}-${lang.name}`, lang)}
-        </TabsContent>
-      ))}
-    </Tabs>
+    <>
+      {render(text, (v) => onChange({ ...translations, [lang.name]: v }), id, lang)}
+      {hint && (
+        <p className="text-muted-foreground line-clamp-2 text-xs">
+          <span className="font-medium">{fallback.title || fallback.name}:</span> {hint}
+        </p>
+      )}
+    </>
   )
 }

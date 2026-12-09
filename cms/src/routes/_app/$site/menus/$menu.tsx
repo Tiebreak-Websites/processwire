@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, notFound } from "@tanstack/react-router"
 import { z } from "zod"
 
-import { PageHeader } from "@/components/page-header"
+import { publicApi } from "@/components/api-links"
 import { MenuTree } from "@/features/menus/menu-tree"
 import { useWebsite, websitesQueryOptions } from "@/lib/cms"
 import { pw } from "@/lib/pw"
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_app/$site/menus/$menu")({
     const websites = await context.queryClient.ensureQueryData(websitesQueryOptions)
     const menu = websites.find((w) => w.name === params.site)?.menus.find((m) => m.name === params.menu)
     if (!menu) throw notFound()
-    return { crumb: menu.title }
+    return { crumb: menu.title, api: publicApi.menu(params.site, menu.name) }
   },
   component: MenuPage,
 })
@@ -25,10 +25,5 @@ function MenuPage() {
   const menu = website.menus.find((m) => m.name === name)!
   const { data: page } = useQuery({ queryKey: ["pw", "page", menu.id, "access"], queryFn: () => pw.getPage(menu.id, menuPageSchema) })
 
-  return (
-    <>
-      <PageHeader title={menu.title} description={`Front ends read it from /api/cms/websites/${website.name}/menus/${menu.name}/`} />
-      <MenuTree key={menu.id} menu={menu} languages={website.languages} canAdd={!!page?.access.addChildren} />
-    </>
-  )
+  return <MenuTree key={menu.id} menu={menu} languages={website.languages} canAdd={!!page?.access.addChildren} />
 }

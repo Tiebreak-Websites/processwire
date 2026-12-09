@@ -101,6 +101,14 @@ export function canUseCms(me: Me | undefined) {
   return !!me?.access && (me.access.isSuperuser || me.access.roles.some((role) => CMS_ROLES.includes(role)))
 }
 
+/**
+ * Whether the user is a developer: a superuser with the `developer` role
+ * (site/RockMigrations/roles/developer.php), for developer-only things such as the API docs
+ */
+export function isDeveloper(me: Me | undefined) {
+  return !!me?.access && me.access.isSuperuser && me.access.roles.includes("developer")
+}
+
 /** Display name: a `first_name`/`last_name` user field when present, else the user name. */
 export function displayName(me: Me | undefined) {
   const fields = me?.user?.fields ?? {}

@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { z } from "zod"
 
+import { publicApi } from "@/components/api-links"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageEditor } from "@/components/page-editor"
 import { PageHeader } from "@/components/page-header"
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/_app/$site/collections/$collection/$id")(
   params: { parse: (p) => ({ ...p, id: z.coerce.number().int().positive().parse(p.id) }), stringify: (p) => ({ ...p, id: String(p.id) }) },
   loader: async ({ context, params }) => {
     const page = await context.queryClient.ensureQueryData(pageWithSchemaQueryOptions(params.id))
-    return { crumb: page.title }
+    return { crumb: page.title, api: publicApi.item(params.site, params.collection, page.name) }
   },
   component: EditItem,
 })
@@ -32,7 +33,7 @@ function EditItem() {
 
   return (
     <>
-      <PageHeader title={page.title} description={collection.title} />
+      <PageHeader title={page.title} description={collection.title} language />
       <EditLayout
         sidebar={
           <PageSidebar

@@ -5,11 +5,17 @@ import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { ApiError } from "@/lib/api"
+import { useWebsiteLanguages } from "@/lib/edit-language"
 import { pw, pwKeys, type PageAccess } from "@/lib/pw"
 
 /**
  * Published and Hidden switches for a page, saved right away (JsonApi PATCH). Published needs
- * publish access; hidden pages stay public but out of lists and menus.
+ * publish access. Hidden pages are not on the website (only requests with ?env=dev, in
+ * development, get them).
+ *
+ * Stacked (the sidebar), on websites with several languages: "Active in …" for each language
+ * but the default, ProcessWire's "Active" checkbox next to the language's page name
+ * (JsonApi `languageStatus`). A page inactive in a language isn't on the website in it.
  */
 export function PageStatus({
   page,
@@ -17,7 +23,7 @@ export function PageStatus({
   layout = "inline",
   lockPublished,
 }: {
-  page: { id: number; published: boolean; hidden: boolean; access: PageAccess }
+  page: { id: number; published: boolean; hidden: boolean; languageStatus?: Record<string, boolean> | null; access: PageAccess }
   invalidates?: QueryKey[]
   /** inline: side by side; stacked: one per line (sidebar) */
   layout?: "inline" | "stacked"
@@ -27,12 +33,25 @@ export function PageStatus({
   const queryClient = useQueryClient()
   const stacked = layout === "stacked"
   const locked = !!lockPublished && page.published
+  const languages = useWebsiteLanguages()
+  const otherLanguages = stacked && page.languageStatus ? languages.filter((l) => !l.default && l.name in page.languageStatus!) : []
   const update = useMutation({
-    mutationFn: (body: { published?: boolean; hidden?: boolean }) => pw.updatePage(page.id, body, z.unknown()),
+    mutationFn: (body: { published?: boolean; hidden?: boolean; languageStatus?: Record<string, boolean> }) =>
+      pw.updatePage(page.id, body, z.unknown()),
     onSuccess: async (_, body) => {
       await Promise.all([pwKeys.all, ...invalidates].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+      const [lang, active] = Object.entries(body.languageStatus ?? {})[0] ?? []
+      const title = languages.find((l) => l.name === lang)?.title ?? lang
       toast.add({
-        title: body.published !== undefined ? (body.published ? "Published" : "Unpublished") : body.hidden ? "Hidden" : "Shown in lists",
+        title: lang
+          ? `${active ? "Active" : "Inactive"} in ${title}`
+          : body.published !== undefined
+            ? body.published
+              ? "Published"
+              : "Unpublished"
+            : body.hidden
+              ? "Hidden"
+              : "Unhidden",
         type: "success",
       })
     },
@@ -53,11 +72,7 @@ export function PageStatus({
           <FieldLabel htmlFor={`published-${page.id}`}>Published</FieldLabel>
           {stacked && (
             <FieldDescription>
-              {locked
-                ? lockPublished
-                : page.published
-                  ? "Visible on the website."
-                  : "A draft: only editors see it."}
+              {locked ? lockPublished : page.published ? "Visible on the website." : "A draft: only editors see it."}
             </FieldDescription>
           )}
         </FieldContent>
@@ -71,9 +86,27 @@ export function PageStatus({
         />
         <FieldContent>
           <FieldLabel htmlFor={`hidden-${page.id}`}>Hidden</FieldLabel>
-          {stacked && <FieldDescription>Online, but left out of menus and lists.</FieldDescription>}
+          {stacked && <FieldDescription>Not on the website. Front ends in dev mode (?env=dev) still get it.</FieldDescription>}
         </FieldContent>
       </Field>
+      {otherLanguages.map((lang) => (
+        <Field key={lang.name} orientation="horizontal" data-disabled={!page.access.edit || undefined}>
+          <Switch
+            id={`active-${lang.name}-${page.id}`}
+            checked={!!page.languageStatus?.[lang.name]}
+            disabled={!page.access.edit || update.isPending}
+            onCheckedChange={(active) => update.mutate({ languageStatus: { [lang.name]: active } })}
+          />
+          <FieldContent>
+            <FieldLabel htmlFor={`active-${lang.name}-${page.id}`}>Active in {lang.title || lang.name}</FieldLabel>
+            <FieldDescription>
+              {page.languageStatus?.[lang.name]
+                ? `On the website in ${lang.title || lang.name}.`
+                : `Not on the website in ${lang.title || lang.name}.`}
+            </FieldDescription>
+          </FieldContent>
+        </Field>
+      ))}
     </div>
   )
 }

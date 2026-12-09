@@ -1,22 +1,19 @@
 import { Fragment } from "react"
 import { Link, useMatches } from "@tanstack/react-router"
 
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
+import { ApiLinks, type ApiTarget } from "@/components/api-links"
 import { HeaderActionsSlot } from "@/components/header-actions"
+import { LanguageSwitcher } from "@/components/language-switcher"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 
 /**
  * Top bar of the main area: sidebar toggle and a breadcrumb from routes' `staticData.title`
- * (or `{ crumb }` from their loader)
- * on the left, the current page's <HeaderActions> on the right.
+ * (or `{ crumb }` from their loader) on the left; on the right the current page's
+ * <HeaderActions>, the language being edited (websites with several languages, see
+ * LanguageSwitcher), then JSON and API links for the screen's content in the public API (the
+ * deepest route's `{ api }` from its loader, see ApiLinks).
  */
 export function AppHeader() {
   const crumbs = useMatches({
@@ -29,9 +26,12 @@ export function AppHeader() {
         }))
         .filter((crumb): crumb is { title: string; path: string } => !!crumb.title),
   })
+  const api = useMatches({
+    select: (matches) => matches.map((match) => (match.loaderData as { api?: ApiTarget } | undefined)?.api).findLast(Boolean),
+  })
 
   return (
-    <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-4">
+    <header className="bg-background sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b px-4">
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
       <Breadcrumb className="min-w-0">
@@ -51,6 +51,8 @@ export function AppHeader() {
         </BreadcrumbList>
       </Breadcrumb>
       <HeaderActionsSlot />
+      <LanguageSwitcher />
+      {api && <ApiLinks target={api} />}
     </header>
   )
 }
