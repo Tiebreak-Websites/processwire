@@ -1,14 +1,50 @@
 ---
-title: "Languages and i18n"
-description: "Language routes, translated content and interface texts."
+title: "Languages"
+description: "Language addresses, the languages file and interface texts."
 ---
 
-:::note[Draft]
-This page is an outline. Content is coming.
-:::
+Content is translated in the CMS (see [Languages](/concepts/languages/)). The front end picks
+the language and shows interface texts in it.
 
-## Languages from the CMS
+## languages.json
 
-## Language routes
+`src/data/languages.json` lists the site's languages. Keep it in step with the CMS:
 
-## Interface texts in i18n.json
+```json
+[
+  { "code": "en", "apiLang": "default", "href": "https://example.com/", "apiUrl": "…" },
+  { "code": "es", "apiLang": "es", "href": "https://es.example.com/", "apiUrl": "…" }
+]
+```
+
+- `code`: the site's code, used in `SITE_LANG` and `i18n.json`.
+- `apiLang`: the language's name in the CMS (`default` for the default language).
+- `href`: the site's address in this language.
+
+## One address per language
+
+Each language has its own (sub)domain, such as `es.example.com`, with the same paths.
+
+- **Static:** one build per language, picked with `SITE_LANG`.
+- **Server:** one server for all languages, picked from the subdomain.
+
+## Interface texts: i18n.json
+
+Texts that are part of the design, not content ("Menu", "Skip to content", aria-labels), are
+in `src/data/i18n.json`, one object per language:
+
+```astro
+---
+import { getLang, i18n } from "@src/api/utility/util";
+const lang = getLang(Astro);
+---
+<button aria-label={i18n("close_dialog", lang)}>…</button>
+```
+
+Add every key to every language. Anything editors should change belongs in the CMS instead.
+
+## Adding a language
+
+1. Add it to the website in the CMS.
+2. Add it to `languages.json` and `i18n.json`.
+3. With local content, run `npm run sync`.

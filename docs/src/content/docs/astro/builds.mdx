@@ -1,16 +1,34 @@
 ---
-title: "Static and SSR builds"
+title: "Builds and deploying"
 description: "Building the website as static files or as a Node server."
 ---
 
-:::note[Draft]
-This page is an outline. Content is coming.
-:::
+`ASTRO_SSR` in `.env` chooses how the website is built:
 
-## Static builds
+| | Static (`ASTRO_SSR=0`) | Server (`ASTRO_SSR=1`) |
+|---|---|---|
+| Output | HTML files in `dist/` | A Node server |
+| CMS changes go live | After the next build | On the next page view |
+| Languages | One build per language | All languages, by subdomain |
 
-## SSR builds
+## Static
 
-## Environment variables
+```bash
+SITE_LANG=en npm run build
+SITE_LANG=es npm run build
+```
 
-## Deploying
+Upload each build to its language's address. Rebuild whenever content changes in the CMS.
+
+## Server
+
+```bash
+npm run build
+npm run start   # node server on port 4321
+```
+
+Run it behind a proxy that passes the original `Host` header, so the language can be read from
+the subdomain. Set `ASTRO_SSR` and `SITE_LANG` in the server's environment too: `npm run start`
+doesn't read `.env`.
+
+In production leave `PW_ENV` empty.

@@ -28,15 +28,19 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'CMS Documentation',
-			customCss: ['./src/styles/custom.css'],
-			sidebar: [
-				{
-					label: 'Start here',
-					items: [
-						{ label: 'Introduction', slug: 'start/introduction' },
-						{ label: 'How it fits together', slug: 'start/how-it-fits-together' },
-					],
+			customCss: ['@fontsource-variable/inter', './src/styles/custom.css'],
+			// Internal docs: keep them out of search engines. No robots.txt Disallow: crawlers must read this tag
+			head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' } }],
+			expressiveCode: {
+				styleOverrides: {
+					borderRadius: '0.75rem',
+					borderColor: 'var(--sl-color-hairline)',
+					codeFontSize: '0.8125rem',
+					frames: { shadowColor: 'transparent' },
 				},
+			},
+			sidebar: [
+				{ label: 'Introduction', link: '/' },
 				{
 					label: 'Concepts',
 					items: [
@@ -53,33 +57,28 @@ export default defineConfig({
 				{
 					label: 'Using the CMS',
 					items: [
-						{ label: 'Logging in and finding your way', slug: 'cms/getting-around' },
-						{ label: 'The API button', slug: 'cms/api-button' },
-						{ label: 'Dashboard', slug: 'cms/dashboard' },
-						{ label: 'Editing pages', slug: 'cms/pages' },
+						{ label: 'Getting around', slug: 'cms/getting-around' },
+						{ label: 'Pages', slug: 'cms/pages' },
 						{ label: 'Blocks on a page', slug: 'cms/blocks-on-pages' },
-						{ label: 'Block types and the block builder', slug: 'cms/block-builder' },
+						{ label: 'Block types', slug: 'cms/block-builder' },
 						{ label: 'Collections', slug: 'cms/collections' },
 						{ label: 'Menus', slug: 'cms/menus' },
-						{ label: 'Website settings', slug: 'cms/settings' },
-						{ label: 'Translating content', slug: 'cms/translating' },
+						{ label: 'Translating', slug: 'cms/translating' },
+						{ label: 'The API button', slug: 'cms/api-button' },
 					],
 				},
 				{
 					label: 'Astro website',
 					items: [
 						{ label: 'Overview', slug: 'astro/overview' },
-						{ label: 'Project structure', slug: 'astro/project-structure' },
-						{ label: 'Dynamic pages', slug: 'astro/dynamic-pages' },
-						{ label: 'Templates', slug: 'astro/templates' },
-						{ label: 'Block components', slug: 'astro/block-components' },
-						{ label: 'Components', slug: 'astro/components' },
-						{ label: 'Fetching from the API', slug: 'astro/api' },
-						{ label: 'Local and API content', slug: 'astro/local-and-api-content' },
-						{ label: 'Languages and i18n', slug: 'astro/i18n' },
+						{ label: 'Pages and templates', slug: 'astro/pages-and-templates' },
+						{ label: 'Blocks', slug: 'astro/block-components' },
+						{ label: 'Fetching content', slug: 'astro/api' },
+						{ label: 'Local content and sync', slug: 'astro/local-and-api-content' },
+						{ label: 'Languages', slug: 'astro/i18n' },
 						{ label: 'Images', slug: 'astro/images' },
 						{ label: 'Plexop', slug: 'astro/plexop' },
-						{ label: 'Static and SSR builds', slug: 'astro/builds' },
+						{ label: 'Builds and deploying', slug: 'astro/builds' },
 						{ label: 'Troubleshooting', slug: 'astro/troubleshooting' },
 					],
 				},

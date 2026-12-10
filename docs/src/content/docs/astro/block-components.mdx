@@ -1,14 +1,49 @@
 ---
-title: "Block components"
-description: "How each block type is rendered by a component."
+title: "Blocks"
+description: "Each block type renders with one component, found by its name."
 ---
 
-:::note[Draft]
-This page is an outline. Content is coming.
-:::
+A block type named `hero` in the CMS renders with `src/components/blocks/hero/Block.astro`.
+Nothing is registered: the folder name is the block type's name. See [Blocks](/concepts/blocks/)
+for what block types are.
 
-## From block type to component
+A block type without a component shows a "Missing block component" notice in dev and is
+skipped in builds.
 
 ## Reading a block's fields
 
-## Adding a new block
+The component gets `data` (the field values by name, in the current language), `block` and
+`page`:
+
+```astro title="src/components/blocks/text/Block.astro"
+---
+const { data } = Astro.props;
+---
+
+<section>
+  <RichText html={data.body} />
+</section>
+```
+
+| Field kind | Value |
+|---|---|
+| Text, textarea, email, URL | String, `""` when empty |
+| Rich text | HTML string, use `<RichText html={…} />` |
+| Integer, decimal | Number or `null` |
+| Checkbox, toggle | `true` / `false` |
+| Options | The chosen value (a list if several) |
+| Page | `{ id, title, path, … }` or `null` |
+| Image, file | `{ url, width, height, description, … }` or `null` (a list if several), use `<AstroImage image={…} />` |
+| Group | An object of the group's fields |
+| Repeater | A list of objects |
+
+Optional fields can be empty, so always handle `""`, `null` and `[]`. To see a block type's
+field names, open `/api/{website}/blocks/` or the [block builder](/cms/block-builder/).
+
+## Adding a block
+
+1. Create the block type in the [block builder](/cms/block-builder/).
+2. Create `src/components/blocks/{type}/Block.astro`.
+3. Add the block to a page and check it in the dev server.
+
+The starter includes `hero`, `text`, `cards` and `faq` as examples.

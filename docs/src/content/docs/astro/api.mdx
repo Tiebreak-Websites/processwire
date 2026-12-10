@@ -1,18 +1,47 @@
 ---
-title: "Fetching from the API"
-description: "Reading pages, menus, collections and blocks from the public website API."
+title: "Fetching content"
+description: "Reading pages, menus and collections from the website's public API with the starter's SDK."
 ---
 
-:::note[Draft]
-This page is an outline. Content is coming.
-:::
+Each website has a public, read-only API at `/api/{website}/`. The starter's `API_URL` points
+to it. The [API button](/cms/api-button/) in the CMS shows the address of anything you look at.
 
-## The public website API
+## The SDK
 
-## API helpers in src/api
+Never `fetch()` the API directly. Use the functions in `src/api/pw/`. They add the language,
+cache responses in static builds, and read local JSON when `CONTENT_SOURCE=local`.
 
-## Languages in requests
+```js
+import { getPage, getPages } from "@src/api/pw/pages";
+import { getCollection } from "@src/api/pw/collections";
+import { getMenu } from "@src/api/pw/menus";
+import { getCommon } from "@src/api/pw/global";
 
-## Unpublished content in development
+const page = await getPage("/about/team/", Astro);           // or by id
+const faq = await getCollection("faq", Astro);
+const news = await getCollection("news", Astro, { limit: 3 });
+const menu = await getMenu("main", Astro);
+const { website } = await getCommon(Astro);                   // title, settings…
+```
 
-## Full endpoint reference
+- Always pass `Astro`: it carries the request's language.
+- `getPage()` and `getCollection()` return `null` when not found or not public. Menus return
+  `[]`.
+
+## What the API returns
+
+Only public content: published and not hidden. See
+[Published and hidden](/concepts/published-and-hidden/).
+
+To see hidden content while developing, set `PW_ENV=dev`. It only works against a CMS running
+in development, never in production. Unpublished content is never returned.
+
+## Languages
+
+Each request gets `?lang` from `apiLang` in `src/data/languages.json`. The CMS's default
+language is `default`. See [Languages](/astro/i18n/).
+
+## Full reference
+
+Every endpoint is documented in the OpenAPI docs, in DDEV at
+[processwire.ddev.site/api/openapi/ui/](https://processwire.ddev.site/api/openapi/ui/).

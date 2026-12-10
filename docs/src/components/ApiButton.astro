@@ -1,16 +1,15 @@
 ---
 /**
- * Callout for a CMS screen that has an API button in its top bar. Every page about a CMS
- * screen uses it, so readers learn that the content they see can be fetched by a website.
+ * Callout for a CMS screen that has an API button in its top bar.
  *
- *   <ApiButton what="this page: route, SEO, fields and blocks" path="/api/{website}/pages/{id}/" />
+ *   <ApiButton what="this page with its content" path="/api/{website}/pages/{id}/" />
  *
- * `what` and `path` should match the screen's target in cms/src/components/api-links.tsx (publicApi).
+ * `path` should match the screen's target in cms/src/components/api-links.tsx (publicApi).
  */
 import { Aside } from '@astrojs/starlight/components';
 
 interface Props {
-	/** What the API returns for this screen */
+	/** What the API returns for this screen, in plain words */
 	what?: string;
 	/** The endpoint, with placeholders such as {website} */
 	path?: string;
@@ -20,9 +19,7 @@ const { what, path } = Astro.props;
 ---
 
 <Aside type="tip" title="API button">
-	This screen has an <strong>API</strong> button in its top bar. It opens a panel with the
-	address{what && <> that returns {what}</>}, a ready-to-copy JavaScript example and a link to
-	open the response in the browser.
-	{path && <><br />Endpoint: <code>{path}</code></>}
-	<a href="/cms/api-button/">More about the API button</a>
+	The <strong>API</strong> button at the top right shows a developer how the website gets
+	{what ?? 'this content'}{path && <> (<code>{path}</code>)</>}.
+	<a href="/cms/api-button/">More</a>
 </Aside>

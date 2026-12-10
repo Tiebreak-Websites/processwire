@@ -1,16 +1,41 @@
 ---
 title: "Plexop"
-description: "The Plexop integration: registration, geo restrictions and legal data."
+description: "Visit tracking, geo restrictions, legal data and sign-up forms."
 ---
 
-:::note[Draft]
-This page is an outline. Content is coming.
+The starter loads Plexop's scripts from a resource server. What they do is decided by those
+remote scripts; the starter only loads and configures them.
+
+```bash title="astro/.env"
+BRAND=Example
+RESOURCE_URL=sc.example.com
+```
+
+## On every page
+
+`Layout.astro` adds two components from `src/components/plexop/`:
+
+- **`<Plexop />`:** loads the brand's legal data
+  (`https://{RESOURCE_URL}/assets/{BRAND}/{lang}/Websites.json`) and reports the visit. Only in
+  production builds.
+- **`<GeoRestrictions />`:** blocks visitors from countries the brand doesn't serve. Its
+  options are set in the component.
+
+To leave Plexop out of a website, remove both from `Layout.astro`.
+
+## Sign-up pages
+
+`src/layouts/RegisterLayout.astro` is a layout without header and footer, for sign-up pages.
+It loads the nxreg forms (`src/components/nxreg/`) and `public/js/register.js`, which fills
+them with texts from the legal data.
+
+```astro title="src/pages/register.astro"
+<RegisterLayout title="Sign up" noindex>
+  …
+</RegisterLayout>
+```
+
+:::caution
+`public/js/register.js` has the legal data URL written in and doesn't read `BRAND` or
+`RESOURCE_URL`. Change it for each website.
 :::
-
-## What it does
-
-## Plexop components
-
-## The register layout
-
-## Configuration

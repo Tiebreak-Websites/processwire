@@ -1,25 +1,53 @@
 ---
-title: "Block types and the block builder"
-description: "Creating block types and designing their fields."
+title: "Block types"
+description: "Create and change the kinds of blocks pages are built from. Admins only."
 ---
 
 import ApiButton from '../../../components/ApiButton.astro';
 import Screenshot from '../../../components/Screenshot.astro';
 
-:::note[Draft]
-This page is an outline. Content is coming.
-:::
+A block type is a kind of block, like *Hero* or *FAQ*, with its own fields. Only website
+admins can change them, under **Blocks** in the sidebar.
 
-<ApiButton what="the block types with their schemas" path="/api/{website}/blocks/" />
-
-## The block type list
+<ApiButton what="the block types and their fields" path="/api/{website}/blocks/" />
 
 <Screenshot caption="The block builder" />
 
-## Creating a block type
+## Create a block type
 
-## Adding fields
+1. Click **New block type**.
+2. Enter a **Title**, such as *Hero*.
+3. Click **Create**.
+4. Add fields (below) and click **Save block type**.
 
-## Field groups and tabs
+:::note
+A new block type only shows on the website after the developer builds it. Tell them its name.
+:::
 
-## Changing a block type that is in use
+## Add a field
+
+1. Click **Add field** and choose what it holds: text, image, link, list of items…
+2. Give it a **Label**: what editors see.
+3. Tick **Required** if it must be filled in.
+4. Click **Save block type**.
+
+The **Preview** tab shows what editors will see.
+
+## Tabs and groups
+
+- **Tab:** splits a long form into parts, like *Content* and *Settings*.
+- **Field group:** a ready-made set of fields, like a *Button* (text + link).
+
+## Changing a block type in use
+
+- New fields show up empty on every block of that type.
+- A removed field disappears from the website. The CMS warns you first.
+- Field names can't be changed once in use.
+
+:::caution
+Talk to your developer before removing or changing fields, so the website doesn't break.
+:::
+
+## Delete a block type
+
+**⋯** → **Delete**. Only possible when no page uses it.

@@ -1,27 +1,46 @@
 ---
 title: "Blocks on a page"
-description: "Adding, ordering, editing and publishing blocks on a page."
+description: "Add, edit, order and remove the blocks of a page."
 ---
 
 import ApiButton from '../../../components/ApiButton.astro';
 import Screenshot from '../../../components/Screenshot.astro';
 
-:::note[Draft]
-This page is an outline. Content is coming.
+Most pages are built from blocks, listed on the **Content** tab in the order they appear on
+the website. What is a block? See [Blocks](/concepts/blocks/).
+
+<ApiButton what="this page with its blocks" path="/api/{website}/pages/{id}/" />
+
+<Screenshot caption="The blocks of a page" />
+
+:::caution[Don't forget to save]
+Block changes are only kept after you click **Save changes** for the page.
 :::
 
-<ApiButton what="this page, including its blocks" path="/api/{website}/pages/{id}/" />
+## Add a block
 
-## Adding a block
+1. Click **Add block**.
+2. Pick the kind of block.
+3. Fill it in and click **Done**.
+4. Click **Save changes**.
 
-<Screenshot caption="The blocks of a page as vertical tabs" />
+## Edit a block
 
-## Editing a block's fields
+Click the block. Change what you need and click **Done**, then **Save changes**.
 
-<Screenshot caption="Adding a block" />
+## Change the order
 
-## Ordering blocks
+Drag a block by its handle (the dots), or use **⋯** → **Move**.
 
-## Publishing a single block
+## Hide a block from the website
 
-## Showing a block only in some languages
+Click **⋯** → **Unpublish**. It stays on the page in the CMS, but visitors don't see it.
+**Publish** brings it back.
+
+## Show a block only in some languages
+
+Click **⋯** → **Show in** and untick the languages it shouldn't appear in.
+
+## Remove a block
+
+Click **⋯** → **Remove**, then **Save changes**.

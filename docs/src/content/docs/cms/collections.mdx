@@ -1,25 +1,39 @@
 ---
 title: "Collections"
-description: "Browsing, creating and editing collection items."
+description: "Add and edit items like team members or FAQ entries."
 ---
 
 import ApiButton from '../../../components/ApiButton.astro';
 import Screenshot from '../../../components/Screenshot.astro';
 
-:::note[Draft]
-This page is an outline. Content is coming.
-:::
+Each collection, like *Team* or *FAQ*, has its own item in the sidebar. What is a collection?
+See [Collections](/concepts/collections/).
 
 <ApiButton what="this collection's items" path="/api/{website}/collections/{collection}/" />
 
-## The item table
+<Screenshot caption="A collection's table" />
 
-<Screenshot caption="A collection's item table" />
+## Add an item
 
-## Creating an item
+Click **New** (for example **New team member**), fill it in and click **Add**.
 
-<Screenshot caption="Editing an item" />
+## Edit an item
 
-## Editing an item
+Click its title, change what you need, and click **Save changes**.
 
-## Publishing, hiding and deleting items
+## Find and sort
+
+Type in the search box, or click a column title to sort.
+
+## Change the order
+
+Drag a row by its handle. Saved right away.
+
+## Publish, hide or delete
+
+Use the **⋯** menu on a row. See [Published and hidden](/concepts/published-and-hidden/).
+
+## Change many at once
+
+Tick the rows, then click **Publish**, **Unpublish**, **Hide**, **Unhide** or **Delete** in the
+bar at the bottom.

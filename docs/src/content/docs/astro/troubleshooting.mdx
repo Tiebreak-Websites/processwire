@@ -1,12 +1,30 @@
 ---
 title: "Troubleshooting"
-description: "Common problems with the dev server and builds."
+description: "Common problems with the dev server, content and builds."
 ---
-
-:::note[Draft]
-This page is an outline. Content is coming.
-:::
 
 ## 502 from astro.ddev.site
 
-## Content not updating
+The dev server stopped. Restart it:
+
+```bash
+ddev exec supervisorctl restart webextradaemons:astro
+```
+
+Also restart it after changing `.env`, `astro.config.mjs` or installing packages.
+
+## Common problems
+
+| Problem | Check |
+|---|---|
+| Static site shows old content | Build and deploy again |
+| Local content is old | Run `npm run sync` |
+| A page or block is missing | Unpublished, hidden or not in this language. See [Published and hidden](/concepts/published-and-hidden/) |
+| "Missing block component" | No `src/components/blocks/{type}/Block.astro`, or the folder name differs |
+| A block field is always empty | The field name differs from the block type's, or the text isn't translated |
+| Page uses the wrong template | Its template isn't mapped in `src/templates/index.ts` |
+| 404 on `/` | The website has no page named `home` |
+| 400 Unknown language | `apiLang` in `languages.json` doesn't match the CMS (default is `default`) |
+| Every page in the default language | Wrong `SITE_LANG`, or no language subdomain in server mode |
+| A key like `read_more` shows | The key is missing in `i18n.json` |
+| Remote image not optimized | Add its host to `IMAGE_DOMAINS` |

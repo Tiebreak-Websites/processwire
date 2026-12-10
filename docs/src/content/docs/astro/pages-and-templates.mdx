@@ -1,0 +1,61 @@
+---
+title: "Pages and templates"
+description: "How one route renders every CMS page with the template that matches its page template."
+---
+
+Pages live in the CMS, so the starter has no page files of its own. One route renders them
+all, at any depth.
+
+## The [...slug].astro route
+
+```astro title="src/pages/[...slug].astro"
+---
+export const getStaticPaths = getPaths;
+
+const page = Astro.props.id
+  ? await getPage(Astro.props.id, Astro)
+  : await getPage(Astro.params.slug ?? "/", Astro);
+
+if (!page) return new Response(null, { status: 404 });
+
+const parent = await getParent(page, Astro);
+const Template = getTemplate(page);
+---
+
+<Template page={page} parent={parent} />
+```
+
+- **Static builds:** `getPaths()` gets one path per public page from the API's
+  `static-paths/` endpoint.
+- **Server mode:** the page is looked up by the request's path.
+- Pages that aren't public (unpublished, hidden, or inactive in the language) get no path and
+  answer 404.
+
+Don't add route files per level (`[slug]/[sub].astro`). Own pages that aren't from the CMS,
+such as `thank-you.astro`, can go in `src/pages/`, but they hide a CMS page with the same path.
+
+## Templates
+
+Each CMS [page template](/concepts/pages/) maps to an Astro template in
+`src/templates/index.ts`:
+
+```ts title="src/templates/index.ts"
+export const templates = {
+  "basic-page": Default,
+  "blocks-page": Blocks,
+};
+```
+
+- **Blocks** renders the page title and the page's blocks. When the first block is a `hero`,
+  the title is left out.
+- **Default** renders the title and the `body` rich text. Unmapped templates use it too.
+
+Each template gets `page` (as `pages/{id}/` returns it: `title`, `path`, `seo`, `fields`,
+`blocks`…) and `parent` (or `null`).
+
+## Adding a template
+
+When a superuser adds a page template in the CMS:
+
+1. Create `src/templates/Article.astro` and read the page's fields from `page.fields`.
+2. Map it in `src/templates/index.ts`: `"article": Article`.

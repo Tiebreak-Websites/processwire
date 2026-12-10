@@ -1,16 +1,39 @@
 ---
 title: "Published and hidden"
-description: "What published, unpublished and hidden mean for pages, items and blocks."
+description: "What published, unpublished and hidden mean."
 ---
 
-:::note[Draft]
-This page is an outline. Content is coming.
-:::
+Pages, blocks, collection items and menu links can be published or unpublished. Pages, items
+and links can also be hidden.
 
-## Published and unpublished
+## Published
+
+**Live.** Visitors see it on the website.
+
+## Unpublished
+
+**A draft.** Only you and your team see it, in the CMS. It's shown crossed out. Visitors never
+see it.
+
+Use it for work in progress, or to take something off the website without deleting it.
 
 ## Hidden
 
-## What visitors and the API see
+**Ready, but not live yet.** It's shown greyed out in the CMS. Visitors don't see it, but the
+developer can see it on their test version of the website.
 
-## Previewing unpublished content
+Use it when you want to check something on the website before it goes live.
+
+## At a glance
+
+| | In the CMS | Visitors | Developer's test website |
+|---|---|---|---|
+| Published | Normal | ✓ | ✓ |
+| Hidden | Greyed out | ✗ | ✓ |
+| Unpublished | Crossed out | ✗ | ✗ |
+
+## Good to know
+
+- When a page is unpublished or hidden, the pages under it are too.
+- Menu links to such a page disappear from the menu.
+- Blocks can only be published or unpublished, not hidden.
