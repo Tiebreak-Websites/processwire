@@ -42,17 +42,6 @@ return [
 			'responses' => [201 => ['id' => 'integer', 'fields' => 'object'], 422 => ['message' => 'string', 'errors' => 'object']],
 		],
 	],
-	'me/websites/import' => [
-		'post' => [
-			'auth' => true,
-			'tags' => ['CMS'],
-			'requestBody' => ['website' => 'string', 'languages' => 'array', 'content' => 'object', 'files' => 'object', 'dryRun' => 'boolean'],
-			'responses' => [
-				200 => ['website' => 'string', 'dryRun' => 'boolean', 'applied' => 'boolean', 'created' => 'array', 'updated' => 'array', 'warnings' => 'array', 'errors' => 'object'],
-				422 => ['website' => 'string', 'dryRun' => 'boolean', 'applied' => 'boolean', 'created' => 'array', 'updated' => 'array', 'warnings' => 'array', 'errors' => 'object'],
-			],
-		],
-	],
 	'[website]/index' => $tags + [
 		'parameters' => $lang,
 		'responses' => [200 => $website + ['pages' => 'string', 'menus' => 'string', 'collections' => 'string', 'blocks' => 'string', 'static-paths' => 'string']],

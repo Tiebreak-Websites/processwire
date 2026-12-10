@@ -126,8 +126,8 @@ if (args.out) {
 }
 if (!PW_API_KEY) throw new Error("PW_API_KEY is not set (.env): the API key of a developer (superuser + developer role)");
 
-// API_URL is …/api/{website}/: the import is …/api/me/websites/import/
-const url = new URL("../me/websites/import/", API_URL.replace(/\/?$/, "/"));
+// API_URL is …/api/{website}/: the import is …/api/website-import/import/ (WebsiteImport module)
+const url = new URL("../website-import/import/", API_URL.replace(/\/?$/, "/"));
 const size = Object.values(uploads).reduce((sum, file) => sum + file.data.length * 0.75, 0);
 console.log(`${body.dryRun ? "Dry run" : "Importing"}: website "${body.website}" (${body.languages.join(", ")}), ${Object.keys(uploads).length} files (${(size / 1048576).toFixed(1)} MB) → ${url}`);
 

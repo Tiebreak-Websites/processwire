@@ -1,8 +1,9 @@
 <?php namespace ProcessWire;
 
 /**
- * Website import: creates or completes a website from public website API documents, the
- * reverse of WebsiteApi (the Astro starter's local content, `npm run sync-up`)
+ * WebsiteImporter: creates or completes a website from public website API documents, the
+ * reverse of WebsiteApi (the Astro starter's local content, `npm run sync-up`). Used by the
+ * WebsiteImport module (WebsiteImport::import(), POST /api/website-import/import/)
  *
  * Input, per language (API language names, the website's default first): the documents of
  * the public API: `common`, `blocks` (block types), `pages` (each as pages/{id}/), `menus`
@@ -27,16 +28,16 @@
  * - One database transaction: all or nothing. A dry run rolls back, checks uploaded files
  *   but adds none, downloads nothing and replaces no blocks.
  *
- * Developers only (superusers with the developer role; the endpoint checks): it creates
+ * Developers only (WebsiteImport::canImport(): superusers with the developer role): it creates
  * websites and templates.
  *
  * ~~~~~
- * $import = $wire->wire(new WebsiteImport('acme', ['default', 'es'], $content, $files, true));
- * $report = $import->run(); // { website, dryRun, applied, created, updated, warnings, errors }
+ * $importer = $wire->wire(new WebsiteImporter('acme', ['default', 'es'], $content, $files, true));
+ * $report = $importer->run(); // { website, dryRun, applied, created, updated, warnings, errors }
  * ~~~~~
  *
  */
-class WebsiteImport extends Wire {
+class WebsiteImporter extends Wire {
 
 	/** Page field kinds (JsonApi::fieldKind) imported as they are */
 	const copyKinds = ['email', 'url', 'integer', 'float', 'decimal', 'checkbox', 'toggle', 'datetime', 'options', 'selector'];
