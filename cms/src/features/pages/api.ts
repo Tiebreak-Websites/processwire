@@ -1,7 +1,10 @@
 import { queryOptions, useQueries } from "@tanstack/react-query"
 import { z } from "zod"
 
+import type { Icon } from "@tabler/icons-react"
+
 import { pageNameSchema, pw, templateSchemaQueryOptions } from "@/lib/pw"
+import { templateIcon } from "@/lib/template-icons"
 
 /**
  * The website's page tree: pages under its "pages" container, read with JsonApi children
@@ -39,6 +42,14 @@ export function useTemplateLabels(names: string[]): Record<string, string> {
     queries: names.map((name) => templateSchemaQueryOptions(name)),
   })
   return Object.fromEntries(names.map((name, i) => [name, results[i].data?.label || name]))
+}
+
+/** Icons of templates, from the icon each template sets in ProcessWire (IconFile without one) */
+export function useTemplateIcons(names: string[]): Record<string, Icon> {
+  const results = useQueries({
+    queries: names.map((name) => templateSchemaQueryOptions(name)),
+  })
+  return Object.fromEntries(names.map((name, i) => [name, templateIcon(results[i].data?.icon)]))
 }
 
 // ─── Page settings (name, parent, template, status) ─────────────────────────

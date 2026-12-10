@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
-import { pagesKeys } from "@/features/pages/api"
+import { pagesKeys, useTemplateIcons } from "@/features/pages/api"
 import { ApiError } from "@/lib/api"
 import { toPageName } from "@/lib/blocks"
 import { cmsKeys } from "@/lib/cms"
@@ -109,7 +109,8 @@ function NewPageDialog({
     },
   })
 
-  const items = templates.map((t) => ({ value: t, label: labels[t] ?? t }))
+  const icons = useTemplateIcons(templates)
+  const items = templates.map((t) => ({ value: t, label: labels[t] ?? t, icon: icons[t] }))
 
   return (
     <Dialog open onOpenChange={(o) => !o && !create.isPending && onClose()}>
@@ -155,6 +156,7 @@ function NewPageDialog({
                   <SelectGroup>
                     {items.map((item) => (
                       <SelectItem key={item.value} value={item.value}>
+                        <item.icon className="text-muted-foreground" aria-hidden />
                         {item.label}
                       </SelectItem>
                     ))}

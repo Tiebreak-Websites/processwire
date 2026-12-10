@@ -247,7 +247,7 @@ Where it appears:
 
 | Request | Field set |
 |---|---|
-| `GET /templates/{name}/` | `order` + `fields` on the template object, next to `name, label, noChildren, noParents, childTemplates, parentTemplates, definesAccess, sortfield` |
+| `GET /templates/{name}/` | `order` + `fields` on the template object, next to `name, label, icon, noChildren, noParents, childTemplates, parentTemplates, definesAccess, sortfield` (`icon`: the template's Font Awesome 4 name without `fa-`, like `file-text-o`, or null) |
 | `GET /pages/{id}/?schema=1` (or `/pages/{path}/?schema=1`) | `schema: { order, fields }` next to the page's values in `fields`, with `viewable`/`editable` per field for the current user |
 | Repeater / FieldsetPage descriptors | `order` + `fields` with the sub-fields (`repeater_*` system fields left out) |
 

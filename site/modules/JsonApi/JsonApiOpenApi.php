@@ -389,6 +389,7 @@ class JsonApiOpenApi extends Wire {
 			'type' => 'object', 'required' => ['name', 'label'], 'additionalProperties' => true,
 			'properties' => [
 				'name' => $str, 'label' => $str,
+				'icon' => $nstr + ['description' => 'Font Awesome 4 icon name without "fa-" (file-text-o), as set in the template'],
 				'noChildren' => $bool, 'noParents' => ['type' => 'integer'], 'definesAccess' => $bool, 'sortfield' => $nstr,
 				'childTemplates' => ['type' => 'array', 'items' => $str],
 				'parentTemplates' => ['type' => 'array', 'items' => $str],

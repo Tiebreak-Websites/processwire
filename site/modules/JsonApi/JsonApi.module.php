@@ -1724,6 +1724,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		$data = [
 			'name'              => $t->name,
 			'label'             => $t->getLabel(),
+			'icon'              => $t->getIcon() ?: null, // Font Awesome 4 name without "fa-" ("file-text-o")
 			'noChildren'        => (bool) $t->noChildren,
 			'noParents'         => (int) $t->noParents, // 1: no new pages, -1: only one page
 			'childTemplates'    => $names((array) $t->childTemplates),

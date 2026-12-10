@@ -191,6 +191,8 @@ export const templateSchema = z
   .object({
     name: z.string(),
     label: z.string().nullable().optional(),
+    /** The template's Font Awesome 4 icon ("file-text-o"), set in ProcessWire */
+    icon: z.string().nullable().optional(),
     order: z.array(z.string()),
     fields: z.record(z.string(), fieldDescriptorSchema),
     noChildren: z.boolean().optional(),
@@ -199,6 +201,7 @@ export const templateSchema = z
 export type TemplateSchema = {
   name: string
   label?: string | null
+  icon?: string | null
   order: string[]
   fields: Record<string, FieldDescriptor>
   noChildren?: boolean

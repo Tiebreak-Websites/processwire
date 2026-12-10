@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { IconDots, IconFile, IconHome, IconPencilBolt, IconTrash } from "@tabler/icons-react"
+import { IconDots, IconHome, IconPencilBolt, IconTrash } from "@tabler/icons-react"
 
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageStatusMenuItems, hasStatusItems } from "@/components/page-status-menu"
@@ -14,14 +14,15 @@ import type { Website } from "@/lib/cms"
 import { descendantsQueryOptions, type PageListItem } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
-import { isHomePage, websiteUrl } from "./api"
+import { isHomePage, useTemplateIcons, websiteUrl } from "./api"
 import { QuickEditDialog } from "./quick-edit-dialog"
 
 const noMove = () => {}
 
 /**
  * The website's pages as a tree under its "pages" container, always expanded (no drag and
- * drop: pages move with Quick edit → Parent). The home page (house icon) is always first.
+ * drop: pages move with Quick edit → Parent). Each page has its template's icon; the home
+ * page (house icon) is always first.
  * Titles open the editor; the row menu has Quick edit (name, parent, template, status),
  * Publish / Unpublish, Hide / Show and Delete, following each page's access from Core (the
  * home page can't be unpublished).
@@ -47,6 +48,8 @@ export function PageTree({
   const site = website.name
   // The home page always comes first
   const items = useMemo(() => (data ?? []).map((page) => (isHomePage(page, root) ? { ...page, sort: -1 } : page)), [data, root])
+  // Each page shows its template's icon (set in ProcessWire)
+  const icons = useTemplateIcons(useMemo(() => [...new Set(items.map((page) => page.template))], [items]))
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -81,12 +84,13 @@ export function PageTree({
     const isHome = isHomePage(page, root)
     const canDelete = page.access.delete && !isHome
     const hasStatus = hasStatusItems(page, isHome)
+    const TemplateIcon = icons[page.template]
     return (
       <div className="hover:bg-muted/50 flex min-h-11 items-center gap-2 px-3 py-1.5">
         {url === "/" ? (
           <IconHome className="text-muted-foreground size-4 shrink-0" />
         ) : (
-          <IconFile className="text-muted-foreground size-4 shrink-0" />
+          <TemplateIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
         )}
         <Link
           to="/$site/pages/$id"
