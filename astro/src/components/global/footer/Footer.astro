@@ -1,0 +1,61 @@
+---
+/**
+ * Site footer: brand, link columns and a bottom bar with copyright and legal links.
+ * From the "footer" menu: items with children are columns (title + links),
+ * items without children are the bottom bar's links.
+ */
+import { getMenu } from "@src/api/pw/menus";
+import Container from "@src/components/ui/Container.astro";
+import Logo from "@src/components/global/header/Logo.astro";
+
+const brand = import.meta.env.BRAND || "Brand";
+const year = new Date().getFullYear();
+
+const menu = await getMenu("footer", Astro);
+const columns = menu.filter((item) => item.children.length).map((item) => ({ title: item.title, links: item.children }));
+const legal = menu.filter((item) => !item.children.length);
+const attrs = (link) => ({
+  class: "hover:text-foreground hover:underline",
+  href: link.url,
+  target: link.newTab ? "_blank" : undefined,
+  rel: link.external ? "noopener" : undefined,
+});
+---
+
+<footer class="mt-12 border-t border-border bg-surface pt-12 pb-6 text-sm text-muted md:mt-24">
+  <Container class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-x-6 gap-y-12">
+    <div>
+      <Logo />
+    </div>
+
+    {
+      columns.map((column) => (
+        <nav aria-label={column.title}>
+          <h2 class="mb-2 font-bold tracking-wider text-foreground uppercase">{column.title}</h2>
+          <ul class="grid gap-1.5">
+            {column.links.map((link) => (
+              <li>
+                <a {...attrs(link)}>{link.title}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))
+    }
+  </Container>
+
+  <Container class="mt-12">
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border pt-6">
+      <p>&copy; {year} {brand}</p>
+      <ul class="flex flex-wrap gap-4">
+        {
+          legal.map((link) => (
+            <li>
+              <a {...attrs(link)}>{link.title}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </Container>
+</footer>

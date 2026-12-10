@@ -1,0 +1,32 @@
+---
+const scriptSrc = `https://${import.meta.env.RESOURCE_URL}/scripts/geo-restrictions.js`;
+//const scriptSrc = "/js/geo-restrictions.js";
+
+const brand = import.meta.env.BRAND;
+const pregUrl = import.meta.env.RESOURCE_URL;
+
+// Geo Restrictions Options
+const gro = {
+  env: "PROD",
+  brand: brand,
+  pregUrl: pregUrl,
+  blockedUrl: `https://${pregUrl}/blocked/${brand}/blocked.html`,
+  folder: "Restrictions",
+  popupText:
+    "Our apologies, but we cannot serve clients from this country at this time.",
+};
+---
+
+<script is:inline src={scriptSrc}></script>
+<script is:inline define:vars={{ gro }}>
+  window.addEventListener("DOMContentLoaded", function () {
+    const geoRestrictions = new GeoRestrictions({
+      env: gro.env,
+      brand: gro.brand,
+      pregUrl: gro.pregUrl,
+      blockedUrl: gro.blockedUrl,
+      folder: gro.folder,
+      popupText: gro.popupText,
+    });
+  });
+</script>

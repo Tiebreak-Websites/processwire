@@ -1,0 +1,29 @@
+---
+/**
+ * Renders a page's blocks with their components (src/components/blocks/<type>/Block.astro).
+ * Each block component gets: data (the block's fields), block ({ id, type, data }), page.
+ * A block type without a component: a notice in dev, nothing in builds (and a warning).
+ * <Blocks blocks={page.blocks} page={page} />
+ */
+import { blockComponents } from "./index";
+
+const { blocks = [], page } = Astro.props;
+
+for (const type of new Set(blocks.map((block) => block.type))) {
+  if (!blockComponents[type]) console.warn(`[blocks] No component for block type "${type}": src/components/blocks/${type}/Block.astro`);
+}
+---
+
+{
+  blocks.map((block) => {
+    const Block = blockComponents[block.type];
+    if (Block) return <Block data={block.data} block={block} page={page} />;
+    return (
+      import.meta.env.DEV && (
+        <div class="mx-auto my-6 max-w-6xl rounded-lg border-2 border-dashed border-border p-4 text-sm text-muted">
+          Missing block component <code>src/components/blocks/{block.type}/Block.astro</code>
+        </div>
+      )
+    );
+  })
+}

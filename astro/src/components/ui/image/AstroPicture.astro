@@ -1,0 +1,133 @@
+---
+/**
+ * AstroPicture: responsive <picture> with optimized (WebP) sources.
+ *
+ * desktop, tablet and mobile accept the same values as AstroImage `src`:
+ * a local path ("/images/..." -> src/assets/images/...), a remote URL on a
+ * domain in `image.domains`, or an imported image. SVGs are used as-is.
+ * mobile applies at (max-width: 768px), tablet at (max-width: 1024px).
+ *
+ * Usage:
+ * <AstroPicture
+ *   desktop="/images/home/hero-desktop.jpg"
+ *   tablet="/images/home/hero-tablet.jpg"
+ *   mobile="/images/home/hero-mobile.jpg"
+ *   alt="Hero image"
+ *   width="1200"
+ *   height="800"
+ *   className="rounded"
+ *   priority
+ * />
+ *
+ * Responsive srcsets on every source, plus per-breakpoint dimensions for
+ * art direction (different aspect ratios without layout shift):
+ * <AstroPicture
+ *   desktop="/images/home/hero-desktop.jpg"
+ *   mobile="/images/home/hero-mobile.jpg"
+ *   alt=""
+ *   width={1200}
+ *   height={600}
+ *   mobileWidth={768}
+ *   mobileHeight={960}
+ *   layout="constrained"
+ *   sizes="100vw"
+ * />
+ *
+ * Props: desktop, tablet, mobile, alt (default "" = decorative), width,
+ * height, mobileWidth, mobileHeight, tabletWidth, tabletHeight, className,
+ * format ("webp"), loading ("lazy"; "eager" sets only loading="eager"),
+ * priority (eager + fetchpriority="high", for the hero/LCP image), sizes,
+ * widths, layout.
+ *
+ * With `widths` or `layout`, the mobile/tablet <source> elements get a full
+ * srcset (and `sizes`); without them, each gets a single optimized file.
+ * width/height go on the desktop <img>; each <source> gets the width/height
+ * of its own optimized image.
+ */
+import { getImage } from "astro:assets";
+import AstroImage from "./AstroImage.astro";
+import {
+  resolveImage,
+  rawSrc,
+  dimension,
+  needsInferSize,
+} from "./image-utils.js";
+
+const {
+  desktop,
+  tablet = null,
+  mobile = null,
+  alt,
+  width,
+  height,
+  mobileWidth,
+  mobileHeight,
+  tabletWidth,
+  tabletHeight,
+  className,
+  format = "webp",
+  loading = "lazy",
+  priority = false,
+  sizes,
+  widths,
+  layout,
+} = Astro.props;
+
+const responsive = Boolean(widths || layout);
+
+/** Attributes for one <source>, or null when there is no image. */
+async function pictureSource(input, sourceWidth, sourceHeight) {
+  const image = await resolveImage(input);
+  if (!image) return null;
+
+  const w = dimension(sourceWidth);
+  const h = dimension(sourceHeight);
+
+  if (!image.optimize) {
+    return {
+      srcset: rawSrc(image.src),
+      width: w ?? image.src.width,
+      height: h ?? image.src.height,
+    };
+  }
+
+  const optimized = await getImage({
+    src: image.src,
+    format,
+    width: w,
+    height: h,
+    ...(responsive && { widths, layout, sizes }),
+    ...(needsInferSize(image.src, w, h) && { inferSize: true as const }),
+  });
+  const srcSet = responsive ? optimized.srcSet.attribute : "";
+
+  return {
+    srcset: srcSet || optimized.src,
+    // Astro computes `sizes` from `layout` when none is given.
+    sizes: srcSet ? (sizes ?? optimized.attributes.sizes) : undefined,
+    width: optimized.attributes.width,
+    height: optimized.attributes.height,
+  };
+}
+
+const mobileSource = await pictureSource(mobile, mobileWidth, mobileHeight);
+const tabletSource = await pictureSource(tablet, tabletWidth, tabletHeight);
+---
+
+<picture>
+  {mobileSource && <source media="(max-width: 768px)" {...mobileSource} />}
+  {tabletSource && <source media="(max-width: 1024px)" {...tabletSource} />}
+  <AstroImage
+    src={desktop}
+    alt={alt}
+    width={width}
+    height={height}
+    className={className}
+    format={format}
+    loading={loading}
+    priority={priority}
+    sizes={sizes}
+    widths={widths}
+    layout={layout}
+  />
+</picture>

@@ -1,0 +1,32 @@
+{
+  "sort": 1,
+  "id": 1054,
+  "name": "about",
+  "template": "blocks-page",
+  "title": "About",
+  "path": "/about/",
+  "paths": {
+    "default": "/about/",
+    "es": "/about/"
+  },
+  "parentId": null,
+  "depth": 0,
+  "modified": "2026-12-09T10:49:57+02:00",
+  "link": "https://example.com/about/",
+  "api": "https://processwire.ddev.site/api/example/pages/1054/?lang=es",
+  "seo": {
+    "title": "About",
+    "description": "About the Example website.",
+    "image": null
+  },
+  "fields": {},
+  "blocks": [
+    {
+      "id": 1184,
+      "type": "text",
+      "data": {
+        "body": "<p>Example is the test website of the CMS.</p>"
+      }
+    }
+  ]
+}

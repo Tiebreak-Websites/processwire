@@ -1,0 +1,35 @@
+---
+import { getLegalData } from "@src/api/utility/plexop";
+import { getLang } from "@src/api/utility/util";
+
+const legalData = await getLegalData(import.meta.env.BRAND, getLang(Astro));
+
+const plexop = {
+  sendVisit: import.meta.env.MODE === "production" ? true : false,
+  advertiser: legalData?._PAdvertiser,
+  unknown: legalData?._PUnknown,
+  bdomain: legalData?._PBDomain,
+  a: legalData?._PA,
+};
+
+const scripts = [
+  "https://" + import.meta.env.RESOURCE_URL + `/scripts/helper_002.js`,
+  "https://" + import.meta.env.RESOURCE_URL + `/scripts/plexop_api_2.0.js`,
+];
+---
+
+{scripts.map((script) => (
+  <script is:inline src={script} defer />
+))}
+
+<script is:inline define:vars={{ plexop }}>
+  window.addEventListener("DOMContentLoaded", function () {
+    if (plexop.sendVisit) {
+      PlexopAPI.setAdvertiser(plexop.advertiser);
+      PlexopAPI.setUnknown(plexop.unknown);
+      PlexopAPI.setBdomain(plexop.bdomain);
+      PlexopAPI.setA(plexop.a);
+      PlexopAPI.sendVisit();
+    }
+  });
+</script>

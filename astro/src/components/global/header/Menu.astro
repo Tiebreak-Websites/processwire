@@ -1,0 +1,105 @@
+---
+/**
+ * Primary navigation from a CMS menu, with one level of dropdowns.
+ * Below 48rem the list is a popover opened by the Menu button; from 48rem it's inline.
+ * An item with children is a Dropdown: its own page first, then its children.
+ * The slot goes last in the list (e.g. a CTA).
+ * <Menu name="main"><Cta /></Menu>
+ */
+import { getMenu } from "@src/api/pw/menus";
+import Dropdown from "@src/components/ui/Dropdown.astro";
+
+const { name = "main" } = Astro.props;
+const items = await getMenu(name, Astro);
+const currentPath = Astro.url.pathname;
+
+// Menu links and dropdown buttons
+const itemClass = "rounded-lg px-3 py-2.5 hover:bg-surface";
+const linkClass = `block ${itemClass} aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:decoration-2 forced-colors:aria-[current=page]:outline`;
+const isCurrent = (item) => item.url === currentPath || item.children.some((child) => child.url === currentPath);
+
+const link = (item) => ({
+  class: linkClass,
+  href: item.url,
+  target: item.newTab ? "_blank" : undefined,
+  rel: item.external ? "noopener" : undefined,
+  "aria-current": item.url === currentPath ? "page" : undefined,
+});
+---
+
+<nav aria-label="Primary">
+  <button
+    class="menu-button inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background px-3.5 py-2 md:hidden"
+    type="button"
+    popovertarget="site-menu"
+    aria-controls="site-menu"
+  >
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
+      <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+    </svg>
+    <span>Menu</span>
+  </button>
+
+  <ul
+    id="site-menu"
+    class="site-menu max-h-[calc(100dvh-var(--spacing-header)-1rem)] w-[min(80dvw,20rem)] overflow-auto rounded-lg border border-border bg-background p-2 shadow-lg md:static md:m-0 md:flex md:max-h-none md:w-auto md:items-center md:gap-1 md:overflow-visible md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop:hidden"
+    popover="auto"
+  >
+    {
+      items.map((item) =>
+        item.children.length ? (
+          <li>
+            <Dropdown
+              id={`submenu-${item.id}`}
+              label={item.title}
+              class:list={[itemClass, "w-full justify-between md:w-auto", isCurrent(item) && "font-semibold"]}
+              inlineBelow="48rem"
+            >
+              {item.url && (
+                <li>
+                  <a {...link(item)}>{item.title}</a>
+                </li>
+              )}
+              {item.children.map((child) => (
+                <li>
+                  <a {...link(child)}>{child.title}</a>
+                </li>
+              ))}
+            </Dropdown>
+          </li>
+        ) : (
+          <li>
+            <a {...link(item)}>{item.title}</a>
+          </li>
+        )
+      )
+    }
+    {
+      Astro.slots.has("default") && (
+        <li class="px-1 pt-2 pb-1 md:ps-2 md:pt-0 md:pb-0">
+          <slot />
+        </li>
+      )
+    }
+  </ul>
+</nav>
+
+<style>
+  /* Popover and anchor positioning: not expressible as classes */
+
+  .menu-button {
+    anchor-name: --menu-button;
+  }
+
+  /* Narrow: the list is a popover under the Menu button */
+  @media (width < 48rem) {
+    .site-menu {
+      position: fixed;
+      inset: auto;
+      inset-block-start: calc(var(--spacing-header) - 0.25rem);
+      inset-block-start: anchor(--menu-button bottom);
+      inset-inline-end: 1rem;
+      margin-block-start: 0.5rem;
+    }
+  }
+</style>

@@ -1,0 +1,39 @@
+---
+/**
+ * Everything inside <head>,
+ * shared by all layouts: site styles and fonts, theme script, meta/SEO,
+ * and page-specific assets.
+ * <BaseHead title="…" description="…" scripts={["one.js"]} styles={["one.css"]} noindex />
+ */
+import Meta from "@src/components/base/Meta.astro";
+
+const { title, description, image, scripts, styles, noindex } = Astro.props;
+---
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<!-- Meta  -->
+<Meta title={title} description={description} image={image} />
+{noindex && <meta name="robots" content="noindex, nofollow" />}
+
+<!-- page specific styles and scripts -->
+{styles && styles.map((style) => <link rel="stylesheet" href={style} />)}
+{scripts && scripts.map((script) => <script is:inline src={script} defer />)}
+
+<!-- GTM -->
+{import.meta.env.GTM && <script
+  is:inline
+  define:vars={{ GTM_ID: import.meta.env.GTM }}
+>
+  (function (w, d, s, l, i) {
+    w[l] = w[l] || [];
+    w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+    var f = d.getElementsByTagName(s)[0],
+      j = d.createElement(s),
+      dl = l != "dataLayer" ? "&l=" + l : "";
+    j.async = true;
+    j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
+    f.parentNode.insertBefore(j, f);
+  })(window, document, "script", "dataLayer", GTM_ID);
+</script>}

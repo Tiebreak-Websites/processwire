@@ -1,0 +1,58 @@
+---
+/**
+ * LocalPicture Component
+ *
+ * A responsive picture element that dynamically loads different images
+ * for mobile, tablet, and desktop breakpoints from language-specific
+ * directories in `/src/assets/images/{lang}/`.
+ *
+ * Example usage:
+ * <LocalPicture
+ *   name={{
+ *     mobile: "hero-mobile.png",
+ *     tablet: "hero-tablet.png",
+ *     desktop: "hero-desktop.png"
+ *   }}
+ *   alt="Responsive hero image"
+ *   className="w-full"
+ *   lang="en"
+ * />
+ */
+
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+const {
+  lang = import.meta.env.SITE_LANG || "en",
+  name,
+  className,
+  alt,
+} = Astro.props;
+
+const basePath = `/src/assets/images/${lang}/`;
+
+// Dynamically import images - must use static pattern
+const images = import.meta.glob(
+  "/src/assets/images/*/**/*.{png,jpg,jpeg,webp,svg}",
+);
+
+const desktop = `${basePath}${name.desktop}`;
+const tablet = name.tablet ? `${basePath}${name.tablet}` : null;
+const mobile = name.mobile ? `${basePath}${name.mobile}` : null;
+
+const imgModule = images[desktop] ? await images[desktop]() : null;
+const imgTabletModule =
+  tablet && images[tablet] ? await images[tablet]() : null;
+const imgMobileModule =
+  mobile && images[mobile] ? await images[mobile]() : null;
+
+const img = (imgModule as { default: ImageMetadata })?.default;
+const imgTablet = (imgTabletModule as { default: ImageMetadata })?.default;
+const imgMobile = (imgMobileModule as { default: ImageMetadata })?.default;
+---
+
+<picture class={className}>
+  {imgMobile && <source srcset={imgMobile.src} media="(max-width: 768px)" />}
+  {imgTablet && <source srcset={imgTablet.src} media="(max-width: 1024px)" />}
+  {img && <Image src={img} alt={alt} inferSize />}
+</picture>

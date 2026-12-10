@@ -1,0 +1,64 @@
+---
+interface Props {
+  title?: string;
+  description?: string;
+  favicon?: string;
+  sitemap?: string;
+  image?: string;
+}
+
+import { getLang } from "@src/api/utility/util";
+
+import languages from "@src/data/languages.json";
+const lang = getLang(Astro) || "en";
+const language = languages.find((lng) => lng.code === lang) || languages[0];
+let currentPath = new URL(Astro.request.url).pathname.slice(1);
+// Language href + page path, with exactly one slash between them
+// (hrefs may or may not end in "/", and may include a path like "/es").
+const pageUrl = (href: string) => href.replace(/\/+$/, "") + "/" + currentPath;
+
+const {
+  favicon,
+  title,
+  description,
+  image,
+  sitemap = "/sitemap-index.xml",
+} = Astro.props;
+---
+
+{favicon ? (
+  <link rel="icon" type="image/png" href={favicon} />
+) : (
+  <>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+  </>
+)}
+
+<title>{title}</title>
+
+{description && <meta name="description" content={description} />}
+{image && <meta name="image" content={image} />}
+
+{sitemap && <link rel="sitemap" href={sitemap} />}
+
+<link rel="canonical" href={pageUrl(language.href)} />
+
+<!-- hreflang -->
+{languages &&
+  languages.map((language: { code: string; href: string }) => {
+    let href = pageUrl(language.href);
+    return (
+      <link
+        rel="alternate"
+        href={href}
+        hreflang={language.code == "en" ? "x-default" : language.code}
+      />
+    );
+  })}
+
+<!-- Open Graph Meta Tags -->
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={image || ""} />
+<meta property="og:url" content={pageUrl(language.href)} />
+<meta property="og:type" content="website" />

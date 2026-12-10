@@ -1,0 +1,47 @@
+---
+/**
+ * Stand-alone layout for sign-up pages: no site header or footer; a top bar with the main menu
+ * (hamburger + drawer, below lg only) on the left and the language switcher on the right,
+ * the regulatory risk warning, and the original site's grey background image.
+ * <RegisterLayout title="…" description="…">…</RegisterLayout>   same props as Layout
+ */
+
+import "@src/assets/nxreg/nxreg.css";
+import "@src/assets/nxreg/iti.css";
+import "@src/assets/nxreg/loader.css";
+
+import { getLang } from "@src/api/utility/util";
+import BaseHead from "@src/components/base/BaseHead.astro";
+
+import GeoRestrictions from "@src/components/plexop/GeoRestrictions.astro";
+import RegisterScripts from "@src/components/plexop/RegisterScripts.astro";
+
+// nxreg components
+import Loader from "@src/components/nxreg/Loader.html";
+import SignUp from "@src/components/nxreg/SignUp.html";
+import SignUpActivation from "@src/components/nxreg/SignUpActivation.html";
+import SignUpPassword from "@src/components/nxreg/SignUpPassword.html";
+import SignUpSocial from "@src/components/nxreg/SignUpSocial.html";
+import ThankYou from "@src/components/nxreg/ThankYou.html";
+
+const lang = getLang(Astro);
+---
+
+<html lang={lang}>
+  <head>
+    <BaseHead {...Astro.props} />
+    <GeoRestrictions />
+    <RegisterScripts />
+  </head>
+  <body>
+    <main>
+      <slot />
+    </main>
+    <Loader />
+    <SignUp />
+    <SignUpActivation />
+    <SignUpPassword />
+    <SignUpSocial />
+    <ThankYou />
+  </body>
+</html>

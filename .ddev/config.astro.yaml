@@ -1,0 +1,12 @@
+# Astro website (astro/, Astro dev server) inside the web container.
+# Starts with `ddev start` and is served at https://astro.ddev.site
+# (routed to port 4321 by .ddev/traefik/config/processwire-astro.yaml).
+# Dependencies are installed on first start; logs: `ddev logs -s web`.
+# Restart after changing astro.config.mjs or .env: `ddev restart`.
+additional_hostnames:
+  - astro
+
+web_extra_daemons:
+  - name: astro
+    command: "bash -c '[ -d node_modules ] || npm ci; exec npm run dev'"
+    directory: /var/www/html/astro

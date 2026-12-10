@@ -1,0 +1,68 @@
+{
+  "sort": 0,
+  "title": "Main menu",
+  "name": "main",
+  "items": [
+    {
+      "id": 1067,
+      "title": "Home",
+      "url": "/",
+      "page": {
+        "id": 1052,
+        "name": "home",
+        "template": "blocks-page",
+        "title": "Home",
+        "path": "/"
+      },
+      "external": false,
+      "newTab": false,
+      "children": []
+    },
+    {
+      "id": 1068,
+      "title": "About",
+      "url": "/about/",
+      "page": {
+        "id": 1054,
+        "name": "about",
+        "template": "blocks-page",
+        "title": "About",
+        "path": "/about/"
+      },
+      "external": false,
+      "newTab": false,
+      "children": [
+        {
+          "id": 1069,
+          "title": "Team",
+          "url": "/about/team/",
+          "page": {
+            "id": 1056,
+            "name": "team",
+            "template": "blocks-page",
+            "title": "Team",
+            "path": "/about/team/"
+          },
+          "external": false,
+          "newTab": false,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": 1070,
+      "title": "Contact",
+      "url": "/contact/",
+      "page": {
+        "id": 1058,
+        "name": "contact",
+        "template": "blocks-page",
+        "title": "Contact",
+        "path": "/contact/"
+      },
+      "external": false,
+      "newTab": false,
+      "children": []
+    }
+  ]
+}

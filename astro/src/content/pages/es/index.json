@@ -1,0 +1,91 @@
+{
+  "sort": 0,
+  "id": 1052,
+  "name": "home",
+  "template": "blocks-page",
+  "title": "Home",
+  "path": "/",
+  "paths": {
+    "default": "/",
+    "es": "/"
+  },
+  "parentId": null,
+  "depth": 0,
+  "modified": "2026-12-09T11:18:38+02:00",
+  "link": "https://example.com/",
+  "api": "https://processwire.ddev.site/api/example/pages/1052/?lang=es",
+  "seo": {
+    "title": "Welcome | Example",
+    "description": "The Example website of the CMS.",
+    "image": null
+  },
+  "fields": {},
+  "blocks": [
+    {
+      "id": 1181,
+      "type": "hero",
+      "data": {
+        "headline": "Welcome to Example",
+        "text": "A website built from blocks.",
+        "button": {
+          "title": "About us",
+          "link_page": {
+            "id": 1054,
+            "name": "about",
+            "template": "blocks-page",
+            "title": "About",
+            "path": "/about/"
+          },
+          "link_url": null,
+          "new_tab": false
+        },
+        "image": null
+      }
+    },
+    {
+      "id": 1182,
+      "type": "cards",
+      "data": {
+        "heading": "What we do",
+        "layout": "grid",
+        "cards": [
+          {
+            "title": "Pages",
+            "text": "Built from blocks.",
+            "link": {
+              "id": 1054,
+              "name": "about",
+              "template": "blocks-page",
+              "title": "About",
+              "path": "/about/"
+            }
+          },
+          {
+            "title": "Collections",
+            "text": "Lists of items, like this FAQ.",
+            "link": null
+          },
+          {
+            "title": "Menus",
+            "text": "Links to pages and other addresses.",
+            "link": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 1183,
+      "type": "faq",
+      "data": {
+        "heading": "Questions",
+        "collection": {
+          "id": 1048,
+          "name": "faq",
+          "template": "collection",
+          "title": "FAQ",
+          "collection": "faq"
+        }
+      }
+    }
+  ]
+}

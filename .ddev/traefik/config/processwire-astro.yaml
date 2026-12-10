@@ -1,0 +1,26 @@
+# Routes https://astro.ddev.site to the Astro dev server (port 4321 in the web container).
+# Not ddev-generated: DDEV keeps this file as-is. The generated processwire.yaml also matches
+# astro.ddev.site (it is an additional_hostname, so it gets a TLS cert), so these routers set a
+# higher priority to win. The dev server is started by web_extra_daemons in config.astro.yaml.
+http:
+  routers:
+    processwire-astro-http:
+      entrypoints:
+        - http-80
+      rule: Host(`astro.ddev.site`)
+      priority: 1000
+      service: processwire-astro-4321
+      tls: false
+    processwire-astro-https:
+      entrypoints:
+        - http-443
+      rule: Host(`astro.ddev.site`)
+      priority: 1000
+      service: processwire-astro-4321
+      tls: true
+
+  services:
+    processwire-astro-4321:
+      loadbalancer:
+        servers:
+          - url: http://ddev-processwire-web:4321

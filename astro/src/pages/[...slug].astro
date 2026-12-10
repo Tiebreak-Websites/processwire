@@ -1,0 +1,23 @@
+---
+/**
+ * Every page of the website, at any depth ("/", "/about/", "/about/team/").
+ * Static: paths from getPaths(), page by id. SSR: page by the request path.
+ * Renders the page's template (src/templates/) with `page` and `parent`.
+ */
+import { getPaths } from "@src/api/pw/static-paths";
+import { getPage, getParent } from "@src/api/pw/pages";
+import { getTemplate } from "@src/templates";
+
+export const getStaticPaths = getPaths;
+
+const page = Astro.props.id
+  ? await getPage(Astro.props.id, Astro)
+  : await getPage(Astro.params.slug ?? "/", Astro);
+
+if (!page) return new Response(null, { status: 404, statusText: "Not found" });
+
+const parent = await getParent(page, Astro);
+const Template = getTemplate(page);
+---
+
+<Template page={page} parent={parent} />

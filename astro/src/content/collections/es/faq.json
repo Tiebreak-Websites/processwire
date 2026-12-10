@@ -1,0 +1,43 @@
+{
+  "sort": 0,
+  "collection": {
+    "name": "faq",
+    "title": "FAQ",
+    "itemTemplate": "faq_item"
+  },
+  "total": 3,
+  "start": 0,
+  "limit": 3,
+  "items": [
+    {
+      "id": 1049,
+      "name": "what-is-example",
+      "template": "faq_item",
+      "title": "What is Example?",
+      "modified": "2026-12-09T07:10:08+02:00",
+      "fields": {
+        "body": "<p>A website to develop and test the CMS with.</p>"
+      }
+    },
+    {
+      "id": 1050,
+      "name": "who-can-edit",
+      "template": "faq_item",
+      "title": "Who can edit it?",
+      "modified": "2026-12-08T15:41:08+02:00",
+      "fields": {
+        "body": "<p>example-admin and example-editor, and superusers.</p>"
+      }
+    },
+    {
+      "id": 1051,
+      "name": "how-are-pages-built",
+      "template": "faq_item",
+      "title": "How are pages built?",
+      "modified": "2026-12-09T07:12:09+02:00",
+      "fields": {
+        "body": "<p>From blocks: each block type is defined per website.</p>"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "sort": 3,
+  "id": 1058,
+  "name": "contact",
+  "template": "blocks-page",
+  "title": "Contact",
+  "path": "/contact/",
+  "paths": {
+    "default": "/contact/",
+    "es": "/contact/"
+  },
+  "parentId": null,
+  "depth": 0,
+  "modified": "2026-12-08T15:41:08+02:00",
+  "link": "https://example.com/contact/",
+  "api": "https://processwire.ddev.site/api/example/pages/1058/?lang=es",
+  "seo": {
+    "title": "Contact",
+    "description": "",
+    "image": null
+  },
+  "fields": {},
+  "blocks": [
+    {
+      "id": 1186,
+      "type": "hero",
+      "data": {
+        "headline": "Contact us",
+        "text": "",
+        "button": {
+          "title": "",
+          "link_page": null,
+          "link_url": null,
+          "new_tab": false
+        },
+        "image": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "code": "en",
+    "apiLang": "default",
+    "name": "EN",
+    "href": "https://astro.ddev.site/",
+    "href_qa": "https://example.com/",
+    "hidden": false,
+    "apiUrl": "https://cms.ddev.site/api/example/"
+  },
+  {
+    "code": "es",
+    "apiLang": "es",
+    "name": "ES",
+    "href": "https://es.astro.ddev.site/",
+    "href_qa": "https://es.astro.ddev.site/",
+    "hidden": false,
+    "apiUrl": "https://cms.ddev.site/api/example/"
+  }
+]

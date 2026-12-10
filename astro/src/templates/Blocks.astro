@@ -1,0 +1,27 @@
+---
+/**
+ * Page built from blocks (CMS template "blocks-page"): the page title, then its blocks
+ * (src/components/blocks/<type>/Block.astro). No title when the first block is a hero
+ * (it has the page's heading).
+ */
+import Layout from "@src/layouts/Layout.astro";
+import Container from "@src/components/ui/Container.astro";
+import Blocks from "@src/components/blocks/Blocks.astro";
+
+const { page, parent } = Astro.props;
+const blocks = page?.blocks ?? [];
+const showTitle = blocks[0]?.type !== "hero";
+---
+
+<Layout title={page?.seo?.title || page?.title} description={page?.seo?.description} image={page?.seo?.image}>
+  {
+    showTitle && (
+      <section class="pt-12 md:pt-24">
+        <Container>
+          <h1 class="text-3xl font-bold md:text-5xl">{page?.title}</h1>
+        </Container>
+      </section>
+    )
+  }
+  <Blocks blocks={blocks} page={page} />
+</Layout>

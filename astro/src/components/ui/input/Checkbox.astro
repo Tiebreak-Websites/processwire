@@ -1,0 +1,15 @@
+---
+const { field } = Astro.props;
+const required = field.required ? "required" : "";
+---
+
+<label class="flex items-start gap-2">
+  <input
+    class="input-checkbox mt-1 accent-primary"
+    type="checkbox"
+    name={field.name}
+    id=`input-${field.name}`
+    {required}
+  />
+  <span>{field.placeholder}</span>
+</label>

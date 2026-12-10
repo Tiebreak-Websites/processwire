@@ -1,0 +1,48 @@
+/*
+ * Tailwind 4: the site's global CSS, loaded once in src/layouts/Layout.astro.
+ * Style with Tailwind classes in the markup. Theme tokens below are CSS
+ * variables and classes at once: --color-primary → bg-primary, text-primary…
+ * A component's <style> only for what classes can't express (popover/anchor
+ * positioning, pseudo-elements like range slider thumbs).
+ * Breakpoint md (48rem): header menu goes inline.
+ */
+@import "tailwindcss";
+/* prose: CMS rich text (src/components/ui/RichText.astro) */
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-foreground: #1a1a1a;
+  --color-muted: #5f6368;
+  --color-background: #ffffff;
+  --color-surface: #f5f5f4;
+  --color-border: #e4e4e2;
+  --color-primary: #2550d9;
+  --color-primary-hover: #1c3fb0;
+  --color-primary-foreground: #ffffff;
+
+  /* h-header, top-header, scroll-mt-header… */
+  --spacing-header: 4.5rem;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  :target {
+    scroll-margin-block-start: calc(var(--spacing-header) + 1rem);
+  }
+}

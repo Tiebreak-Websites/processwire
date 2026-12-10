@@ -1,0 +1,15 @@
+---
+const { field } = Astro.props;
+const required = field.required ? "required" : "";
+const rows = field.rows || 7;
+---
+
+<textarea
+  class="input input-textarea w-full rounded-lg border border-border bg-background px-3 py-2 placeholder:text-muted"
+  name={field.name}
+  id={`input-${field.name}`}
+  placeholder={field.placeholder}
+  {required}
+  rows={rows}
+>
+</textarea>

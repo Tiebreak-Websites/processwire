@@ -1,0 +1,121 @@
+---
+/**
+ * Dropdown: a button that shows a list of links. A popover under the button;
+ * below `inlineBelow` (e.g. inside a collapsed menu) the list opens in place instead.
+ * The slot is the list's <li> items. `class` styles the button.
+ *
+ * <Dropdown id="about-menu" label="About" inlineBelow="48rem">
+ *   <li><a href="/about/">About</a></li>
+ *   <li><a href="/about/team/">Team</a></li>
+ * </Dropdown>
+ */
+const { id, label, class: className, inlineBelow } = Astro.props;
+
+const panelClass = [
+  // Popover: card under the button
+  "[&[popover]]:m-0 [&[popover]]:min-w-48 [&[popover]]:rounded-lg [&[popover]]:border [&[popover]]:border-border",
+  "[&[popover]]:bg-background [&[popover]]:p-2 [&[popover]]:text-foreground [&[popover]]:shadow-lg open:grid",
+  // In place: indented under the button
+  "[&:not([popover])]:ps-4",
+];
+---
+
+<div class="dropdown" data-dropdown data-inline-below={inlineBelow}>
+  <button
+    class:list={["group inline-flex items-center gap-1", className]}
+    type="button"
+    popovertarget={id}
+    aria-controls={id}
+    aria-expanded="false"
+    data-dropdown-trigger
+  >
+    {label}
+    <svg class="transition-[rotate] group-aria-expanded:rotate-180" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
+      <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg>
+  </button>
+  {/* hidden until the script makes it a popover or an in-place list: no flash on load */}
+  <ul id={id} class:list={panelClass} data-dropdown-panel hidden>
+    <slot />
+  </ul>
+</div>
+
+<script>
+  // Popover by default; below data-inline-below, a list toggled in place (hidden).
+  for (const root of document.querySelectorAll<HTMLElement>("[data-dropdown]")) {
+    const trigger = root.querySelector<HTMLElement>("[data-dropdown-trigger]")!;
+    const panel = root.querySelector<HTMLElement>("[data-dropdown-panel]")!;
+    const inline = root.dataset.inlineBelow ? matchMedia(`(width < ${root.dataset.inlineBelow})`) : null;
+
+    const sync = () => {
+      if (inline?.matches) {
+        panel.removeAttribute("popover");
+        panel.hidden = true;
+      } else {
+        panel.setAttribute("popover", "auto");
+        panel.hidden = false;
+      }
+      trigger.setAttribute("aria-expanded", "false");
+    };
+
+    // In place: toggle hidden (as a popover, popovertarget does it)
+    trigger.addEventListener("click", () => {
+      if (panel.hasAttribute("popover")) return;
+      panel.hidden = !panel.hidden;
+      trigger.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+
+    panel.addEventListener("toggle", (event) => {
+      const open = (event as ToggleEvent).newState === "open";
+      trigger.setAttribute("aria-expanded", String(open));
+      if (open && !CSS.supports("position-area", "block-end")) place(panel, trigger);
+    });
+
+    // Close the popover when focus moves out (Tab / Shift+Tab away)
+    root.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (next && !root.contains(next) && panel.hasAttribute("popover") && panel.matches(":popover-open")) {
+        panel.hidePopover();
+      }
+    });
+
+    sync();
+    inline?.addEventListener("change", sync);
+  }
+
+  // Without CSS anchor positioning: place the popover under its button
+  function place(panel: HTMLElement, trigger: HTMLElement) {
+    const t = trigger.getBoundingClientRect();
+    const size = panel.getBoundingClientRect();
+    let top = t.bottom + 4;
+    if (top + size.height > innerHeight) top = Math.max(t.top - size.height - 4, 0);
+    const left = Math.min(Math.max(t.left, 0), innerWidth - size.width);
+    panel.style.top = `${top}px`;
+    panel.style.left = `${left}px`;
+  }
+</script>
+
+<style>
+  /* Anchor positioning: not expressible as classes */
+
+  /* Under the button, left edges aligned; flips at viewport edges */
+  @supports (position-area: block-end) {
+    [data-dropdown-panel][popover] {
+      position: absolute;
+      inset: auto;
+      height: auto;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-block, flip-inline;
+      margin-block-start: 0.25rem;
+    }
+  }
+
+  /* No anchor positioning: the script sets top/left when it opens */
+  @supports not (position-area: block-end) {
+    [data-dropdown-panel][popover] {
+      position: fixed;
+      inset: auto;
+      margin: 0;
+    }
+  }
+</style>

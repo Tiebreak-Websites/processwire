@@ -1,0 +1,24 @@
+{
+  "website": {
+    "name": "example",
+    "title": "Example",
+    "url": "https://example.com",
+    "language": "default",
+    "languages": [
+      {
+        "name": "default",
+        "title": "Default",
+        "default": true
+      },
+      {
+        "name": "es",
+        "title": "Spanish",
+        "default": false
+      }
+    ],
+    "settings": {
+      "accent_color": ""
+    }
+  },
+  "static-paths": "https://processwire.ddev.site/api/example/static-paths/?lang=default"
+}

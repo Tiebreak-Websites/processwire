@@ -1,0 +1,481 @@
+/* ======================================================
+  nxreg sign-up form (Handlebars templates in src/components/nxreg/)
+  Matches the original fortissio.com/register form: underlined fields with
+  a label inside the field that floats above it on focus or once filled.
+  The templates put the label before the input, so the float uses :has()
+  and the placeholder is hidden (the label replaces it).
+  Every value lives in the tokens below.
+====================================================== */
+
+:root {
+  /* Colors */
+  --nxreg-color-primary: #3853de;
+  --nxreg-color-text: #3c3c3c;
+  --nxreg-color-muted: #8b939b;
+  --nxreg-color-line: #000;
+  --nxreg-color-link: #000;
+  --nxreg-color-success: #28a745;
+  --nxreg-color-danger: #dc3545;
+
+  /* Heading and "Already have an account?" */
+  --nxreg-heading-size: 45px;
+  --nxreg-heading-weight: 700;
+  --nxreg-login-space: 15px 0 25px;
+
+  /* Fields */
+  --nxreg-field-height: 40px;
+  --nxreg-field-padding-x: 4px;
+  --nxreg-field-font-size: 16px;
+  --nxreg-field-border: 2px solid var(--nxreg-color-line);
+  --nxreg-field-gap: 2rem;
+
+  /* Floating label */
+  --nxreg-label-size: 17px;
+  --nxreg-label-size-float: 14px;
+  --nxreg-label-line-height: 20px;
+  --nxreg-label-top: 10px;
+  --nxreg-label-top-float: -15px;
+  --nxreg-label-color: var(--nxreg-color-muted);
+  --nxreg-label-color-focus: var(--nxreg-color-primary);
+  --nxreg-label-transition: all 0.3s linear;
+
+  /* Phone (intl-tel-input with the dial code before the number) */
+  --nxreg-phone-number-offset: 105px;
+  --nxreg-country-code-size: 13px;
+
+  /* Select (currency): chevron at the inline end */
+  --nxreg-select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%233c3c3c' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  --nxreg-select-arrow-size: 12px;
+  --nxreg-select-padding-end: 28px;
+
+  /* Help and error text */
+  --nxreg-small-size: 14px;
+  --nxreg-small-line-height: 20px;
+
+  /* Checkboxes */
+  --nxreg-checkbox-size: 20px;
+  --nxreg-checkbox-border: 2px solid var(--nxreg-color-muted);
+  --nxreg-checkbox-radius: 2px;
+  --nxreg-checkbox-checked: #0088d3;
+  --nxreg-checkbox-gap: 12px;
+  --nxreg-checkbox-tick: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%23fff' d='M6.564.75l-3.59 3.612-1.538-1.55L0 4.26l2.974 2.99L8 2.193z'/%3e%3c/svg%3e");
+
+  /* Submit button */
+  --nxreg-button-height: 49px;
+  --nxreg-button-font-size: 16px;
+  --nxreg-button-letter-spacing: 1px;
+  --nxreg-button-radius: 6px;
+  --nxreg-button-bg: var(--nxreg-color-primary);
+  --nxreg-button-color: #fff;
+  --nxreg-button-shadow: 0 3px 9px rgba(204, 204, 204, 0.4);
+  --nxreg-button-hover-opacity: 0.8;
+
+  /* Social sign-up buttons */
+  --nxreg-social-height: 60px;
+  --nxreg-social-font-size: 15px;
+  --nxreg-social-color: #333;
+  --nxreg-social-border: 2px solid #ede9e9;
+  --nxreg-social-radius: 5px;
+  --nxreg-social-icon-x: 20px;
+  --nxreg-social-gap: 10px;
+  --nxreg-social-space-after: 40px;
+}
+
+/* ------------------------------------------------------
+  Heading
+------------------------------------------------------ */
+
+.nx-signup__form__heading {
+  font-size: var(--nxreg-heading-size);
+  font-weight: var(--nxreg-heading-weight);
+}
+
+.login-wrapper {
+  margin: var(--nxreg-login-space);
+
+  a {
+    font-weight: 700;
+    text-decoration: none;
+  }
+}
+
+/* ------------------------------------------------------
+  Social sign-up
+------------------------------------------------------ */
+
+.nx-registration-social-login {
+  margin-bottom: var(--nxreg-social-space-after);
+}
+
+/* Scoped to .nxreg-form so the form's link color doesn't win. */
+.nxreg-form .nx-registration-social-login__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    margin-top: var(--nxreg-social-gap);
+  }
+
+  /* relative + overflow: nxreg.js lays the invisible Google button (#googleBtn) over this link;
+     without them it covers the whole page and every click opens Google sign-in.
+     register.js then rescales that iframe so the whole link is clickable, not only its start. */
+  a {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    font-size: var(--nxreg-social-font-size);
+    font-weight: 700;
+    line-height: var(--nxreg-social-height);
+    letter-spacing: 1px;
+    text-align: center;
+    text-decoration: none;
+    text-transform: uppercase;
+    color: var(--nxreg-social-color);
+    border: var(--nxreg-social-border);
+    border-radius: var(--nxreg-social-radius);
+  }
+}
+
+.nx-registration-social-login__list__item--google,
+.nx-registration-social-login__list__item--facebook {
+  background-repeat: no-repeat;
+  background-position: var(--nxreg-social-icon-x) center;
+}
+
+.nx-registration-social-login__list__item--google {
+  background-image: url(/images/google-logo.png);
+}
+
+.nx-registration-social-login__list__item--facebook {
+  background-image: url(/images/facebook-logo.png);
+}
+
+/* ------------------------------------------------------
+  Form
+------------------------------------------------------ */
+
+.nxreg-form {
+
+  a {
+    color: var(--nxreg-color-primary);
+  }
+
+  /* Block, not Bootstrap's grid: its row gap would push fields after an extra child down. */
+  .form-group {
+    display: block;
+    position: relative;
+    margin: 0 0 var(--nxreg-field-gap);
+  }
+
+  /* Fields: no box, a line underneath. */
+  .form-control {
+    display: block;
+    width: 100%;
+    height: var(--nxreg-field-height);
+    margin: 0;
+    padding: 0 var(--nxreg-field-padding-x);
+    font-size: var(--nxreg-field-font-size);
+    font-weight: 400;
+    line-height: 1;
+    color: var(--nxreg-color-text);
+    background: transparent;
+    border: 0;
+    border-bottom: var(--nxreg-field-border);
+    border-radius: 0;
+    box-shadow: none;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      box-shadow: none;
+      border-color: var(--nxreg-color-line);
+    }
+
+    &:disabled {
+      background: none;
+    }
+
+    /* The floating label stands in for the placeholder. */
+    &::placeholder {
+      color: transparent;
+      opacity: 1;
+    }
+  }
+
+  /* Floating label: inside the field while empty… */
+  .field-label,
+  .field-label-code {
+    position: absolute;
+    top: var(--nxreg-label-top);
+    inset-inline-start: var(--nxreg-field-padding-x);
+    z-index: 1;
+    margin: 0;
+    font-size: var(--nxreg-label-size);
+    font-weight: 400;
+    line-height: var(--nxreg-label-line-height);
+    color: var(--nxreg-label-color);
+    pointer-events: none;
+    transition: var(--nxreg-label-transition);
+  }
+
+  /* …above it once filled (grey) or focused (primary). The verification code input has
+     no placeholder, so its label floats once the checkbox enables the field. */
+  .form-group:has(.form-control:not(:placeholder-shown)) > .field-label,
+  .form-group:has(.form-control:focus) > .field-label,
+  .input-group:has(.form-control:enabled) > .field-label-code {
+    top: var(--nxreg-label-top-float);
+    font-size: var(--nxreg-label-size-float);
+  }
+
+  .form-group:has(.form-control:focus) > .field-label,
+  .input-group:has(.form-control:focus) > .field-label-code {
+    color: var(--nxreg-label-color-focus);
+  }
+}
+
+/* ------------------------------------------------------
+  Phone (intl-tel-input)
+  iti pins the dial code to the left in both directions,
+  so the labels use physical `left`.
+------------------------------------------------------ */
+
+.nxreg-form .nxreg-sign-up-phone-number-wrapper {
+
+  .iti {
+    display: block;
+  }
+
+  .iti__flag-container {
+    left: 0 !important;
+    padding: 0;
+  }
+
+  .iti__selected-flag {
+    padding: 0 var(--nxreg-field-padding-x);
+  }
+
+  .iti--separate-dial-code .iti__selected-flag {
+    background: none !important;
+  }
+
+  .iti__selected-dial-code {
+    font-size: var(--nxreg-field-font-size);
+    color: var(--nxreg-color-text);
+  }
+
+  #country-listbox {
+    left: 0 !important;
+    margin-top: 5px;
+  }
+
+  input[type="tel"] {
+    padding-left: var(--nxreg-phone-number-offset) !important;
+  }
+
+  > .label-phone {
+    inset-inline: auto;
+    left: var(--nxreg-phone-number-offset);
+  }
+
+  /* "Country code" always sits above the dial code. */
+  > .label-country_code {
+    display: block;
+    top: var(--nxreg-label-top-float);
+    inset-inline: auto;
+    left: 0;
+    font-size: var(--nxreg-country-code-size);
+  }
+
+  &:has(.form-control:focus) > .label-country_code {
+    color: var(--nxreg-label-color-focus);
+  }
+}
+
+/* ------------------------------------------------------
+  Currency select
+  Underlined like the other fields, no label: the
+  "Select Currency" option (value "default") is the
+  placeholder and shows in the label color.
+------------------------------------------------------ */
+
+.nxreg-form {
+
+  #currency-wrapper {
+    position: relative;
+    width: 100%;
+    margin: 0 0 var(--nxreg-field-gap);
+  }
+
+  select.form-control {
+    appearance: none;
+    padding-inline-end: var(--nxreg-select-padding-end);
+    cursor: pointer;
+    background: var(--nxreg-select-arrow) no-repeat right var(--nxreg-field-padding-x) center / var(--nxreg-select-arrow-size);
+
+    &:has(option[value="default"]:checked) {
+      color: var(--nxreg-label-color);
+    }
+
+    option {
+      color: var(--nxreg-color-text);
+    }
+  }
+}
+
+[dir="rtl"] .nxreg-form select.form-control {
+  background-position: left var(--nxreg-field-padding-x) center;
+}
+
+/* ------------------------------------------------------
+  Validation
+------------------------------------------------------ */
+
+.nxreg-form {
+
+  .invalid-feedback {
+    display: none;
+    margin-top: 0.25rem;
+    font-size: var(--nxreg-small-size);
+    text-align: start;
+    color: var(--nxreg-color-danger);
+  }
+
+  .was-validated .form-control:invalid,
+  .form-control.is-invalid,
+  .is-invalid .form-control {
+    border-color: var(--nxreg-color-danger);
+  }
+
+  .was-validated .form-control:invalid ~ .invalid-feedback,
+  .was-validated .custom-control-input:invalid ~ .invalid-feedback,
+  .custom-control-input.is-invalid ~ .invalid-feedback,
+  .is-invalid .invalid-feedback {
+    display: block;
+  }
+
+  .password-validation {
+    font-size: var(--nxreg-small-size);
+
+    li[data-valid="true"] {
+      color: var(--nxreg-color-success);
+    }
+
+    li[data-valid="false"] {
+      color: var(--nxreg-color-danger);
+    }
+  }
+
+  .nxreg-server-error-wrapper {
+    font-size: var(--nxreg-small-size);
+    text-align: center;
+    color: var(--nxreg-color-danger);
+  }
+}
+
+/* ------------------------------------------------------
+  Checkboxes (privacy notice, verification code)
+------------------------------------------------------ */
+
+.nxreg-form {
+
+  .custom-checkbox {
+    position: relative;
+
+    input[type="checkbox"] {
+      appearance: none;
+      position: absolute;
+      top: 0;
+      inset-inline-start: 0;
+      width: var(--nxreg-checkbox-size);
+      height: var(--nxreg-checkbox-size);
+      margin: 0;
+      background: #fff no-repeat center / 70%;
+      border: var(--nxreg-checkbox-border);
+      border-radius: var(--nxreg-checkbox-radius);
+      cursor: pointer;
+
+      &:checked {
+        background-color: var(--nxreg-checkbox-checked);
+        background-image: var(--nxreg-checkbox-tick);
+        border-color: var(--nxreg-checkbox-checked);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--nxreg-color-primary);
+        outline-offset: 2px;
+      }
+    }
+
+    label {
+      display: block;
+      padding-inline-start: calc(var(--nxreg-checkbox-size) + var(--nxreg-checkbox-gap));
+      font-size: var(--nxreg-small-size);
+      line-height: var(--nxreg-small-line-height);
+      color: var(--nxreg-color-muted);
+    }
+  }
+
+  /* Privacy text, as a checkbox label or on its own. */
+  .custom-checkbox label a,
+  .privacy-notice a {
+    color: var(--nxreg-color-link);
+    text-decoration: none;
+  }
+
+  .privacy-notice {
+    font-size: var(--nxreg-small-size);
+    line-height: var(--nxreg-small-line-height);
+    text-align: start;
+    color: var(--nxreg-color-muted);
+  }
+
+  .form-group-verification {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--nxreg-checkbox-gap);
+    width: 100%;
+    margin-bottom: var(--nxreg-field-gap);
+
+    .custom-checkbox {
+      flex: 0 0 var(--nxreg-checkbox-size);
+      height: var(--nxreg-checkbox-size);
+      margin-bottom: 6px;
+    }
+
+    .form-group {
+      flex: 1;
+      margin: 0;
+    }
+  }
+}
+
+/* ------------------------------------------------------
+  Submit
+------------------------------------------------------ */
+
+.nxreg-form button[type="submit"] {
+  display: block;
+  width: 100%;
+  height: var(--nxreg-button-height);
+  margin: 0 0 20px;
+  font-size: var(--nxreg-button-font-size);
+  font-weight: 700;
+  letter-spacing: var(--nxreg-button-letter-spacing);
+  text-transform: uppercase;
+  color: var(--nxreg-button-color);
+  background: var(--nxreg-button-bg);
+  border: 0;
+  border-radius: var(--nxreg-button-radius);
+  box-shadow: var(--nxreg-button-shadow);
+  cursor: pointer;
+  transition: opacity 0.3s;
+
+  &:hover {
+    opacity: var(--nxreg-button-hover-opacity);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}

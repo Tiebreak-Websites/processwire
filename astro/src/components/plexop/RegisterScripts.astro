@@ -1,0 +1,18 @@
+---
+const scriptsBaseUrl = `https://${import.meta.env.RESOURCE_URL}`;
+
+const scripts = [
+  `${scriptsBaseUrl}/scripts/external/jquery-3.7.1.min.js`,
+  `${scriptsBaseUrl}/scripts/legal_data.js`,
+  `${scriptsBaseUrl}/scripts/helper_002.js`,
+  `${scriptsBaseUrl}/scripts/plexop_api_2.0.js`,
+  `${scriptsBaseUrl}/nx-scripts/external/handlebars/handlebars.min.js`,
+  `${scriptsBaseUrl}/nx-scripts/external/intl-tel-input/js/intlTelInput-jquery.min.js`,
+  `${scriptsBaseUrl}/nx-scripts/nxreg/nxreg.js`,
+];
+---
+
+{scripts.map((script) => <script is:inline src={script} defer />)}
+
+<!-- register.js -->
+<script is:inline src="/js/register.js?v=1.0.0" defer></script>

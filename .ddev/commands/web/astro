@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+## Description: Run an npm script of the Astro website (astro/), e.g. `ddev astro build`
+## Usage: astro [script] [args...]
+## Example: "ddev astro build" or "ddev astro install" or "ddev astro add @astrojs/react"
+
+cd /var/www/html/astro || exit 1
+case "${1:-}" in
+  "") npm run ;;
+  install|ci) cmd="$1"; shift; exec npm "$cmd" "$@" ;;
+  add|check|sync) exec npx astro "$@" ;;
+  *) exec npm run "$@" ;;
+esac

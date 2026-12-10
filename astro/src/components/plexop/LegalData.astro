@@ -1,0 +1,21 @@
+---
+/**
+ * This will fetch the legal data and make it available globally on the window object as `window.legalData`.
+ * This allows other components, such as the DynamicDisclaimer, to access the legal data without needing to fetch it again.
+ */
+
+import { getLang } from "../../api/utility/util.js";
+
+const resourceUrl = import.meta.env.RESOURCE_URL;
+const brand = import.meta.env.BRAND;
+const lang = getLang(Astro) || (import.meta.env.SITE_LANG as string) || "en";
+---
+
+<script is:inline define:vars={{ resourceUrl, brand, lang }}>
+  (async function () {
+    let legalDataUrl = `https://${resourceUrl}/assets/${brand}/${lang}/Websites.json`;
+    const req = await fetch(legalDataUrl);
+    const data = await req.json();
+    window.legalData = data;
+  })();
+</script>

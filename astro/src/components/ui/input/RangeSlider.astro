@@ -1,0 +1,127 @@
+---
+/**
+ * connectedInputId
+ * The ID of an input element that will be updated when the slider value changes.
+ * This allows for a two-way binding between the slider and the input.
+ */
+
+const {
+  sliderId = "range-slider",
+  min = 0,
+  max = 1000,
+  className = "",
+  sliderHeight = "30px",
+  gradient1 = "#e1e327",
+  gradient2 = "#00b410",
+  baseBg = "#f7f7f7",
+  baseBorder = "#d8d8d8",
+  handleSize = "42px",
+  handleBorder = "#f7f7f7",
+  value = 100,
+  connectedInputId,
+} = Astro.props;
+---
+
+<input
+  type="range"
+  min={min}
+  max={max}
+  value={value}
+  id={sliderId}
+  class={`range-slider ${className}`}
+/>
+
+<script is:inline define:vars={{ sliderId, connectedInputId }}>
+  function updateSliderBackground(slider) {
+    const value = slider.value;
+    const min = slider.min;
+    const max = slider.max;
+    let percentage = ((value - min) / (max - min)) * 100;
+
+    slider.style.background = `linear-gradient(to right, var(--gradient-1) 0%, var(--gradient-2) ${percentage}%, var(--base-bg) ${percentage}%)`;
+  }
+
+  // Initialize slider with dynamic ID
+  const slider = document.getElementById(sliderId);
+  const connectedInput = connectedInputId
+    ? document.getElementById(connectedInputId)
+    : null;
+
+  // Add event listener for slider
+  slider.addEventListener("input", function () {
+    updateSliderBackground(this);
+
+    // Update connected input if it exists
+    if (connectedInput) {
+      connectedInput.value = this.value;
+    }
+  });
+
+  // Add event listener for connected input if it exists
+  if (connectedInput) {
+    connectedInput.addEventListener("input", function () {
+      slider.value = this.value;
+      updateSliderBackground(slider);
+    });
+  }
+
+  /**
+   * Initializes the slider background on page load.
+   * when you want to set the background based on the default value.
+   * In other words if initial value is > 0.
+   */
+  updateSliderBackground(slider);
+</script>
+
+<style
+  define:vars={{
+    sliderHeight,
+    gradient1,
+    gradient2,
+    baseBg,
+    baseBorder,
+    handleSize,
+    handleBorder,
+  }}
+>
+  .range-slider {
+    --slider-height: var(--sliderHeight);
+    --gradient-1: var(--gradient1);
+    --gradient-2: var(--gradient2);
+    --base-bg: var(--baseBg);
+    --base-border: var(--baseBorder);
+    --handle-size: var(--handleSize);
+    --handle-border: var(--handleBorder);
+
+    -webkit-appearance: none;
+    width: 100%;
+    height: var(--slider-height);
+    border-radius: calc(var(--slider-height) / 2);
+    outline: none;
+    background-color: var(--base-bg);
+    border: 1px solid var(--base-border);
+
+    &::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: var(--handle-size);
+      height: var(--handle-size);
+      border-radius: 50%;
+      background: var(--gradient-2);
+      cursor: grab;
+      border: 6px solid var(--handle-border);
+      box-shadow: 0px 0px 6px 0px rgba(126, 126, 126, 0.75);
+    }
+
+    &::-moz-range-thumb {
+      width: var(--handle-size);
+      height: var(--handle-size);
+      border-radius: 50%;
+      background: var(--gradient-2);
+      cursor: pointer;
+      border: none;
+      border: 6px solid var(--handle-border);
+      box-shadow: 0px 0px 6px 0px rgba(126, 126, 126, 0.75);
+    }
+  }
+</style>

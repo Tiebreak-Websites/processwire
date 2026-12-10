@@ -1,0 +1,49 @@
+---
+const { field, icon = true } = Astro.props;
+const required = field.required ? "required" : "";
+---
+
+<label>
+  <input
+    type="file"
+    name={field.name}
+    {required}
+    class="file-input-hidden hidden"
+    id={`file-input-${field.name}`}
+    onchange="handleFileInputChange(event)"
+    data-placeholder={field.placeholder}
+  />
+  <div
+    class="file-input-btn inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-border bg-background px-4 py-2 hover:bg-surface"
+    id={`file-input-btn-${field.name}`}
+  >
+    {icon && (
+      <svg
+                width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
+        <path d="M4 20h16" />
+      </svg>
+    )}
+    <span>{field.placeholder ?? "Choose a file"}</span>
+  </div>
+</label>
+
+<script is:inline>
+  function handleFileInputChange(event) {
+    const input = event?.target;
+    const placeholder = input?.dataset?.placeholder;
+    const fileName =
+      input && input.files && input.files[0]
+        ? input.files[0].name
+        : placeholder;
+    const btn = document.getElementById(`file-input-btn-${input?.name}`);
+    if (btn) btn.textContent = fileName;
+  }
+</script>

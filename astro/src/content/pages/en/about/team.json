@@ -1,0 +1,32 @@
+{
+  "sort": 2,
+  "id": 1056,
+  "name": "team",
+  "template": "blocks-page",
+  "title": "Team",
+  "path": "/about/team/",
+  "paths": {
+    "default": "/about/team/",
+    "es": "/about/team/"
+  },
+  "parentId": 1054,
+  "depth": 1,
+  "modified": "2026-12-08T15:41:08+02:00",
+  "link": "https://example.com/about/team/",
+  "api": "https://processwire.ddev.site/api/example/pages/1056/?lang=default",
+  "seo": {
+    "title": "Team",
+    "description": "",
+    "image": null
+  },
+  "fields": {},
+  "blocks": [
+    {
+      "id": 1185,
+      "type": "text",
+      "data": {
+        "body": "<p>The people behind Example.</p>"
+      }
+    }
+  ]
+}

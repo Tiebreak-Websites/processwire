@@ -1,0 +1,100 @@
+---
+/**
+ * AstroImage: optimized image (WebP by default) from a path, URL or import.
+ *
+ * `src` (or `url`) can be:
+ *   - a local path from content JSON: "/images/home/hero.jpg"
+ *     -> the file must be at src/assets/images/home/hero.jpg (build fails if missing)
+ *     (CMS images of local content too: "/images/cms/1181/hero.jpg", npm run sync)
+ *   - a remote URL on a domain listed in `image.domains` (size is inferred
+ *     only when width or height is missing; pass both to skip the download)
+ *   - an imported image: import hero from "@src/assets/images/home/hero.jpg"
+ *   - any other local path: a file in public/, as-is (e.g. "/files/cms/1181/logo.svg")
+ * SVGs and other non-raster sources render as a plain <img> without optimization.
+ *
+ * `image`: a CMS image ({ url, width, height, description }, the API's format)
+ * instead of src: optimized in both content modes (API: full URLs, downloaded at
+ * build time; local: "/images/cms/…"); alt defaults to its description.
+ *
+ * Usage:
+ * <AstroImage src="/images/home/hero.jpg" alt="Team at work" priority />
+ * <AstroImage src={hero} alt="" width={800} className="rounded" />
+ * <AstroImage image={data.image} className="rounded-lg" sizes="(min-width: 48rem) 50vw, 100vw" />
+ * <AstroImage
+ *   src="https://cdn.example.com/photo.jpg"
+ *   alt="Photo"
+ *   layout="constrained"
+ *   sizes="(max-width: 768px) 100vw, 50vw"
+ * />
+ *
+ * Props: src | url | image, alt (default "" = decorative, or the image's
+ * description), width, height,
+ * className, format ("webp"), loading ("lazy"; "eager" sets only
+ * loading="eager"), priority (eager + fetchpriority="high", for the
+ * hero/LCP image), sizes, widths, layout.
+ */
+import { Image } from "astro:assets";
+import {
+  resolveImage,
+  dimension,
+  rawSrc,
+  needsInferSize,
+  loadingAttributes,
+} from "./image-utils.js";
+
+const {
+  url,
+  src,
+  image: cmsImage,
+  alt,
+  width = cmsImage?.width || undefined,
+  height = cmsImage?.height || undefined,
+  className,
+  format = "webp",
+  loading = "lazy",
+  priority = false,
+  sizes,
+  widths,
+  layout,
+} = Astro.props;
+
+const image = await resolveImage(url || src || cmsImage?.url);
+const imageAlt = alt ?? (typeof cmsImage?.description === "string" ? cmsImage.description : "");
+const imageWidth = dimension(width);
+const imageHeight = dimension(height);
+const loadingAttrs = loadingAttributes(priority, loading);
+// Only set when needed: Astro downloads remote images whenever inferSize is
+// present, and getImage() leaves a falsy inferSize in the options.
+const inferSizeAttr =
+  image && needsInferSize(image.src, imageWidth, imageHeight)
+    ? ({ inferSize: true } as const)
+    : {};
+---
+
+{
+  image &&
+    (image.optimize ? (
+      <Image
+        src={image.src}
+        alt={imageAlt}
+        class={className}
+        width={imageWidth}
+        height={imageHeight}
+        format={format}
+        sizes={sizes}
+        widths={widths}
+        layout={layout}
+        {...loadingAttrs}
+        {...inferSizeAttr}
+      />
+    ) : (
+      <img
+        src={rawSrc(image.src)}
+        alt={imageAlt}
+        class={className}
+        width={imageWidth ?? image.src.width}
+        height={imageHeight ?? image.src.height}
+        {...loadingAttrs}
+      />
+    ))
+}

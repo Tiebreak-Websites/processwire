@@ -1,0 +1,17 @@
+---
+/**
+ * Call-to-action button.
+ * <Cta /> or <Cta title="Book a demo" url="/demo/" target="_blank" class="w-full" />
+ */
+const { title = "Get started", url = "/contact/", target, class: className } = Astro.props;
+---
+
+<a
+  class:list={[
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 leading-tight font-semibold text-primary-foreground transition-colors hover:bg-primary-hover forced-colors:border",
+    className,
+  ]}
+  href={url}
+  target={target}
+  rel={target === "_blank" ? "noopener" : undefined}>{title}</a
+>
