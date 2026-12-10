@@ -1,0 +1,26 @@
+# Routes https://docs.ddev.site to the docs dev server (Starlight, port 4322 in the web container).
+# Not ddev-generated: DDEV keeps this file as-is. The generated processwire.yaml also matches
+# docs.ddev.site (it is an additional_hostname, so it gets a TLS cert), so these routers set a
+# higher priority to win. The dev server is started by web_extra_daemons in config.docs.yaml.
+http:
+  routers:
+    processwire-docs-http:
+      entrypoints:
+        - http-80
+      rule: Host(`docs.ddev.site`)
+      priority: 1000
+      service: processwire-docs-4322
+      tls: false
+    processwire-docs-https:
+      entrypoints:
+        - http-443
+      rule: Host(`docs.ddev.site`)
+      priority: 1000
+      service: processwire-docs-4322
+      tls: true
+
+  services:
+    processwire-docs-4322:
+      loadbalancer:
+        servers:
+          - url: http://ddev-processwire-web:4322

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+## Description: Run an npm script of the documentation website (docs/), e.g. `ddev docs build`
+## Usage: docs [script] [args...]
+## Example: "ddev docs build" or "ddev docs install"
+
+cd /var/www/html/docs || exit 1
+case "${1:-}" in
+  "") npm run ;;
+  install|ci) cmd="$1"; shift; exec npm "$cmd" "$@" ;;
+  add|check|sync) exec npx astro "$@" ;;
+  *) exec npm run "$@" ;;
+esac

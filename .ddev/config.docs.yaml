@@ -1,0 +1,12 @@
+# Documentation website (docs/, Astro Starlight dev server) inside the web container.
+# Starts with `ddev start` and is served at https://docs.ddev.site
+# (routed to port 4322 by .ddev/traefik/config/processwire-docs.yaml).
+# Dependencies are installed on first start; logs: `ddev logs -s web`.
+# Restart after changing astro.config.mjs: `ddev restart`.
+additional_hostnames:
+  - docs
+
+web_extra_daemons:
+  - name: docs
+    command: "bash -c '[ -d node_modules ] || npm ci; exec npm run dev'"
+    directory: /var/www/html/docs
