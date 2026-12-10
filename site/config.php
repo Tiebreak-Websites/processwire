@@ -51,6 +51,9 @@ $config->httpHosts = array_values(array_filter(array_map('trim', explode(',', (s
 // Origin of the CMS app (cms/), for modules that need it (CORS, links in emails)
 $config->cmsUrl = rtrim((string) env('CMS_URL', ''), '/');
 
+// Origin of the documentation site (docs/), linked from the admin's and the CMS app's user menus
+$config->docsUrl = rtrim((string) env('DOCS_URL', ''), '/');
+
 $config->timezone = env('TIMEZONE', 'UTC');
 
 /*** DATABASE ****************************************************************************/

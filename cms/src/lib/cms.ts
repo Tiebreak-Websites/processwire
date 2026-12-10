@@ -73,6 +73,8 @@ const websitesSchema = z.object({
   items: z.array(websiteSchema),
   /** The ProcessWire admin, for superusers (null for others) */
   adminUrl: z.string().nullable(),
+  /** The documentation site (DOCS_URL; null when not set) */
+  docsUrl: z.string().nullable(),
 })
 
 export const cmsKeys = {
@@ -98,6 +100,13 @@ export const websitesQueryOptions = queryOptions({
 export const adminUrlQueryOptions = queryOptions({
   queryKey: [...cmsKeys.all, "adminUrl"] as const,
   queryFn: async ({ client }) => (await client.fetchQuery(websitesResponseQueryOptions)).adminUrl,
+  staleTime: 60 * 1000,
+})
+
+/** The documentation site's URL (null when DOCS_URL isn't set) */
+export const docsUrlQueryOptions = queryOptions({
+  queryKey: [...cmsKeys.all, "docsUrl"] as const,
+  queryFn: async ({ client }) => (await client.fetchQuery(websitesResponseQueryOptions)).docsUrl,
   staleTime: 60 * 1000,
 })
 

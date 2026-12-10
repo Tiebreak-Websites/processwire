@@ -3,6 +3,7 @@
     [
       { "type": "website-settings", "label": "Website settings", "icon": "settings" },
       { "type": "admin", "label": "ProcessWire admin", "icon": "server-cog" },
+      { "type": "docs", "label": "Docs", "icon": "book" },
       { "type": "theme" }
     ],
     [

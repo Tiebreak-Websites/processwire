@@ -27,7 +27,7 @@ return [
 	'me/websites' => [
 		'auth' => true,
 		'tags' => ['CMS'],
-		'responses' => [200 => ['items' => 'array', 'adminUrl' => 'string']],
+		'responses' => [200 => ['items' => 'array', 'adminUrl' => 'string', 'docsUrl' => 'string']],
 	],
 	'me/block-groups' => [
 		'auth' => true,

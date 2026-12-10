@@ -116,8 +116,9 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   websites' pages through JsonApi either. Guests and superusers keep ProcessWire's rules.
 - Only superusers change a website's `languages` and `templates`.
 - The admin's user dropdown links to the CMS app ("CMS app", `CMS_URL`,
-  `site/hooks/admin/cms-app-link.php`); the CMS user menu links back to the admin for
-  superusers.
+  `site/hooks/admin/cms-app-link.php`) and to the docs site ("Docs", `DOCS_URL`,
+  `site/hooks/admin/docs-link.php`); the CMS user menu links back to the admin for
+  superusers and to the docs for everyone (`docsUrl` from `/api/me/websites/`).
 - **developer** role: a label for the people who build the CMS and the websites' front ends.
   Developers get both `superuser` and `developer`, so their rights are a superuser's; the
   role only says who is a developer, for developer-only things: "API docs" and "OpenAPI

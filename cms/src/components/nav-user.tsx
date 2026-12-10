@@ -20,17 +20,19 @@ import { userMenu, type UserMenuItem } from "@/data"
 import { apiUrl } from "@/lib/api"
 import { displayName, initials, isDeveloper, logout, meQueryOptions } from "@/lib/auth"
 import { icons } from "@/lib/icons"
-import { adminUrlQueryOptions, useCurrentWebsite } from "@/lib/cms"
+import { adminUrlQueryOptions, docsUrlQueryOptions, useCurrentWebsite } from "@/lib/cms"
 
 /**
  * User menu at the bottom of the sidebar. Entries come from src/data/user-menu.json: Website
- * settings for admins of the current website, the ProcessWire admin for superusers, API docs
+ * settings for admins of the current website, the ProcessWire admin for superusers, the docs
+ * site (DOCS_URL) for everyone, API docs
  * and the OpenAPI spec for developers, theme and log out.
  */
 export function NavUser() {
   const { theme, setTheme } = useTheme()
   const { data: me } = useQuery(meQueryOptions)
   const { data: adminUrl } = useQuery(adminUrlQueryOptions)
+  const { data: docsUrl } = useQuery(docsUrlQueryOptions)
   const website = useCurrentWebsite()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -73,6 +75,17 @@ export function NavUser() {
         const ItemIcon = icons[item.icon]
         return (
           <DropdownMenuItem key={index} render={<a href={adminUrl} target="_blank" rel="noopener" />}>
+            <ItemIcon />
+            {item.label}
+            <IconArrowUpRight className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
+          </DropdownMenuItem>
+        )
+      }
+      case "docs": {
+        if (!docsUrl) return null
+        const ItemIcon = icons[item.icon]
+        return (
+          <DropdownMenuItem key={index} render={<a href={docsUrl} target="_blank" rel="noopener" />}>
             <ItemIcon />
             {item.label}
             <IconArrowUpRight className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />

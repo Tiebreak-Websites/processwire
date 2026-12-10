@@ -54,7 +54,8 @@ this skill.
 5. **Sidebar** (`components/app-sidebar.tsx`) lists what Core lists in `/api/me/websites/`;
    nothing is configured in the app. The **user menu** is `src/data/user-menu.json` (zod in
    `src/data/index.ts`, icons in `src/lib/icons.ts`); `developer-link` entries (Core URLs
-   through `apiUrl()`) show only to developers (`isDeveloper()`: superuser + `developer` role).
+   through `apiUrl()`) show only to developers (`isDeveloper()`: superuser + `developer` role);
+   `admin` and `docs` use `adminUrl` / `docsUrl` from `/api/me/websites/` (hidden when null).
 
 ## 2. Edit a page or item
 
