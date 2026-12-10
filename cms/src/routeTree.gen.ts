@@ -16,10 +16,13 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSiteRouteRouteImport } from './routes/_app/$site/route'
 import { Route as AppSiteIndexRouteImport } from './routes/_app/$site/index'
 import { Route as AppSiteBlocksRouteRouteImport } from './routes/_app/$site/blocks/route'
+import { Route as AppSiteCollectionBuilderRouteRouteImport } from './routes/_app/$site/collection-builder/route'
 import { Route as AppSiteMenusRouteRouteImport } from './routes/_app/$site/menus/route'
 import { Route as AppSiteSettingsRouteImport } from './routes/_app/$site/settings'
 import { Route as AppSiteBlocksIndexRouteImport } from './routes/_app/$site/blocks/index'
 import { Route as AppSiteBlocksIdRouteImport } from './routes/_app/$site/blocks/$id'
+import { Route as AppSiteCollectionBuilderIndexRouteImport } from './routes/_app/$site/collection-builder/index'
+import { Route as AppSiteCollectionBuilderIdRouteImport } from './routes/_app/$site/collection-builder/$id'
 import { Route as AppSiteCollectionsCollectionRouteRouteImport } from './routes/_app/$site/collections/$collection/route'
 import { Route as AppSiteMenusIndexRouteImport } from './routes/_app/$site/menus/index'
 import { Route as AppSiteMenusMenuRouteImport } from './routes/_app/$site/menus/$menu'
@@ -63,6 +66,12 @@ const AppSiteBlocksRouteRoute = AppSiteBlocksRouteRouteImport.update({
   path: '/blocks',
   getParentRoute: () => AppSiteRouteRoute,
 } as any)
+const AppSiteCollectionBuilderRouteRoute =
+  AppSiteCollectionBuilderRouteRouteImport.update({
+    id: '/collection-builder',
+    path: '/collection-builder',
+    getParentRoute: () => AppSiteRouteRoute,
+  } as any)
 const AppSiteMenusRouteRoute = AppSiteMenusRouteRouteImport.update({
   id: '/menus',
   path: '/menus',
@@ -83,6 +92,18 @@ const AppSiteBlocksIdRoute = AppSiteBlocksIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AppSiteBlocksRouteRoute,
 } as any)
+const AppSiteCollectionBuilderIndexRoute =
+  AppSiteCollectionBuilderIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppSiteCollectionBuilderRouteRoute,
+  } as any)
+const AppSiteCollectionBuilderIdRoute =
+  AppSiteCollectionBuilderIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AppSiteCollectionBuilderRouteRoute,
+  } as any)
 const AppSiteCollectionsCollectionRouteRoute =
   AppSiteCollectionsCollectionRouteRouteImport.update({
     id: '/collections/$collection',
@@ -134,14 +155,17 @@ export interface FileRoutesByFullPath {
   '/no-access': typeof NoAccessRoute
   '/$site': typeof AppSiteRouteRouteWithChildren
   '/$site/blocks': typeof AppSiteBlocksRouteRouteWithChildren
+  '/$site/collection-builder': typeof AppSiteCollectionBuilderRouteRouteWithChildren
   '/$site/menus': typeof AppSiteMenusRouteRouteWithChildren
   '/$site/settings': typeof AppSiteSettingsRoute
   '/$site/': typeof AppSiteIndexRoute
   '/$site/collections/$collection': typeof AppSiteCollectionsCollectionRouteRouteWithChildren
   '/$site/blocks/$id': typeof AppSiteBlocksIdRoute
+  '/$site/collection-builder/$id': typeof AppSiteCollectionBuilderIdRoute
   '/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/$site/pages/$id': typeof AppSitePagesIdRoute
   '/$site/blocks/': typeof AppSiteBlocksIndexRoute
+  '/$site/collection-builder/': typeof AppSiteCollectionBuilderIndexRoute
   '/$site/menus/': typeof AppSiteMenusIndexRoute
   '/$site/pages/': typeof AppSitePagesIndexRoute
   '/$site/collections/$collection/$id': typeof AppSiteCollectionsCollectionIdRoute
@@ -155,9 +179,11 @@ export interface FileRoutesByTo {
   '/$site/settings': typeof AppSiteSettingsRoute
   '/$site': typeof AppSiteIndexRoute
   '/$site/blocks/$id': typeof AppSiteBlocksIdRoute
+  '/$site/collection-builder/$id': typeof AppSiteCollectionBuilderIdRoute
   '/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/$site/pages/$id': typeof AppSitePagesIdRoute
   '/$site/blocks': typeof AppSiteBlocksIndexRoute
+  '/$site/collection-builder': typeof AppSiteCollectionBuilderIndexRoute
   '/$site/menus': typeof AppSiteMenusIndexRoute
   '/$site/pages': typeof AppSitePagesIndexRoute
   '/$site/collections/$collection/$id': typeof AppSiteCollectionsCollectionIdRoute
@@ -172,14 +198,17 @@ export interface FileRoutesById {
   '/_app/$site': typeof AppSiteRouteRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/_app/$site/blocks': typeof AppSiteBlocksRouteRouteWithChildren
+  '/_app/$site/collection-builder': typeof AppSiteCollectionBuilderRouteRouteWithChildren
   '/_app/$site/menus': typeof AppSiteMenusRouteRouteWithChildren
   '/_app/$site/settings': typeof AppSiteSettingsRoute
   '/_app/$site/': typeof AppSiteIndexRoute
   '/_app/$site/collections/$collection': typeof AppSiteCollectionsCollectionRouteRouteWithChildren
   '/_app/$site/blocks/$id': typeof AppSiteBlocksIdRoute
+  '/_app/$site/collection-builder/$id': typeof AppSiteCollectionBuilderIdRoute
   '/_app/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/_app/$site/pages/$id': typeof AppSitePagesIdRoute
   '/_app/$site/blocks/': typeof AppSiteBlocksIndexRoute
+  '/_app/$site/collection-builder/': typeof AppSiteCollectionBuilderIndexRoute
   '/_app/$site/menus/': typeof AppSiteMenusIndexRoute
   '/_app/$site/pages/': typeof AppSitePagesIndexRoute
   '/_app/$site/collections/$collection/$id': typeof AppSiteCollectionsCollectionIdRoute
@@ -194,14 +223,17 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/$site'
     | '/$site/blocks'
+    | '/$site/collection-builder'
     | '/$site/menus'
     | '/$site/settings'
     | '/$site/'
     | '/$site/collections/$collection'
     | '/$site/blocks/$id'
+    | '/$site/collection-builder/$id'
     | '/$site/menus/$menu'
     | '/$site/pages/$id'
     | '/$site/blocks/'
+    | '/$site/collection-builder/'
     | '/$site/menus/'
     | '/$site/pages/'
     | '/$site/collections/$collection/$id'
@@ -215,9 +247,11 @@ export interface FileRouteTypes {
     | '/$site/settings'
     | '/$site'
     | '/$site/blocks/$id'
+    | '/$site/collection-builder/$id'
     | '/$site/menus/$menu'
     | '/$site/pages/$id'
     | '/$site/blocks'
+    | '/$site/collection-builder'
     | '/$site/menus'
     | '/$site/pages'
     | '/$site/collections/$collection/$id'
@@ -231,14 +265,17 @@ export interface FileRouteTypes {
     | '/_app/$site'
     | '/_app/'
     | '/_app/$site/blocks'
+    | '/_app/$site/collection-builder'
     | '/_app/$site/menus'
     | '/_app/$site/settings'
     | '/_app/$site/'
     | '/_app/$site/collections/$collection'
     | '/_app/$site/blocks/$id'
+    | '/_app/$site/collection-builder/$id'
     | '/_app/$site/menus/$menu'
     | '/_app/$site/pages/$id'
     | '/_app/$site/blocks/'
+    | '/_app/$site/collection-builder/'
     | '/_app/$site/menus/'
     | '/_app/$site/pages/'
     | '/_app/$site/collections/$collection/$id'
@@ -303,6 +340,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSiteBlocksRouteRouteImport
       parentRoute: typeof AppSiteRouteRoute
     }
+    '/_app/$site/collection-builder': {
+      id: '/_app/$site/collection-builder'
+      path: '/collection-builder'
+      fullPath: '/$site/collection-builder'
+      preLoaderRoute: typeof AppSiteCollectionBuilderRouteRouteImport
+      parentRoute: typeof AppSiteRouteRoute
+    }
     '/_app/$site/menus': {
       id: '/_app/$site/menus'
       path: '/menus'
@@ -330,6 +374,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$site/blocks/$id'
       preLoaderRoute: typeof AppSiteBlocksIdRouteImport
       parentRoute: typeof AppSiteBlocksRouteRoute
+    }
+    '/_app/$site/collection-builder/': {
+      id: '/_app/$site/collection-builder/'
+      path: '/'
+      fullPath: '/$site/collection-builder/'
+      preLoaderRoute: typeof AppSiteCollectionBuilderIndexRouteImport
+      parentRoute: typeof AppSiteCollectionBuilderRouteRoute
+    }
+    '/_app/$site/collection-builder/$id': {
+      id: '/_app/$site/collection-builder/$id'
+      path: '/$id'
+      fullPath: '/$site/collection-builder/$id'
+      preLoaderRoute: typeof AppSiteCollectionBuilderIdRouteImport
+      parentRoute: typeof AppSiteCollectionBuilderRouteRoute
     }
     '/_app/$site/collections/$collection': {
       id: '/_app/$site/collections/$collection'
@@ -403,6 +461,22 @@ const AppSiteBlocksRouteRouteChildren: AppSiteBlocksRouteRouteChildren = {
 const AppSiteBlocksRouteRouteWithChildren =
   AppSiteBlocksRouteRoute._addFileChildren(AppSiteBlocksRouteRouteChildren)
 
+interface AppSiteCollectionBuilderRouteRouteChildren {
+  AppSiteCollectionBuilderIdRoute: typeof AppSiteCollectionBuilderIdRoute
+  AppSiteCollectionBuilderIndexRoute: typeof AppSiteCollectionBuilderIndexRoute
+}
+
+const AppSiteCollectionBuilderRouteRouteChildren: AppSiteCollectionBuilderRouteRouteChildren =
+  {
+    AppSiteCollectionBuilderIdRoute: AppSiteCollectionBuilderIdRoute,
+    AppSiteCollectionBuilderIndexRoute: AppSiteCollectionBuilderIndexRoute,
+  }
+
+const AppSiteCollectionBuilderRouteRouteWithChildren =
+  AppSiteCollectionBuilderRouteRoute._addFileChildren(
+    AppSiteCollectionBuilderRouteRouteChildren,
+  )
+
 interface AppSiteMenusRouteRouteChildren {
   AppSiteMenusMenuRoute: typeof AppSiteMenusMenuRoute
   AppSiteMenusIndexRoute: typeof AppSiteMenusIndexRoute
@@ -437,6 +511,7 @@ const AppSiteCollectionsCollectionRouteRouteWithChildren =
 
 interface AppSiteRouteRouteChildren {
   AppSiteBlocksRouteRoute: typeof AppSiteBlocksRouteRouteWithChildren
+  AppSiteCollectionBuilderRouteRoute: typeof AppSiteCollectionBuilderRouteRouteWithChildren
   AppSiteMenusRouteRoute: typeof AppSiteMenusRouteRouteWithChildren
   AppSiteSettingsRoute: typeof AppSiteSettingsRoute
   AppSiteIndexRoute: typeof AppSiteIndexRoute
@@ -447,6 +522,8 @@ interface AppSiteRouteRouteChildren {
 
 const AppSiteRouteRouteChildren: AppSiteRouteRouteChildren = {
   AppSiteBlocksRouteRoute: AppSiteBlocksRouteRouteWithChildren,
+  AppSiteCollectionBuilderRouteRoute:
+    AppSiteCollectionBuilderRouteRouteWithChildren,
   AppSiteMenusRouteRoute: AppSiteMenusRouteRouteWithChildren,
   AppSiteSettingsRoute: AppSiteSettingsRoute,
   AppSiteIndexRoute: AppSiteIndexRoute,

@@ -10,7 +10,6 @@ return [
 	'import' => [
 		'post' => [
 			'auth' => true,
-			'tags' => ['CMS'],
 			'requestBody' => ['website' => 'string', 'languages' => 'array', 'content' => 'object', 'files' => 'object', 'dryRun' => 'boolean'],
 			'responses' => [200 => $report, 403 => ['message' => 'string'], 422 => $report],
 		],

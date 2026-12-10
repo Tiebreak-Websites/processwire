@@ -28,7 +28,13 @@ class Websites extends Wire {
 	/**
 	 * Child templates only website admins may add
 	 */
-	const adminOnlyTemplates = ['menu', 'collection', 'block'];
+	const adminOnlyTemplates = ['menu', 'collection'];
+
+	/**
+	 * Templates only superusers add, edit or delete: block types, built by developers in the
+	 * CMS app's block builder (BlocksBuilder module)
+	 */
+	const superuserOnlyTemplates = ['block'];
 
 	/**
 	 * First API path segments that can't be website names, besides ApiRouter's routes
@@ -341,8 +347,8 @@ class Websites extends Wire {
 	 * May the website user edit the page?
 	 *
 	 * website-editor: pages, menu items and collection items of their websites.
-	 * website-admin: also the website (settings), menus, collections and block types.
-	 * Nobody but superusers edits the containers.
+	 * website-admin: also the website (settings), menus and collections.
+	 * Nobody but superusers edits the containers and block types (developers build those).
 	 *
 	 * @param Page $page
 	 * @param User|null $user Default: current user
@@ -360,6 +366,7 @@ class Websites extends Wire {
 		if($page->isLocked() || $page->isTrash()) return false;
 		$name = $page->template->name;
 		if(in_array($name, WebsitePage::containers, true)) return false;
+		if(in_array($name, self::superuserOnlyTemplates, true)) return false;
 		if($name === 'website' || in_array($name, self::adminOnlyTemplates, true)) return $this->isWebsiteAdmin($user);
 		return true;
 	}
@@ -405,7 +412,7 @@ class Websites extends Wire {
 			if(!$template) return false;
 		}
 
-		$allowed = $this->allowedChildTemplates($parent) ?? [];
+		$allowed = array_values(array_diff($this->allowedChildTemplates($parent) ?? [], self::superuserOnlyTemplates));
 		if(!$this->isWebsiteAdmin($user)) {
 			$allowed = array_values(array_diff($allowed, self::adminOnlyTemplates, array_values(WebsitePage::containers)));
 		}

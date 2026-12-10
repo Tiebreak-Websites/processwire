@@ -62,6 +62,7 @@ export default defineConfig({
 						{ label: 'Blocks on a page', slug: 'cms/blocks-on-pages' },
 						{ label: 'Block types', slug: 'cms/block-builder' },
 						{ label: 'Collections', slug: 'cms/collections' },
+						{ label: 'Collection builder', slug: 'cms/collection-builder' },
 						{ label: 'Menus', slug: 'cms/menus' },
 						{ label: 'Translating', slug: 'cms/translating' },
 						{ label: 'The API button', slug: 'cms/api-button' },

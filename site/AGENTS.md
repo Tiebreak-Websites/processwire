@@ -107,7 +107,9 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   websites the user works on. Both roles work only in the CMS app; non-superusers are kept
   out of the ProcessWire admin.
 - website-editor: pages, collection items and menus of their websites.
-  website-admin: also the website's settings and block types.
+  website-admin: also the website's settings, menus and collections.
+  Block types: superusers only (`Websites::superuserOnlyTemplates`), built by developers in
+  the CMS app's block builder (BlocksBuilder module).
 - Access is enforced with hooks (`site/hooks/access/`, logic in `site/classes/Websites.php`),
   not with template access settings, so templates made in the admin need no access setup.
   For website users they decide `editable`, `addable`, `deleteable`, `trashable`,
@@ -192,6 +194,17 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   come in the request (`files`, base64, checked against the target field); full URLs are
   downloaded. Creates and updates, never deletes; one transaction; `dryRun` by default.
   Installed only where websites are seeded.
+- **Block builder:** the BlocksBuilder module (`site/modules/BlocksBuilder/API.md`),
+  `/api/blocks-builder/…` (developers), behind the CMS app's Website → Blocks: creates,
+  changes (title, schema) and deletes block types. Website users can't write block types
+  anywhere; editors read them (JsonApi) to add blocks to pages.
+- **Collection builder:** the CollectionBuilder module (`site/modules/CollectionBuilder/API.md`),
+  `/api/collection-builder/…` (developers: superuser + `developer` role), behind the CMS app's
+  Website → Collection builder. It creates a collection with its own item template (only under
+  `collection` pages) and sets that template's fields: existing fields (labels, required and
+  widths per template; a field's own settings only while no other template uses it) or new
+  fields of the block builder's kinds. Removing a field from a template deletes its values on
+  the items; fields are never deleted.
 - Endpoints validate input with the Validation module (`processwire-validation` skill).
 - Configuration comes from environment variables, read only in `site/config.php`
   (`.env.example`).
@@ -216,4 +229,6 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Development seed | `site/seeds/example.php` |
 | CMS app | `cms/` |
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |
+| Collection builder | `site/modules/CollectionBuilder` (install where developers build collections) |
+| Block builder | `site/modules/BlocksBuilder` (install where developers build block types) |
 | Later: MCP, OAuth | `site/modules/Mcp`, `site/modules/Oauth` (not installed yet) |

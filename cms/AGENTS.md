@@ -12,6 +12,8 @@ tree, blocks, access, APIs).
 | Websites of the user, role, containers, collections, menus, block types | `src/lib/cms.ts` | `GET /api/me/websites/` (`site/api/me/`) |
 | Pages, items, menu items, block types, settings: read and write | `src/lib/pw.ts` | JsonApi `/api/pw/` |
 | Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, `blocks` repeater) |
+| Block builder (developers): block types' title and schema | `src/features/blocks/api.ts` | `/api/blocks-builder/` (BlocksBuilder module) |
+| Collection builder (developers) | `src/features/collection-builder/api.ts` | `/api/collection-builder/` (CollectionBuilder module) |
 
 - Never hard-code access: use the role in `/api/me/websites/` (admin / editor) and the
   `access` flags JsonApi returns per page (`edit`, `delete`, `addChildren`…). Core checks
@@ -37,6 +39,11 @@ tree, blocks, access, APIs).
 - `src/components/blocks/`: the page's blocks (list, dialog per block) and `block-fields.tsx`,
   which renders a block type's schema with the field components.
 - `src/features/blocks/block-builder.tsx`: the block builder (block type fields → schema).
+- `src/features/collection-builder/`: the collection builder (`/$site/collection-builder`,
+  developers): a collection's item template fields as ProcessWire fields.
+- `src/features/field-builder/field-list-editor.tsx`: the field list both builders share
+  (rows, settings, reorder, add). What each builder allows (locked names, kinds and settings,
+  fixed rows, its Add field picker) is its `FieldPolicy`.
 - Top bar: a route's loader returns `{ crumb }` for the breadcrumb and `{ api }` (`publicApi.*`
   in `components/api-links.tsx`) for the API drawer of its content in the public
   website API; the deepest route's `api` wins. Give new screens of public content one.

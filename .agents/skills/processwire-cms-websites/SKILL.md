@@ -57,7 +57,7 @@ unpublished page hides its subtree.
 2. Save: the `pages/`, `menus/`, `collections/`, `blocks/` containers are created
    (`site/hooks/websites/create-containers.php`).
 3. In the CMS (or admin): create the home page, a page named `home` directly under
-   `pages/` (its path is `/`), block types, menus and collections.
+   `pages/` (its path is `/`), block types (developers), menus and collections.
 4. Give users access (section 5). The website appears in their CMS website switcher.
 5. Check `GET /api/{name}/` (`processwire-cms-api`).
 
@@ -83,6 +83,14 @@ page's data must be real fields.
 A collection is a table of items of exactly **one** template (FAQ, team, products). Things
 that need their own URL on the site belong under `pages/` instead.
 
+**In the CMS (developers):** Website → **Collection builder** → New collection (title, item
+label, item template name), then add fields: existing ones first (reuse), or new ones of the
+block builder's kinds. Settings: table columns. This is the CollectionBuilder module
+(`site/modules/CollectionBuilder/API.md`, `/api/collection-builder/`), which must be installed.
+It gives the collection its own item template, allowed only under `collection` pages.
+
+**In the admin** (same result):
+
 1. Admin → Setup → Templates: create the item template (e.g. `faq_item`: `title`, `body`).
    Reuse fields.
 2. Create a **collection** page under the website's `collections/` (admin, superuser or
@@ -103,8 +111,9 @@ that need their own URL on the site belong under `pages/` instead.
 ## 5. Users and access
 
 - Roles: **website-editor** (pages, collection items, menus of their websites) and
-  **website-admin** (also website settings and block types; may add menus, collections,
-  block types). Superusers do everything, in the admin too.
+  **website-admin** (also website settings; may add menus and collections). Block types
+  are built by developers only (`Websites::superuserOnlyTemplates`; CMS → Blocks, BlocksBuilder
+  module). Superusers do everything, in the admin too.
 - **developer**: a label on top of `superuser` for people who build the CMS and front ends
   (developer-only tools such as API docs). Always together with `superuser`; it grants
   nothing by itself. Check with `$user->hasRole('developer')`.
@@ -133,7 +142,7 @@ that need their own URL on the site belong under `pages/` instead.
 |---|---|
 | 422 "not allowed here" saving a page | Template not allowed under that parent: page templates under `pages/` (and only the website's Page templates), items of the collection's template, `menu_item` under menus |
 | 422 on a page reference | It points to another website's page |
-| 403 / access false for an editor | User's `websites` field, role, or the page is in another website; `admin`-only actions (block types, settings) |
+| 403 / access false for an editor | User's `websites` field, role, or the page is in another website; `admin`-only actions (settings, menus, collections); block types are superusers only |
 | Collection or menu missing from the CMS | The app has an old `/api/me/websites/` (reload), or it's under another website's container. The CMS lists every collection, unpublished or without an item template too; the public API only published ones |
 | Page template not offered in New page | Not in the website's Page templates field |
 | Website name rejected | Reserved name or taken by an ApiRouter route |

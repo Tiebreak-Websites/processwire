@@ -233,47 +233,67 @@ class BlockSchema extends Wire {
 	 *
 	 */
 	protected static function mapFields(Template $template): array {
+		$fields = [];
+		foreach($template->fieldgroup as $sub) {
+			$def = self::fieldDef($template->fieldgroup->getFieldContext($sub) ?: $sub);
+			if($def) $fields[] = $def;
+		}
+		return $fields;
+	}
+
+	/**
+	 * One field (in its template context) as a block field definition
+	 *
+	 * Also used by the CollectionBuilder module for the fields of collection item templates.
+	 *
+	 * @param Field $sub The field, in its template's context for labels, required and widths
+	 * @return array|null Null for fields of kinds a block can't hold
+	 *
+	 */
+	public static function fieldDef(Field $sub): ?array {
 		$wire = wire();
 		/** @var JsonApi $jsonApi */
 		$jsonApi = $wire->modules->get('JsonApi');
-		$fields = [];
-		foreach($template->fieldgroup as $sub) {
-			$sub = $template->fieldgroup->getFieldContext($sub) ?: $sub;
-			$kind = self::groupKinds[$jsonApi->fieldKind($sub)] ?? null;
-			if(!$kind) continue;
-			$def = ['name' => $sub->name, 'kind' => $kind, 'label' => $sub->getLabel() ?: $sub->name];
-			if($sub->getDescription()) $def['description'] = $sub->getDescription();
-			if($sub->required) $def['required'] = true;
-			if((int) $sub->columnWidth && (int) $sub->columnWidth < 100) $def['columnWidth'] = (int) $sub->columnWidth;
-			if(in_array($kind, self::textKinds, true)) {
-				$def['multilanguage'] = $sub->type instanceof FieldtypeLanguageInterface;
-				if((int) $sub->get('maxlength')) $def['maxlength'] = (int) $sub->get('maxlength');
-			}
-			if($kind === 'options') {
-				$def['options'] = [];
-				foreach($wire->modules->get('SelectableOptionManager')->getOptions($sub) as $option) {
-					$def['options'][] = ['value' => (string) ($option->value !== '' ? $option->value : $option->title), 'title' => (string) $option->title];
-				}
-				$class = (string) ($sub->get('inputfieldClass') ?: 'InputfieldSelect');
-				$def['multiple'] = in_array('InputfieldHasArrayValue', wireClassImplements($class), true);
-			}
-			if($kind === 'page') {
-				$ids = array_filter(array_merge((array) $sub->get('template_ids'), [(int) $sub->get('template_id')]));
-				$def['templates'] = array_values(array_filter(array_map(fn($id) => $wire->templates->get((int) $id)?->name, $ids)));
-				$def['multiple'] = (int) $sub->get('derefAsPage') === FieldtypePage::derefAsPageArray;
-			}
-			if($kind === 'image' || $kind === 'file') $def['maxFiles'] = (int) $sub->get('maxFiles');
-			if($kind === 'repeater') {
-				$def['fields'] = self::mapFields($sub->type->getRepeaterTemplate($sub));
-				if((int) $sub->get('repeaterMaxItems')) $def['maxItems'] = (int) $sub->get('repeaterMaxItems');
-			}
-			if($kind === 'group') {
-				if(!self::groupDef($sub->name)) continue;
-				$def['field'] = $sub->name;
-			}
-			$fields[] = $def;
+		$kind = self::groupKinds[$jsonApi->fieldKind($sub)] ?? null;
+		if(!$kind) return null;
+		$def = ['name' => $sub->name, 'kind' => $kind, 'label' => $sub->getLabel() ?: $sub->name];
+		if($sub->getDescription()) $def['description'] = $sub->getDescription();
+		if($sub->getNotes()) $def['notes'] = $sub->getNotes();
+		if($sub->required) $def['required'] = true;
+		if((int) $sub->columnWidth && (int) $sub->columnWidth < 100) $def['columnWidth'] = (int) $sub->columnWidth;
+		if(in_array($kind, self::textKinds, true)) {
+			$def['multilanguage'] = $sub->type instanceof FieldtypeLanguageInterface;
+			if((int) $sub->get('maxlength')) $def['maxlength'] = (int) $sub->get('maxlength');
 		}
-		return $fields;
+		if($kind === 'integer' || $kind === 'decimal') {
+			foreach(['min', 'max'] as $key) {
+				$value = $sub->get($key);
+				if($value !== null && $value !== '') $def[$key] = $value + 0;
+			}
+		}
+		if($kind === 'options') {
+			$def['options'] = [];
+			foreach($wire->modules->get('SelectableOptionManager')->getOptions($sub) as $option) {
+				$def['options'][] = ['value' => (string) ($option->value !== '' ? $option->value : $option->title), 'title' => (string) $option->title];
+			}
+			$class = (string) ($sub->get('inputfieldClass') ?: 'InputfieldSelect');
+			$def['multiple'] = in_array('InputfieldHasArrayValue', wireClassImplements($class), true);
+		}
+		if($kind === 'page') {
+			$ids = array_filter(array_merge((array) $sub->get('template_ids'), [(int) $sub->get('template_id')]));
+			$def['templates'] = array_values(array_filter(array_map(fn($id) => $wire->templates->get((int) $id)?->name, $ids)));
+			$def['multiple'] = (int) $sub->get('derefAsPage') === FieldtypePage::derefAsPageArray;
+		}
+		if($kind === 'image' || $kind === 'file') $def['maxFiles'] = (int) $sub->get('maxFiles');
+		if($kind === 'repeater') {
+			$def['fields'] = self::mapFields($sub->type->getRepeaterTemplate($sub));
+			if((int) $sub->get('repeaterMaxItems')) $def['maxItems'] = (int) $sub->get('repeaterMaxItems');
+		}
+		if($kind === 'group') {
+			if(!self::groupDef($sub->name)) return null;
+			$def['field'] = $sub->name;
+		}
+		return $def;
 	}
 
 	/**

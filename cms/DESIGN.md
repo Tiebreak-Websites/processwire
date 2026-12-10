@@ -189,6 +189,16 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 - "Add field" is a picker: field types (`features/blocks/kind-info.ts`) and field groups.
 - The field list shows each field's kind with its icon.
 
+## Collection builder
+
+- Developers only (Website → Collection builder). It uses the block builder's field list, with
+  **Fields | Settings** tabs above it (Settings: title, item label, table columns).
+- Add field is a picker with existing fields first (reuse before creating), then new field
+  types, Layout (tab) and field groups.
+- An existing field's name and kind are locked. Its own settings are disabled when other
+  templates use it, with a line naming them. The title row stays first.
+- Removing fields from a collection with items asks first: their values are deleted.
+
 ## Bulk actions
 
 - Tables whose rows can be changed together (collections) have a checkbox column: select all

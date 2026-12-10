@@ -56,6 +56,16 @@ this skill.
    `src/data/index.ts`, icons in `src/lib/icons.ts`); `developer-link` entries (Core URLs
    through `apiUrl()`) show only to developers (`isDeveloper()`: superuser + `developer` role);
    `admin` and `docs` use `adminUrl` / `docsUrl` from `/api/me/websites/` (hidden when null).
+   Developer-only screens (Blocks, Collection builder) show their sidebar item and content only
+   when `isDeveloper(me)`; the layout route renders an `Empty` explanation otherwise. Core
+   checks again (the builder modules answer 403).
+6. **Builders** (block types, collections) share the field list
+   `features/field-builder/field-list-editor.tsx` (`FieldListEditor`). Each passes a
+   `FieldPolicy`: which names, kinds, Translatable and settings are locked (with the reason
+   shown), fixed rows, the group lookup and its Add field picker. They write through their
+   modules: `/api/blocks-builder/` (`features/blocks/api.ts`) and `/api/collection-builder/`
+   (`features/collection-builder/api.ts`). Map their 422 errors (`fields.2.fields.0.name`) to
+   rows by position.
 
 ## 2. Edit a page or item
 

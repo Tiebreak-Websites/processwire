@@ -2,7 +2,6 @@ import { useState } from "react"
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { IconCube, IconDots, IconPlus, IconTrash } from "@tabler/icons-react"
-import { z } from "zod"
 
 import { PageHeader } from "@/components/page-header"
 import {
@@ -24,11 +23,11 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { ApiError } from "@/lib/api"
-import { blockKeys, blockTypesQueryOptions, toPageName, type BlockType } from "@/lib/blocks"
-import { BLOCK_TYPE_TEMPLATE, cmsKeys, useWebsite } from "@/lib/cms"
-import { pw } from "@/lib/pw"
+import { blockBuilderKeys, builderBlockTypesQueryOptions, createBlockType, deleteBlockType, type BuilderBlockType } from "@/features/blocks/api"
+import { blockKeys, toPageName } from "@/lib/blocks"
+import { cmsKeys, useWebsite } from "@/lib/cms"
 
-/** The website's block types: fields, use on pages; add and delete (website admins) */
+/** The website's block types: fields, use on pages; add and delete (developers) */
 export const Route = createFileRoute("/_app/$site/blocks/")({
   staticData: { title: "Blocks" },
   component: BlockTypesPage,
@@ -36,10 +35,9 @@ export const Route = createFileRoute("/_app/$site/blocks/")({
 
 function BlockTypesPage() {
   const website = useWebsite()
-  const { data: types } = useSuspenseQuery(blockTypesQueryOptions(website.blocksId!))
-  const usage = new Map(website.blocks.map((b) => [b.id, b.usage]))
+  const { data: types } = useSuspenseQuery(builderBlockTypesQueryOptions(website.name))
   const [adding, setAdding] = useState(false)
-  const [deleting, setDeleting] = useState<BlockType | null>(null)
+  const [deleting, setDeleting] = useState<BuilderBlockType | null>(null)
 
   return (
     <>
@@ -55,7 +53,7 @@ function BlockTypesPage() {
       />
       <ul className="bg-card flex flex-col divide-y rounded-lg border">
         {types.map((type) => {
-          const used = usage.get(type.id) ?? 0
+          const used = type.usage
           return (
             <li key={type.id} className="hover:bg-muted/50 flex min-h-14 items-center gap-3 px-3 py-2">
               <IconCube className="text-muted-foreground size-4 shrink-0" />
@@ -79,7 +77,7 @@ function BlockTypesPage() {
                   <IconDots />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-auto min-w-44">
-                  <DropdownMenuItem variant="destructive" disabled={used > 0 || !type.access.delete} onClick={() => setDeleting(type)}>
+                  <DropdownMenuItem variant="destructive" disabled={used > 0} onClick={() => setDeleting(type)}>
                     <IconTrash />
                     {used > 0 ? "In use: can't delete" : "Delete"}
                   </DropdownMenuItem>
@@ -90,15 +88,13 @@ function BlockTypesPage() {
         })}
         {!types.length && <li className="text-muted-foreground p-6 text-sm">No block types yet. Create the first one.</li>}
       </ul>
-      <NewBlockTypeDialog open={adding} onClose={() => setAdding(false)} blocksId={website.blocksId!} existing={types.map((t) => t.name)} />
+      <NewBlockTypeDialog open={adding} onClose={() => setAdding(false)} existing={types.map((t) => t.name)} />
       <DeleteBlockTypeDialog type={deleting} onClose={() => setDeleting(null)} />
     </>
   )
 }
 
-const createdSchema = z.object({ id: z.number() }).loose()
-
-function NewBlockTypeDialog({ open, onClose, blocksId, existing }: { open: boolean; onClose: () => void; blocksId: number; existing: string[] }) {
+function NewBlockTypeDialog({ open, onClose, existing }: { open: boolean; onClose: () => void; existing: string[] }) {
   const website = useWebsite()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -107,19 +103,13 @@ function NewBlockTypeDialog({ open, onClose, blocksId, existing }: { open: boole
   const taken = existing.includes(name)
 
   const create = useMutation({
-    mutationFn: () =>
-      pw.createPage(
-        {
-          template: BLOCK_TYPE_TEMPLATE,
-          parent: blocksId,
-          title: title.trim(),
-          name,
-          fields: { json_data: JSON.stringify({ fields: [] }) },
-        },
-        createdSchema,
-      ),
+    mutationFn: () => createBlockType({ website: website.name, title: title.trim(), name }),
     onSuccess: async (created) => {
-      await Promise.all([queryClient.invalidateQueries({ queryKey: blockKeys.all }), queryClient.invalidateQueries({ queryKey: cmsKeys.all })])
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: blockKeys.all }),
+        queryClient.invalidateQueries({ queryKey: blockBuilderKeys.all }),
+        queryClient.invalidateQueries({ queryKey: cmsKeys.all }),
+      ])
       setTitle("")
       onClose()
       await navigate({
@@ -182,12 +172,16 @@ function NewBlockTypeDialog({ open, onClose, blocksId, existing }: { open: boole
   )
 }
 
-function DeleteBlockTypeDialog({ type, onClose }: { type: BlockType | null; onClose: () => void }) {
+function DeleteBlockTypeDialog({ type, onClose }: { type: BuilderBlockType | null; onClose: () => void }) {
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: (id: number) => pw.trashPage(id),
+    mutationFn: (id: number) => deleteBlockType(id),
     onSuccess: async () => {
-      await Promise.all([queryClient.invalidateQueries({ queryKey: blockKeys.all }), queryClient.invalidateQueries({ queryKey: cmsKeys.all })])
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: blockKeys.all }),
+        queryClient.invalidateQueries({ queryKey: blockBuilderKeys.all }),
+        queryClient.invalidateQueries({ queryKey: cmsKeys.all }),
+      ])
       toast.add({ title: "Block type deleted" })
       onClose()
     },

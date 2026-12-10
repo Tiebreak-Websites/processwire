@@ -48,7 +48,7 @@ export const websiteSchema = z.object({
   published: z.boolean(),
   /** Hidden in ProcessWire: only superusers get it */
   hidden: z.boolean(),
-  /** admin: also the website's settings and block types; editor: pages, items and menus */
+  /** admin: also the website's settings, menus and collections; editor: pages, items and menus. Block types: developers */
   role: z.enum(["admin", "editor"]),
   /** Front-end address of the website ("" when not set) */
   url: z.string(),

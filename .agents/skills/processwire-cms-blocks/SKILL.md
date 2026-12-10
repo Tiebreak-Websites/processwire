@@ -39,14 +39,17 @@ this skill.
 - **Publish state = the repeater item's status**, as with the admin's toggle: JsonApi's
   `published` on repeater items, Unpublish / Publish in the block's row menu in the CMS.
   Unpublished blocks stay on the page for editors; the public API leaves them out.
-- **Website admins** manage block types (CMS → Blocks); editors only use them on pages.
+- **Developers** (superuser + `developer` role) build block types (CMS → Blocks, the
+  BlocksBuilder module, `/api/blocks-builder/`); website users can't add, edit or delete them
+  (`Websites::superuserOnlyTemplates`) and only use them on pages.
 
 ---
 
 ## 1. Create or change a block type
 
-Normally done in the CMS app (Blocks → block builder), which writes `json_data` through
-JsonApi. From code (seeds, migrations of content, MCP):
+Normally done in the CMS app (Blocks → block builder, developers), which writes through the
+BlocksBuilder module (`/api/blocks-builder/types/`, `site/modules/BlocksBuilder/API.md`). From
+code (seeds, migrations of content), as a superuser or with access checks off:
 
 ```php
 $type = $pages->newPage(['template' => 'block', 'parent' => $website->container('blocks'), 'name' => 'hero', 'title' => 'Hero']);
@@ -84,7 +87,9 @@ Every place that knows the kinds (keep them in step):
 | `site/classes/BlockSchema.php` | `kinds`, its docblock, `normalizeDefs()` (allowed settings), `normalizeValue()` (stored form, errors), `isEmpty()`, `resolveValue()` (public output), `groupKinds` if a ProcessWire fieldtype maps to it |
 | `cms/src/lib/blocks.ts` | `BLOCK_KINDS`, `KIND_LABELS`, the `BlockFieldDef` type and `fieldDefSchema` for new settings |
 | `cms/src/features/blocks/kind-info.ts` | icon and description in the kind picker |
-| `cms/src/features/blocks/block-builder.tsx`, `add-field-dialog.tsx` | the kind's settings in the builder |
+| `cms/src/features/field-builder/field-list-editor.tsx` | the kind's settings in both builders (`DraftSettings`, `toDefs`, `newDraft` defaults) |
+| `cms/src/features/blocks/add-field-dialog.tsx`, `cms/src/features/collection-builder/collection-builder.tsx` | the Add field pickers (block builder, collection builder) |
+| `site/modules/CollectionBuilder/CollectionFields.php` | if collections may create it: `newKinds`, the Fieldtype in `create()`, its settings in `updateSettings()` |
 | `cms/src/components/blocks/block-fields.tsx` | the control: map to a shared field component when the stored value matches JsonApi's format, or a custom control |
 | `site/AGENTS.md` → "Blocks", `cms/AGENTS.md` → "Blocks" | the list of kinds |
 

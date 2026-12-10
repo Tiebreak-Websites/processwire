@@ -1,5 +1,6 @@
+import { useQuery } from "@tanstack/react-query"
 import { Link, useMatchRoute } from "@tanstack/react-router"
-import { IconCube, IconDatabase, IconFileText, IconMenu2 } from "@tabler/icons-react"
+import { IconCube, IconDatabase, IconDatabaseCog, IconFileText, IconMenu2 } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 
 import { NavUser } from "@/components/nav-user"
@@ -17,16 +18,20 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar"
 import { WebsiteSwitcher } from "@/components/website-switcher"
+import { isDeveloper, meQueryOptions } from "@/lib/auth"
 import { useCurrentWebsite } from "@/lib/cms"
 
 /**
  * The current website's parts, as Core lists them (GET /api/me/websites/): its pages, its
- * menus (one screen, a tab per menu), each collection, and for website admins its block
- * types (Website settings is in the user menu). Nothing here is configured in the app: a
- * collection or menu added in Core appears on the next load.
+ * menus (one screen, a tab per menu), each collection, and for developers the block builder
+ * and the collection builder (Website settings is in the user menu). Nothing
+ * here is configured in the app: a collection or menu added in Core appears on the next load.
  */
 export function AppSidebar() {
   const website = useCurrentWebsite()
+  const { data: me } = useQuery(meQueryOptions)
+  const developer = isDeveloper(me)
+  const showBlocks = developer && website?.blocksId != null
   const matchRoute = useMatchRoute()
 
   const item = (key: string, title: string, icon: ReactNode, link: ReactNode, active: boolean) => (
@@ -108,22 +113,36 @@ export function AppSidebar() {
                 </SidebarGroupContent>
               </SidebarGroup>
             )}
-            {website.role === "admin" && website.blocksId !== null && (
+            {(showBlocks || developer) && (
               <SidebarGroup>
                 <SidebarGroupLabel>Website</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
-                    {item(
-                      "blocks",
-                      "Blocks",
-                      <IconCube />,
-                      <Link to="/$site/blocks" params={{ site: website.name }} />,
-                      !!matchRoute({
-                        to: "/$site/blocks",
-                        params: { site: website.name },
-                        fuzzy: true,
-                      }),
-                    )}
+                    {showBlocks &&
+                      item(
+                        "blocks",
+                        "Blocks",
+                        <IconCube />,
+                        <Link to="/$site/blocks" params={{ site: website.name }} />,
+                        !!matchRoute({
+                          to: "/$site/blocks",
+                          params: { site: website.name },
+                          fuzzy: true,
+                        }),
+                      )}
+                    {developer &&
+                      website.collectionsId !== null &&
+                      item(
+                        "collection-builder",
+                        "Collection builder",
+                        <IconDatabaseCog />,
+                        <Link to="/$site/collection-builder" params={{ site: website.name }} />,
+                        !!matchRoute({
+                          to: "/$site/collection-builder",
+                          params: { site: website.name },
+                          fuzzy: true,
+                        }),
+                      )}
                   </SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
