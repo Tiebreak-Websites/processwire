@@ -69,7 +69,7 @@ Architecture and rules: `site/AGENTS.md`.
   content), wider block dialog that doesn't close on outside clicks, lists in blocks as
   vertical tabs, pages with Content | SEO tabs (`seo` field group: title, summary, image).
 - [x] Feedback 2: design rules in `cms/DESIGN.md`; field groups (FieldsetPage fields, e.g.
-  `button`) usable in block types (`group` kind, `GET /api/me/block-groups/`); page
+  `button`) usable in block types (`group` kind, `GET /api/blocks/groups/`); page
   templates `blocks-page` and `basic-page`, both with the SEO tab; no second Content tab.
 - [ ] Try it in a browser (no browser in the agent's environment): pages with blocks, the
   block builder, collections, menus, settings, as example-admin and example-editor.

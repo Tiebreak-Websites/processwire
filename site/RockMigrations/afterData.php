@@ -9,6 +9,9 @@ namespace ProcessWire;
 
 $rm = rockmigrations();
 
+// Blocks on pages for the CMS app (POST /api/blocks/, GET /api/blocks/groups/): editors need it
+$rm->installModule('Blocks');
+
 // The websites field on every user template
 foreach (wire()->config->userTemplateIDs as $id) {
 	$template = wire()->templates->get((int) $id);

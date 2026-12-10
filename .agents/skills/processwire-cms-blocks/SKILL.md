@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-blocks
-description: Workflows for blocks in the headless multisite CMS - block types (`block` pages under a website's blocks/ container, their schema in json_data, documented in site/classes/BlockSchema.php), the CMS app's block builder, field groups (FieldsetPage fields used as `group` fields), tabs in block forms, and blocks on pages (items of the `blocks` repeater - block, json_data, images, files, languages - added with POST /api/me/blocks/, published/unpublished with the repeater item's status, shown in the languages of its `languages` field, none = all). Use when creating or changing a block type or its schema, adding a new block field kind, adding or changing a field group, changing how blocks are edited, validated, stored, published or output in the public API, or debugging a 422 on a block value, a missing block, or a block field that doesn't render.
+description: Workflows for blocks in the headless multisite CMS - block types (`block` pages under a website's blocks/ container, their schema in json_data, documented in site/classes/BlockSchema.php), the CMS app's block builder, field groups (FieldsetPage fields used as `group` fields), tabs in block forms, and blocks on pages (items of the `blocks` repeater - block, json_data, images, files, languages - added with POST /api/blocks/, published/unpublished with the repeater item's status, shown in the languages of its `languages` field, none = all). Use when creating or changing a block type or its schema, adding a new block field kind, adding or changing a field group, changing how blocks are edited, validated, stored, published or output in the public API, or debugging a 422 on a block value, a missing block, or a block field that doesn't render.
 ---
 
 # Block workflows
@@ -73,7 +73,7 @@ $type->save(); // invalid schema → WebsiteRuleException (JsonApi: 422 keyed "f
 1. In the ProcessWire admin (superuser): create a **FieldsetPage** field (e.g. `slider`) and
    add sub-fields to its template. Reuse existing fields (`site/AGENTS.md`, rule 1).
 2. Nothing else: the builder lists every FieldsetPage under "Field groups"
-   (`GET /api/me/block-groups/`, `BlockSchema::groups()`), and page templates can use the
+   (`GET /api/blocks/groups/`, `BlockSchema::groups()`), and page templates can use the
    same field. Sub-fields of unsupported fieldtypes are skipped (`BlockSchema::groupKinds`).
 3. A group that is core schema (used by core templates) belongs in `site/RockMigrations/`
    (`processwire-migrations`).
@@ -98,7 +98,7 @@ the page in the public API, and run the CMS checks (`processwire-cms-app`).
 
 ## 4. Blocks on pages
 
-- **Saved page:** Add block calls `POST /api/me/blocks/` (`site/api/me/blocks.post.php`),
+- **Saved page:** Add block calls `POST /api/blocks/` (`site/modules/Blocks/api/index.post.php`),
   which creates an empty item at once so files can be uploaded to it
   (`POST /api/pw/pages/{itemId}/files/images/`). Values are saved with the page.
 - **New page:** blocks are created when the page is saved.

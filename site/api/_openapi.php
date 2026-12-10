@@ -29,19 +29,6 @@ return [
 		'tags' => ['CMS'],
 		'responses' => [200 => ['items' => 'array', 'adminUrl' => 'string', 'docsUrl' => 'string']],
 	],
-	'me/block-groups' => [
-		'auth' => true,
-		'tags' => ['CMS'],
-		'responses' => [200 => ['items' => 'array']],
-	],
-	'me/blocks' => [
-		'post' => [
-			'auth' => true,
-			'tags' => ['CMS'],
-			'requestBody' => ['page' => 'integer', 'block' => 'integer'],
-			'responses' => [201 => ['id' => 'integer', 'fields' => 'object'], 422 => ['message' => 'string', 'errors' => 'object']],
-		],
-	],
 	'[website]/index' => $tags + [
 		'parameters' => $lang,
 		'responses' => [200 => $website + ['pages' => 'string', 'menus' => 'string', 'collections' => 'string', 'blocks' => 'string', 'static-paths' => 'string']],

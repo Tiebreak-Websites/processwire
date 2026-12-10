@@ -46,5 +46,5 @@ Rule errors are `WebsiteRuleException`s with `errors` keyed by input path (`fiel
 | `DELETE /api/blocks-builder/types/{id}/` | | `{ deleted: true }`, 422 while in use |
 
 401 for guests, 403 for anyone but developers, 422 with `errors` keyed by path. Field groups
-for the builder's picker stay at `GET /api/me/block-groups/`: editors' block forms read them
-too.
+for the builder's picker come from the Blocks module (`GET /api/blocks/groups/`), which
+editors' block forms read too.

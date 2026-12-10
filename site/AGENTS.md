@@ -79,7 +79,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   the same website), `json_data` (the values, keyed by schema field name), `images` and
   `files` (media the values reference by file name).
 - On a saved page, the CMS creates a block in Core as soon as it is added
-  (`POST /api/me/blocks/`), so files can be uploaded to it at once. A block without any
+  (`POST /api/blocks/`), so files can be uploaded to it at once. A block without any
   content is a placeholder: nothing is required yet and the public API leaves it out. Saving
   the page without a block deletes it.
 - A block is published or unpublished with its repeater item's status (the toggle in the
@@ -184,7 +184,8 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   field's setting), and a page inactive in a language (the "Active" checkbox of
   LanguageSupportPageNames, JsonApi's `languageStatus`) is a 404 and left out of lists in it.
 - **CMS app:** `GET /api/me/websites/` (websites of the current user),
-  `POST /api/me/blocks/` (add a block to a page), editing through JsonApi (`/api/pw/`), which
+  the Blocks module (`site/modules/Blocks/API.md`: `POST /api/blocks/` adds a block to a page,
+  `GET /api/blocks/groups/` the field groups), editing through JsonApi (`/api/pw/`), which
   respects the access hooks.
 - **Website import:** the WebsiteImport module (`site/modules/WebsiteImport/API.md`),
   `POST /api/website-import/import/` (developers: superuser + `developer` role), creates or
@@ -231,4 +232,5 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |
 | Collection builder | `site/modules/CollectionBuilder` (install where developers build collections) |
 | Block builder | `site/modules/BlocksBuilder` (install where developers build block types) |
+| Blocks on pages (CMS app) | `site/modules/Blocks` (`/api/blocks/`; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Later: MCP, OAuth | `site/modules/Mcp`, `site/modules/Oauth` (not installed yet) |

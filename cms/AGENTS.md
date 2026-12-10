@@ -62,10 +62,10 @@ is the reference and validates everything again on save):
   page references (ids), images/files (basenames of files in the block's `images`/`files`)
   and lists.
 - On a saved page, Add block creates the block in Core at once (`addBlock`,
-  `POST /api/me/blocks/`), so images and files can be uploaded to it right away; the values
+  `POST /api/blocks/`), so images and files can be uploaded to it right away; the values
   that reference them are saved with the page. On a new page, blocks are created on save.
 - Field groups (kind `group`, e.g. a button or a slider) are ProcessWire's FieldsetPage
-  fields (`GET /api/me/block-groups/`, `blockGroupsQueryOptions`): the builder offers every
+  fields (`GET /api/blocks/groups/`, `blockGroupsQueryOptions`): the builder offers every
   one under "Field groups", and a block renders a group's fields in a card (repeaters and
   nested groups included). They're made in the ProcessWire admin, not in the CMS.
 - Field names are locked in the builder once blocks use them (`usage` in

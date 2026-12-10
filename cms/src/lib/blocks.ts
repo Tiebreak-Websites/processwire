@@ -256,18 +256,18 @@ const addedBlockSchema = z.object({
 })
 
 /**
- * Add an empty block of a type to a saved page right away (`POST /api/me/blocks/`), so files
+ * Add an empty block of a type to a saved page right away (`POST /api/blocks/`, Blocks module), so files
  * can be uploaded to it. Returns it like JsonApi's repeater items: `{ id, fields }`. The page
  * form then lists it; saving the page without it deletes it. An empty block is a placeholder
  * the public API leaves out.
  */
-export const addBlock = (pageId: number, blockTypeId: number) => api.post("/api/me/blocks/", { page: pageId, block: blockTypeId }, addedBlockSchema)
+export const addBlock = (pageId: number, blockTypeId: number) => api.post("/api/blocks/", { page: pageId, block: blockTypeId }, addedBlockSchema)
 
 // ─── Field groups ───────────────────────────────────────────────────────────
 
 /**
  * A field group a block can use: a FieldsetPage field of ProcessWire (e.g. "button"), its
- * fields as block field definitions (`GET /api/me/block-groups/`, BlockSchema::groupDef).
+ * fields as block field definitions (`GET /api/blocks/groups/`, Blocks module, BlockSchema::groupDef).
  * Groups are made in ProcessWire, not in the CMS.
  */
 export type BlockGroup = { name: string; label: string; description: string; fields: BlockFieldDef[] }
@@ -278,6 +278,6 @@ const blockGroupsSchema = z.object({
 
 export const blockGroupsQueryOptions = queryOptions({
   queryKey: [...blockKeys.all, "groups"] as const,
-  queryFn: async (): Promise<BlockGroup[]> => (await api.get("/api/me/block-groups/", blockGroupsSchema)).items,
+  queryFn: async (): Promise<BlockGroup[]> => (await api.get("/api/blocks/groups/", blockGroupsSchema)).items,
   staleTime: 5 * 60 * 1000,
 })
