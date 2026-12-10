@@ -5,8 +5,8 @@ Builds the collections of the CMS websites from the CMS app (Website → Collect
 fields. Fields are existing ones from the shared field library or new ones of the block
 builder's kinds. Everything it makes is ordinary ProcessWire schema: the admin shows it and can
 change it too. Developers only (superuser + `developer` role), because templates and fields are
-shared by all websites. Not autoloaded. Install it (Modules → Install) wherever developers
-build collections. The endpoints exist only while it's installed.
+shared by all websites. Not autoloaded; installed on every environment by
+`site/RockMigrations/afterData.php` (the CMS's builder screens call it).
 
 ```php
 /** @var CollectionBuilder $builder */

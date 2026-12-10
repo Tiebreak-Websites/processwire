@@ -12,6 +12,11 @@ $rm = rockmigrations();
 // Blocks on pages for the CMS app (POST /api/blocks/, GET /api/blocks/groups/): editors need it
 $rm->installModule('Blocks');
 
+// The CMS app's builders (developers only; their endpoints refuse everyone else): the
+// Blocks and Collection builder screens call them on every environment
+$rm->installModule('BlocksBuilder');
+$rm->installModule('CollectionBuilder');
+
 // The websites field on every user template
 foreach (wire()->config->userTemplateIDs as $id) {
 	$template = wire()->templates->get((int) $id);

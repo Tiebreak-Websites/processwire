@@ -230,7 +230,7 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Development seed | `site/seeds/example.php` |
 | CMS app | `cms/` |
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |
-| Collection builder | `site/modules/CollectionBuilder` (install where developers build collections) |
-| Block builder | `site/modules/BlocksBuilder` (install where developers build block types) |
+| Collection builder | `site/modules/CollectionBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |
+| Block builder | `site/modules/BlocksBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |
 | Blocks on pages (CMS app) | `site/modules/Blocks` (`/api/blocks/`; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Later: MCP, OAuth | `site/modules/Mcp`, `site/modules/Oauth` (not installed yet) |

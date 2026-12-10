@@ -567,9 +567,11 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 				$handler = $this->pickHandler($route, $method);
 				if (!$handler) continue;
 				$tag = $handler['module'] ?? 'Site';
-				$tags[$tag] = ['name' => $tag];
 				$op = $this->metaForMethod($meta[$handler['source']][$this->relativePath($route, $handler)] ?? [], $method);
-				$paths[$url][strtolower($method)] = $this->openApiOperation($op, $handler, $tag, strtolower($method), substr($url, strlen(rtrim($config->urls->root, '/'))));
+				$operation = $this->openApiOperation($op, $handler, $tag, strtolower($method), substr($url, strlen(rtrim($config->urls->root, '/'))));
+				$paths[$url][strtolower($method)] = $operation;
+				// Declare the tags operations use: the default (module name or Site) or their own
+				foreach ((array) ($operation['tags'] ?? []) as $name) $tags[$name] = ['name' => (string) $name];
 			}
 		}
 

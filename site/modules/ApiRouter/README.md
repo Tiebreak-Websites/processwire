@@ -117,7 +117,7 @@ other keys in the map apply to every method).
 |-----|------|-------------|
 | `method` | string | HTTP method. Default `get` |
 | `summary`, `description` | string | Override the docblock |
-| `tags` | string[] | Default: the module name, or `Site` |
+| `tags` | string[] | Default: the module name, or `Site`. Every tag operations use is declared in the spec |
 | `auth` | bool | The endpoint requires login itself. Security always follows Auth's settings |
 | `parameters` | array | Query parameters, `name => type` |
 | `pathParameters` | array | Types of `[param]` segments, `name => type` (default `string`) |

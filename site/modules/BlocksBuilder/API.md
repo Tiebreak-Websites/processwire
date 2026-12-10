@@ -6,7 +6,8 @@ Blocks). A block type is a `block` page under a website's `blocks/`, with its sc
 developers (superuser + `developer` role) can use it, because a type's fields decide what
 every block of that type holds. Website users can't add, edit or delete block types anywhere
 (`Websites::superuserOnlyTemplates`). Editors read them through JsonApi to add blocks to
-pages. Not autoloaded. Install it wherever developers build block types.
+pages. Not autoloaded; installed on every environment by
+`site/RockMigrations/afterData.php` (the CMS's Blocks screens call it).
 
 ```php
 /** @var BlocksBuilder $builder */

@@ -86,7 +86,7 @@ that need their own URL on the site belong under `pages/` instead.
 **In the CMS (developers):** Website → **Collection builder** → New collection (title, item
 label, item template name), then add fields: existing ones first (reuse), or new ones of the
 block builder's kinds. Settings: table columns. This is the CollectionBuilder module
-(`site/modules/CollectionBuilder/API.md`, `/api/collection-builder/`), which must be installed.
+(`site/modules/CollectionBuilder/API.md`, `/api/collection-builder/`), installed on every environment by `site/RockMigrations/afterData.php`.
 It gives the collection its own item template, allowed only under `collection` pages.
 
 **In the admin** (same result):

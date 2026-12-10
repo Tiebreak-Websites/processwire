@@ -59,9 +59,21 @@ Architecture and rules: `site/AGENTS.md`.
 - [x] Use `/api/me/websites/` (with `adminUrl` for superusers); app access for superusers and
   website roles; removed the old shell, connected apps, OAuth consent screen and accent color;
   menus use `link_page` / `link_url`; README and `cms/AGENTS.md`.
-- [x] Sidebar: pages, one entry per collection, menus, Blocks (website admins).
+- [x] Sidebar: pages, one entry per collection, menus; for developers Blocks and Collection
+  builder.
 - [x] Block builder (`/{site}/blocks/`): block types, their fields per kind, preview, locked
   names of used fields, confirm before removing used fields; create and delete block types.
+  Developers only, through the BlocksBuilder module (`/api/blocks-builder/`); website users
+  can't write block types anywhere (`Websites::superuserOnlyTemplates`).
+- [x] Collection builder (`/{site}/collection-builder/`, developers): collections with their own
+  item template (only under `collection` pages), item label, table columns, and the item
+  template's fields: existing ones (per-template labels; own settings only while unshared) or
+  new ones of the block builder's kinds. CollectionBuilder module (`/api/collection-builder/`).
+  Both builders share the field list (`features/field-builder/`).
+- [x] Blocks module (`/api/blocks/`, `/api/blocks/groups/`): adding blocks to pages and the
+  field groups, for every website user (was `/api/me/blocks/`, `/api/me/block-groups/`).
+- [x] The three modules are installed on every environment by
+  `site/RockMigrations/afterData.php`; their endpoints are in the OpenAPI spec.
 - [x] Page editor: blocks list (drag and drop or Move menu), a dialog per block rendered
   from its schema with the shared field components; images and files per block.
 - [x] Verified through the API the requests the screens make (read, save, upload, 422s).
@@ -71,8 +83,11 @@ Architecture and rules: `site/AGENTS.md`.
 - [x] Feedback 2: design rules in `cms/DESIGN.md`; field groups (FieldsetPage fields, e.g.
   `button`) usable in block types (`group` kind, `GET /api/blocks/groups/`); page
   templates `blocks-page` and `basic-page`, both with the SEO tab; no second Content tab.
-- [ ] Try it in a browser (no browser in the agent's environment): pages with blocks, the
-  block builder, collections, menus, settings, as example-admin and example-editor.
+- [x] Block builder and collection builder tried in a headless browser as a developer
+  (create, add fields, save, delete; items form of a new collection).
+- [ ] Try it in a browser: pages with blocks (Add block after the move to `/api/blocks/`),
+  collections, menus, settings, as example-admin (no Blocks, block types read-only) and
+  example-editor.
 
 ## Notes
 
