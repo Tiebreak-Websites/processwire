@@ -61,7 +61,9 @@ unpublished page hides its subtree.
 4. Give users access (section 5). The website appears in their CMS website switcher.
 5. Check `GET /api/{name}/` (`processwire-cms-api`).
 
-From code (seeds, tests): see `site/seeds/example.php`.
+From code (seeds, tests): see `site/seeds/example.php`. From a front end's content (public API
+documents per language, e.g. the Astro starter's `src/content/`): `POST /api/me/websites/import/`
+(developers; `site/classes/WebsiteImport.php`, `npm run sync-up` in `astro/`).
 
 ## 2. Add a page template (rare)
 

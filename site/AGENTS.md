@@ -183,6 +183,13 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 - **CMS app:** `GET /api/me/websites/` (websites of the current user),
   `POST /api/me/blocks/` (add a block to a page), editing through JsonApi (`/api/pw/`), which
   respects the access hooks.
+- **Website import:** `POST /api/me/websites/import/` (developers: superuser + `developer` role)
+  creates or completes a website from public API documents in each language (the Astro
+  starter's `npm run sync-up`), the reverse of `WebsiteApi` (`site/classes/WebsiteImport.php`):
+  website, block types, collections (a missing item template from existing fields), pages,
+  blocks, menus. Images and files with a local `url` come in the request (`files`, base64,
+  checked against the target field); full URLs are downloaded. Creates and updates, never
+  deletes; one transaction; `dryRun` by default.
 - Endpoints validate input with the Validation module (`processwire-validation` skill).
 - Configuration comes from environment variables, read only in `site/config.php`
   (`.env.example`).

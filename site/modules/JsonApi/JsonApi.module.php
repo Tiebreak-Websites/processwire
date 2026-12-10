@@ -658,8 +658,10 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		}
 		$this->throwIfErrors();
 
+		// Own transaction, or the caller's when one is open (e.g. WebsiteImport)
 		$database = $this->wire()->database;
-		$database->beginTransaction();
+		$ownTransaction = !$database->inTransaction();
+		if ($ownTransaction) $database->beginTransaction();
 		try {
 			// Phase 1: values that don't need a saved page
 			$deferred = $this->applyFields($page, $fields, false);
@@ -673,9 +675,9 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 				$this->throwIfErrors();
 				$page->save();
 			}
-			$database->commit();
+			if ($ownTransaction) $database->commit();
 		} catch (\Throwable $e) {
-			if ($database->inTransaction()) $database->rollBack();
+			if ($ownTransaction && $database->inTransaction()) $database->rollBack();
 			throw $e;
 		}
 
@@ -780,8 +782,10 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 
 		$this->throwIfErrors();
 
+		// Own transaction, or the caller's when one is open (e.g. WebsiteImport)
 		$database = $this->wire()->database;
-		$database->beginTransaction();
+		$ownTransaction = !$database->inTransaction();
+		if ($ownTransaction) $database->beginTransaction();
 		try {
 			$deferred = $this->applyFields($page, $fields, false);
 			$this->applyFields($page, $deferred, true);
@@ -789,9 +793,9 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			$this->wire()->pages->save($page, ['adjustName' => true]);
 			$this->saveLanguageStatus($page);
 			if ($position !== null) $this->movePageTo($page, $position);
-			$database->commit();
+			if ($ownTransaction) $database->commit();
 		} catch (\Throwable $e) {
-			if ($database->inTransaction()) $database->rollBack();
+			if ($ownTransaction && $database->inTransaction()) $database->rollBack();
 			throw $e;
 		}
 
