@@ -29,6 +29,36 @@ If this skill disagrees with those files, the files win; update this skill.
   `aria-current="page"` on the current link (bold + underline, not color alone), `sr-only`
   labels for icon buttons.
 
+## Component structure
+
+```
+src/components/
+  ui/                  generic and reusable, no site content: Container, Dropdown, RichText,
+                       image/, input/, buttons, cards…
+  global/              on every page: header/, footer/, cookie banner…
+  blocks/<type>/       one CMS block type: Block.astro (+ its parts) (astro-blocks)
+  <page>/              used by one page only: components/pricing/PlanCalculator.astro
+  base/                the document head (BaseHead, Meta)
+```
+
+- **Scope decides the folder:** used on one page → `<page>/` (the page's name, e.g. `home`,
+  `pricing`); on every page → `global/`; reusable anywhere → `ui/`. Content sections are
+  blocks, not page components: `<page>/` is for what isn't editable content (a calculator, an
+  interactive demo) or a part of a template used by one page.
+- **A component with parts gets its own folder**, named after it in kebab-case, with the main
+  file named like the component and its parts next to it:
+
+  ```
+  global/header/Header.astro   (main)  Logo.astro  Menu.astro  Cta.astro   (parts)
+  ui/pricing-card/PricingCard.astro    PriceTag.astro  FeatureList.astro
+  ```
+
+  Blocks are the exception: their main file is always `Block.astro` (found automatically).
+- **Split big components into parts:** one visual part or concern per file (a header's logo,
+  menu and CTA). As a guide, a component that passes ~150 lines or mixes several sections
+  should be split. Parts get their data as props; only the main file fetches.
+- File names in PascalCase, folders in kebab-case.
+
 ## Components
 
 | Component | Use |

@@ -52,6 +52,41 @@ const { data } = Astro.props; // also: block ({ id, type, data }), page
 Pages render their blocks with `<Blocks blocks={page.blocks} page={page} />` (the blocks
 template does it).
 
+## Define a block type (local content)
+
+When building a website, block types are defined in local content first; `npm run sync-up`
+creates them in the CMS. Add the type to `src/content/global/{lang}/blocks.json` (every
+language; translate `title` and labels):
+
+```json
+{ "items": [ { "name": "feature_grid", "title": "Feature grid", "schema": { "fields": [
+  { "name": "heading", "kind": "text", "label": "Heading" },
+  { "name": "layout", "kind": "options", "label": "Layout", "options": [
+    { "value": "three", "title": "Three columns" }, { "value": "two", "title": "Two columns" } ] },
+  { "name": "tab_items", "kind": "tab", "label": "Features" },
+  { "name": "items", "kind": "repeater", "label": "Features", "maxItems": 12, "fields": [
+    { "name": "title", "kind": "text", "label": "Title", "required": true },
+    { "name": "text", "kind": "textarea", "label": "Text" },
+    { "name": "icon", "kind": "image", "label": "Icon", "maxFiles": 1 },
+    { "name": "link", "kind": "page", "label": "Link" }
+  ] },
+  { "name": "button", "kind": "group", "field": "button", "label": "Button" }
+] } } ] }
+```
+
+- `name`: lowercase letters, digits and `_` (it's the component's folder name too).
+- Kinds: `text`, `textarea`, `richtext`, `integer`, `decimal`, `checkbox`, `toggle`,
+  `options` (`options`, `multiple`), `datetime`, `email`, `url`, `page` (`templates`, e.g.
+  `["collection"]`; `multiple`), `image` / `file` (`maxFiles`: 1 for one), `repeater`
+  (`fields`, `maxItems`; not nested), `group` (`field`: an existing field group of the CMS,
+  e.g. `button` = title, link_page, link_url, new_tab), `tab` (form layout only, no value).
+- Optional keys: `label`, `description`, `required`, `columnWidth`, `maxlength`, `min`/`max`,
+  `multilanguage` (text kinds; default true).
+- One type per kind of section, with options for variants; reuse types across pages.
+
+Then add the component (above) and use the type in pages' `blocks` with `data` per the table
+below.
+
 ## Block data per field kind
 
 `data` holds every field of the schema (tabs have no value), in the request's language.

@@ -8,6 +8,27 @@ astro dev --background
 
 Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
 
+## Rules
+
+Websites are mostly built by agents: from a URL to rebuild 1:1, from provided HTML files and
+assets, or from scratch (`astro-site-build` skill). Always:
+
+1. **Content in local JSON.** `CONTENT_SOURCE=local`; every page, block, menu and collection in
+   `src/content/` in the API's shapes, importable with `npm run sync-up`. Never content in
+   components (`astro-content`).
+2. **Sections are blocks:** a block type in `src/content/global/{lang}/blocks.json` + a
+   component in `src/components/blocks/<type>/` (`astro-blocks`). Navigation is menus,
+   repeated lists are collections.
+3. **Static strings in `src/data/i18n.json`**, shown with `i18n(key, getLang(Astro))` from
+   `src/api/utility/util.js`. No hardcoded text, aria-labels included (`astro-i18n`).
+4. **Components by scope:** generic → `src/components/ui/`, on every page →
+   `src/components/global/`, one page only → `src/components/<page>/`, a CMS block type →
+   `src/components/blocks/<type>/` (`astro-ui`).
+5. **A component with parts gets its own folder** (`<name>/<Name>.astro` + its parts); big
+   components are split into parts.
+6. **Design as Tailwind theme tokens** in `src/assets/css/tailwind.css` and classes; images in
+   `src/assets/images/`, other files in `public/` (`astro-ui`, `astro-images`).
+
 ## The starter
 
 A website front end for the headless ProcessWire CMS: content from its public website API
@@ -22,6 +43,8 @@ A website front end for the headless ProcessWire CMS: content from its public we
 | Menus: header, footer, other CMS menus | `src/api/pw/menus.js`, `src/components/global/` | `astro-menus` |
 | UI: Tailwind 4 tokens, Container, RichText, Dropdown, header, footer | `src/assets/css/tailwind.css`, `src/components/` | `astro-ui` |
 | Images and files: AstroImage, CMS images, `cms-files` | `src/components/ui/image/`, `scripts/cms-files.mjs` | `astro-images` |
+| Static strings: `i18n.json`, `i18n()` | `src/data/i18n.json`, `src/api/utility/util.js` | `astro-i18n` |
+| Building a website: from a URL, HTML files or scratch | everything above | `astro-site-build` |
 
 Skills: `.agents/skills/astro-*/SKILL.md` (linked in `.claude/skills/`). Read the one for the
 area before changing it, and update it when a rule changes. For HTML, CSS and client-side JS

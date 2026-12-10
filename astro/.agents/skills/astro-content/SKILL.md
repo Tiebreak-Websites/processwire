@@ -75,6 +75,86 @@ src/content/
   `src/assets/images/`.
 - No language fallback: a file missing in a language is missing (404) in it.
 
+## Write content by hand
+
+New websites are written as local content first (`astro-site-build`), then imported into the
+CMS with `npm run sync-up`. Every file must be in the API's shapes, or the import rejects it.
+Write each language's folder; keep the same pages, blocks (in the same order) and menu items in
+every language, translated.
+
+**`global/{lang}/common.json`**: the website.
+
+```json
+{ "website": { "name": "acme", "title": "Acme", "url": "https://acme.com", "settings": {} } }
+```
+
+`name` is the website's name in the CMS (its API path, lowercase); `title` per language.
+
+**`global/{lang}/blocks.json`**: the block types, with their schemas (`astro-blocks` →
+"Define a block type").
+
+```json
+{ "items": [ { "name": "hero", "title": "Hero", "schema": { "fields": [
+  { "name": "headline", "kind": "text", "label": "Headline", "required": true },
+  { "name": "image", "kind": "image", "label": "Image", "maxFiles": 1 }
+] } } ] }
+```
+
+**`pages/{lang}/{path}.json`**: a page (`index.json` = `/`, `about/team.json` = `/about/team/`).
+
+```json
+{
+  "title": "About us",
+  "template": "blocks-page",
+  "seo": { "title": "", "description": "Who we are.", "image": null },
+  "fields": {},
+  "blocks": [
+    { "type": "hero", "data": {
+      "headline": "We build things",
+      "image": { "url": "/images/content/about/hero.jpg", "description": "Our team at work" }
+    } },
+    { "type": "text", "data": { "body": "<p>Since 2010…</p>" } }
+  ]
+}
+```
+
+- `template`: `blocks-page` (built from blocks) or `basic-page` (`fields.body`: rich text).
+  Another template must exist in the CMS first.
+- Block `data` holds values as the API returns them, in this file's language: text as
+  strings, rich text as HTML, images `{ url, description }` (`/images/…` = a file in
+  `src/assets/images/`), links to pages `{ "path": "/contact/", "title": "Contact" }`, a
+  collection `{ "collection": "faq" }`, groups as objects, repeaters as lists.
+- `seo.title` empty = the page title.
+
+**`menus/{lang}/{name}.json`**: a menu (`main`, `footer`…).
+
+```json
+{ "title": "Main menu", "items": [
+  { "title": "About", "url": "/about/", "page": { "path": "/about/" }, "children": [
+    { "title": "Team", "url": "/about/team/", "page": { "path": "/about/team/" }, "children": [] }
+  ] },
+  { "title": "Blog", "url": "https://blog.acme.com", "page": null, "external": true, "newTab": true, "children": [] }
+] }
+```
+
+A link to a page has `url` and `page.path` (the same path); an address has `url` only.
+
+**`collections/{lang}/{name}.json`**: a collection with all its items.
+
+```json
+{ "collection": { "name": "faq", "title": "FAQ", "itemTemplate": "faq_item" }, "items": [
+  { "name": "how-long", "title": "How long does it take?", "fields": { "body": "<p>Two weeks.</p>" } }
+] }
+```
+
+Item `fields` must be existing CMS fields (`body`, `summary`, `image`, `images`,
+`link_url`…): the import creates a missing item template from them, never new fields. Item
+`name`: lowercase, the same in every language.
+
+Check: `CONTENT_SOURCE=local npm run build` renders everything, then
+`npm run sync-up -- --out=bundle.json` writes the import's request (and `npm run sync-up`, a
+dry run, needs the CMS and a developer key).
+
 ## Sync
 
 ```bash
