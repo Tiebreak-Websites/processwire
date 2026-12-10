@@ -8,37 +8,28 @@ astro dev --background
 
 Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
 
-## Styles
+## The starter
 
-Tailwind 4 (`@tailwindcss/vite`). Global CSS is only `src/assets/css/tailwind.css`: theme tokens
-(`--color-primary` → `bg-primary`, `text-foreground`, `border-border`, `bg-surface`, `text-muted`,
-`--spacing-header` → `min-h-header`) and a few base rules. Style with classes in the markup; use
-`<Container>` (`src/components/ui/Container.astro`) for the centered content column. A component
-`<style>` only for what classes can't express (popover/anchor positioning, pseudo-elements).
-CMS rich text (HTML): `<RichText html={…} />` (`src/components/ui/RichText.astro`, Tailwind Typography `prose`).
-CMS images (`{ url, width, height, description }`): `<AstroImage image={…} />` (`src/components/ui/image/`):
-optimized at build time in both modes: API images downloaded (hosts: `API_URL`'s and
-`IMAGE_DOMAINS`), local content's from `src/assets/images/cms/`.
-Static builds don't link to the CMS: `scripts/cms-files.mjs` (an integration, in astro.config.mjs) downloads every CMS file URL
-left in the built HTML (rich text images, PDF links, SVGs…) into `dist/` with the same path
-(`/site/assets/files/…`) and rewrites the URLs.
+A website front end for the headless ProcessWire CMS: content from its public website API
+(`/api/{website}/`) or, with `CONTENT_SOURCE=local`, from the same JSON in `src/content/`.
 
-## Content
+| Area | Where | Skill |
+|---|---|---|
+| Content: SDK, local content, `npm run sync` / `sync-up`, languages | `src/api/pw/`, `src/content/`, `scripts/` | `astro-content` |
+| Pages: `[...slug].astro`, templates, static or server output | `src/pages/`, `src/templates/`, `src/layouts/` | `astro-pages` |
+| Blocks: one component per CMS block type | `src/components/blocks/<type>/Block.astro` | `astro-blocks` |
+| Collections: lists of items (FAQ, team…) in blocks and templates | `src/api/pw/collections.js` | `astro-collections` |
+| Menus: header, footer, other CMS menus | `src/api/pw/menus.js`, `src/components/global/` | `astro-menus` |
+| UI: Tailwind 4 tokens, Container, RichText, Dropdown, header, footer | `src/assets/css/tailwind.css`, `src/components/` | `astro-ui` |
+| Images and files: AstroImage, CMS images, `cms-files` | `src/components/ui/image/`, `scripts/cms-files.mjs` | `astro-images` |
 
-`CONTENT_SOURCE=api|local`: the SDK (`src/api/pw/`) reads the ProcessWire website API or the JSON
-files in `src/content/` (same shapes; `src/api/pw/local.js`). `npm run sync` copies the API to
-`src/content/`, CMS images to `src/assets/images/cms/` (JSON `url`: `/images/cms/{page id}/{name}`)
-and other files to `public/files/cms/` (`/files/cms/…`). `npm run sync-up` creates or completes the
-website in ProcessWire from it, uploading files with a local `url` (`/images/…` from
-`src/assets/images/`, other `/…` from `public/`) and letting ProcessWire download full URLs (dry run;
-`--apply` saves, `--website=name` for another website; needs a developer's `PW_API_KEY`).
-
-## Blocks
-
-A block type from the CMS renders with `src/components/blocks/<type>/Block.astro` (`<type>` = the
-block type's name, a block's `type` in the API), found automatically (`src/components/blocks/index.ts`).
-It gets `data` (the block's fields), `block` and `page`. `<Blocks blocks={page.blocks} page={page} />`
-renders a page's blocks; a type without a component shows a notice in dev and is skipped in builds.
+Skills: `.agents/skills/astro-*/SKILL.md` (linked in `.claude/skills/`). Read the one for the
+area before changing it, and update it when a rule changes. For HTML, CSS and client-side JS
+(dialogs, popovers, forms, accessibility, images, performance…) also use `modern-web-guidance`
+(a copy of the root's, so it travels with the starter). For a website's visual design (a new
+look, restyling): `frontend-design` (Anthropic's, installed with `npx skills`, `skills-lock.json`;
+update with `npx skills update`); its color and type tokens go into `@theme` in
+`src/assets/css/tailwind.css`.
 
 ## Documentation
 

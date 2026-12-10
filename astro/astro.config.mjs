@@ -45,8 +45,8 @@ export default defineConfig({
     enabled: false
   },
 
-  // Images: AstroImage / AstroPicture from @tiebreak/components/ui/image/,
-  // files in src/assets/images/. Rules: .agents/skills/images/SKILL.md
+  // Images: AstroImage / AstroPicture (src/components/ui/image/),
+  // files in src/assets/images/. Rules: .agents/skills/astro-images/SKILL.md
   image: {
     domains: [...new Set(["cms.plexop.dev", ...imageDomains])],
     // Every optimized image gets a WebP srcset up to its own width.

@@ -1,0 +1,78 @@
+---
+name: astro-ui
+description: UI workflows of the Astro starter - Tailwind 4 (src/assets/css/tailwind.css, theme tokens such as bg-primary, text-foreground, border-border, bg-surface, text-muted, min-h-header), Tailwind Typography for CMS rich text (RichText), the shared components (Container, Dropdown, RichText, AstroImage, header Logo / Menu / Cta, Footer), when a component may have a <style> block, accessibility of navigation and dropdowns. Use when building or restyling a component, a block's markup, the header, footer or navigation, adding a theme token, styling CMS rich text, or debugging styles that don't apply.
+---
+
+# UI: Tailwind and components
+
+## Source of truth
+
+- `src/assets/css/tailwind.css`: the only global CSS (Tailwind, Typography plugin, theme, base).
+- `src/components/ui/` (Container, Dropdown, RichText, image/), `src/components/global/`
+  (header: Header, Logo, Menu, Cta; footer: Footer), `src/layouts/Layout.astro`.
+
+If this skill disagrees with those files, the files win; update this skill.
+
+## The rules
+
+- **Tailwind classes in the markup.** No new global CSS, no per-component CSS for what a class
+  can do.
+- **Use the theme tokens**, not raw colors: `bg-background`, `text-foreground`, `text-muted`,
+  `bg-surface`, `border-border`, `bg-primary`, `hover:bg-primary-hover`,
+  `text-primary-foreground`, `min-h-header` / `scroll-mt-header`. A new design = new values in
+  `@theme` in `tailwind.css`, not new classes everywhere.
+- **A `<style>` block only for what classes can't express:** popover and anchor positioning
+  (`anchor()`, `position-area`), pseudo-elements of inputs (range thumbs), `define:vars`.
+  Component `<style>` is unlayered and beats Tailwind classes: never style one property both ways.
+- **Breakpoint `md` (48rem)** is where the header menu goes inline.
+- **Accessible by default:** real buttons and links, visible focus (global `:focus-visible`),
+  `aria-current="page"` on the current link (bold + underline, not color alone), `sr-only`
+  labels for icon buttons.
+
+## Components
+
+| Component | Use |
+|---|---|
+| `<Container>` | Centered column, max 72rem with side padding. `as="section"`, `class` adds classes. Don't set `max-w-*` on it; nest a `div` for narrower content |
+| `<RichText html={…} />` | CMS HTML (`prose` from Tailwind Typography, links in `primary`). Renders nothing when empty. `class="max-w-prose"` for shorter lines |
+| `<AstroImage image={…} />` | CMS and own images (`astro-images` skill) |
+| `<Dropdown id label inlineBelow?>` | A button opening a list (`<li>` items in the slot). A popover under the button; below `inlineBelow` (e.g. `48rem`, inside the collapsed menu) the list opens in place. `class` styles the button |
+| `Logo`, `Menu name="main"`, `Cta title url target class` | Header parts; `Menu` renders a CMS menu (items with children become a `Dropdown`, the parent page first), its slot goes last in the list |
+| `Footer` | The `footer` menu: items with children are columns, the others the bottom bar's links |
+
+## 1. Build a component
+
+Before writing HTML, CSS or client-side JS for a UI pattern (dialog, popover, menu, form,
+table, tabs, carousel…), search the `modern-web-guidance` skill and follow its guide.
+
+1. Markup with Tailwind classes; tokens for colors; `Container` for page width.
+2. Interactive parts: native elements first (`<button>`, `<details>`, `popover`), a small
+   `<script>` only for what HTML can't do. Follow `Dropdown.astro` (no ARIA menu roles for
+   site navigation).
+3. Props for what varies; a docblock with a usage example at the top.
+
+## 2. Give a website its own design
+
+Use the `frontend-design` skill for the visual direction (palette, typefaces, layout). Put
+its tokens into `@theme` in `tailwind.css` (colors under the existing names, fonts as
+`--font-sans` / `--font-{name}`), then adjust components and blocks; keep the accessibility
+rules above.
+
+## 3. Add a theme token
+
+Add it to `@theme` in `tailwind.css` (`--color-accent: #…` → `bg-accent`, `text-accent`), then
+use the class. Spacing: `--spacing-{name}` → `p-{name}`, `h-{name}`…
+
+## 4. Style CMS rich text
+
+Change the `prose` modifiers in `RichText.astro` (`prose-a:…`, `prose-headings:…`) or the
+Typography plugin's theme; don't add global element styles (Preflight resets them on purpose).
+
+## Debugging
+
+| Symptom | Check |
+|---|---|
+| A class has no effect | A component `<style>` sets the same property (it wins), or the class is built dynamically from strings (Tailwind only sees complete class names in the source) |
+| No styles at all in dev | Restart the dev server after installing packages or changing `astro.config.mjs` (`ddev exec supervisorctl restart webextradaemons:astro`) |
+| Rich text looks flat | It isn't wrapped in `<RichText>` |
+| Dropdown opens in the wrong place | Browser without anchor positioning: the script places it on open; check `Dropdown.astro`'s fallback |
