@@ -8,6 +8,13 @@ astro dev --background
 
 Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
 
+In DDEV the dev server runs as a daemon at https://astro.ddev.site. When it answers
+**502 Bad Gateway**, or its log (`ddev logs -s web`) shows "transport was disconnected" or
+"Failed to create the dev server app", restart it:
+`ddev exec supervisorctl restart webextradaemons:astro`. Also restart after installing
+packages or changing `astro.config.mjs`. Moving or deleting watched files, or running
+`astro build` next to it, can leave it in that state.
+
 ## Rules
 
 Websites are mostly built by agents: from a URL to rebuild 1:1, from provided HTML files and
