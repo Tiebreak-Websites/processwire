@@ -15,7 +15,7 @@ import "@src/assets/css/tailwind.css";
 import BaseHead from "@src/components/base/BaseHead.astro";
 import Plexop from "@src/components/plexop/Plexop.astro";
 import GeoRestrictions from "@src/components/plexop/GeoRestrictions.astro";
-import { getLang } from "@src/api/utility/util";
+import { getLang, i18n } from "@src/api/utility/util";
 import Header from "@src/components/global/header/Header.astro";
 import Footer from "@src/components/global/footer/Footer.astro";
 
@@ -32,7 +32,7 @@ const lang = getLang(Astro) || (import.meta.env.SITE_LANG as string) || "en";
   <body class="flex min-h-dvh flex-col">
     <a
       class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-100 focus:bg-background focus:px-4 focus:py-2"
-      href="#main">Skip to content</a
+      href="#main">{i18n("skip_to_content", lang)}</a
     >
     <Header />
     <main id="main" class="flex-1">

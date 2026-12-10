@@ -1,10 +1,18 @@
 {
   "en": {
     "title": "English",
-    "name": "EN"
+    "name": "EN",
+    "skip_to_content": "Skip to content",
+    "menu": "Menu",
+    "primary_navigation": "Primary",
+    "get_started": "Get started"
   },
   "es": {
     "title": "Spanish",
-    "name": "ES"
+    "name": "ES",
+    "skip_to_content": "Saltar al contenido",
+    "menu": "Menú",
+    "primary_navigation": "Principal",
+    "get_started": "Empezar"
   }
 }

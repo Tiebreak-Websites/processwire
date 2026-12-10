@@ -8,10 +8,12 @@
  */
 import { getMenu } from "@src/api/pw/menus";
 import Dropdown from "@src/components/ui/Dropdown.astro";
+import { getLang, i18n } from "@src/api/utility/util";
 
 const { name = "main" } = Astro.props;
 const items = await getMenu(name, Astro);
 const currentPath = Astro.url.pathname;
+const lang = getLang(Astro);
 
 // Menu links and dropdown buttons
 const itemClass = "rounded-lg px-3 py-2.5 hover:bg-surface";
@@ -27,7 +29,7 @@ const link = (item) => ({
 });
 ---
 
-<nav aria-label="Primary">
+<nav aria-label={i18n("primary_navigation", lang)}>
   <button
     class="menu-button inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background px-3.5 py-2 md:hidden"
     type="button"
@@ -37,7 +39,7 @@ const link = (item) => ({
     <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
       <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
     </svg>
-    <span>Menu</span>
+    <span>{i18n("menu", lang)}</span>
   </button>
 
   <ul
