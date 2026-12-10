@@ -1,43 +1,67 @@
-# Astro Starter Kit: Minimal
+# Tiebreak Astro website
+
+The front end of a website on the headless ProcessWire CMS. It reads pages, blocks, menus and
+collections from the website's public API (`/api/{website}/`), or from the same JSON in
+`src/content/`, and renders them with Astro and Tailwind 4.
+
+Start a new website from this starter with:
 
 ```sh
-npm create astro@latest -- --template minimal
+npx create-tiebreak-astro-website my-website
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Getting started
 
-## 🚀 Project Structure
+Node 24 or newer is needed.
 
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+```sh
+cp .env.example .env   # done for you by create-tiebreak-astro-website
+npm install
+npm run dev            # http://localhost:4321
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Settings
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+Settings are in `.env`. Restart the dev server after changing it.
 
-Any static assets, like images, can be placed in the `public/` directory.
+| Variable | Is |
+|---|---|
+| `API_URL` | The website's API, e.g. `https://cms.example.com/api/my-site/` |
+| `CONTENT_SOURCE` | `api` (default) reads the API; `local` reads the JSON in `src/content/` |
+| `ASTRO_SSR` | `0` builds a static site, `1` builds a Node server |
+| `SITE_LANG` | Language of a static build, default language in server mode |
+| `SITE_DOMAIN`, `SITE_SUBDOMAIN` | The site's address, for the sitemap |
+| `BRAND` | The site's name |
+| `PW_ENV` | `dev` includes hidden pages (development CMS only) |
+| `PW_API_KEY` | Optional Bearer token for the API |
+| `IMAGE_DOMAINS` | Hosts of CMS images to optimize at build time, besides `API_URL`'s (comma-separated) |
 
-## 🧞 Commands
+## Commands
 
-All commands are run from the root of the project, from a terminal:
+| Command | Does |
+|---|---|
+| `npm run dev` | Starts the dev server at `localhost:4321` |
+| `npm run build` | Builds the site to `dist/` |
+| `npm run preview` | Serves the static build to check it |
+| `npm start` | Runs the server build (`ASTRO_SSR=1`) |
+| `npm run sync` | Copies the website's content from the API to `src/content/` (`npm run sync -- es` for one language) |
+| `npm run sync-up` | Uploads the content in `src/content/` to the CMS |
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+## Where things are
 
-## 👀 Want to learn more?
+| Area | Where |
+|---|---|
+| One route renders every page | `src/pages/[...slug].astro`, templates in `src/templates/` |
+| One component per CMS block type | `src/components/blocks/<type>/Block.astro` |
+| Content SDK: `getPage()`, `getMenu()`, `getCollection()` | `src/api/pw/` |
+| Local content (`CONTENT_SOURCE=local`) | `src/content/` |
+| Header and footer, built from the `main` and `footer` menus | `src/components/global/` |
+| Design tokens (Tailwind theme) | `src/assets/css/tailwind.css` |
+| Static strings | `src/data/i18n.json` |
+| Languages | `src/data/languages.json` |
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+## Building with an agent
+
+The starter is made to be built on by AI agents. `AGENTS.md` has the rules, and the skills in
+`.agents/skills/` (linked in `.claude/skills/`) explain each area: content, pages, blocks,
+collections, menus, UI, images, i18n and building a whole site (`astro-site-build`).
