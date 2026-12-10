@@ -177,6 +177,10 @@ In DDEV: `ddev exec -d /var/www/html/astro npm run sync` (`ddev astro sync` runs
   collections, pages, blocks, menus, and the files of local urls (base64). Needs `PW_API_KEY`
   of a developer (superuser with the `developer` role). Creates and updates, never deletes;
   all or nothing. For seeding a website; afterwards the CMS is the source.
+- **Seeding production:** the WebsiteImport module's `API.md` (CMS repository,
+  `site/modules/WebsiteImport/`) → "Production": back up, install the module (+ Modules →
+  Refresh), a developer's key, the server's request size limits (everything goes in one
+  request), dry run, `--apply`, then revoke the key and uninstall the module.
 
 ## Languages
 

@@ -33,6 +33,38 @@ where (`page /about/.fields.body`). Nothing is saved when there are errors or on
 `{ website, languages, content, files?, dryRun? }` (`dryRun` defaults to true): 200 with the
 report, 422 with it when anything failed, 403 for anyone but developers.
 
+## Production
+
+Seeding a website on production (or staging), from a front end's local content:
+
+1. **Back up the database.** The import is all or nothing, but it writes to the live site.
+2. **Install the module:** deploy the code (the module folder comes with it), then Modules →
+   Refresh → Site → WebsiteImport → Install, and **Modules → Refresh** again: ApiRouter caches
+   its routes in production, so `/api/website-import/` appears only after a refresh.
+3. **Check the endpoint:** it must answer 403, not 404:
+   ```bash
+   curl -X POST https://cms.example.com/api/website-import/import/ -H 'Content-Type: application/json' -d '{}'
+   # {"success":false,"message":"Only developers can import websites"}
+   ```
+4. **A developer's API key:** a user with the `superuser` and `developer` roles. Access →
+   Users → the user → API key → Generate a key → Save; the key (`pwk_…`) is shown once.
+   Put it in the front end's `.env` as `PW_API_KEY` (never commit it).
+5. **Request size:** everything, images included (base64, about a third larger), is one JSON
+   request. The server must accept it: PHP `post_max_size` and `memory_limit`, the web
+   server's body limit (nginx `client_max_body_size`, 1 MB by default; Apache
+   `LimitRequestBody`; a proxy's limit), and enough `max_execution_time` for many pages and
+   downloads. `npm run sync-up` prints the files' size before sending.
+6. **Run it** from the front end (`API_URL` = `https://cms.example.com/api/{website}/`, or
+   `--website=name`): `npm run sync-up` (dry run: read the report, fix errors), then
+   `npm run sync-up -- --apply`.
+7. **Afterwards:** check the website in the CMS and its API; switch the front end to
+   `CONTENT_SOURCE=api` (and `IMAGE_DOMAINS` to the host ProcessWire serves files from).
+   Revoke the API key (same place, "Revoke the key") and uninstall the module (Modules →
+   WebsiteImport → Uninstall, then Modules → Refresh): uninstalling removes only the endpoint.
+
+Undo an applied import: the website is ordinary pages; trash the website page (and any item
+template it created, listed under `created` in the report) in the admin.
+
 ## Rules
 
 - Creates or updates, never deletes or trashes. A page's published blocks are replaced by the
