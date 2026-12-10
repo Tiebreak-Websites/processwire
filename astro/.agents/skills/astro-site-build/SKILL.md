@@ -32,7 +32,7 @@ editors can take over. Read the area skills as you go: `astro-content`, `astro-p
    - A component with parts gets its own folder: `<name>/<Name>.astro` + its parts.
    - Big components are split into parts (one visual part or concern each).
 7. **Images and files are local.** Raster images in `src/assets/images/` (optimized), SVGs,
-   PDFs and fonts in `public/` (`astro-images`).
+   PDFs in `public/` (`astro-images`); fonts through the Fonts API (`astro-ui`).
 8. **Languages:** only the site's languages in `src/data/languages.json`; content and
    `i18n.json` for each.
 
@@ -64,8 +64,8 @@ Write a short plan:
 
 - `.env`: `CONTENT_SOURCE=local`, `SITE_LANG`, `SITE_DOMAIN`, `BRAND`.
 - `src/data/languages.json`, `src/data/i18n.json`: the site's languages.
-- `src/assets/css/tailwind.css`: `@theme` tokens; fonts (files in `public/fonts/`,
-  `@font-face` in `tailwind.css`, `--font-sans`).
+- `src/assets/css/tailwind.css`: `@theme` tokens; fonts self-hosted with Astro's Fonts API
+  (`fonts` in `astro.config.mjs`, Google or local files, `astro-ui` → "Add or change a font").
 - Assets: raster images to `src/assets/images/content/…`, other files to `public/…`.
 
 ### 4. Write the content

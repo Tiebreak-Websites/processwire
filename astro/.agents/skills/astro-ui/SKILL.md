@@ -1,6 +1,6 @@
 ---
 name: astro-ui
-description: UI workflows of the Astro starter - Tailwind 4 (src/assets/css/tailwind.css, theme tokens such as bg-primary, text-foreground, border-border, bg-surface, text-muted, min-h-header), Tailwind Typography for CMS rich text (RichText), the shared components (Container, Dropdown, RichText, AstroImage, header Logo / Menu / Cta, Footer), when a component may have a <style> block, accessibility of navigation and dropdowns. Use when building or restyling a component, a block's markup, the header, footer or navigation, adding a theme token, styling CMS rich text, or debugging styles that don't apply.
+description: UI workflows of the Astro starter - Tailwind 4 (src/assets/css/tailwind.css, theme tokens, self-hosted Google Fonts with Astro's Fonts API such as bg-primary, text-foreground, border-border, bg-surface, text-muted, min-h-header), Tailwind Typography for CMS rich text (RichText), the shared components (Container, Dropdown, RichText, AstroImage, header Logo / Menu / Cta, Footer), when a component may have a <style> block, accessibility of navigation and dropdowns. Use when building or restyling a component, a block's markup, the header, footer or navigation, adding a theme token, adding or changing a font, styling CMS rich text, or debugging styles that don't apply.
 ---
 
 # UI: Tailwind and components
@@ -10,6 +10,7 @@ description: UI workflows of the Astro starter - Tailwind 4 (src/assets/css/tail
 - `src/assets/css/tailwind.css`: the only global CSS (Tailwind, Typography plugin, theme, base).
 - `src/components/ui/` (Container, Dropdown, RichText, image/), `src/components/global/`
   (header: Header, Logo, Menu, Cta; footer: Footer), `src/layouts/Layout.astro`.
+- `astro.config.mjs` (`fonts`) + `src/components/base/BaseHead.astro` (`<Font>`): the fonts.
 
 If this skill disagrees with those files, the files win; update this skill.
 
@@ -85,7 +86,7 @@ table, tabs, carousel…), search the `modern-web-guidance` skill and follow its
 
 Use the `frontend-design` skill for the visual direction (palette, typefaces, layout). Put
 its tokens into `@theme` in `tailwind.css` (colors under the existing names, fonts as
-`--font-sans` / `--font-{name}`), then adjust components and blocks; keep the accessibility
+`--font-sans` / `--font-{name}`, loaded as in "5. Add or change a font"), then adjust components and blocks; keep the accessibility
 rules above.
 
 ## 3. Add a theme token
@@ -98,11 +99,30 @@ use the class. Spacing: `--spacing-{name}` → `p-{name}`, `h-{name}`…
 Change the `prose` modifiers in `RichText.astro` (`prose-a:…`, `prose-headings:…`) or the
 Typography plugin's theme; don't add global element styles (Preflight resets them on purpose).
 
+## 5. Add or change a font
+
+Fonts are self-hosted with Astro's Fonts API: at build (and dev) time Astro downloads the files
+from the provider into `/_astro/fonts/` and writes the `@font-face` rules; the browser never
+calls Google. Never use a `fonts.googleapis.com` `<link>` or `@import`.
+
+1. `astro.config.mjs` → `fonts`: one entry per family. Google: `provider: fontProviders.google()`,
+   `name` as on fonts.google.com, `cssVariable: "--font-{name}"`, only the `weights` used
+   (`["400 700"]` for a variable range, else `[400, 700]`), `styles` (`"italic"` only if used),
+   `subsets` the site's languages need (`latin`, `latin-ext`, `cyrillic`…), `fallbacks`
+   (`sans-serif`, `serif` or `monospace` last). The site's own font files: `fontProviders.local()`
+   with `options: { variants: [{ src: ["./src/assets/fonts/x.woff2"], weight, style }] }`.
+2. `BaseHead.astro`: `<Font cssVariable="--font-{name}" />` per family; `preload` (filtered,
+   e.g. `preload={[{ subset: "latin" }]}`) only for the body font.
+3. `tailwind.css` `@theme`: `--font-sans: var(--font-{name});` (body), or a new token
+   `--font-display: var(--font-{name});` → `font-display`.
+4. Restart the dev server (`astro.config.mjs` changed).
+
 ## Debugging
 
 | Symptom | Check |
 |---|---|
 | A class has no effect | A component `<style>` sets the same property (it wins), or the class is built dynamically from strings (Tailwind only sees complete class names in the source) |
 | No styles at all in dev | Restart the dev server after installing packages or changing `astro.config.mjs` (`ddev exec supervisorctl restart webextradaemons:astro`) |
+| Font not applied, or `FontFamilyNotFound` | `cssVariable` differs between `astro.config.mjs`, `<Font>` and `tailwind.css`, or the dev server wasn't restarted |
 | Rich text looks flat | It isn't wrapped in `<RichText>` |
 | Dropdown opens in the wrong place | Browser without anchor positioning: the script places it on open; check `Dropdown.astro`'s fallback |

@@ -5,6 +5,7 @@
  * and page-specific assets.
  * <BaseHead title="…" description="…" scripts={["one.js"]} styles={["one.css"]} noindex />
  */
+import { Font } from "astro:assets";
 import Meta from "@src/components/base/Meta.astro";
 
 const { title, description, image, scripts, styles, noindex } = Astro.props;
@@ -12,6 +13,9 @@ const { title, description, image, scripts, styles, noindex } = Astro.props;
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<!-- Fonts: self-hosted, configured in astro.config.mjs (fonts) -->
+<Font cssVariable="--font-inter" preload={[{ subset: "latin" }]} />
 
 <!-- Meta  -->
 <Meta title={title} description={description} image={image} />

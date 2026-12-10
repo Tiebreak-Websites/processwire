@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import { loadEnv } from "vite";
 import node from '@astrojs/node';
 import sitemap from '@astrojs/sitemap';
@@ -53,13 +53,29 @@ export default defineConfig({
     layout: "constrained",
   },
 
+  // Fonts: downloaded from Google Fonts at build time and served from the site itself (no
+  // requests to Google). Each family's cssVariable is used as a font token in
+  // src/assets/css/tailwind.css and loaded with <Font> in src/components/base/BaseHead.astro.
+  // Rules: .agents/skills/astro-ui/SKILL.md ("Fonts")
+  fonts: [
+    {
+      provider: fontProviders.google(),
+      name: "Inter",
+      cssVariable: "--font-inter",
+      weights: ["400 700"],
+      styles: ["normal"],
+      subsets: ["latin", "latin-ext"],
+      fallbacks: ["system-ui", "sans-serif"],
+    },
+  ],
+
   integrations: [
     // Static builds: CMS files used by the pages are copied into the build (no CMS links)
     ...(ASTRO_SSR == 1 ? [] : [cmsFiles({ hosts: imageDomains })]),
     sitemap({
-    filter: (page) => {
-      const exclude = ['/admin/', '/login/', '/guidelines/'];
-      return !exclude.some(path => page.includes(path));
-    }
-  })]
+      filter: (page) => {
+        const exclude = ['/admin/', '/login/', '/guidelines/'];
+        return !exclude.some(path => page.includes(path));
+      }
+    })]
 });
