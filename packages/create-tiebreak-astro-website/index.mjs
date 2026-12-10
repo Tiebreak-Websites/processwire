@@ -7,27 +7,27 @@
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import { fileURLToPath } from 'node:url';
 
-const templateDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'template');
-
-/** Files stored under other names in the package (see scripts/build-template.mjs) */
-const RENAMES = {
-	_gitignore: '.gitignore',
-	_npmrc: '.npmrc',
-	'_package-lock.json': 'package-lock.json',
-};
+/** The repository that holds the starter, and its folder */
+const REPO = 'ivmtb/processwire';
+const REPO_URLS = [`git@github.com:${REPO}.git`, `https://github.com/${REPO}.git`];
+const STARTER_DIR = 'astro';
 
 const HELP = `
 Create a website front end from the Tiebreak Astro starter.
+The starter is downloaded from GitHub with your own git access (SSH key or
+saved HTTPS credentials), so you need access to the repository.
 
 Usage
   npx create-tiebreak-astro-website [directory] [options]
 
 Options
   --api-url <url>   The website's CMS API, e.g. https://cms.example.com/api/my-site/
+  --branch <name>   Branch or tag of the starter to use (default: the default branch)
+  --repo <url>      Repository to download from (default: ${REPO} on GitHub)
   --install         Install dependencies without asking
   --no-install      Don't install dependencies
   --git             Create a git repository without asking
@@ -48,7 +48,7 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-	const opts = { dir: undefined, apiUrl: undefined, install: undefined, git: undefined, yes: false };
+	const opts = { dir: undefined, apiUrl: undefined, branch: undefined, repo: undefined, install: undefined, git: undefined, yes: false };
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		const [flag, inline] = arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg, undefined];
@@ -73,6 +73,13 @@ function parseArgs(argv) {
 			case '--no-git':
 				opts.git = false;
 				break;
+			case '--branch':
+			case '--repo': {
+				const key = flag.slice(2);
+				opts[key] = inline ?? argv[++i];
+				if (!opts[key]) fail(`${flag} needs a value`);
+				break;
+			}
 			case '--api-url':
 				opts.apiUrl = inline ?? argv[++i];
 				if (!opts.apiUrl) fail('--api-url needs a value');
@@ -107,32 +114,77 @@ function packageName(dir) {
 	return name || 'website';
 }
 
-function copyTemplate(dest) {
-	const filesDir = path.join(templateDir, 'files');
-	if (!fs.existsSync(filesDir)) fail('The package has no template. Reinstall it, or run `npm run build` in its folder.');
+/** Runs git without prompts; returns its stderr on failure, null on success */
+function git(args, cwd) {
+	const result = spawnSync('git', args, {
+		cwd,
+		encoding: 'utf8',
+		env: {
+			...process.env,
+			GIT_TERMINAL_PROMPT: '0',
+			GIT_SSH_COMMAND: process.env.GIT_SSH_COMMAND ?? 'ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new',
+		},
+	});
+	if (result.error) return result.error.message;
+	return result.status === 0 ? null : result.stderr.trim() || `git ${args[0]} failed`;
+}
 
-	for (const entry of fs.readdirSync(filesDir, { recursive: true, withFileTypes: true })) {
-		if (!entry.isFile()) continue;
-		const parent = entry.parentPath ?? entry.path;
-		const rel = path.relative(filesDir, path.join(parent, entry.name));
-		const out = path.join(dest, path.dirname(rel), RENAMES[entry.name] ?? entry.name);
-		fs.mkdirSync(path.dirname(out), { recursive: true });
-		fs.copyFileSync(path.join(parent, entry.name), out);
+/**
+ * Downloads the starter folder from the repository into dest: a shallow, sparse clone
+ * of only that folder, tried over SSH and then HTTPS, so private repositories work
+ * with the person's own access.
+ */
+function downloadStarter(dest, { repo, branch }) {
+	if (spawnSync('git', ['--version'], { stdio: 'ignore' }).status !== 0) {
+		throw new Error('git is needed to download the starter. Install git and try again.');
 	}
 
-	// Symlinks (e.g. .claude/skills/* → .agents/skills/*); copies where symlinks aren't allowed (Windows)
-	const symlinksFile = path.join(templateDir, 'symlinks.json');
-	const symlinks = fs.existsSync(symlinksFile) ? JSON.parse(fs.readFileSync(symlinksFile, 'utf8')) : [];
-	for (const link of symlinks) {
-		const out = path.join(dest, link.path);
-		const target = path.resolve(path.dirname(out), link.target);
-		fs.mkdirSync(path.dirname(out), { recursive: true });
-		const isDir = fs.existsSync(target) && fs.statSync(target).isDirectory();
-		try {
-			fs.symlinkSync(link.target, out, isDir ? 'dir' : 'file');
-		} catch {
-			if (fs.existsSync(target)) fs.cpSync(target, out, { recursive: true });
+	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'create-tiebreak-astro-'));
+	try {
+		const urls = repo ? [repo] : REPO_URLS;
+		const errors = [];
+		let cloned = false;
+		for (const url of urls) {
+			const checkout = path.join(tmp, 'repo');
+			fs.rmSync(checkout, { recursive: true, force: true });
+			const args = ['clone', '--quiet', '--depth', '1', '--filter=blob:none', '--sparse'];
+			if (branch) args.push('--branch', branch);
+			const error = git([...args, url, checkout], tmp);
+			if (error) {
+				errors.push(`${url}: ${error.replace(/\s+/g, ' ')}`);
+				continue;
+			}
+			const sparseError = git(['sparse-checkout', 'set', STARTER_DIR], checkout);
+			if (sparseError) throw new Error(`Couldn't download ${STARTER_DIR}/: ${sparseError}`);
+			cloned = true;
+			break;
 		}
+		if (!cloned) {
+			throw new Error(
+				`Couldn't download the starter from ${repo ?? `github.com/${REPO}`}.\n` +
+					`  You need access to the repository, with an SSH key or saved HTTPS credentials\n` +
+					`  (e.g. \`gh auth login\` and \`gh auth setup-git\`).\n\n  ` +
+					errors.join('\n  '),
+			);
+		}
+
+		const source = path.join(tmp, 'repo', STARTER_DIR);
+		if (!fs.existsSync(path.join(source, 'package.json'))) {
+			throw new Error(`${STARTER_DIR}/ in the repository has no package.json${branch ? ` on ${branch}` : ''}.`);
+		}
+
+		fs.mkdirSync(dest, { recursive: true });
+		for (const entry of fs.readdirSync(source)) {
+			try {
+				// Keeps symlinks (.claude/skills/* → .agents/skills/*) as they are
+				fs.cpSync(path.join(source, entry), path.join(dest, entry), { recursive: true, verbatimSymlinks: true });
+			} catch {
+				// Where symlinks aren't allowed (Windows without developer mode), copy their targets
+				fs.cpSync(path.join(source, entry), path.join(dest, entry), { recursive: true, dereference: true });
+			}
+		}
+	} finally {
+		fs.rmSync(tmp, { recursive: true, force: true });
 	}
 }
 
@@ -158,7 +210,8 @@ async function main() {
 
 	const ask = async (question, fallback) => {
 		if (!rl) return fallback;
-		const answer = (await rl.question(`${bold('?')} ${question} ${dim(`(${fallback})`)} `)).trim();
+		const hint = fallback ? ` ${dim(`(${fallback})`)}` : '';
+		const answer = (await rl.question(`${bold('?')} ${question}${hint} `)).trim();
 		return answer || fallback;
 	};
 	const confirm = async (question, fallback) => {
@@ -173,9 +226,7 @@ async function main() {
 	const dest = path.resolve(dir);
 	if (!isEmptyDir(dest)) fail(`${dir} is not empty. Pick a new or empty folder.`);
 
-	const exampleEnv = fs.readFileSync(path.join(templateDir, 'files', '.env.example'), 'utf8');
-	const defaultApiUrl = exampleEnv.match(/^API_URL=(.*)$/m)?.[1] ?? '';
-	const apiUrl = opts.apiUrl ?? (await ask("The website's CMS API URL", defaultApiUrl));
+	const apiUrl = opts.apiUrl ?? (await ask("The website's CMS API URL (Enter to set it later in .env)", ''));
 
 	const pm = packageManager();
 	const install = opts.install ?? (await confirm(`Install dependencies with ${pm}?`, true));
@@ -183,8 +234,14 @@ async function main() {
 	rl?.close();
 
 	// Files
-	fs.mkdirSync(dest, { recursive: true });
-	copyTemplate(dest);
+	console.log(`\n${dim(`Downloading the starter from ${opts.repo ?? `github.com/${REPO}`}…`)}`);
+	const created = !fs.existsSync(dest);
+	try {
+		downloadStarter(dest, opts);
+	} catch (err) {
+		if (created) fs.rmSync(dest, { recursive: true, force: true });
+		throw err;
+	}
 
 	const pkgFile = path.join(dest, 'package.json');
 	const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));

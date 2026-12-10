@@ -10,6 +10,8 @@ Start a new website from this starter with:
 npx create-tiebreak-astro-website my-website
 ```
 
+It downloads this folder from the CMS repository, so you need access to the repository.
+
 ## Getting started
 
 Node 24 or newer is needed.

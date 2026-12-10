@@ -1,19 +1,14 @@
 {
 	"name": "create-tiebreak-astro-website",
 	"version": "0.1.0",
-	"description": "Create a website front end from the Tiebreak Astro starter, which reads its content from the headless ProcessWire CMS.",
+	"description": "Create a website front end from the Tiebreak Astro starter. Downloads the starter from its GitHub repository with your own access.",
 	"type": "module",
 	"bin": {
 		"create-tiebreak-astro-website": "index.mjs"
 	},
 	"files": [
-		"index.mjs",
-		"template"
+		"index.mjs"
 	],
-	"scripts": {
-		"build": "node scripts/build-template.mjs",
-		"prepack": "node scripts/build-template.mjs"
-	},
 	"keywords": [
 		"astro",
 		"processwire",

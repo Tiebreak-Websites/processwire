@@ -1,3 +1,1 @@
-# Built from ../../astro by `npm run build` (runs on `npm pack` / `npm publish`)
-template/
 *.tgz

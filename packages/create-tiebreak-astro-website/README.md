@@ -7,6 +7,11 @@ blocks, menus and collections from the public API of the headless ProcessWire CM
 npx create-tiebreak-astro-website my-website
 ```
 
+The package holds only this command. It downloads the starter (the `astro/` folder of the CMS
+repository on GitHub) with your own git access, so you need access to the repository: an SSH key
+on your GitHub account, or saved HTTPS credentials (`gh auth login`, then `gh auth setup-git`).
+Git is needed.
+
 The command asks for anything you leave out: the folder, the website's CMS API URL, whether to
 install dependencies and whether to create a git repository. It also works with
 `pnpm create tiebreak-astro-website`, `yarn create tiebreak-astro-website` and
@@ -15,6 +20,8 @@ install dependencies and whether to create a git repository. It also works with
 | Option | Does |
 |---|---|
 | `--api-url <url>` | Sets `API_URL` in `.env`, e.g. `https://cms.example.com/api/my-site/` |
+| `--branch <name>` | Uses the starter from that branch or tag instead of the default branch |
+| `--repo <url>` | Downloads from another repository (any git URL with an `astro/` folder) |
 | `--install` / `--no-install` | Installs dependencies, or doesn't |
 | `--git` / `--no-git` | Creates a git repository with a first commit, or doesn't |
 | `-y`, `--yes` | Uses the defaults for everything not given |
@@ -23,14 +30,14 @@ The created website needs Node 24 or newer. Its settings are in `.env`.
 
 ## Maintaining the package
 
-The template is the `astro/` folder of the CMS repository. It is copied into `template/` when the
-package is packed, so a release always has the starter as committed in git.
+New websites always get the starter as it is on the repository's default branch, so changing the
+starter needs no new release. Publish only when this command changes:
 
 ```sh
 cd packages/create-tiebreak-astro-website
 npm version patch      # or minor / major
-npm publish            # runs `npm run build` first (prepack)
+npm publish
 ```
 
-`npm run build` copies the template without publishing, and `npm pack` makes a tarball you can try
-with `npx --package=./create-tiebreak-astro-website-x.y.z.tgz create-tiebreak-astro-website`.
+To try it before publishing: `npm pack`, then
+`npx --package=./create-tiebreak-astro-website-x.y.z.tgz create-tiebreak-astro-website`.
