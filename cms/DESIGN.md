@@ -257,7 +257,7 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 ## Collection builder
 
-- Developers only (Website → Collection builder). It uses the block builder's field list, with
+- Developers only (sidebar: Website → Collections; the screen is titled Collections too). It uses the block builder's field list, with
   **Fields | Settings** tabs above it (Settings: title, item label, table columns).
 - Add field is a picker with existing fields first (reuse before creating), then new field
   types, Layout (tab) and field groups. A data table reference is the existing `data_table`

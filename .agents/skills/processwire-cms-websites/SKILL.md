@@ -83,7 +83,7 @@ page's data must be real fields.
 A collection is a table of items of exactly **one** template (FAQ, team, products). Things
 that need their own URL on the site belong under `pages/` instead.
 
-**In the CMS (developers):** Website → **Collection builder** → New collection (title, item
+**In the CMS (developers):** Website → **Collections** (the collection builder) → New collection (title, item
 label, item template name), then add fields: existing ones first (reuse), or new ones of the
 block builder's kinds. Settings: table columns. This is the CollectionBuilder module
 (`site/modules/CollectionBuilder/API.md`, `/api/collection-builder/`), installed on every environment by `site/RockMigrations/afterData.php`.
@@ -140,7 +140,7 @@ at most; items that need real fields, files or their own status are a collection
 - **Import / export:** CSV import and export from the table's settings menu in the CMS, in the
   browser (an import is saved with Save like any grid change).
 - **Use from content:** collection items and page templates get the `data_table` field
-  (Collection builder → existing fields); blocks get a field of kind `datatable` (block
+  (Website → Collections → existing fields); blocks get a field of kind `datatable` (block
   builder). The public API embeds the referenced table.
 - Public: `GET /api/{website}/data-tables/` and `…/data-tables/{name}/`.
 

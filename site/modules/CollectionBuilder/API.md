@@ -1,6 +1,6 @@
 # CollectionBuilder
 
-Builds the collections of the CMS websites from the CMS app (Website → Collection builder): a
+Builds the collections of the CMS websites from the CMS app (Website → Collections): a
 `collection` page under a website's `collections/`, its own item template, and that template's
 fields. Fields are existing ones from the shared field library or new ones of the block
 builder's kinds. Everything it makes is ordinary ProcessWire schema: the admin shows it and can

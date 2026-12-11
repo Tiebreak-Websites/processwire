@@ -48,7 +48,7 @@ function CollectionBuilderList() {
   return (
     <>
       <PageHeader
-        title="Collection builder"
+        title="Collections"
         description="Collections of this website and the fields of their items. Each collection has its own item template in ProcessWire."
         actions={
           <Button onClick={() => setAdding(true)}>

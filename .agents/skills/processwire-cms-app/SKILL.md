@@ -56,7 +56,7 @@ this skill.
    `src/data/index.ts`, icons in `src/lib/icons.ts`); `developer-link` entries (Core URLs
    through `apiUrl()`) show only to developers (`isDeveloper()`: superuser + `developer` role);
    `admin` and `docs` use `adminUrl` / `docsUrl` from `/api/me/websites/` (hidden when null).
-   Developer-only screens (Blocks, Collection builder) show their sidebar item and content only
+   Developer-only screens (Blocks, Collections: the collection builder) show their sidebar item and content only
    when `isDeveloper(me)`; the layout route renders an `Empty` explanation otherwise. Core
    checks again (the builder modules answer 403).
 6. **Builders** (block types, globals' Fields, collections) share the field list

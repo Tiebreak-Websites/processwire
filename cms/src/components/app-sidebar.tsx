@@ -163,7 +163,7 @@ export function AppSidebar() {
                       website.collectionsId !== null &&
                       item(
                         "collection-builder",
-                        "Collection builder",
+                        "Collections",
                         <IconDatabaseCog />,
                         <Link to="/$site/collection-builder" params={{ site: website.name }} />,
                         !!matchRoute({

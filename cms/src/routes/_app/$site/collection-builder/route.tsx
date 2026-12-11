@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_app/$site/collection-builder")({
   loader: async ({ context, params }) => {
     const me = await context.queryClient.ensureQueryData(meQueryOptions)
     if (isDeveloper(me)) await context.queryClient.ensureQueryData(builderCollectionsQueryOptions(params.site))
-    return { crumb: "Collection builder", api: publicApi.collections(params.site) }
+    return { crumb: "Collections", api: publicApi.collections(params.site) }
   },
   component: CollectionBuilderLayout,
 })

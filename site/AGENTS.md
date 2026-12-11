@@ -290,7 +290,7 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   (JsonApi) to add blocks to pages, and write globals' values.
 - **Collection builder:** the CollectionBuilder module (`site/modules/CollectionBuilder/API.md`),
   `/api/collection-builder/…` (developers: superuser + `developer` role), behind the CMS app's
-  Website → Collection builder. It creates a collection with its own item template (only under
+  Website → Collections. It creates a collection with its own item template (only under
   `collection` pages) and sets that template's fields: existing fields (labels, required and
   widths per template; a field's own settings only while no other template uses it) or new
   fields of the block builder's kinds. Removing a field from a template deletes its values on
