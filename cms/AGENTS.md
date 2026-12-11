@@ -9,7 +9,8 @@ tree, blocks, access, APIs).
 | What | Where | API |
 |---|---|---|
 | Session, CSRF, current user | `src/lib/auth.ts`, `src/lib/api.ts` | `/api/auth/…` (Auth module) |
-| Websites of the user, role, containers, collections, menus, block types | `src/lib/cms.ts` | `GET /api/me/websites/` (`site/api/me/`) |
+| Websites of the user, role, containers, collections, menus, data tables, block types | `src/lib/cms.ts` | `GET /api/me/websites/` (`site/api/me/`) |
+| Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/classes/DataTablePage.php` is the format) |
 | Pages, items, menu items, block types, settings: read and write | `src/lib/pw.ts` | JsonApi `/api/pw/` |
 | Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, `blocks` repeater) |
 | Block builder (developers): block types' title and schema | `src/features/blocks/api.ts` | `/api/blocks-builder/` (BlocksBuilder module) |
@@ -32,7 +33,12 @@ tree, blocks, access, APIs).
 
 - `src/routes/`: file routes. `_app.tsx` is the signed-in layout (superusers and website
   roles only), `_app/$site/…` works on one website.
-- `src/features/{name}/`: screens' parts (pages, collections, menus, blocks).
+- `src/features/{name}/`: screens' parts (pages, collections, menus, data tables, blocks).
+- `src/features/data-tables/`: a table's editor (`TableEditor`: header with the title menu
+  (`TableSettingsDialog`: title and name), the grid in a card with Discard / Save in its footer,
+  cells per column type, paste from spreadsheets, column menus, row selection with bulk
+  actions), the column dialog and New table; the list is `routes/_app/$site/data-tables/index.tsx`.
+  Website admins change columns, editors the title, rows and labels (Core enforces it too).
 - `src/components/page-editor/`: the form for any page (`PageEditor`), from JsonApi's field
   descriptions (`?schema=1`).
 - `src/components/fields/`: one component per JsonApi field kind (`field-control.tsx`
@@ -60,7 +66,7 @@ is the reference and validates everything again on save):
 - `block-fields.tsx` turns a schema field into a field description for the shared field
   components where the stored value matches JsonApi's format (text kinds, numbers, checkbox,
   toggle, datetime, email, url), and has its own controls for options (stored as values),
-  page references (ids), images/files (basenames of files in the block's `images`/`files`)
+  page references (ids), data tables (the table's id, from the website's `dataTables`), images/files (basenames of files in the block's `images`/`files`)
   and lists.
 - On a saved page, Add block creates the block in Core at once (`addBlock`,
   `POST /api/blocks/`), so images and files can be uploaded to it right away; the values

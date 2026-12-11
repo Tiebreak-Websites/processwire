@@ -6,7 +6,7 @@ import { api } from "@/lib/api"
 
 /**
  * The websites the current user works on (`GET /api/me/websites/`, site/api/me/), with their
- * role, containers, collections, menus and block types. Everything else (pages, items, menu
+ * role, containers, collections, menus, data tables and block types. Everything else (pages, items, menu
  * items, block types, settings) is read and written through JsonApi (`lib/pw.ts`). See
  * site/AGENTS.md for the website structure.
  */
@@ -31,6 +31,15 @@ export const menuSchema = z.object({
   title: z.string(),
 })
 export type Menu = z.infer<typeof menuSchema>
+
+export const dataTableSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  title: z.string(),
+  published: z.boolean(),
+  hidden: z.boolean(),
+})
+export type DataTableRef = z.infer<typeof dataTableSchema>
 
 export const blockTypeSchema = z.object({
   id: z.number(),
@@ -61,10 +70,13 @@ export const websiteSchema = z.object({
   /** The website's containers */
   pagesId: z.number().nullable(),
   menusId: z.number().nullable(),
+  /** Null when the website has no data tables: its data-tables page is missing or unpublished in ProcessWire */
+  dataTablesId: z.number().nullable(),
   collectionsId: z.number().nullable(),
   blocksId: z.number().nullable(),
   collections: z.array(collectionSchema),
   menus: z.array(menuSchema),
+  dataTables: z.array(dataTableSchema),
   blocks: z.array(blockTypeSchema),
 })
 export type Website = z.infer<typeof websiteSchema>
@@ -112,6 +124,9 @@ export const docsUrlQueryOptions = queryOptions({
 
 /** The template of menu items (site/RockMigrations/templates/menu_item.php) */
 export const MENU_ITEM_TEMPLATE = "menu_item"
+
+/** The template of data tables (site/RockMigrations/templates/data_table.php) */
+export const DATA_TABLE_TEMPLATE = "data_table"
 
 /** The template of block types (site/RockMigrations/templates/block.php) */
 export const BLOCK_TYPE_TEMPLATE = "block"

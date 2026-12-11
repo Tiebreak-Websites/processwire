@@ -9,6 +9,7 @@ namespace ProcessWire;
  * - templates: the content templates (page templates of a website, item template of a collection)
  * - columns: the fields of the collection's item template
  * - link_page: pages of the menu item's website
+ * - data_table: data tables of the page's website
  */
 
 return [
@@ -17,7 +18,7 @@ return [
 		/** @var Field $field */
 		$field = $event->object;
 		$name = $field->name;
-		if($name !== 'templates' && $name !== 'columns' && $name !== 'link_page') return;
+		if($name !== 'templates' && $name !== 'columns' && $name !== 'link_page' && $name !== 'data_table') return;
 		$inputfield = $event->return;
 		$page = $event->arguments(0);
 		if(!$inputfield instanceof Inputfield || !$page instanceof Page) return;
@@ -42,7 +43,7 @@ return [
 
 		} else {
 			$website = $websites->websiteOf($page);
-			$container = $website ? $website->container('pages') : null;
+			$container = $website ? $website->container($name === 'data_table' ? 'data-tables' : 'pages') : null;
 			if($container && $container->id) $inputfield->set('parent_id', $container->id);
 		}
 	},

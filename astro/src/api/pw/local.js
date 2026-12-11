@@ -10,6 +10,7 @@
  *   pages/{lang}/about/team.json     = "/about/team/"
  *   menus/{lang}/{name}.json         = GET menus/{name}/
  *   collections/{lang}/{name}.json   = GET collections/{name}/ (all items)
+ *   data-tables/{lang}/{name}.json   = GET data-tables/{name}/
  *
  * `npm run sync` writes these files from the API. A page's path comes from its
  * file, so hand-written pages need only title, template and fields/blocks.
@@ -79,6 +80,11 @@ const routes = {
     name
       ? file("menus", lang, name)
       : { items: entries("menus", lang).map(({ name, data }) => ({ name, title: data.title ?? name })) },
+
+  "data-tables": (lang, [name]) =>
+    name
+      ? file("data-tables", lang, name)
+      : { items: entries("data-tables", lang).map(({ name, data }) => ({ name, title: data.title ?? name })) },
 
   collections: (lang, [name], query) => {
     if (!name) return { items: entries("collections", lang).map(({ data }) => data.collection) };

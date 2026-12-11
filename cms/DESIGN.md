@@ -161,6 +161,11 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 - A screen's form actions (Discard changes, Save) are in the sticky `ActionBar` at the bottom
   (`components/page-editor`); Ctrl/Cmd+S saves.
+- Edit screens with a sidebar (a page, a collection item: `EditLayout`) have them in the
+  sidebar's **first card**, above Status, with a line saying whether there are unsaved changes.
+  The card isn't sticky on its own. On small screens the sidebar is below the form,
+  so they stay in the bottom bar there.
+- A data table has them in its grid card's footer, opposite Add row and Add column.
 - Actions on the edited thing itself (Delete page, Delete item) are in the top bar on the
   right (`HeaderActions`), as a ghost button in the destructive color; the label hides on
   small screens (it keeps an `aria-label`). Deleting asks first.
@@ -189,12 +194,62 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 - "Add field" is a picker: field types (`features/blocks/kind-info.ts`) and field groups.
 - The field list shows each field's kind with its icon.
 
+## Data tables
+
+- One sidebar item, **Data tables**, below Pages and Menus. Not shown when the website's data
+  tables are off (its `data-tables` page unpublished in ProcessWire).
+- **The list** is like a collection's items: a table in a card (title and name, columns,
+  rows, modified, status badges) with a row menu (Edit, Publish / Unpublish, Hide / Unhide,
+  Delete). **New table** (website admins) in the header is a small dialog with title and name,
+  like New page; the table starts unpublished.
+- **A table** opens on its own screen. The header has its title (in the language being
+  edited) with a settings menu right after it (gear icon, outline button), **Edit title and name** (editors: Edit title): a
+  dialog saved right away; a new name moves to the table's new URL and says that front ends
+  need the new API path.
+- The grid shows **10 rows per page**. Under it (only with more than one page): Previous, the
+  page numbers (first, last, the current one and its neighbours, … between) and Next on the
+  left, "Rows 11–20 of 85" on the right. Row numbers count the whole table. The header
+  checkbox selects the rows on the page; changing page clears the selection (as in
+  collections). Add row, an import, Move to top / bottom and a failed save (its first bad cell)
+  show the page concerned. Paging is in the browser: the table is saved as one document.
+- The **grid** is in a card. Its footer has Add row and Add column (admins) on the left,
+  **Discard changes** and **Save changes** on the right (not in the bottom action bar).
+  The grid: a checkbox, the row number, a header with each column's type icon and label (its
+  menu: Edit column / Edit label, Move left / right, Remove column). Rows have no menu of their
+  own: what is done to rows is a bulk action. Add row adds one at the end. Ctrl/Cmd+S saves
+  the grid.
+- Cells follow the column type: an input (text, number, link), a growing textarea (textarea),
+  a checkbox (checkbox).
+- The settings menu also has the table's **Publish / Unpublish** and **Hide / Unhide** (saved
+  right away) and **Delete table** (destructive, last). Unpublished / Hidden badges show next
+  to the title. Nothing of the table's is in the top bar.
+- **Bulk actions** on selected rows (checkboxes, shift-click for a range) in the floating bar:
+  Duplicate, Move up, Move down, Move to top, Move to bottom, Delete, as icon buttons with
+  their name in a tooltip (`BulkActionButton`; six actions with labels make the bar too
+  wide). Collections keep labelled buttons. They change the grid; Save keeps them,
+  Discard undoes them.
+- Text cells show the language being edited; an empty translation shows the default
+  language's text as a placeholder. Columns that aren't translated get **All languages** in
+  their header while another language is edited.
+- Cells copied from a spreadsheet are pasted from the focused cell on, adding rows as needed
+  (cells with line breaks stay one cell; plain lines pasted into a textarea are its text).
+- The title's menu has **Import CSV…** and **Export CSV** (export: anyone who
+  can open the table; import: who can edit it). Import is a dialog: the file (comma, semicolon
+  or tab, detected), "The first row holds the column names", Add after the existing rows or
+  Replace all rows, and a target per CSV column (matched by label or name; admins also New
+  column, its type guessed from the values; Don't import). It fills the grid: Save keeps it,
+  Discard changes undoes it. Exports are what the grid shows, unsaved changes included: CSV
+  with labels as header, text in the language being edited, checkboxes yes / no, UTF-8 with a
+  byte order mark for Excel.
+- Core's errors show under their cells; column errors in an alert above the card.
+
 ## Collection builder
 
 - Developers only (Website → Collection builder). It uses the block builder's field list, with
   **Fields | Settings** tabs above it (Settings: title, item label, table columns).
 - Add field is a picker with existing fields first (reuse before creating), then new field
-  types, Layout (tab) and field groups.
+  types, Layout (tab) and field groups. A data table reference is the existing `data_table`
+  field, not a new field type (the `datatable` kind is for blocks).
 - An existing field's name and kind are locked. Its own settings are disabled when other
   templates use it, with a line naming them. The title row stays first.
 - Removing fields from a collection with items asks first: their values are deleted.

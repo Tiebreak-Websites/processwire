@@ -19,9 +19,9 @@ $report = $import->import('acme', ['default', 'es'], $content, $files, dryRun: t
 | `canImport(?User $user = null)` | `bool` | Superuser with the `developer` role |
 
 `$languages`: language names, the website's default first. `$content`: language name =>
-`{ common, blocks, pages, menus, collections }`, each as the public API returns it (`common/`,
-`blocks/` items, `pages/{id}/` per page, `menus/{name}/` with `title`, `collections/{name}/` with
-all items). `$files`: local url (`/images/cms/1181/hero.jpg`) => `{ name, data }` (base64), for
+`{ common, blocks, pages, menus, collections, dataTables }`, each as the public API returns it
+(`common/`, `blocks/` items, `pages/{id}/` per page, `menus/{name}/` with `title`,
+`collections/{name}/` with all items, `data-tables/{name}/`). `$files`: local url (`/images/cms/1181/hero.jpg`) => `{ name, data }` (base64), for
 files whose `url` in the content is local.
 
 Report: `{ website, dryRun, applied, created, updated, warnings, errors }`; `errors` keyed by
@@ -70,11 +70,16 @@ template it created, listed under `created` in the report) in the admin.
 - Creates or updates, never deletes or trashes. A page's published blocks are replaced by the
   imported ones; unpublished and hidden blocks stay.
 - Documents of one thing in several languages are matched by source ID (pages, blocks, menu
-  items) or name (block types, collections, items, menus); the default language creates.
+  items) or name (block types, collections, items, menus, data tables; a data table's rows by
+  position); the default language creates.
+- Data tables: columns from the default language's document, labels and translatable text
+  merged from every language. An existing table's columns keep their Translatable setting;
+  new text columns are translatable. A reference to a table (a block's `datatable` field, a
+  `data_table` field) is the embedded table or `{ "name": "prices" }`.
 - Pages, items, collections, menus and the website are written through JsonApi (its
   validation, the structure rules and access hooks apply). Block values are stored in
   `BlockSchema` form: text per language, page references as IDs (matched by website path,
-  collections by name), files by basename.
+  collections and data tables by name), files by basename.
 - Text equal to the default language's, in a field that inherits blank values, is stored
   blank. A page missing from a language is inactive in it.
 - Uploaded files: sanitized name, an extension the target field allows, its size limit, a real

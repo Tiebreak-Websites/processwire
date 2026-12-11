@@ -8,9 +8,10 @@
  * Input, per language (API language names, the website's default first): the documents of
  * the public API: `common`, `blocks` (block types), `pages` (each as pages/{id}/), `menus`
  * (each as menus/{name}/, with `title`), `collections` (each as collections/{name}/, all
- * items). Documents of one thing in several languages are matched by their source ID (pages,
- * blocks, menu items) or name (block types, collections, items, menus); the website's default
- * language creates, the others add their translations.
+ * items), `dataTables` (each as data-tables/{name}/). Documents of one thing in several
+ * languages are matched by their source ID (pages, blocks, menu items) or name (block types,
+ * collections, items, menus, data tables; a data table's rows by position); the website's
+ * default language creates, the others add their translations.
  *
  * - Creates or updates; never deletes or trashes: CMS content without a document stays. A
  *   page's published blocks are replaced by the imported ones; unpublished or hidden blocks
@@ -19,7 +20,8 @@
  *   so the same validation and structure rules apply as in the CMS app.
  * - Text equal to the default language's, in a field that inherits blank values, is stored
  *   blank (the API had filled it in). A page missing from a language is inactive in it.
- * - Page references are matched by website path (collections by name).
+ * - Page references are matched by website path (collections and data tables by name: a data
+ *   table reference is the embedded table, or `{ "name": "prices" }`).
  * - Images and files: a local `url` (/images/cms/1181/hero.jpg) is a file uploaded with
  *   the content (`files`: url => { name, data (base64) }), checked against the target field
  *   (extensions, size, a real image); a full URL is downloaded. Page fields that hold files,
@@ -70,6 +72,9 @@ class WebsiteImporter extends Wire {
 	/** @var array<string, int> Collection name => ID */
 	protected array $collectionIds = [];
 
+	/** @var array<string, int> Data table name => ID */
+	protected array $dataTableIds = [];
+
 	/** @var array<string, Page> Block type name => block type */
 	protected array $blockTypes = [];
 
@@ -81,7 +86,7 @@ class WebsiteImporter extends Wire {
 	/**
 	 * @param string $name Website name (its API path)
 	 * @param string[] $languages Language names, the website's default first
-	 * @param array $content Language name => { common, blocks, pages, menus, collections }
+	 * @param array $content Language name => { common, blocks, pages, menus, collections, dataTables }
 	 * @param array $files Uploaded files: local url => { name, data (base64) }
 	 * @param bool $dryRun Check everything, then roll back
 	 */
@@ -108,7 +113,7 @@ class WebsiteImporter extends Wire {
 		$database = $this->wire()->database;
 		$database->beginTransaction();
 		try {
-			foreach(['importWebsite', 'importBlockTypes', 'importCollections', 'importPages', 'importBlocks', 'importMenus'] as $step) {
+			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importCollections', 'importPages', 'importBlocks', 'importMenus'] as $step) {
 				$this->$step();
 				if($this->errors) break;
 			}
@@ -562,6 +567,9 @@ class WebsiteImporter extends Wire {
 				}
 				return $this->refId($default, $where);
 
+			case 'datatable':
+				return $this->dataTableId($default, $where);
+
 			case 'image':
 			case 'file':
 				if($default === null || $default === []) return null;
@@ -590,6 +598,82 @@ class WebsiteImporter extends Wire {
 				return $rows;
 		}
 		return $default;
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Data tables                                                                        */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Data tables from `dataTables` documents ({ name, title, columns, rows }): columns from the
+	 * default language's document, their labels and the rows' text merged from every language
+	 * (rows matched by position). A column keeps its `multilanguage` when the table exists,
+	 * else the document's, else true. Stored through JsonApi, so DataTablePage checks it.
+	 */
+	protected function importDataTables(): void {
+		$byName = $this->byKey('dataTables', fn($doc) => isset($doc['name']) ? $this->wire()->sanitizer->pageName((string) $doc['name']) ?: null : null);
+		if(!count($byName[$this->defaultLanguage()] ?? [])) return;
+		$container = $this->website->container('data-tables');
+		if(!$container->id) {
+			$this->warnings[] = 'data tables: the website has no data-tables page (run the migrations), skipped';
+			return;
+		}
+		if($container->isUnpublished()) $this->warnings[] = 'data tables: imported, but they are turned off for this website (its data-tables page is unpublished)';
+		$template = $this->wire()->templates->get('data_table');
+		$inherit = $this->inherits($template, 'json_data');
+		foreach($byName[$this->defaultLanguage()] as $name => $doc) {
+			$where = "data table $name";
+			$existing = $container->child("name=$name, template=data_table, include=all");
+			$before = [];
+			if($existing instanceof DataTablePage) foreach($existing->tableData()['columns'] as $column) $before[$column['name']] = $column;
+			$columnOf = fn(string $language, string $column) => current(array_filter((array) ($byName[$language][$name]['columns'] ?? []), fn($c) => is_array($c) && ($c['name'] ?? null) === $column)) ?: [];
+
+			$columns = [];
+			foreach((array) ($doc['columns'] ?? []) as $column) {
+				if(!is_array($column) || !isset($column['name'])) continue;
+				$columnName = (string) $column['name'];
+				$type = (string) ($column['type'] ?? 'text');
+				$labels = [];
+				foreach($this->languages as $language) {
+					$label = $columnOf($language, $columnName)['label'] ?? null;
+					$labels[$language] = is_scalar($label) ? (string) $label : (is_array($label) ? (string) ($label[$language] ?? '') : null);
+				}
+				$def = ['name' => $columnName, 'label' => array_filter($this->mergeText($labels, $inherit), 'strlen'), 'type' => $type];
+				if(in_array($type, DataTablePage::textTypes, true)) {
+					$def['multilanguage'] = (bool) ($before[$columnName]['multilanguage'] ?? $column['multilanguage'] ?? true);
+				}
+				$columns[] = $def;
+			}
+
+			$rows = [];
+			foreach(array_values((array) ($doc['rows'] ?? [])) as $i => $row) {
+				if(!is_array($row)) continue;
+				$values = [];
+				foreach($columns as $column) {
+					$value = $row[$column['name']] ?? null;
+					if(!empty($column['multilanguage'])) {
+						$texts = [];
+						foreach($this->languages as $language) {
+							$text = $byName[$language][$name]['rows'][$i][$column['name']] ?? null;
+							$texts[$language] = is_scalar($text) ? (string) $text : (is_array($text) ? (string) ($text[$language] ?? '') : null);
+						}
+						$value = array_filter($this->mergeText($texts, $inherit), 'strlen');
+					}
+					if($value !== null && $value !== '' && $value !== [] && $value !== false) $values[$column['name']] = $value;
+				}
+				$rows[] = $values ?: new \stdClass();
+			}
+
+			$titles = [];
+			foreach($this->languages as $language) $titles[$language] = $byName[$language][$name]['title'] ?? null;
+			if(($titles[$this->defaultLanguage()] ?? '') === '') $titles[$this->defaultLanguage()] = ucfirst($name);
+			$json = json_encode(['columns' => array_map(fn($c) => array_replace($c, ['label' => $c['label'] ?: new \stdClass()]), $columns), 'rows' => $rows], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+			$data = ['title' => $this->mergeText($titles, $this->inherits($template, 'title')), 'fields' => ['json_data' => $json]];
+			if($this->languageStatusSupported()) $data['languageStatus'] = $this->languageStatus($byName, $name);
+			$table = $this->upsert($container, 'data_table', $name, $data, $where);
+			if(!$table) return;
+			$this->dataTableIds[$name] = $table->id;
+		}
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -774,10 +858,13 @@ class WebsiteImporter extends Wire {
 		return $out;
 	}
 
-	/** ID of a referenced page ({ path } or { collection }) of this website, or null */
+	/** ID of a referenced page ({ path }, { collection } or a data table) of this website, or null */
 	protected function refId(mixed $ref, string $where): ?int {
 		if(!is_array($ref)) return null;
 		$id = null;
+		// A data table: embedded by the API ({ name, title, columns, rows }) or { name }
+		$isTable = isset($ref['columns']) || ($ref['template'] ?? null) === 'data_table' || array_keys($ref) === ['name'];
+		if($isTable) return $this->dataTableId($ref, $where);
 		if(!empty($ref['collection'])) {
 			$name = (string) $ref['collection'];
 			$id = $this->collectionIds[$name] ?? ($this->website->container('collections')->child("name=$name, include=all")->id ?: null);
@@ -786,6 +873,15 @@ class WebsiteImporter extends Wire {
 			$id = $this->pageIds[$path] ?? $this->findPageId($path);
 		}
 		if(!$id) $this->warnings[] = "$where: no page for " . ($ref['collection'] ?? $ref['path'] ?? $ref['title'] ?? 'the reference') . ', left empty';
+		return $id;
+	}
+
+	/** ID of a referenced data table ({ name, … }) of this website, or null */
+	protected function dataTableId(mixed $ref, string $where): ?int {
+		$name = is_array($ref) ? $this->wire()->sanitizer->pageName((string) ($ref['name'] ?? '')) : '';
+		if($name === '') return null;
+		$id = $this->dataTableIds[$name] ?? ($this->website->container('data-tables')->child("name=$name, template=data_table, include=all")->id ?: null);
+		if(!$id) $this->warnings[] = "$where: no data table \"$name\", left empty";
 		return $id;
 	}
 

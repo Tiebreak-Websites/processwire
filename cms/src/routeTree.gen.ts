@@ -17,6 +17,7 @@ import { Route as AppSiteRouteRouteImport } from './routes/_app/$site/route'
 import { Route as AppSiteIndexRouteImport } from './routes/_app/$site/index'
 import { Route as AppSiteBlocksRouteRouteImport } from './routes/_app/$site/blocks/route'
 import { Route as AppSiteCollectionBuilderRouteRouteImport } from './routes/_app/$site/collection-builder/route'
+import { Route as AppSiteDataTablesRouteRouteImport } from './routes/_app/$site/data-tables/route'
 import { Route as AppSiteMenusRouteRouteImport } from './routes/_app/$site/menus/route'
 import { Route as AppSiteSettingsRouteImport } from './routes/_app/$site/settings'
 import { Route as AppSiteSnapshotsRouteRouteImport } from './routes/_app/$site/snapshots/route'
@@ -25,6 +26,8 @@ import { Route as AppSiteBlocksIdRouteImport } from './routes/_app/$site/blocks/
 import { Route as AppSiteCollectionBuilderIndexRouteImport } from './routes/_app/$site/collection-builder/index'
 import { Route as AppSiteCollectionBuilderIdRouteImport } from './routes/_app/$site/collection-builder/$id'
 import { Route as AppSiteCollectionsCollectionRouteRouteImport } from './routes/_app/$site/collections/$collection/route'
+import { Route as AppSiteDataTablesIndexRouteImport } from './routes/_app/$site/data-tables/index'
+import { Route as AppSiteDataTablesTableRouteImport } from './routes/_app/$site/data-tables/$table'
 import { Route as AppSiteMenusIndexRouteImport } from './routes/_app/$site/menus/index'
 import { Route as AppSiteMenusMenuRouteImport } from './routes/_app/$site/menus/$menu'
 import { Route as AppSitePagesIndexRouteImport } from './routes/_app/$site/pages/index'
@@ -74,6 +77,11 @@ const AppSiteCollectionBuilderRouteRoute =
     path: '/collection-builder',
     getParentRoute: () => AppSiteRouteRoute,
   } as any)
+const AppSiteDataTablesRouteRoute = AppSiteDataTablesRouteRouteImport.update({
+  id: '/data-tables',
+  path: '/data-tables',
+  getParentRoute: () => AppSiteRouteRoute,
+} as any)
 const AppSiteMenusRouteRoute = AppSiteMenusRouteRouteImport.update({
   id: '/menus',
   path: '/menus',
@@ -117,6 +125,16 @@ const AppSiteCollectionsCollectionRouteRoute =
     path: '/collections/$collection',
     getParentRoute: () => AppSiteRouteRoute,
   } as any)
+const AppSiteDataTablesIndexRoute = AppSiteDataTablesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSiteDataTablesRouteRoute,
+} as any)
+const AppSiteDataTablesTableRoute = AppSiteDataTablesTableRouteImport.update({
+  id: '/$table',
+  path: '/$table',
+  getParentRoute: () => AppSiteDataTablesRouteRoute,
+} as any)
 const AppSiteMenusIndexRoute = AppSiteMenusIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -168,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/$site': typeof AppSiteRouteRouteWithChildren
   '/$site/blocks': typeof AppSiteBlocksRouteRouteWithChildren
   '/$site/collection-builder': typeof AppSiteCollectionBuilderRouteRouteWithChildren
+  '/$site/data-tables': typeof AppSiteDataTablesRouteRouteWithChildren
   '/$site/menus': typeof AppSiteMenusRouteRouteWithChildren
   '/$site/snapshots': typeof AppSiteSnapshotsRouteRouteWithChildren
   '/$site/settings': typeof AppSiteSettingsRoute
@@ -175,10 +194,12 @@ export interface FileRoutesByFullPath {
   '/$site/collections/$collection': typeof AppSiteCollectionsCollectionRouteRouteWithChildren
   '/$site/blocks/$id': typeof AppSiteBlocksIdRoute
   '/$site/collection-builder/$id': typeof AppSiteCollectionBuilderIdRoute
+  '/$site/data-tables/$table': typeof AppSiteDataTablesTableRoute
   '/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/$site/pages/$id': typeof AppSitePagesIdRoute
   '/$site/blocks/': typeof AppSiteBlocksIndexRoute
   '/$site/collection-builder/': typeof AppSiteCollectionBuilderIndexRoute
+  '/$site/data-tables/': typeof AppSiteDataTablesIndexRoute
   '/$site/menus/': typeof AppSiteMenusIndexRoute
   '/$site/pages/': typeof AppSitePagesIndexRoute
   '/$site/snapshots/': typeof AppSiteSnapshotsIndexRoute
@@ -194,10 +215,12 @@ export interface FileRoutesByTo {
   '/$site': typeof AppSiteIndexRoute
   '/$site/blocks/$id': typeof AppSiteBlocksIdRoute
   '/$site/collection-builder/$id': typeof AppSiteCollectionBuilderIdRoute
+  '/$site/data-tables/$table': typeof AppSiteDataTablesTableRoute
   '/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/$site/pages/$id': typeof AppSitePagesIdRoute
   '/$site/blocks': typeof AppSiteBlocksIndexRoute
   '/$site/collection-builder': typeof AppSiteCollectionBuilderIndexRoute
+  '/$site/data-tables': typeof AppSiteDataTablesIndexRoute
   '/$site/menus': typeof AppSiteMenusIndexRoute
   '/$site/pages': typeof AppSitePagesIndexRoute
   '/$site/snapshots': typeof AppSiteSnapshotsIndexRoute
@@ -214,6 +237,7 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/$site/blocks': typeof AppSiteBlocksRouteRouteWithChildren
   '/_app/$site/collection-builder': typeof AppSiteCollectionBuilderRouteRouteWithChildren
+  '/_app/$site/data-tables': typeof AppSiteDataTablesRouteRouteWithChildren
   '/_app/$site/menus': typeof AppSiteMenusRouteRouteWithChildren
   '/_app/$site/snapshots': typeof AppSiteSnapshotsRouteRouteWithChildren
   '/_app/$site/settings': typeof AppSiteSettingsRoute
@@ -221,10 +245,12 @@ export interface FileRoutesById {
   '/_app/$site/collections/$collection': typeof AppSiteCollectionsCollectionRouteRouteWithChildren
   '/_app/$site/blocks/$id': typeof AppSiteBlocksIdRoute
   '/_app/$site/collection-builder/$id': typeof AppSiteCollectionBuilderIdRoute
+  '/_app/$site/data-tables/$table': typeof AppSiteDataTablesTableRoute
   '/_app/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/_app/$site/pages/$id': typeof AppSitePagesIdRoute
   '/_app/$site/blocks/': typeof AppSiteBlocksIndexRoute
   '/_app/$site/collection-builder/': typeof AppSiteCollectionBuilderIndexRoute
+  '/_app/$site/data-tables/': typeof AppSiteDataTablesIndexRoute
   '/_app/$site/menus/': typeof AppSiteMenusIndexRoute
   '/_app/$site/pages/': typeof AppSitePagesIndexRoute
   '/_app/$site/snapshots/': typeof AppSiteSnapshotsIndexRoute
@@ -241,6 +267,7 @@ export interface FileRouteTypes {
     | '/$site'
     | '/$site/blocks'
     | '/$site/collection-builder'
+    | '/$site/data-tables'
     | '/$site/menus'
     | '/$site/snapshots'
     | '/$site/settings'
@@ -248,10 +275,12 @@ export interface FileRouteTypes {
     | '/$site/collections/$collection'
     | '/$site/blocks/$id'
     | '/$site/collection-builder/$id'
+    | '/$site/data-tables/$table'
     | '/$site/menus/$menu'
     | '/$site/pages/$id'
     | '/$site/blocks/'
     | '/$site/collection-builder/'
+    | '/$site/data-tables/'
     | '/$site/menus/'
     | '/$site/pages/'
     | '/$site/snapshots/'
@@ -267,10 +296,12 @@ export interface FileRouteTypes {
     | '/$site'
     | '/$site/blocks/$id'
     | '/$site/collection-builder/$id'
+    | '/$site/data-tables/$table'
     | '/$site/menus/$menu'
     | '/$site/pages/$id'
     | '/$site/blocks'
     | '/$site/collection-builder'
+    | '/$site/data-tables'
     | '/$site/menus'
     | '/$site/pages'
     | '/$site/snapshots'
@@ -286,6 +317,7 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/$site/blocks'
     | '/_app/$site/collection-builder'
+    | '/_app/$site/data-tables'
     | '/_app/$site/menus'
     | '/_app/$site/snapshots'
     | '/_app/$site/settings'
@@ -293,10 +325,12 @@ export interface FileRouteTypes {
     | '/_app/$site/collections/$collection'
     | '/_app/$site/blocks/$id'
     | '/_app/$site/collection-builder/$id'
+    | '/_app/$site/data-tables/$table'
     | '/_app/$site/menus/$menu'
     | '/_app/$site/pages/$id'
     | '/_app/$site/blocks/'
     | '/_app/$site/collection-builder/'
+    | '/_app/$site/data-tables/'
     | '/_app/$site/menus/'
     | '/_app/$site/pages/'
     | '/_app/$site/snapshots/'
@@ -369,6 +403,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSiteCollectionBuilderRouteRouteImport
       parentRoute: typeof AppSiteRouteRoute
     }
+    '/_app/$site/data-tables': {
+      id: '/_app/$site/data-tables'
+      path: '/data-tables'
+      fullPath: '/$site/data-tables'
+      preLoaderRoute: typeof AppSiteDataTablesRouteRouteImport
+      parentRoute: typeof AppSiteRouteRoute
+    }
     '/_app/$site/menus': {
       id: '/_app/$site/menus'
       path: '/menus'
@@ -424,6 +465,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$site/collections/$collection'
       preLoaderRoute: typeof AppSiteCollectionsCollectionRouteRouteImport
       parentRoute: typeof AppSiteRouteRoute
+    }
+    '/_app/$site/data-tables/': {
+      id: '/_app/$site/data-tables/'
+      path: '/'
+      fullPath: '/$site/data-tables/'
+      preLoaderRoute: typeof AppSiteDataTablesIndexRouteImport
+      parentRoute: typeof AppSiteDataTablesRouteRoute
+    }
+    '/_app/$site/data-tables/$table': {
+      id: '/_app/$site/data-tables/$table'
+      path: '/$table'
+      fullPath: '/$site/data-tables/$table'
+      preLoaderRoute: typeof AppSiteDataTablesTableRouteImport
+      parentRoute: typeof AppSiteDataTablesRouteRoute
     }
     '/_app/$site/menus/': {
       id: '/_app/$site/menus/'
@@ -513,6 +568,22 @@ const AppSiteCollectionBuilderRouteRouteWithChildren =
     AppSiteCollectionBuilderRouteRouteChildren,
   )
 
+interface AppSiteDataTablesRouteRouteChildren {
+  AppSiteDataTablesTableRoute: typeof AppSiteDataTablesTableRoute
+  AppSiteDataTablesIndexRoute: typeof AppSiteDataTablesIndexRoute
+}
+
+const AppSiteDataTablesRouteRouteChildren: AppSiteDataTablesRouteRouteChildren =
+  {
+    AppSiteDataTablesTableRoute: AppSiteDataTablesTableRoute,
+    AppSiteDataTablesIndexRoute: AppSiteDataTablesIndexRoute,
+  }
+
+const AppSiteDataTablesRouteRouteWithChildren =
+  AppSiteDataTablesRouteRoute._addFileChildren(
+    AppSiteDataTablesRouteRouteChildren,
+  )
+
 interface AppSiteMenusRouteRouteChildren {
   AppSiteMenusMenuRoute: typeof AppSiteMenusMenuRoute
   AppSiteMenusIndexRoute: typeof AppSiteMenusIndexRoute
@@ -561,6 +632,7 @@ const AppSiteCollectionsCollectionRouteRouteWithChildren =
 interface AppSiteRouteRouteChildren {
   AppSiteBlocksRouteRoute: typeof AppSiteBlocksRouteRouteWithChildren
   AppSiteCollectionBuilderRouteRoute: typeof AppSiteCollectionBuilderRouteRouteWithChildren
+  AppSiteDataTablesRouteRoute: typeof AppSiteDataTablesRouteRouteWithChildren
   AppSiteMenusRouteRoute: typeof AppSiteMenusRouteRouteWithChildren
   AppSiteSnapshotsRouteRoute: typeof AppSiteSnapshotsRouteRouteWithChildren
   AppSiteSettingsRoute: typeof AppSiteSettingsRoute
@@ -574,6 +646,7 @@ const AppSiteRouteRouteChildren: AppSiteRouteRouteChildren = {
   AppSiteBlocksRouteRoute: AppSiteBlocksRouteRouteWithChildren,
   AppSiteCollectionBuilderRouteRoute:
     AppSiteCollectionBuilderRouteRouteWithChildren,
+  AppSiteDataTablesRouteRoute: AppSiteDataTablesRouteRouteWithChildren,
   AppSiteMenusRouteRoute: AppSiteMenusRouteRouteWithChildren,
   AppSiteSnapshotsRouteRoute: AppSiteSnapshotsRouteRouteWithChildren,
   AppSiteSettingsRoute: AppSiteSettingsRoute,

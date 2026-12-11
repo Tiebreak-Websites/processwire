@@ -50,6 +50,11 @@ export const publicApi = {
     ],
   }),
   menu: (site: string, menu: string): ApiTarget => ({ path: `/api/${site}/menus/${menu}/`, what: "this menu's items, nested" }),
+  dataTables: (site: string): ApiTarget => ({ path: `/api/${site}/data-tables/`, what: "the website's data tables, each with its endpoint" }),
+  dataTable: (site: string, table: string): ApiTarget => ({
+    path: `/api/${site}/data-tables/${table}/`,
+    what: "this table's columns and rows, text in the requested language",
+  }),
   collections: (site: string): ApiTarget => ({
     path: `/api/${site}/collections/`,
     what: "the website's collections, each with its item template and endpoint",

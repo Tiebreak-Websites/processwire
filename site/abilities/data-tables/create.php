@@ -1,0 +1,42 @@
+<?php
+
+namespace ProcessWire;
+
+/**
+ * Ability: site/data-tables-create
+ */
+$tables = require __DIR__ . '/_data-tables.php';
+$columns = require __DIR__ . '/_schema.php';
+return [
+	'label' => 'Create a data table',
+	'description' => 'Create a data table in a website (website admins): title, name (its API path, from the title when left out), optionally its columns and rows (the format of site/data-tables-get). It starts unpublished unless published is true. Returns the table.',
+	'permission' => fn(User $user) => $user->isSuperuser() || Websites::instance()->isWebsiteAdmin($user),
+	'input' => [
+		'type' => 'object',
+		'required' => ['website', 'title'],
+		'properties' => [
+			'website' => ['type' => 'string', 'maxLength' => 128, 'description' => 'Website name (its page name, e.g. "example")'],
+			'title' => $columns['title'],
+			'name' => ['type' => 'string', 'maxLength' => 128, 'description' => 'Page name, its API path data-tables/{name}/ (default: from the title)'],
+			'columns' => $columns['columns'],
+			'rows' => $columns['rows'],
+			'published' => ['type' => 'boolean', 'default' => false, 'description' => 'Publish it at once (default: unpublished)'],
+		],
+		'additionalProperties' => false,
+	],
+	'execute' => function (array $input) use ($tables) {
+		$website = $tables->website($input['website']);
+		$container = $tables->container($website);
+		$json = isset($input['columns']) || isset($input['rows'])
+			? json_encode(['columns' => $input['columns'] ?? [], 'rows' => $input['rows'] ?? []], JSON_UNESCAPED_UNICODE)
+			: '';
+		$page = $tables->write(fn(JsonApi $api) => $api->createPage(array_filter([
+			'template' => 'data_table',
+			'parent' => $container->id,
+			'name' => $input['name'] ?? null,
+			'published' => $input['published'],
+			'fields' => ['title' => $input['title']] + ($json !== '' ? ['json_data' => $json] : []),
+		], fn($v) => $v !== null)));
+		return $tables->data(wire()->pages->getFresh($page->id));
+	},
+];

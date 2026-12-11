@@ -21,14 +21,20 @@ class Websites extends Wire {
 	 * Templates of the website structure (not offered as page or item templates)
 	 */
 	const structureTemplates = [
-		'home', 'website', 'website_pages', 'website_menus', 'website_collections', 'website_blocks',
-		'menu', 'menu_item', 'collection', 'block',
+		'home', 'website', 'website_pages', 'website_menus', 'website_data_tables', 'website_collections',
+		'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'block',
 	];
 
 	/**
 	 * Child templates only website admins may add
 	 */
 	const adminOnlyTemplates = ['menu', 'collection'];
+
+	/**
+	 * Templates website editors edit but only website admins add, delete, sort or rename: data
+	 * tables (editors change rows and column labels, admins also the columns)
+	 */
+	const adminStructureTemplates = ['data_table'];
 
 	/**
 	 * Templates only superusers add, edit or delete: block types, built by developers in the
@@ -96,7 +102,7 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * The container a page is in (pages, menus, collections, blocks), null for the website itself
+	 * The container a page is in (pages, menus, data-tables, collections, blocks), null for the website itself
 	 *
 	 * @param Page $page
 	 * @return string|null
@@ -153,6 +159,7 @@ class Websites extends Wire {
 			case 'website_menus': return ['menu'];
 			case 'menu':
 			case 'menu_item': return ['menu_item'];
+			case 'website_data_tables': return ['data_table'];
 			case 'website_collections': return ['collection'];
 			case 'collection':
 				$template = $parent instanceof CollectionPage ? $parent->itemTemplate() : null;
@@ -355,7 +362,7 @@ class Websites extends Wire {
 		// Containers, and the children of each kind, in one query each, not one per website
 		WebsitePage::loadContainers($websites);
 		$children = [];
-		foreach(['collections', 'menus', 'blocks'] as $name) {
+		foreach(['collections', 'menus', 'data-tables', 'blocks'] as $name) {
 			$containers = [];
 			foreach($websites as $website) $containers[] = $website->container($name);
 			$children[$name] = $this->childrenOf($containers);
@@ -383,6 +390,13 @@ class Websites extends Wire {
 			foreach($children['menus'][$website->container('menus')->id] ?? [] as $m) {
 				$menus[] = ['id' => $m->id, 'name' => $m->name, 'title' => $title($m)];
 			}
+			// Data tables are optional: an unpublished data-tables container turns them off
+			$tablesContainer = $website->container('data-tables');
+			$tablesOn = $tablesContainer->id && !$tablesContainer->isUnpublished();
+			$dataTables = [];
+			if($tablesOn) foreach($children['data-tables'][$tablesContainer->id] ?? [] as $t) {
+				$dataTables[] = ['id' => $t->id, 'name' => $t->name, 'title' => $title($t), 'published' => !$t->isUnpublished(), 'hidden' => $t->isHidden()];
+			}
 			$blocks = [];
 			foreach($children['blocks'][$website->container('blocks')->id] ?? [] as $b) {
 				$blocks[] = ['id' => $b->id, 'name' => $b->name, 'title' => $title($b), 'usage' => $usage[$b->id] ?? 0];
@@ -401,10 +415,13 @@ class Websites extends Wire {
 				'pageTemplates' => $website->pageTemplates(),
 				'pagesId' => $website->container('pages')->id ?: null,
 				'menusId' => $website->container('menus')->id ?: null,
+				// Null when the website has no data tables (its container is missing or unpublished)
+				'dataTablesId' => $tablesOn ? $tablesContainer->id : null,
 				'collectionsId' => $website->container('collections')->id ?: null,
 				'blocksId' => $website->container('blocks')->id ?: null,
 				'collections' => $collections,
 				'menus' => $menus,
+				'dataTables' => $dataTables,
 				'blocks' => $blocks,
 			];
 		}
@@ -486,7 +503,7 @@ class Websites extends Wire {
 
 		$allowed = array_values(array_diff($this->allowedChildTemplates($parent) ?? [], self::superuserOnlyTemplates));
 		if(!$this->isWebsiteAdmin($user)) {
-			$allowed = array_values(array_diff($allowed, self::adminOnlyTemplates, array_values(WebsitePage::containers)));
+			$allowed = array_values(array_diff($allowed, self::adminOnlyTemplates, self::adminStructureTemplates, array_values(WebsitePage::containers)));
 		}
 		return $template ? in_array($template->name, $allowed, true) : count($allowed) > 0;
 	}
@@ -501,6 +518,7 @@ class Websites extends Wire {
 	 */
 	public function canDelete(Page $page, ?User $user = null): bool {
 		if($page instanceof WebsitePage) return false;
+		if(!$this->mayChangeStructure($page, $user)) return false;
 		return $this->canEdit($page, $user) && ($user ?: $this->wire()->user)->hasPermission('page-delete');
 	}
 
@@ -514,7 +532,23 @@ class Websites extends Wire {
 	 */
 	public function canSort(Page $page, ?User $user = null): bool {
 		if($page instanceof WebsitePage) return false;
+		if(!$this->mayChangeStructure($page, $user)) return false;
 		return $this->canEdit($page, $user) && ($user ?: $this->wire()->user)->hasPermission('page-sort');
+	}
+
+	/**
+	 * May the user add, delete, sort or rename the page and change its structure (a data
+	 * table's columns)? False only for website editors on adminStructureTemplates.
+	 *
+	 * @param Page $page
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function mayChangeStructure(Page $page, ?User $user = null): bool {
+		if(!in_array($page->template->name, self::adminStructureTemplates, true)) return true;
+		$user = $user ?: $this->wire()->user;
+		return !$this->isWebsiteUser($user) || $this->isWebsiteAdmin($user);
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -565,6 +599,7 @@ class Websites extends Wire {
 
 		if($page instanceof CollectionPage) $this->checkCollection($page);
 		if($page->template->name === 'block') $this->checkBlockType($page);
+		if($page instanceof DataTablePage) $this->checkDataTable($page, $website);
 		$this->checkReferences($page);
 	}
 
@@ -579,6 +614,43 @@ class Websites extends Wire {
 		if($blockType->id && !$blockType->isChanged('json_data')) return;
 		$schema = BlockSchema::parseSchema((string) $blockType->getUnformatted('json_data'));
 		$blockType->set('json_data', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+	}
+
+	/**
+	 * Data table: its json_data is valid (DataTablePage::parse()), stored normalized. Website
+	 * editors change rows and column labels only: not the columns' names, types, order or
+	 * translatability, nor the table's name.
+	 *
+	 * @param DataTablePage $table
+	 * @param WebsitePage|null $website
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkDataTable(DataTablePage $table, ?WebsitePage $website): void {
+		$structure = $this->mayChangeStructure($table);
+		if($table->id && !$structure && $table->isChanged('name')) {
+			throw new WebsiteRuleException('Only website admins can rename a data table', ['name' => 'Only website admins can change this']);
+		}
+		// A new table is active in every language (LanguageSupportPageNames): its cells hold the
+		// translations. Tables added in the admin or JsonApi get the container's languages
+		// (every language, WebsitePage::activateInAllLanguages()); this covers the PHP API
+		$languages = $this->wire()->languages;
+		if(!$table->id && $languages && $this->wire()->modules->isInstalled('LanguageSupportPageNames')) {
+			foreach($languages as $language) if(!$language->isDefault()) $table->set("status$language->id", 1);
+		}
+		if($table->id && !$table->isChanged('json_data')) return;
+		$languages = $website ? $website->languageNames() : [];
+		$data = DataTablePage::parse((string) $table->getUnformatted('json_data'), $languages);
+		if($table->id && !$structure) {
+			$stored = $this->wire()->pages->getFresh($table->id);
+			$before = $stored instanceof DataTablePage ? $stored->tableData()['columns'] : [];
+			if(DataTablePage::structure($before) !== DataTablePage::structure($data['columns'])) {
+				throw new WebsiteRuleException('Only website admins can add, remove, reorder or change columns', [
+					'json_data.columns' => 'Only website admins can change the columns',
+				]);
+			}
+		}
+		$table->set('json_data', DataTablePage::encode($data));
 	}
 
 	/**

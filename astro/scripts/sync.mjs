@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const contentDir = join(root, "src/content");
-const types = ["global", "pages", "menus", "collections"];
+const types = ["global", "pages", "menus", "collections", "data-tables"];
 
 const { API_URL, PW_ENV, PW_API_KEY } = process.env;
 if (!API_URL) throw new Error("API_URL is not set (.env)");
@@ -74,6 +74,11 @@ async function fetchLanguage(apiLang) {
       items.push(...next.items);
     }
     files[`collections/${name}.json`] = { sort, ...first, start: 0, limit: items.length, items };
+  }
+
+  // Data tables (none when the website has them turned off)
+  for (const [sort, { name }] of (await get("data-tables/", apiLang)).items.entries()) {
+    files[`data-tables/${name}.json`] = { sort, ...(await get(`data-tables/${name}/`, apiLang)) };
   }
   return files;
 }

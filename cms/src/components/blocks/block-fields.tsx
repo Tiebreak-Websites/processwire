@@ -44,7 +44,7 @@ type Props = {
 /**
  * The fields of a block (its type's schema) with their values, side by side by column width.
  * Kinds whose stored value matches JsonApi's format use the page form's components
- * (components/fields); options, page references, images, files and lists have their own
+ * (components/fields); options, page references, data tables, images, files and lists have their own
  * controls, because block values store plain values, ids and basenames.
  */
 export function BlockFields(props: Props) {
@@ -138,6 +138,8 @@ function BlockField(props: FieldProps) {
       return <OptionsControl {...props} field={field} path={path} />
     case "page":
       return <PageControl {...props} field={field} path={path} />
+    case "datatable":
+      return <DataTableControl {...props} field={field} path={path} />
     case "image":
     case "file":
       return <MediaControl {...props} field={field} path={path} />
@@ -247,6 +249,28 @@ function PageControl({ def, field, path, value, onChange, editable, ctx, website
         choices={choices}
         selected={ids[0] ?? null}
         disabled={!editable || isPending}
+        invalid={!!ctx.errors[path]}
+        onChange={(id) => onChange(id)}
+      />
+    </FieldShell>
+  )
+}
+
+/**
+ * Data table: one of the website's tables (as /api/me/websites/ lists them; none while data
+ * tables are off), stored as its id. The public API returns the table itself.
+ */
+function DataTableControl({ field, path, value, onChange, editable, ctx, website }: ControlProps) {
+  const choices: Choice[] = website.dataTables.map((t) => ({ id: t.id, label: t.title || t.name, raw: {} }))
+  const id = typeof value === "number" ? value : null
+  if (id !== null && !choices.some((c) => c.id === id)) choices.push({ id, label: `#${id}`, raw: {} })
+  return (
+    <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable}>
+      <ChoiceSelect
+        id={fieldId(path)}
+        choices={choices}
+        selected={id}
+        disabled={!editable}
         invalid={!!ctx.errors[path]}
         onChange={(id) => onChange(id)}
       />

@@ -5,7 +5,9 @@
     "skip_to_content": "Skip to content",
     "menu": "Menu",
     "primary_navigation": "Primary",
-    "get_started": "Get started"
+    "get_started": "Get started",
+    "yes": "Yes",
+    "no": "No"
   },
   "es": {
     "title": "Spanish",
@@ -13,6 +15,8 @@
     "skip_to_content": "Saltar al contenido",
     "menu": "Menú",
     "primary_navigation": "Principal",
-    "get_started": "Empezar"
+    "get_started": "Empezar",
+    "yes": "Sí",
+    "no": "No"
   }
 }

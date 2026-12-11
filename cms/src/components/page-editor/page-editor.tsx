@@ -1,15 +1,19 @@
-import { useMemo, useState, type ReactNode } from "react"
+import { useId, useMemo, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
 import { useBlocker } from "@tanstack/react-router"
 import { z } from "zod"
 
 import { FieldList, emptyValue, isEditable, isEmptyValue, isVisible, ordered, splitTabs, toWriteValue, withCreateAccess } from "@/components/fields"
+import { useEditActionsTarget } from "@/components/edit-actions"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { ApiError } from "@/lib/api"
 import { meQueryOptions } from "@/lib/auth"
+import { cn } from "@/lib/utils"
 import {
   languagesQueryOptions,
   pw,
@@ -38,7 +42,8 @@ export type PageEditorProps = {
   title: string
   /**
    * `page` (default): a screen's main content: no card, the template's tabs above the fields,
-   * actions in a bar fixed to the bottom. `plain`: inside a Sheet or Dialog.
+   * actions in a bar fixed to the bottom, or in an EditLayout the sidebar's first card (large
+   * screens). `plain`: inside a Sheet or Dialog.
    */
   variant?: "page" | "plain"
   submitLabel?: string
@@ -137,6 +142,8 @@ export function PageEditor({
 
   // Top-level tabs above the fields; inside dialogs (`plain`) they stay in the form
   const layout = useMemo(() => (variant === "page" ? splitTabs(set) : { rest: set, tabs: [] }), [set, variant])
+  const formId = useId()
+  const actionsTarget = useEditActionsTarget()
   const [tab, setTab] = useState<string | null>(null)
   const activeTab = tab && layout.tabs.some((t) => t.field.name === tab) ? tab : (layout.tabs[0]?.field.name ?? "")
   const tabOf = (errorKey: string) => layout.tabs.find((t) => t.set.order.includes(errorKey.split(".")[0]))
@@ -257,7 +264,8 @@ export function PageEditor({
         )
       )}
       {canSave && (
-        <Button type="submit" disabled={save.isPending || (!isCreate && !dirty)}>
+        // Through `form`: in the sidebar's card the button is outside the form element
+        <Button type="submit" form={formId} disabled={save.isPending || (!isCreate && !dirty)}>
           {save.isPending && <Spinner data-icon="inline-start" />}
           {submitLabel ?? (isCreate ? `Add ${title.toLowerCase()}` : "Save changes")}
         </Button>
@@ -265,8 +273,13 @@ export function PageEditor({
     </>
   )
 
+  // With a sidebar (EditLayout), large screens show the actions as its first card
+  const sidebarActions = variant === "page" && actionsTarget
+  const actionBar = <ActionBar className={sidebarActions ? "lg:hidden" : undefined}>{actions}</ActionBar>
+
   return (
     <form
+      id={formId}
       noValidate
       aria-label={title}
       onSubmit={(event) => {
@@ -294,12 +307,12 @@ export function PageEditor({
             })}
           </TabsList>
           {body}
-          <ActionBar>{actions}</ActionBar>
+          {actionBar}
         </Tabs>
       ) : variant === "page" ? (
         <div className="flex flex-col gap-6">
           {body}
-          <ActionBar>{actions}</ActionBar>
+          {actionBar}
         </div>
       ) : (
         <div className="flex flex-col gap-6">
@@ -307,6 +320,18 @@ export function PageEditor({
           <div className="flex justify-end gap-2">{actions}</div>
         </div>
       )}
+      {sidebarActions &&
+        createPortal(
+          <Card size="sm">
+            <CardContent className="flex flex-col gap-3">
+              <p className="text-muted-foreground text-xs" aria-live="polite">
+                {isCreate ? "Not saved yet" : dirty ? "Unsaved changes" : "All changes saved"}
+              </p>
+              <div className="flex flex-wrap justify-end gap-2 [&>button]:flex-1">{actions}</div>
+            </CardContent>
+          </Card>,
+          actionsTarget,
+        )}
     </form>
   )
 }
@@ -315,9 +340,14 @@ export function PageEditor({
  * A screen's form actions (Discard, Save): a bar stuck to the bottom of the window while the
  * form is longer than it, across the content area's padding.
  */
-export function ActionBar({ children }: { children: ReactNode }) {
+export function ActionBar({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky bottom-0 z-10 -mx-4 flex justify-end gap-2 border-t px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
+    <div
+      className={cn(
+        "bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky bottom-0 z-10 -mx-4 flex justify-end gap-2 border-t px-4 py-3 backdrop-blur md:-mx-6 md:px-6",
+        className,
+      )}
+    >
       {children}
     </div>
   )

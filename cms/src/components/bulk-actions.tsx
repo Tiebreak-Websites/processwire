@@ -1,14 +1,18 @@
 import { useEffect, type ReactNode } from "react"
-import { IconX } from "@tabler/icons-react"
+import { IconX, type Icon as TablerIcon } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
+import { Spinner } from "@/components/ui/spinner"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { cn } from "@/lib/utils"
 
 /**
  * Floating bar for actions on the selected rows of a table (DESIGN.md → "Bulk actions"):
  * bottom center of the window while something is selected, with the count, the actions and
- * Clear. Escape clears the selection too. Put the grid's actions in it as buttons
- * (`variant="ghost" size="sm"`).
+ * Clear. Escape clears the selection too. Actions are ghost buttons with a label
+ * (`variant="ghost" size="sm"`, collections) or, where there are many, `BulkActionButton`s:
+ * icons with their name in a tooltip (data tables).
  */
 export function BulkActionBar({
   count,
@@ -53,5 +57,49 @@ export function BulkActionBar({
         </div>
       )}
     </>
+  )
+}
+
+/**
+ * An action of the bulk bar: an icon button, its name in a tooltip and as its accessible name.
+ * `note` adds to the tooltip ("Applies to 2 items"); `pending` shows a spinner instead of the
+ * icon; `destructive` for Delete.
+ */
+export function BulkActionButton({
+  label,
+  icon: Icon,
+  onClick,
+  disabled,
+  pending,
+  destructive,
+  note,
+}: {
+  label: string
+  icon: TablerIcon
+  onClick: () => void
+  disabled?: boolean
+  pending?: boolean
+  destructive?: boolean
+  note?: string
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={note ? `${label} (${note})` : label}
+            disabled={disabled}
+            className={cn(destructive && "text-destructive hover:text-destructive")}
+            onClick={onClick}
+          />
+        }
+      >
+        {pending ? <Spinner /> : <Icon />}
+      </TooltipTrigger>
+      <TooltipContent>{note ? `${label} · ${note}` : label}</TooltipContent>
+    </Tooltip>
   )
 }

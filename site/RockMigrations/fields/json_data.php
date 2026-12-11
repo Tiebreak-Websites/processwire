@@ -6,7 +6,8 @@ namespace ProcessWire;
  * Field: json_data
  *
  * JSON document. On a block type (block template): the block's schema. On a block of a
- * page (blocks repeater): the block's values, keyed by schema field name. See site/AGENTS.md.
+ * page (blocks repeater): the block's values, keyed by schema field name. On a data table
+ * (data_table template): its columns and rows (DataTablePage). See site/AGENTS.md.
  */
 return [
 	'type' => 'textarea',

@@ -1,6 +1,6 @@
 ---
 name: astro-blocks
-description: Block workflows of the Astro starter - rendering the CMS's block types with components found automatically at src/components/blocks/<type>/Block.astro, the props a block gets (data, block, page), the shape of block data per field kind (text, rich text, page references, collections, images, groups, repeaters, options), the Blocks renderer and its missing-component notice. Use when a new block type is created in the CMS, changing how a block looks, reading a block's fields, or debugging a block that doesn't render or renders empty.
+description: Block workflows of the Astro starter - rendering the CMS's block types with components found automatically at src/components/blocks/<type>/Block.astro, the props a block gets (data, block, page), the shape of block data per field kind (text, rich text, page references, collections, data tables, images, groups, repeaters, options), the Blocks renderer and its missing-component notice. Use when a new block type is created in the CMS, changing how a block looks, reading a block's fields, or debugging a block that doesn't render or renders empty.
 ---
 
 # Blocks
@@ -77,7 +77,8 @@ language; translate `title` and labels):
 - `name`: lowercase letters, digits and `_` (it's the component's folder name too).
 - Kinds: `text`, `textarea`, `richtext`, `integer`, `decimal`, `checkbox`, `toggle`,
   `options` (`options`, `multiple`), `datetime`, `email`, `url`, `page` (`templates`, e.g.
-  `["collection"]`; `multiple`), `image` / `file` (`maxFiles`: 1 for one), `repeater`
+  `["collection"]`; `multiple`), `datatable` (one of the website's data tables), `image` /
+  `file` (`maxFiles`: 1 for one), `repeater`
   (`fields`, `maxItems`; not nested), `group` (`field`: an existing field group of the CMS,
   e.g. `button` = title, link_page, link_url, new_tab), `tab` (form layout only, no value).
 - Optional keys: `label`, `description`, `required`, `columnWidth`, `maxlength`, `min`/`max`,
@@ -101,6 +102,7 @@ below.
 | datetime | ISO 8601 string |
 | email, url | string |
 | page | `{ id, name, template, title, path }` (link with `path`) or `null`; a list when `multiple`. A collection: `{ …, collection: "faq" }` → `getCollection(ref.collection, Astro)` |
+| datatable | the table itself: `{ name, title, columns, rows }` or `null` → `<DataTable table={data.table} />` (`astro-data-tables`) |
 | image, file | `{ url, basename, description, width, height, … }` or `null` (a list unless `maxFiles` is 1) → `<AstroImage image={…} />` |
 | group | object of the group's fields (e.g. `button: { title, link_page, link_url, new_tab }`) |
 | repeater | list of objects with its sub-fields |

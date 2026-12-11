@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-websites
-description: Workflows for the structure of the headless multisite CMS - websites (`website` pages under the root) and their containers (pages, menus, collections, blocks), page templates (blocks-page, basic-page), collections (one item template, table columns), menus and menu items, website users and access (website-admin / website-editor roles, the `websites` user field, access hooks in site/hooks/access/), structure rules (Websites::checkSave, WebsiteRuleException 422s), published and hidden status, and what is core schema versus schema made in the admin. Use when adding a website, page template, collection or menu, deciding where new content or a new field belongs, giving a user access to a website, changing access or structure rules, or debugging a 403/422 when saving pages, a page or collection missing from the CMS, or a user who sees too much or too little.
+description: Workflows for the structure of the headless multisite CMS - websites (`website` pages under the root) and their containers (pages, menus, data-tables, collections, blocks), page templates (blocks-page, basic-page), collections (one item template, table columns), data tables (data_table pages, columns and rows in json_data, turned off per website by unpublishing its data-tables page), menus and menu items, website users and access (website-admin / website-editor roles, the `websites` user field, access hooks in site/hooks/access/), structure rules (Websites::checkSave, WebsiteRuleException 422s), published and hidden status, and what is core schema versus schema made in the admin. Use when adding a website, page template, collection, data table or menu, deciding where new content or a new field belongs, giving a user access to a website, changing access or structure rules, or debugging a 403/422 when saving pages, a page or collection missing from the CMS, or a user who sees too much or too little.
 ---
 
 # Website structure workflows
@@ -54,11 +54,11 @@ unpublished page hides its subtree.
      rules reject those.
    - Title, Website URL (the front end's address), **Languages**, **Page templates**
      (empty = `blocks-page`). Languages and page templates are superuser-only.
-2. Save: the `pages/`, `menus/`, `collections/`, `blocks/` containers are created
+2. Save: the `pages/`, `menus/`, `data-tables/`, `collections/`, `blocks/` containers are created
    (`site/hooks/websites/create-containers.php`).
 3. In the CMS (or admin): create the home page, a page named `home` directly under
    `pages/` (its path is `/`), block types (developers), menus and collections.
-4. Give users access (section 5). The website appears in their CMS website switcher.
+4. Give users access (section 6). The website appears in their CMS website switcher.
 5. Check `GET /api/{name}/` (`processwire-cms-api`).
 
 From code (seeds, tests): see `site/seeds/example.php`. From a front end's content (public API
@@ -108,7 +108,25 @@ It gives the collection its own item template, allowed only under `collection` p
    submenus, each linking to a page of the same website (`link_page`) or an address
    (`link_url`). Items linking to non-public pages are left out of the API.
 
-## 5. Users and access
+## 5. Data tables
+
+A data table is one `data_table` page under the website's `data-tables/`: columns and rows in
+`json_data` (format: `site/classes/DataTablePage.php`). For tabular data with hundreds of rows
+at most; items that need real fields, files or their own status are a collection.
+
+- **Turn on or off per website:** publish or unpublish the website's `data-tables` page in the
+  admin. Off: no Data tables screen in the CMS, none in the public API.
+- **Create:** CMS → Data tables → New table (website admins), or the admin (title, name; the
+  JSON can stay empty). Website admins add and change columns in the grid; editors edit the
+  title, rows and column labels (`Websites::adminStructureTemplates`, checked in `checkDataTable()`).
+- **Import / export:** CSV import and export from the table's settings menu in the CMS, in the
+  browser (an import is saved with Save like any grid change).
+- **Use from content:** collection items and page templates get the `data_table` field
+  (Collection builder → existing fields); blocks get a field of kind `datatable` (block
+  builder). The public API embeds the referenced table.
+- Public: `GET /api/{website}/data-tables/` and `…/data-tables/{name}/`.
+
+## 6. Users and access
 
 - Roles: **website-editor** (pages, collection items, menus of their websites) and
   **website-admin** (also website settings; may add menus and collections). Block types
@@ -127,7 +145,7 @@ It gives the collection its own item template, allowed only under `collection` p
   (`processwire-auth`) and check `/api/me/websites/` and JsonApi `access` flags. The CMS
   reads those flags; never hard-code access in the app.
 
-## 6. Change the structure or access rules
+## 7. Change the structure or access rules
 
 - Structure rules run on every save for everyone (`Websites::checkSave()`, hook
   `site/hooks/websites/check-structure-rules.php`) and throw `WebsiteRuleException` with
@@ -146,4 +164,7 @@ It gives the collection its own item template, allowed only under `collection` p
 | Collection or menu missing from the CMS | The app has an old `/api/me/websites/` (reload), or it's under another website's container. The CMS lists every collection, unpublished or without an item template too; the public API only published ones |
 | Page template not offered in New page | Not in the website's Page templates field |
 | Website name rejected | Reserved name or taken by an ApiRouter route |
+| No Data tables in the CMS sidebar | The website's `data-tables` page is unpublished (turned off) or missing (run the migration) |
+| Data table 404 in one language | The table is inactive in it ("Active" next to the language's page name); tables are created active in every language |
+| 422 "Only website admins can change the columns" | A website editor changed a column's name, type, order or Translatable; editors change rows and labels only |
 | Editor sees nothing in the CMS | No websites in their `websites` field |

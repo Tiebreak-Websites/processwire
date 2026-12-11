@@ -1,6 +1,6 @@
 ---
 name: astro-content
-description: Content workflows of the Astro starter - the ProcessWire SDK in src/api/pw/ (pwFetch, pwGet, pages, collections, menus, static-paths, global), CONTENT_SOURCE=api|local and the local JSON content in src/content/, npm run sync (CMS → local content, images, files) and npm run sync-up (local content → a ProcessWire website through the WebsiteImport module), languages (languages.json, apiLang, ?lang). Use when fetching content in a page or component, adding an SDK function, switching between API and local content, editing or writing local JSON content by hand, syncing a website down or seeding one up, or debugging missing, wrong-language or 404 content.
+description: Content workflows of the Astro starter - the ProcessWire SDK in src/api/pw/ (pwFetch, pwGet, pages, collections, menus, data tables, static-paths, global), CONTENT_SOURCE=api|local and the local JSON content in src/content/, npm run sync (CMS → local content, images, files) and npm run sync-up (local content → a ProcessWire website through the WebsiteImport module), languages (languages.json, apiLang, ?lang). Use when fetching content in a page or component, adding an SDK function, switching between API and local content, editing or writing local JSON content by hand, syncing a website down or seeding one up, or debugging missing, wrong-language or 404 content.
 ---
 
 # Content: SDK, local content, sync
@@ -32,6 +32,7 @@ If this skill disagrees with those files, the files win; update this skill.
 import { getPage, getParent, getPages } from "@src/api/pw/pages";
 import { getCollection, getCollections } from "@src/api/pw/collections";
 import { getMenu, getMenus } from "@src/api/pw/menus";
+import { getDataTable, getDataTables } from "@src/api/pw/data-tables";
 import { getCommon } from "@src/api/pw/global";
 
 const page = await getPage(1054, Astro);           // by id (static builds: Astro.props.id)
@@ -39,12 +40,13 @@ const team = await getPage("/about/team/", Astro); // by website path; null when
 const parent = await getParent(page, Astro);       // null for top-level pages
 const faq = await getCollection("faq", Astro);     // all items; { limit: 3 } for a slice
 const main = await getMenu("main", Astro);         // nested items: { title, url, page, external, newTab, children }
+const prices = await getDataTable("prices", Astro); // { name, title, columns, rows }; null when not found
 const { website } = await getCommon(Astro);        // name, title, url, languages, settings
 ```
 
 Always pass `Astro`: it carries the request's language and API URL (server mode). Shapes:
 `/api/{website}/` endpoints (`pages/{id}/`: route + `seo`, `fields`, `blocks`). Showing
-collections and menus: `astro-collections`, `astro-menus`.
+collections, menus and data tables: `astro-collections`, `astro-menus`, `astro-data-tables`.
 
 ### Add an SDK function
 
@@ -63,6 +65,7 @@ src/content/
   pages/{lang}/about.json, about/team.json    "/about/", "/about/team/"
   menus/{lang}/{name}.json                    menus/{name}/ + title
   collections/{lang}/{name}.json              collections/{name}/, all items
+  data-tables/{lang}/{name}.json              data-tables/{name}/
 ```
 
 - `{lang}` is the site's language code from `src/data/languages.json` (`en`, `es`), not the
@@ -147,6 +150,18 @@ A link to a page has `url` and `page.path` (the same path); an address has `url`
 ] }
 ```
 
+**`data-tables/{lang}/{name}.json`**: a data table, as the API returns it.
+
+```json
+{ "name": "prices", "title": "Prices",
+  "columns": [ { "name": "plan", "label": "Plan", "type": "text" }, { "name": "price", "label": "Price", "type": "number" } ],
+  "rows": [ { "plan": "Basic", "price": 9 }, { "plan": "Pro", "price": 29 } ] }
+```
+
+The same `name`, columns and rows (in the same order) in every language; only text and labels
+differ. Types: text, textarea, number, checkbox, url. A block or item that shows a table
+references it as `{ "name": "prices" }` (or the whole table, as sync writes it).
+
 Item `fields` must be existing CMS fields (`body`, `summary`, `image`, `images`,
 `link_url`…): the import creates a missing item template from them, never new fields. Item
 `name`: lowercase, the same in every language.
@@ -174,7 +189,7 @@ In DDEV: `ddev exec -d /var/www/html/astro npm run sync` (`ddev astro sync` runs
   written unless every request succeeds. Your own files outside those `cms/` folders are kept.
 - **sync-up** sends everything in one request to `POST /api/website-import/import/` (the
   WebsiteImport module must be installed on that ProcessWire): website, block types,
-  collections, pages, blocks, menus, and the files of local urls (base64). Needs `PW_API_KEY`
+  data tables, collections, pages, blocks, menus, and the files of local urls (base64). Needs `PW_API_KEY`
   of a developer (superuser with the `developer` role). Creates and updates, never deletes;
   all or nothing. For seeding a website; afterwards the CMS is the source.
 - **Seeding production:** the WebsiteImport module's `API.md` (CMS repository,

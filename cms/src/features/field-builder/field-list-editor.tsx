@@ -38,6 +38,8 @@ export type Draft = Omit<BlockFieldDef, "kind" | "fields"> & {
 
 /** What a builder allows, and its Add field picker */
 export type FieldPolicy = {
+  /** Kinds this builder can't make (its kind select and Add field picker leave them out) */
+  excludeKinds?: BlockKind[]
   /** Why the name can't change, or null */
   nameLock: (draft: Draft, depth: number) => string | null
   /** Why the kind can't change, or null */
@@ -291,7 +293,7 @@ function DraftSettings({
   const kindLock = readOnly ? "Shared: edited in ProcessWire." : policy.kindLock(draft, depth)
   const settingsLock = readOnly ? "Shared: edited in ProcessWire." : policy.settingsLock(draft, depth)
   const translatableLock = readOnly ? "Shared: edited in ProcessWire." : (policy.translatableLock ?? policy.kindLock)(draft, depth)
-  const kinds = FIELD_KINDS.filter((k) => depth === 0 || k !== "repeater")
+  const kinds = FIELD_KINDS.filter((k) => (depth === 0 || k !== "repeater") && !policy.excludeKinds?.includes(k))
   const group = draft.kind === "group" ? policy.groupInfo(draft) : null
   const pageTarget = !draft.templates?.length
     ? "pages"

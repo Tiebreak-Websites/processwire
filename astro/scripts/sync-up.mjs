@@ -1,6 +1,6 @@
 /**
  * npm run sync-up: create or complete the website in ProcessWire from src/content/
- * (every language in src/data/languages.json): website, block types, collections (and a
+ * (every language in src/data/languages.json): website, block types, data tables, collections (and a
  * missing item template, from existing fields), pages with fields, SEO and blocks, menus.
  * The reverse of npm run sync, for seeding a new website. Creates and updates, never deletes.
  *
@@ -77,6 +77,8 @@ async function languageContent(code) {
     pages,
     menus: (await files(join(contentDir, "menus", code))).map(({ name, data }) => ({ ...withoutSort(data), name, items: menuItems(data.items) })),
     collections: (await files(join(contentDir, "collections", code))).map(({ data }) => withoutSort(data)),
+    // Named by their file when the JSON has no name
+    dataTables: (await files(join(contentDir, "data-tables", code))).map(({ name, data }) => ({ name, ...withoutSort(data) })),
   };
 }
 

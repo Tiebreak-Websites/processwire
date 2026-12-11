@@ -27,6 +27,7 @@ this skill.
 | Block type | `block` page under `{website}/blocks/` | `title`, `json_data` = `{ "fields": [ … ] }` |
 | Block on a page | item of the page's `blocks` repeater | `block` (type), `json_data` (values by field name), `images`, `files` |
 | Field group | a FieldsetPage field (e.g. `button`), made in the ProcessWire admin | its sub-fields, offered as kind `group` |
+| Data table field | kind `datatable` | a data table of the website (`data_table` page) by ID; the public API embeds the table `{ name, title, columns, rows }` (`site/AGENTS.md` → "Data tables") |
 
 - **Block types belong to one website.** The `block` field only offers the page's website's
   types (`site/hooks/websites/block-type-options.php`); references across websites are rejected.

@@ -31,11 +31,19 @@ return [
 	],
 	'[website]/index' => $tags + [
 		'parameters' => $lang,
-		'responses' => [200 => $website + ['pages' => 'string', 'menus' => 'string', 'collections' => 'string', 'blocks' => 'string', 'static-paths' => 'string']],
+		'responses' => [200 => $website + ['pages' => 'string', 'menus' => 'string', 'collections' => 'string', 'blocks' => 'string', 'data-tables' => 'string', 'static-paths' => 'string']],
 	],
 	'[website]/menus' => $tags + [
 		'parameters' => $lang,
 		'responses' => [200 => ['items' => 'array']],
+	],
+	'[website]/data-tables' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => ['items' => 'array']],
+	],
+	'[website]/data-tables/[table]' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => ['name' => 'string', 'title' => 'string', 'columns' => 'array', 'rows' => 'array']],
 	],
 	'[website]/collections' => $tags + [
 		'parameters' => $lang,

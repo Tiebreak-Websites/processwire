@@ -131,3 +131,4 @@ Also check by hand after front-door changes:
 | Files missing | The page's folder wasn't one of `filesDirCandidates()` (normal, secure, extended paths); check `snapshot.json` → `dirs` |
 | `has_parent` finds pages the snapshot missed (or the reverse) | `pageIds()` follows `parent_id`, never the `pages_parents` index, which can be stale |
 | Admin page form posts to the wrong URL | The form action must stay `./?{query}` (this URL) |
+| Data tables empty or gone after a restore | The snapshot is older than the tables (or than the `data-tables` container, 2026-12): the container is created again, empty, and the report warns. Data tables are in every newer snapshot, rows included (`json_data` of `data_table` pages) |

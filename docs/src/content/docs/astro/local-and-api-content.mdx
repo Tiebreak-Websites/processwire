@@ -20,6 +20,7 @@ src/content/
   pages/{lang}/about.json        /about/
   menus/{lang}/{name}.json
   collections/{lang}/{name}.json
+  data-tables/{lang}/{name}.json
 ```
 
 A hand-written page needs `title`, `template` and its `blocks` or `fields`. Keep the same
@@ -36,8 +37,8 @@ ddev exec -d /var/www/html/astro npm run sync
 
 ## Sync up: npm run sync-up
 
-Creates or completes the website in the CMS from `src/content/`: block types, collections,
-pages, blocks and menus. Use it once, to seed a new website. After that the CMS is the source
+Creates or completes the website in the CMS from `src/content/`: block types, data tables,
+collections, pages, blocks and menus. Use it once, to seed a new website. After that the CMS is the source
 of content.
 
 ```bash

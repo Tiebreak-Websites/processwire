@@ -17,9 +17,15 @@ class WebsitePage extends Page {
 	const containers = [
 		'pages' => 'website_pages',
 		'menus' => 'website_menus',
+		'data-tables' => 'website_data_tables',
 		'collections' => 'website_collections',
 		'blocks' => 'website_blocks',
 	];
+
+	/**
+	 * Titles of new containers (default: the name, capitalized)
+	 */
+	const containerTitles = ['data-tables' => 'Data tables'];
 
 	/**
 	 * Fields of the website page only superusers may change (set in the ProcessWire admin)
@@ -32,7 +38,7 @@ class WebsitePage extends Page {
 	/**
 	 * A container of this website
 	 *
-	 * @param string $name One of the keys of self::containers: pages, menus, collections, blocks
+	 * @param string $name One of the keys of self::containers: pages, menus, data-tables, collections, blocks
 	 * @return Page|NullPage
 	 *
 	 */
@@ -69,6 +75,8 @@ class WebsitePage extends Page {
 	/**
 	 * Create the containers that are missing (idempotent)
 	 *
+	 * An unpublished container is not missing: unpublishing data-tables turns them off.
+	 *
 	 * @return int Number of containers created
 	 *
 	 */
@@ -77,10 +85,30 @@ class WebsitePage extends Page {
 		if(!$this->id || $this->isTrash()) return 0;
 		foreach(self::containers as $name => $template) {
 			if($this->container($name)->id) continue;
-			$this->wire()->pages->add($template, $this, $name, ['title' => ucfirst($name)]);
+			$container = $this->wire()->pages->add($template, $this, $name, ['title' => self::containerTitles[$name] ?? ucfirst($name)]);
+			$this->activateInAllLanguages($container);
 			$created++;
 		}
 		return $created;
+	}
+
+	/**
+	 * Make a container active in every language (LanguageSupportPageNames), so pages added to
+	 * it are too: new pages get their parent's languages, in the admin and in JsonApi
+	 *
+	 * @param Page $container
+	 *
+	 */
+	public function activateInAllLanguages(Page $container): void {
+		$languages = $this->wire()->languages;
+		if(!$container->id || !$languages || !$this->wire()->modules->isInstalled('LanguageSupportPageNames')) return;
+		$changed = false;
+		foreach($languages as $language) {
+			if($language->isDefault() || (int) $container->get("status$language->id") > 0) continue;
+			$container->set("status$language->id", Page::statusOn);
+			$changed = true;
+		}
+		if($changed) $container->save(['quiet' => true]);
 	}
 
 	/**

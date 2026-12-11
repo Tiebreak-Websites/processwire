@@ -6,7 +6,7 @@ namespace ProcessWire;
  * Hook: site/websites-create-containers
  *
  * After a website is saved, create its containers that are missing: pages, menus,
- * collections, blocks (idempotent).
+ * data-tables, collections, blocks (idempotent).
  */
 
 return [

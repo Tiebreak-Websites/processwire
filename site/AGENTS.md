@@ -28,6 +28,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
     menus/                     website_menus
       {menu}/                  menu
         {item}/                menu_item            nested for submenus
+    data-tables/               website_data_tables  optional: unpublish to turn data tables off
+      {table}/                 data_table           columns and rows in json_data
     collections/               website_collections
       {collection}/            collection           holds items of ONE template
         {item}/                {item template}
@@ -38,7 +40,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - A website is a child of the root with the `website` template. Its name is its API path
   (`/api/{website}/`), so it can't be a reserved API name (`auth`, `pw`, `openapi`,
   `abilities`, `mcp`, `oauth`, `me`).
-- The four containers are created automatically when a website is created.
+- The containers are created automatically when a website is created (and by the migration
+  for websites that miss one). They are active in every language, so pages added to them are too.
 - Pages never move between websites (superusers excepted).
 
 ## Rules for content modelling (people and agents)
@@ -54,11 +57,15 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
    fields before it are the Content tab (ProcessWire's own, mirrored by the CMS). Prefer a
    new block type (a `block` page under the website's `blocks/`) over a new page template;
    add a page template only for pages whose data must be real fields, and give it the SEO tab.
-3. **A collection holds items of exactly one template**, set in the collection's `templates`
+3. **Data tables or collections.** A data table (`data_table` under `data-tables/`) is one page
+   whose rows and columns are JSON: for tabular data shown as a table (prices, specifications,
+   opening hours), hundreds of rows at most, rows without their own status or URL. Anything
+   whose items need real fields, files, their own status or many rows is a collection.
+4. **A collection holds items of exactly one template**, set in the collection's `templates`
    field. Never mix item templates in one collection. Collections are data shown as tables
    in the CMS; anything that needs its own URL in the site belongs under `pages/`.
-4. **Block types belong to a website.** A block page holds its schema in `json_data`.
-5. **Field groups are FieldsetPage fields** (e.g. `button`: label, page or address, new tab;
+5. **Block types belong to a website.** A block page holds its schema in `json_data`.
+6. **Field groups are FieldsetPage fields** (e.g. `button`: label, page or address, new tab;
    a `slider`: a repeater of slides). Page templates use them as fields; every FieldsetPage
    is offered in the block builder as a field type (`group` fields,
    `site/classes/BlockSchema.php`), with its repeaters and nested groups. A group is defined
@@ -72,7 +79,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   field description keys (`name`, `kind`, `label`, `required`, `multilanguage`, `options`,
   `templates`, `maxFiles`, `fields`…) so the CMS renders them with its field components.
   Kinds: text, textarea, richtext, integer, decimal, checkbox, toggle, options, datetime,
-  email, url, page, image, file, repeater (a list of sub-fields, one level).
+  email, url, page, datatable (one of the website's data tables), image, file, repeater (a list
+  of sub-fields, one level).
 - Each schema field has a stable `name` that never changes once content exists (the label
   may). Text kinds are `multilanguage` unless set false.
 - **Block on a page** (item of the `blocks` repeater): `block` (reference to a block type of
@@ -101,13 +109,40 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   `required` on image/file fields is only enforced by the CMS form: files are uploaded to a
   block after it is saved.
 
+## Data tables
+
+- A **data table** (`data_table` template, `DataTablePage`, under `{website}/data-tables/`):
+  `title` and `json_data` = `{ "columns": [ { name, label, type, multilanguage } ], "rows": [ {
+  column name: value } ] }`, documented in `site/classes/DataTablePage.php`. Types: text,
+  textarea (several lines of plain text), number, checkbox, url. Rows are keyed by the column's `name`, so labels and the column order
+  can change freely. Labels and text cells (unless `multilanguage: false`) are translated like
+  block text: `{ "default": "…", "es": "…" }`, the website's languages.
+- Edited as a grid in the CMS app (Data tables, below Pages and Menus; a tab per table) and as
+  raw JSON in the ProcessWire admin. Checked and stored normalized on every save
+  (`Websites::checkDataTable()`), whoever writes.
+- **Optional per website:** unpublishing the website's `data-tables` page turns data tables
+  off: the CMS hides the screen (`dataTablesId` null in `/api/me/websites/`) and the public
+  API lists none. Each table is published, unpublished or hidden like any page.
+- **Referenced** from collection items and page templates with the `data_table` field (page
+  reference, one table of the same website), from blocks with the block field kind
+  `datatable`. The public API returns the referenced table itself (`{ name, title, columns,
+  rows }`), null when it isn't public.
+- **Abilities** (`site/abilities/data-tables/`, REST `/api/abilities/site/data-tables-…/run/`,
+  not MCP tools): `site/data-tables-list`, `-get` (stored form, every language), `-create`
+  (website admins) and `-update` (title, rows, appendRows, columns, name, published, hidden),
+  through JsonApi, so access and the structure rules are the CMS's.
+- In **snapshots** (rows included) and **website import** (`dataTables` documents, `npm run
+  sync-up`). The CMS imports and exports CSV in the browser (an import is saved with Save).
+
 ## Users and access
 
 - `website-admin` and `website-editor` roles, plus the `websites` field on the user: the
   websites the user works on. Both roles work only in the CMS app; non-superusers are kept
   out of the ProcessWire admin.
 - website-editor: pages, collection items and menus of their websites.
-  website-admin: also the website's settings, menus and collections.
+  website-admin: also the website's settings, menus and collections, and data tables'
+  structure: adding, deleting, sorting and renaming tables and changing their columns
+  (`Websites::adminStructureTemplates`). Editors edit a table's rows and column labels.
   Block types: superusers only (`Websites::superuserOnlyTemplates`), built by developers in
   the CMS app's block builder (BlocksBuilder module).
 - Access is enforced with hooks (`site/hooks/access/`, logic in `site/classes/Websites.php`),
@@ -137,6 +172,8 @@ save that breaks the structure with `WebsiteRuleException` (JsonApi: `422` with 
   under `pages/` and under pages; `menu` → `menu_item` (nested); `collection` under
   `collections/`; items of the collection's template in a collection; `block` under `blocks/`.
 - A collection has one item template, which can't change while items of another template exist.
+- A data table's `json_data` is valid (`DataTablePage::parse()`); website editors don't change
+  its columns (names, types, order, translatable) or its name.
 - Website names can't be API paths (`/api/{name}/` taken by a module or `site/api/`).
 - Page references only point to pages of the same website (or outside websites).
 - Pages don't move between websites (superusers excepted).
@@ -165,6 +202,8 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   | `GET /api/{website}/route/?path=/about/` | the same as `pages/?path=` (server-side rendering) |
   | `GET /api/{website}/menus/` | the menus { name, title, api } (`api`: the menu's endpoint) |
   | `GET /api/{website}/menus/{menu}/` | nested items { title, url, page, external, children } |
+  | `GET /api/{website}/data-tables/` | the data tables { name, title, api } (none when data tables are off) |
+  | `GET /api/{website}/data-tables/{table}/` | { name, title, columns [ { name, label, type } ], rows [ { column: value } ] }: every row has every column; text and textarea in `?lang`, numbers and urls null when empty, checkboxes true/false |
   | `GET /api/{website}/collections/` | the collections { name, title, itemTemplate, api } |
   | `GET /api/{website}/collections/{c}/` | items, `?start&limit` (max 500), in the collection's order |
   | `GET /api/{website}/collections/{c}/{item}/` | one item by name |
@@ -193,13 +232,13 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 - **Website import:** the WebsiteImport module (`site/modules/WebsiteImport/API.md`),
   `POST /api/website-import/import/` (developers: superuser + `developer` role), creates or
   completes a website from public API documents in each language (the Astro starter's
-  `npm run sync-up`), the reverse of `WebsiteApi`: website, block types, collections (a missing
-  item template from existing fields), pages, blocks, menus. Images and files with a local `url`
+  `npm run sync-up`), the reverse of `WebsiteApi`: website, block types, data tables,
+  collections (a missing item template from existing fields), pages, blocks, menus. Images and files with a local `url`
   come in the request (`files`, base64, checked against the target field); full URLs are
   downloaded. Creates and updates, never deletes; one transaction; `dryRun` by default.
 - **Website snapshots:** the WebsiteSnapshots module (`site/modules/WebsiteSnapshots/API.md`),
   `/api/website-snapshots/{website}/…` (superusers): take a snapshot of one website (its pages
-  in any status, blocks, FieldsetPage values and files, as a ZIP in
+  in any status, data tables, blocks, FieldsetPage values and files, as a ZIP in
   `site/assets/backups/snapshots/`), list, download, delete, and restore a website to one
   (same page IDs; pages made since removed, deleted ones back; a snapshot of the current state
   first). By hand only, no schedule. Not a replacement for whole-install backups. Also in the
@@ -237,7 +276,8 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Core schema | `site/RockMigrations/{fields,templates,roles}/` |
 | Hooks | `site/hooks/` (AutoloadHooks, one hook per file) |
 | Public and CMS endpoints | `site/api/` (ApiRouter) |
-| Structure, access, page classes | `site/classes/` (`Websites`, `WebsitePage`, `CollectionPage`) |
+| Structure, access, page classes | `site/classes/` (`Websites`, `WebsitePage`, `CollectionPage`, `DataTablePage`) |
+| Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`) |
 | Development seed | `site/seeds/example.php` |
 | CMS app | `cms/` |
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |

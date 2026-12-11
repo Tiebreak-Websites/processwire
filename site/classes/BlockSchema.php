@@ -18,7 +18,7 @@
  *
  * - name: [a-z][a-z0-9_]*, unique, never changes once content exists
  * - kind: text, textarea, richtext, integer, decimal, checkbox, toggle, options, datetime,
- *   email, url, page, image, file, repeater (a list of items with sub-`fields`, one level)
+ *   email, url, page, datatable, image, file, repeater (a list of items with sub-`fields`, one level)
  * - label, description, notes, columnWidth (10-100): form only
  * - required: a value is needed (the default language for multi-language text), once the block
  *   has any content (an empty block is a placeholder). For image and file only enforced by the
@@ -27,6 +27,8 @@
  * - maxlength (text kinds), min / max (integer, decimal), maxItems (repeater)
  * - options (options): [ { "value": "left", "title": "Left" } ]; multiple: several values
  * - templates (page): template names the pages must use (e.g. ["collection"]); multiple
+ * - datatable: one data table of the website (`data_table` page, DataTablePage); the public API
+ *   returns the table itself ({ name, title, columns, rows }), null when it isn't public
  * - maxFiles (image, file): 1 for a single file; 0 for any number
  * - group: a field group, `field` = the name of a FieldsetPage field (e.g. "button"). Its
  *   fields are that FieldsetPage's fields, mapped to these kinds (groupDef()), repeaters and
@@ -40,7 +42,7 @@
  * Values of a block on a page (`json_data` of a `blocks` repeater item) are an object keyed
  * by field name. Stored forms: text kinds a string or { language: string }; integer/decimal a
  * number; checkbox/toggle a boolean; options a value or list; datetime an ISO 8601 string;
- * page an ID or list of IDs; image/file a basename or list of basenames of files in the
+ * page an ID or list of IDs; datatable an ID; image/file a basename or list of basenames of files in the
  * item's `images` / `files` field; repeater a list of objects.
  *
  */
@@ -48,7 +50,7 @@ class BlockSchema extends Wire {
 
 	const kinds = [
 		'text', 'textarea', 'richtext', 'integer', 'decimal', 'checkbox', 'toggle', 'options',
-		'datetime', 'email', 'url', 'page', 'image', 'file', 'repeater', 'group', 'tab',
+		'datetime', 'email', 'url', 'page', 'datatable', 'image', 'file', 'repeater', 'group', 'tab',
 	];
 
 	const textKinds = ['text', 'textarea', 'richtext'];
@@ -484,6 +486,13 @@ class BlockSchema extends Wire {
 				$out = array_values(array_unique($out));
 				return !empty($def['multiple']) ? $out : ($out[0] ?? null);
 
+			case 'datatable':
+				$id = is_array($value) ? ($value['id'] ?? 0) : $value;
+				$table = ctype_digit((string) $id) ? $this->wire()->pages->get((int) $id) : null;
+				if(!$table instanceof DataTablePage) { $errors[$path] = "Not a data table: $id"; return null; }
+				if(!Websites::same(Websites::instance()->websiteOf($table), $website)) { $errors[$path] = 'Only data tables of this website'; return null; }
+				return $table->id;
+
 			case 'image':
 			case 'file':
 				$fieldName = $kind === 'image' ? 'images' : 'files';
@@ -587,6 +596,10 @@ class BlockSchema extends Wire {
 					if($ref) $refs[] = $ref;
 				}
 				return $multiple ? $refs : ($refs[0] ?? null);
+
+			case 'datatable':
+				$table = $value ? $this->wire()->pages->get((int) $value) : null;
+				return $table instanceof DataTablePage ? $api->dataTableRef($table) : null;
 
 			case 'image':
 			case 'file':

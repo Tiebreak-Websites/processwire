@@ -1,0 +1,1 @@
+- Multilang - copy from default language on top next to the language switcher

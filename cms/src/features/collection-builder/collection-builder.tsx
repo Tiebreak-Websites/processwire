@@ -109,6 +109,8 @@ export function CollectionBuilder({ collection }: { collection: BuilderCollectio
   ]
 
   const policy: FieldPolicy = {
+    // Data tables: the existing data_table field (a page reference), not a new field
+    excludeKinds: ["datatable"],
     nameLock: (d) => (d.new ? null : "An existing ProcessWire field: its name is the same everywhere."),
     kindLock: (d) => (d.new ? null : "An existing field's kind can't change: add a new field instead."),
     settingsLock: (d) =>
@@ -140,7 +142,7 @@ export function CollectionBuilder({ collection }: { collection: BuilderCollectio
           },
           {
             label: "New field",
-            items: FIELD_KINDS.filter((k) => depth === 0 || k !== "repeater").map((kind) => ({
+            items: FIELD_KINDS.filter((k) => !policy.excludeKinds?.includes(k) && (depth === 0 || k !== "repeater")).map((kind) => ({
               key: `kind:${kind}`,
               icon: KIND_INFO[kind].icon,
               title: KIND_LABELS[kind],

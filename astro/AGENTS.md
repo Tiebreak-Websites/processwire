@@ -48,6 +48,7 @@ A website front end for the headless ProcessWire CMS: content from its public we
 | Blocks: one component per CMS block type | `src/components/blocks/<type>/Block.astro` | `astro-blocks` |
 | Collections: lists of items (FAQ, team…) in blocks and templates | `src/api/pw/collections.js` | `astro-collections` |
 | Menus: header, footer, other CMS menus | `src/api/pw/menus.js`, `src/components/global/` | `astro-menus` |
+| Data tables: CMS rows and columns (prices, specs), `DataTable` | `src/api/pw/data-tables.js`, `src/components/ui/DataTable.astro` | `astro-data-tables` |
 | UI: Tailwind 4 tokens, Container, RichText, Dropdown, header, footer | `src/assets/css/tailwind.css`, `src/components/` | `astro-ui` |
 | Images and files: AstroImage, CMS images, `cms-files` | `src/components/ui/image/`, `scripts/cms-files.mjs` | `astro-images` |
 | Static strings: `i18n.json`, `i18n()` | `src/data/i18n.json`, `src/api/utility/util.js` | `astro-i18n` |

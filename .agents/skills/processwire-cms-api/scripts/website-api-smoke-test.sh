@@ -4,8 +4,9 @@
 #   .agents/skills/processwire-cms-api/scripts/website-api-smoke-test.sh https://processwire.ddev.site [website]
 #
 # Creates temporary pages in the website (zz-api-test-*: a hidden page, an unpublished page,
-# a hidden collection item), then checks: the index and its links (every linked endpoint
-# answers), the menus and collections lists, hidden content (only in development
+# a hidden collection item, a data table and a hidden one), then checks: the index and its
+# links (every linked endpoint answers), the menus and collections lists, data tables (in
+# the requested language, turned off by unpublishing the website's data-tables page), hidden content (only in development
 # with ?env=dev or an Env: dev header), unpublished content (never), ?lang, languages
 # (blank values follow the fields' Blank behavior, blocks' "Show in", pages inactive in a
 # language) and 404s.
@@ -40,6 +41,8 @@ PY
 }
 
 cleanup() {
+	# Data tables turned back on, in case a check stopped while they were off
+	pw "\$c = \$pages->get('parent=1, template=website, name=$SITE')->container('data-tables'); if(\$c->id && \$c->isUnpublished()) { \$c->removeStatus(Page::statusUnpublished); \$c->save(); }" >/dev/null
 	pw "foreach(\$pages->find('name^=zz-api-test-, include=all') as \$p) \$pages->delete(\$p, true); echo 'Cleanup done';"
 	echo
 	rm -rf "$TMP"
@@ -88,6 +91,44 @@ status "GET collections/" 200 "$(get /collections/)"
 check "collections have name, title, itemTemplate, api" "all({'name', 'title', 'itemTemplate', 'api'} <= set(c) for c in d['items'])"
 python3 -c 'import json,sys; [print(i["api"]) for i in json.load(open(sys.argv[1]))["items"]]' "$TMP/body" > "$TMP/cols"
 while read -r url; do status "collection $url" 200 "$(curl -sk -o "$TMP/body" -w '%{http_code}' "$url")"; done < "$TMP/cols"
+
+echo "== Data tables"
+OUT="$(pw "
+\$w = \$pages->get('parent=1, template=website, name=$SITE');
+\$c = \$w->container('data-tables');
+if(!\$c->id) { echo '{}'; return; }
+\$names = \$w->languageNames();
+\$mk = function(\$name, \$status) use (\$pages, \$c, \$names) {
+	\$t = \$pages->get(\"parent=\$c, name=\$name, include=all\");
+	if(!\$t->id) \$t = \$pages->newPage(['template' => 'data_table', 'parent' => \$c, 'name' => \$name, 'title' => \$name]);
+	\$t->of(false); \$t->status = \$status;
+	\$cell = [\$names[0] => 'def'] + (isset(\$names[1]) ? [\$names[1] => 'other'] : []);
+	\$t->json_data = json_encode(['columns' => [['name' => 'plan', 'label' => 'Plan', 'type' => 'text'], ['name' => 'price', 'label' => 'Price', 'type' => 'number'], ['name' => 'on', 'label' => 'On', 'type' => 'checkbox']], 'rows' => [['plan' => \$cell, 'price' => 9]]]);
+	\$t->save(); return \$t;
+};
+\$mk('zz-api-test-table', 1); \$mk('zz-api-test-table-hidden', Page::statusHidden);
+echo json_encode(['other' => \$names[1] ?? '']);
+")"
+if echo "$OUT" | grep -q '"other"'; then
+	OTHER=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["other"])' "$OUT")
+	status "GET data-tables/" 200 "$(get /data-tables/)"
+	check "data tables: name, title, api; hidden left out" "all({'name', 'title', 'api'} <= set(t) for t in d['items']) and any(t['name'] == 'zz-api-test-table' for t in d['items']) and not any(t['name'] == 'zz-api-test-table-hidden' for t in d['items'])"
+	status "GET data-tables/{table}/" 200 "$(get /data-tables/zz-api-test-table/)"
+	check "table: columns, every row has every column" "[c['name'] for c in d['columns']] == ['plan', 'price', 'on'] and d['rows'] == [{'plan': 'def', 'price': 9, 'on': False}]"
+	if [[ -n "$OTHER" ]]; then
+		status "table ?lang=$OTHER" 200 "$(get "/data-tables/zz-api-test-table/?lang=$OTHER")"
+		check "table text in the requested language" "d['rows'][0]['plan'] == 'other'"
+	fi
+	status "hidden table, plain" 404 "$(get /data-tables/zz-api-test-table-hidden/)"
+	status "hidden table, ?env=dev" "$DEV" "$(get "/data-tables/zz-api-test-table-hidden/?env=dev")"
+	status "unknown table" 404 "$(get /data-tables/zz-nope/)"
+	pw "\$c = \$pages->get('parent=1, template=website, name=$SITE')->container('data-tables'); \$c->addStatus(Page::statusUnpublished); \$c->save();" >/dev/null
+	get /data-tables/ >/dev/null; check "data tables off (container unpublished): none listed" "d['items'] == []"
+	status "data tables off: table 404" 404 "$(get /data-tables/zz-api-test-table/)"
+	pw "\$c = \$pages->get('parent=1, template=website, name=$SITE')->container('data-tables'); \$c->removeStatus(Page::statusUnpublished); \$c->save();" >/dev/null
+else
+	ok "no data-tables container: skipped"
+fi
 
 echo "== Pages, common, static paths"
 status "GET pages/" 200 "$(get /pages/)"

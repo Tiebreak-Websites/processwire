@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, useMatchRoute } from "@tanstack/react-router"
-import { IconCube, IconDatabase, IconDatabaseCog, IconFileText, IconHistory, IconMenu2 } from "@tabler/icons-react"
+import { IconCube, IconDatabase, IconDatabaseCog, IconFileText, IconHistory, IconMenu2, IconTable } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 
 import { NavUser } from "@/components/nav-user"
@@ -23,7 +23,8 @@ import { useCurrentWebsite } from "@/lib/cms"
 
 /**
  * The current website's parts, as Core lists them (GET /api/me/websites/): its pages, its
- * menus (one screen, a tab per menu), each collection, for developers the block builder
+ * menus (one screen, a tab per menu), its data tables (one screen, a tab per table; not when
+ * the website's data-tables page is unpublished in ProcessWire), each collection, for developers the block builder
  * and the collection builder, and for superusers the snapshots (Website settings is in the
  * user menu). Nothing
  * here is configured in the app: a collection or menu added in Core appears on the next load.
@@ -77,6 +78,18 @@ export function AppSidebar() {
                       <Link to="/$site/menus" params={{ site: website.name }} />,
                       !!matchRoute({
                         to: "/$site/menus",
+                        params: { site: website.name },
+                        fuzzy: true,
+                      }),
+                    )}
+                  {website.dataTablesId !== null &&
+                    item(
+                      "data-tables",
+                      "Data tables",
+                      <IconTable />,
+                      <Link to="/$site/data-tables" params={{ site: website.name }} />,
+                      !!matchRoute({
+                        to: "/$site/data-tables",
                         params: { site: website.name },
                         fuzzy: true,
                       }),

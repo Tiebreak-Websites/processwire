@@ -1,7 +1,8 @@
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import type { QueryKey } from "@tanstack/react-query"
 import { IconTrash, IconUser } from "@tabler/icons-react"
 
+import { EditActionsContext } from "@/components/edit-actions"
 import { PageStatus } from "@/components/page-status"
 import { HeaderActions } from "@/components/header-actions"
 import { Button } from "@/components/ui/button"
@@ -135,12 +136,22 @@ export function PageSidebar({
   )
 }
 
-/** Edit screen layout: the form, and the sidebar on the right (below it on small screens) */
+/**
+ * Edit screen layout: the form, and the sidebar on the right (below it on small screens). On
+ * large screens the form's Discard / Save card is the sidebar's first card (PageEditor renders
+ * it into the slot, components/edit-actions.tsx); the sidebar stays in view while scrolling.
+ */
 export function EditLayout({ children, sidebar }: { children: ReactNode; sidebar: ReactNode }) {
+  const [actions, setActions] = useState<HTMLElement | null>(null)
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <div className="min-w-0">{children}</div>
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-16">{sidebar}</aside>
-    </div>
+    <EditActionsContext value={actions}>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0">{children}</div>
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-16">
+          <div ref={setActions} className="hidden lg:contents" />
+          {sidebar}
+        </aside>
+      </div>
+    </EditActionsContext>
   )
 }

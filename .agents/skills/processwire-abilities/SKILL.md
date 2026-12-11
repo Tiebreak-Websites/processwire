@@ -9,7 +9,9 @@ description: Workflows for the Abilities module (site/modules/Abilities), the re
 
 - `site/modules/Abilities/AGENTS.md`: file format, every definition key, run pipeline, REST.
 - `site/modules/Abilities/API.md`: PHP API (`run`, `getAbility`, `getAllowed`, `register`, hooks).
-- Site abilities go in `site/abilities/` (none yet). Module example:
+- Site abilities go in `site/abilities/`: `data-tables/` (`site/data-tables-list|get|create|update`,
+  shared `_data-tables.php` for website/table lookup and error mapping, `_schema.php` for input
+  schemas). Module example:
   `site/modules/WebsiteSnapshots/abilities/` (list, create, restore; shared `_website.php` maps
   module errors to `AbilityException`).
 - MCP exposure: `site/modules/Mcp/AGENTS.md` and the `processwire-mcp` skill.

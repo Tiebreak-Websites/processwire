@@ -7,7 +7,7 @@ namespace ProcessWire;
  *
  * One website: its settings, options and info. Its name is its API path (/api/{name}/).
  * Settings fields specific to websites are added in the admin; this file only adds the core
- * ones (additive). Its four containers are created by a hook (site/hooks/).
+ * ones (additive). Its containers are created by a hook (site/hooks/).
  */
 return [
 	'label' => 'Website',
@@ -23,6 +23,6 @@ return [
 		],
 	],
 	'parentTemplates' => ['home'],
-	'childTemplates' => ['website_pages', 'website_menus', 'website_collections', 'website_blocks'],
+	'childTemplates' => ['website_pages', 'website_menus', 'website_data_tables', 'website_collections', 'website_blocks'],
 	'noChangeTemplate' => 1,
 ];

@@ -22,6 +22,16 @@ $rm->installModule('CollectionBuilder');
 $rm->installModule('WebsiteSnapshots');
 $rm->installModule('ProcessWebsiteSnapshots');
 
+// Containers added after websites were created (data-tables, 2026-12): every website gets
+// the ones it misses. New websites get them when they are saved (create-containers hook)
+foreach (wire()->pages->find('parent=1, template=website, include=all') as $website) {
+	if (!$website instanceof WebsitePage) continue;
+	$website->ensureContainers();
+	// One-off (2026-12): data-tables containers made before containers were active in every
+	// language, so tables added to them are too. Remove once every environment has run it.
+	$website->activateInAllLanguages($website->container('data-tables'));
+}
+
 // The websites field on every user template
 foreach (wire()->config->userTemplateIDs as $id) {
 	$template = wire()->templates->get((int) $id);

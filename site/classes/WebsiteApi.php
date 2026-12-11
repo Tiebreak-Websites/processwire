@@ -591,7 +591,7 @@ class WebsiteApi extends Wire {
 		}
 		return $this->route($page) + [
 			'seo' => $this->seo($page),
-			'fields' => count($names) ? $this->jsonApi()->formatValues($page, $names) : (object) [],
+			'fields' => $this->fieldValues($page, $names),
 			'blocks' => $page->template->hasField('blocks') ? $this->blocks($page) : [],
 		];
 	}
@@ -782,6 +782,119 @@ class WebsiteApi extends Wire {
 	}
 
 	/* ---------------------------------------------------------------------------------- */
+	/* Data tables                                                                        */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * The website's public data tables: [ { name, title, api } ] (`api`: the table's endpoint)
+	 *
+	 * None when the data-tables container is unpublished (data tables turned off) or hidden.
+	 *
+	 * @return array
+	 *
+	 */
+	public function dataTableList(): array {
+		$container = $this->website->container('data-tables');
+		$out = [];
+		if($this->dataTablesOn()) foreach($this->publicChildren($container) as $table) {
+			$out[] = ['name' => $table->name, 'title' => $this->titleOf($table), 'api' => $this->endpoint("data-tables/$table->name")];
+		}
+		return $out;
+	}
+
+	/**
+	 * Does the website show data tables? Its data-tables container exists and is published
+	 * (unpublishing it turns them off) and not hidden (or showsHidden()). Containers have no
+	 * language status of their own, like the other containers.
+	 */
+	protected function dataTablesOn(): bool {
+		$container = $this->website->container('data-tables');
+		return $container->id && !$container->isUnpublished() && !$container->isTrash() && (!$container->isHidden() || $this->showsHidden());
+	}
+
+	/**
+	 * Values of a page's fields in JsonApi's format, with referenced data tables (the
+	 * data_table field, or any page reference to data tables) as the tables themselves
+	 * (dataTableRef(): null, or left out of a list, when not public)
+	 *
+	 * @param Page $page
+	 * @param string[] $names
+	 * @return object
+	 *
+	 */
+	protected function fieldValues(Page $page, array $names): object {
+		if(!count($names)) return (object) [];
+		$values = $this->jsonApi()->formatValues($page, $names);
+		foreach($names as $name) {
+			$field = $this->wire()->fields->get($name);
+			if(!$field || !$field->type instanceof FieldtypePage || !property_exists($values, $name)) continue;
+			$value = $page->getUnformatted($name);
+			if($value instanceof DataTablePage) {
+				$values->$name = $this->dataTableRef($value);
+			} else if($value instanceof NullPage && $field->get('template_id') && $this->wire()->templates->get((int) $field->get('template_id'))?->name === 'data_table') {
+				$values->$name = null;
+			} else if($value instanceof PageArray && $value->count() && $value->count() === count(array_filter($value->getArray(), fn($p) => $p instanceof DataTablePage))) {
+				$values->$name = array_values(array_filter(array_map(fn($t) => $this->dataTableRef($t), $value->getArray())));
+			}
+		}
+		return $values;
+	}
+
+	/**
+	 * A referenced data table (block `datatable` fields, page reference fields): the table
+	 * (dataTable()) when the public may see it, else null
+	 */
+	public function dataTableRef(DataTablePage $table): ?array {
+		return $this->dataTablesOn() && $this->isPublic($table) ? $this->dataTable($table) : null;
+	}
+
+	/**
+	 * Find a public data table by name
+	 */
+	public function findDataTable(string $name): ?DataTablePage {
+		$container = $this->website->container('data-tables');
+		$name = $this->wire()->sanitizer->pageName($name);
+		if($name === '' || !$this->dataTablesOn()) return null;
+		$table = $this->publicChild($container, "name=$name, template=data_table");
+		return $table instanceof DataTablePage ? $table : null;
+	}
+
+	/**
+	 * A data table: { name, title, columns: [ { name, label, type } ], rows: [ { column: value } ] }
+	 *
+	 * Every row has every column, in the columns' order: text and textarea in the request language ("" when
+	 * empty; blank translations follow the json_data field's Blank behavior, see inherits()),
+	 * numbers and addresses null when empty, checkboxes true or false.
+	 *
+	 * @param DataTablePage $table
+	 * @return array
+	 *
+	 */
+	public function dataTable(DataTablePage $table): array {
+		$data = $table->tableData();
+		$inherit = $this->inherits('json_data', $table);
+		$text = fn($value) => is_array($value) ? $this->translate($value, $inherit) : (string) ($value ?? '');
+		$columns = [];
+		foreach($data['columns'] as $column) {
+			$columns[] = ['name' => $column['name'], 'label' => $text($column['label']), 'type' => $column['type']];
+		}
+		$rows = [];
+		foreach($data['rows'] as $row) {
+			$out = [];
+			foreach($data['columns'] as $column) {
+				$value = $row[$column['name']] ?? null;
+				$out[$column['name']] = match($column['type']) {
+					'text', 'textarea' => $text($value),
+					'checkbox' => $value === true,
+					default => $value,
+				};
+			}
+			$rows[] = (object) $out;
+		}
+		return ['name' => $table->name, 'title' => $this->titleOf($table), 'columns' => $columns, 'rows' => $rows];
+	}
+
+	/* ---------------------------------------------------------------------------------- */
 	/* Collections                                                                        */
 	/* ---------------------------------------------------------------------------------- */
 
@@ -861,7 +974,7 @@ class WebsiteApi extends Wire {
 			'template' => $item->template->name,
 			'title' => $this->titleOf($item),
 			'modified' => date('c', $item->modified),
-			'fields' => count($names) ? $this->jsonApi()->formatValues($item, $names) : (object) [],
+			'fields' => $this->fieldValues($item, $names),
 		];
 	}
 

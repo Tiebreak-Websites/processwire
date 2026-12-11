@@ -90,6 +90,18 @@ this skill.
   (`components/blocks/blocks-field.tsx`).
 - Bulk actions (collections): `features/collections/bulk-item-actions.tsx`.
 
+## 3b. Data tables (a grid, not a page form)
+
+`features/data-tables/` and `routes/_app/$site/data-tables/` (`cms/DESIGN.md` → "Data tables"):
+the list (like a collection), then one table: header with the gear menu (title and name
+dialog, publish / hide, CSV import / export, delete), the grid in a card with Add row / Add
+column and Discard / Save in its footer, 10 rows per page, row selection with icon bulk
+actions (`BulkActionButton`). The grid edits `json_data` in the browser (`TableEditor`) and saves
+it in one PATCH; Core checks it (`DataTablePage`) and reports `json_data.rows.2.price`.
+Columns are admin-only (the role from `/api/me/websites/`; Core enforces it). Not
+`PageEditor`: a new column type is `COLUMN_TYPES` in `features/data-tables/api.ts`, its cell in
+`table-editor.tsx`, and `DataTablePage::types` in Core.
+
 ## 4. Add a shadcn component
 
 ```bash
