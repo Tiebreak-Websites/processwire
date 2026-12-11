@@ -73,6 +73,8 @@ export const websiteSchema = z.object({
   url: z.string(),
   /** Accent color in the CMS while editing it, #rrggbb ("": the theme's accent) */
   accentColor: z.string(),
+  /** Widgets left off its dashboard (its Hidden dashboard widgets in ProcessWire): none, every widget shows */
+  dashboardHidden: z.array(z.string()).default([]),
   /** Language names the website uses, default first */
   languages: z.array(z.string()),
   /** Templates offered for new pages */

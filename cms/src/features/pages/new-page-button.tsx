@@ -34,17 +34,20 @@ export function NewPageButton({
   parent,
   templates,
   labels,
+  variant,
 }: {
   site: string
   /** Where the page goes (the website's pages container: top level) */
   parent: number
   templates: string[]
   labels: Record<string, string>
+  /** The button's variant (default: primary) */
+  variant?: React.ComponentProps<typeof Button>["variant"]
 }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
+      <Button variant={variant} onClick={() => setOpen(true)}>
         <IconPlus data-icon="inline-start" />
         New page
       </Button>

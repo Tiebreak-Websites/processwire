@@ -209,6 +209,21 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 - "Add field" is a picker: field types (`features/blocks/kind-info.ts`) and field groups.
 - The field list shows each field's kind with its icon.
 
+## Dashboard
+
+- A website opens on its **Dashboard** (`/$site/`), the first sidebar item, above Content.
+- Widgets are cards in a **masonry grid** (CSS columns: one, two from `lg`, three from `2xl`):
+  Content overview (counts per part of the website, linking to it, with an "N unpublished"
+  badge), Quick actions (New page, New document, New item per collection; outline buttons) and
+  Website info (address, languages, status, role; Website settings for admins).
+- Which widgets show is the website's **Hidden dashboard widgets** (`dashboard_hidden` options
+  on the website template), in ProcessWire and in Website settings. Website admins also change
+  it from the settings menu next to the title (gear icon, outline button): a checkbox per
+  widget, saved right away; the menu stays open. Editors don't get the menu. With every widget
+  hidden, an `Empty` says how to turn them on.
+- A new widget: its option in `site/RockMigrations/fields/dashboard_hidden.php`, its entry in
+  `DASHBOARD_WIDGETS` (`features/dashboard/api.ts`) and its component in `widgets.tsx`.
+
 ## Documents
 
 - One sidebar item, **Documents**, in Content right below Pages. Not shown when the website's

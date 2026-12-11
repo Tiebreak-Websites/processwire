@@ -331,6 +331,22 @@ class Websites extends Wire {
 	}
 
 	/**
+	 * Widgets left off a website's dashboard in the CMS app: the values of its dashboard_hidden
+	 * options (none: every widget shows)
+	 *
+	 * @param Page $website
+	 * @return string[]
+	 *
+	 */
+	public function dashboardHidden(Page $website): array {
+		if(!$website->template->hasField('dashboard_hidden')) return [];
+		$value = $website->getUnformatted('dashboard_hidden');
+		$names = [];
+		if($value instanceof SelectableOptionArray) foreach($value as $option) $names[] = (string) $option->value;
+		return $names;
+	}
+
+	/**
 	 * A website's accent color in the CMS app: its accent_color as #rrggbb, or "" when it is
 	 * empty or not a hex color (the CMS then uses its theme's accent)
 	 *
@@ -432,6 +448,8 @@ class Websites extends Wire {
 				'url' => (string) $website->getUnformatted('link_url'),
 				// The CMS app's accent while editing this website: a hex color, or "" for the theme's
 				'accentColor' => $this->accentColor($website),
+				// Widgets left off its dashboard in the CMS app (option values of dashboard_hidden)
+				'dashboardHidden' => $this->dashboardHidden($website),
 				'languages' => $website->languageNames(),
 				'pageTemplates' => $website->pageTemplates(),
 				'pagesId' => $website->container('pages')->id ?: null,

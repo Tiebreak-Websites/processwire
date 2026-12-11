@@ -17,6 +17,7 @@ return [
 		'link_url' => ['label' => 'Website URL', 'description' => 'Address of the website front end, e.g. https://acme.com'],
 		'languages',
 		'accent_color',
+		'dashboard_hidden',
 		'templates' => [
 			'label' => 'Page templates',
 			'description' => 'Templates this website offers for new pages.',

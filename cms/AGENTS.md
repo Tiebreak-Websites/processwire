@@ -10,6 +10,7 @@ tree, blocks, access, APIs).
 |---|---|---|
 | Session, CSRF, current user | `src/lib/auth.ts`, `src/lib/api.ts` | `/api/auth/…` (Auth module) |
 | Websites of the user, role, containers, documents, collections, menus, data tables, globals, block types | `src/lib/cms.ts` | `GET /api/me/websites/` (`site/api/me/`) |
+| Dashboard: counts per part of a website, widgets hidden per website (`dashboardHidden`) | `src/features/dashboard/api.ts` | `GET /api/me/websites/{name}/stats/` (`site/api/me/websites/[website]/stats.get.php`); `dashboard_hidden` through JsonApi |
 | Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/classes/DataTablePage.php` is the format) |
 | Pages, items, menu items, block types, settings: read and write | `src/lib/pw.ts` | JsonApi `/api/pw/` |
 | Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, `blocks` repeater) |

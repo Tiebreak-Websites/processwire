@@ -1,6 +1,17 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, useMatchRoute } from "@tanstack/react-router"
-import { IconCube, IconDatabase, IconDatabaseCog, IconFileText, IconFiles, IconHistory, IconMenu2, IconTable, IconWorld } from "@tabler/icons-react"
+import {
+  IconCube,
+  IconDatabase,
+  IconDatabaseCog,
+  IconFileText,
+  IconFiles,
+  IconHistory,
+  IconLayoutDashboard,
+  IconMenu2,
+  IconTable,
+  IconWorld,
+} from "@tabler/icons-react"
 import type { ReactNode } from "react"
 
 import { NavUser } from "@/components/nav-user"
@@ -22,7 +33,7 @@ import { isDeveloper, isSuperuser, meQueryOptions } from "@/lib/auth"
 import { useCurrentWebsite } from "@/lib/cms"
 
 /**
- * The current website's parts, as Core lists them (GET /api/me/websites/): its pages, its
+ * The current website's parts, as Core lists them (GET /api/me/websites/): its dashboard, its pages, its
  * documents (not when the website's documents page is unpublished in ProcessWire), its menus (one screen, a tab per menu), its globals (once it has one; developers always, to add
  * them), its data tables (one screen, a tab per table; not when
  * the website's data-tables page is unpublished in ProcessWire), each collection, for developers the block builder
@@ -55,6 +66,19 @@ export function AppSidebar() {
       <SidebarContent>
         {website && (
           <>
+            <SidebarGroup>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {item(
+                    "dashboard",
+                    "Dashboard",
+                    <IconLayoutDashboard />,
+                    <Link to="/$site" params={{ site: website.name }} />,
+                    !!matchRoute({ to: "/$site", params: { site: website.name } }),
+                  )}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
             <SidebarGroup>
               <SidebarGroupLabel>Content</SidebarGroupLabel>
               <SidebarGroupContent>
