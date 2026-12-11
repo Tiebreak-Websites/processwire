@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-api
-description: Workflows for the public website API of the headless multisite CMS (site/api/[website]/, shaped by site/classes/WebsiteApi.php), the API that websites' front ends (Astro) read content from with no login, at /api/{website}/ (pages, static-paths for Astro, menus, collections, blocks, common). Use when adding or changing a website endpoint (a top-level one is linked from the website index on its own), deciding what the public may see (isPublic, unpublished, hidden content and ?env=dev / Env: dev in development, never in production), ?lang and language fallback, writing front-end fetch code for a website, adding a screen's API drawer target in the CMS app (publicApi in cms/src/components/api-links.tsx), or debugging a 404/400 or missing content from /api/{website}/.
+description: Workflows for the public website API of the headless multisite CMS (site/api/[website]/, shaped by site/classes/WebsiteApi.php), the API that websites' front ends (Astro) read content from with no login, at /api/{website}/ (pages, static-paths for Astro, menus, collections, globals, blocks, common). Use when adding or changing a website endpoint (a top-level one is linked from the website index on its own), deciding what the public may see (isPublic, unpublished, hidden content and ?env=dev / Env: dev in development, never in production), ?lang and language fallback, writing front-end fetch code for a website, adding a screen's API drawer target in the CMS app (publicApi in cms/src/components/api-links.tsx), or debugging a 404/400 or missing content from /api/{website}/.
 ---
 
 # Public website API workflows
@@ -82,8 +82,8 @@ return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) =>
 ```
 
 There is nothing to register. The website index (`GET /api/{website}/`) is name, title,
-url, language, languages, settings, then links: `pages`, `menus`, `collections`, `blocks`,
-`data-tables`, `static-paths`
+url, language, languages, settings, then links: `pages`, `menus`, `collections`, `globals`,
+`blocks`, `data-tables`, `static-paths`
 and every other top-level GET endpoint (`site/api/[website]/{name}.get.php`) as a full URL,
 built from ApiRouter's route table (`WebsiteApi::links()`). Not linked: `route` (needs
 `?path`) and `common` (repeats the website); add names to `WebsiteApi::indexSkip` for

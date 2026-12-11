@@ -4,7 +4,7 @@
  * Import a website from public API documents (developers)
  *
  * Creates or completes the website `website` from the documents of the public website API in
- * each language (`content.{language}`: common, blocks, pages, menus, collections, dataTables), with the
+ * each language (`content.{language}`: common, blocks, pages, menus, collections, dataTables, globals), with the
  * files of local urls (`files`: url => { name, data (base64) }), as the Astro starter's local
  * content (`npm run sync-up`). Creates and updates, never deletes. All or nothing; `dryRun`
  * (default true) checks everything and rolls back. 200 with the report; 422 with the report

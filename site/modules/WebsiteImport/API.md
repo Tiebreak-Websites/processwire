@@ -19,9 +19,10 @@ $report = $import->import('acme', ['default', 'es'], $content, $files, dryRun: t
 | `canImport(?User $user = null)` | `bool` | Superuser with the `developer` role |
 
 `$languages`: language names, the website's default first. `$content`: language name =>
-`{ common, blocks, pages, menus, collections, dataTables }`, each as the public API returns it
+`{ common, blocks, pages, menus, collections, dataTables, globals }`, each as the public API returns it
 (`common/`, `blocks/` items, `pages/{id}/` per page, `menus/{name}/` with `title`,
-`collections/{name}/` with all items, `data-tables/{name}/`). `$files`: local url (`/images/cms/1181/hero.jpg`) => `{ name, data }` (base64), for
+`collections/{name}/` with all items, `data-tables/{name}/`, `globals/{name}/` with its
+`schema`). A global's values replace its values and files on every import. `$files`: local url (`/images/cms/1181/hero.jpg`) => `{ name, data }` (base64), for
 files whose `url` in the content is local.
 
 Report: `{ website, dryRun, applied, created, updated, warnings, errors }`; `errors` keyed by

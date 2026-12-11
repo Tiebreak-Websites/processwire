@@ -25,7 +25,8 @@ assets, or from scratch (`astro-site-build` skill). Always:
    components (`astro-content`).
 2. **Sections are blocks:** a block type in `src/content/global/{lang}/blocks.json` + a
    component in `src/components/blocks/<type>/` (`astro-blocks`). Navigation is menus,
-   repeated lists are collections.
+   repeated lists are collections, site-wide content (contact details, footer texts) is
+   globals.
 3. **Static strings in `src/data/i18n.json`**, shown with `i18n(key, getLang(Astro))` from
    `src/api/utility/util.js`. No hardcoded text, aria-labels included (`astro-i18n`).
 4. **Components by scope:** generic → `src/components/ui/`, on every page →
@@ -49,6 +50,7 @@ A website front end for the headless ProcessWire CMS: content from its public we
 | Collections: lists of items (FAQ, team…) in blocks and templates | `src/api/pw/collections.js` | `astro-collections` |
 | Menus: header, footer, other CMS menus | `src/api/pw/menus.js`, `src/components/global/` | `astro-menus` |
 | Data tables: CMS rows and columns (prices, specs), `DataTable` | `src/api/pw/data-tables.js`, `src/components/ui/DataTable.astro` | `astro-data-tables` |
+| Globals: site-wide content (contact details, footer texts, social links) | `src/api/pw/globals.js` | `astro-globals` |
 | UI: Tailwind 4 tokens, Container, RichText, Dropdown, header, footer | `src/assets/css/tailwind.css`, `src/components/` | `astro-ui` |
 | Images and files: AstroImage, CMS images, `cms-files` | `src/components/ui/image/`, `scripts/cms-files.mjs` | `astro-images` |
 | Static strings: `i18n.json`, `i18n()` | `src/data/i18n.json`, `src/api/utility/util.js` | `astro-i18n` |

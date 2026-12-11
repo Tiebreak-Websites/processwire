@@ -3,18 +3,25 @@
 /**
  * BlocksBuilder
  *
- * Builds the block types of the headless multisite CMS from the CMS app's block builder: a
- * `block` page under a website's `blocks/` with its schema in `json_data`
- * (site/classes/BlockSchema.php, which checks every save). Block types are content, not
- * ProcessWire schema, but their fields decide what every block of every page holds, so
+ * Builds the block types and the globals of the headless multisite CMS from the CMS app's
+ * block builder:
+ *
+ * - a block type: a `block` page under a website's `blocks/` with its schema in `json_data`
+ * - a global: a `global` page under a website's `globals/` with its schema in `json_schema`
+ *   (its values, edited by website users, are in its `json_data`)
+ *
+ * Schemas use the block schema's format (site/classes/BlockSchema.php, which checks every save).
+ * They are content, not ProcessWire schema, but they decide what blocks and globals hold, so
  * only developers build them.
  *
- *   BlocksBuilder.module.php   types(), type(), create(), update(), delete()
+ *   BlocksBuilder.module.php   types(), type(), create(), update(), delete();
+ *                              globals(), global(), createGlobal(), updateGlobal(), deleteGlobal()
  *   api/                       /api/blocks-builder/… (developers only)
  *
  * Developers only: superusers with the developer role. Website users can't add, edit or
- * delete block types anywhere (Websites::superuserOnlyTemplates); editors read them to add
- * blocks to pages.
+ * delete block types anywhere (Websites::superuserOnlyTemplates), nor add, delete, rename or
+ * change the schema of globals (Websites::superuserStructureTemplates); editors read block
+ * types to add blocks to pages and fill in globals' values.
  *
  * Copyright 2026 by Ivan Milincic
  *
@@ -30,7 +37,7 @@ class BlocksBuilder extends WireData implements Module {
 		return [
 			'title' => 'Blocks builder',
 			'version' => 100,
-			'summary' => 'Build the block types of the CMS websites from the CMS app',
+			'summary' => 'Build the block types and globals of the CMS websites from the CMS app',
 			'author' => 'Ivan Milincic',
 			'icon' => 'cube',
 			'singular' => true,
@@ -178,5 +185,137 @@ class BlocksBuilder extends WireData implements Module {
 		$used = $this->usage($type);
 		if($used) throw new WebsiteRuleException("$used block" . ($used === 1 ? '' : 's') . ' on pages use this type', ['usage' => 'In use']);
 		$this->wire()->pages->trash($type);
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Globals                                                                            */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * A global by ID
+	 *
+	 * @throws Wire404Exception
+	 */
+	public function getGlobal(int $id): Page {
+		$global = $this->wire()->pages->get("id=$id, template=global, include=all");
+		if(!$global->id || $global->isTrash()) throw new Wire404Exception('Unknown global');
+		return $global;
+	}
+
+	/**
+	 * The globals of a website, in order
+	 *
+	 * @param WebsitePage $website
+	 * @return array[] globalInfo() of each
+	 *
+	 */
+	public function globals(WebsitePage $website): array {
+		$out = [];
+		foreach($website->container('globals')->children('template=global, include=all') as $global) $out[] = $this->globalInfo($global);
+		return $out;
+	}
+
+	/**
+	 * One global
+	 *
+	 * @param Page $global
+	 * @return array { id, name, title, published, hidden, website, filled, schema: { fields } }
+	 *   `filled`: names of the fields that have a value (renaming them would lose it)
+	 *
+	 */
+	public function globalInfo(Page $global): array {
+		$schema = ['fields' => []];
+		try {
+			$schema = BlockSchema::parseSchema((string) $global->getUnformatted('json_schema'));
+		} catch(WebsiteRuleException) {
+			// An invalid stored schema shows as empty; saving replaces it
+		}
+		$values = json_decode((string) $global->getUnformatted('json_data'), true);
+		return [
+			'id' => $global->id,
+			'name' => $global->name,
+			'title' => (string) $global->getUnformatted('title'),
+			'published' => !$global->isUnpublished(),
+			'hidden' => $global->isHidden(),
+			'website' => Websites::instance()->websiteOf($global)?->name,
+			'filled' => is_array($values) && !array_is_list($values) ? array_keys($values) : [],
+			'schema' => $schema,
+		];
+	}
+
+	/**
+	 * Create a global without fields
+	 *
+	 * @param WebsitePage $website
+	 * @param string $title
+	 * @param string $name Page name: its name in the API (default: from the title)
+	 * @return Page
+	 * @throws WebsiteRuleException With errors keyed by input name
+	 *
+	 */
+	public function createGlobal(WebsitePage $website, string $title, string $name = ''): Page {
+		$container = $website->container('globals');
+		if(!$container->id) throw new WebsiteRuleException('The website has no globals container', ['website' => 'Has no globals']);
+		$errors = [];
+		$title = trim($title);
+		if($title === '') $errors['title'] = 'Required';
+		$name = $this->wire()->sanitizer->pageName($name ?: $title, true);
+		if($name === '') $errors['name'] = 'Required';
+		else if($container->child("name=$name, include=all")->id) $errors['name'] = "A global named \"$name\" exists";
+		if($errors) throw new WebsiteRuleException('Check the global', $errors);
+
+		$global = $this->wire()->pages->newPage(['template' => 'global', 'parent' => $container, 'name' => $name]);
+		$global->title = $title;
+		$global->set('json_schema', json_encode(['fields' => []]));
+		$global->save();
+		return $global;
+	}
+
+	/**
+	 * Change a global: title, name, fields (its whole schema). Its values stay: values of
+	 * removed fields disappear from the API at once and from json_data on the next save of
+	 * the values.
+	 *
+	 * @param Page $global
+	 * @param array $data { title?, name?, fields?: block field definitions (BlockSchema) }
+	 * @throws WebsiteRuleException With errors keyed by input path ("fields.2.kind")
+	 *
+	 */
+	public function updateGlobal(Page $global, array $data): void {
+		$errors = [];
+		if(array_key_exists('title', $data) && trim((string) $data['title']) === '') $errors['title'] = 'Required';
+		if(array_key_exists('name', $data)) {
+			$name = $this->wire()->sanitizer->pageName((string) $data['name'], true);
+			if($name === '') $errors['name'] = 'Required';
+			else if($name !== $global->name && $global->parent->child("name=$name, include=all")->id) $errors['name'] = "A global named \"$name\" exists";
+		}
+		if(array_key_exists('fields', $data) && !is_array($data['fields'])) $errors['fields'] = 'Must be a list of field definitions';
+		if($errors) throw new WebsiteRuleException('Check the global', $errors);
+
+		$global->of(false);
+		if(array_key_exists('title', $data)) $global->title = trim((string) $data['title']);
+		if(isset($name)) $global->name = $name;
+		if(array_key_exists('fields', $data)) {
+			$global->set('json_schema', json_encode(['fields' => array_values($data['fields'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+		}
+		try {
+			// Checked and normalized on save (Websites::checkGlobal → BlockSchema::parseSchema)
+			$global->save();
+		} catch(WebsiteRuleException $e) {
+			// Schema errors as the builder's input paths: "json_schema.fields.2.kind" → "fields.2.kind"
+			$errors = [];
+			foreach($e->errors as $key => $message) $errors[str_starts_with($key, 'json_schema.') ? substr($key, 12) : $key] = $message;
+			throw new WebsiteRuleException($e->getMessage(), $errors);
+		}
+	}
+
+	/**
+	 * Move a global to the trash (front ends asking for it get a 404)
+	 *
+	 * @param Page $global
+	 *
+	 */
+	public function deleteGlobal(Page $global): void {
+		$this->wire()->pages->trash($global);
 	}
 }

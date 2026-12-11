@@ -22,7 +22,7 @@ $rm->installModule('CollectionBuilder');
 $rm->installModule('WebsiteSnapshots');
 $rm->installModule('ProcessWebsiteSnapshots');
 
-// Containers added after websites were created (data-tables, 2026-12): every website gets
+// Containers added after websites were created (data-tables and globals, 2026-12): every website gets
 // the ones it misses. New websites get them when they are saved (create-containers hook)
 foreach (wire()->pages->find('parent=1, template=website, include=all') as $website) {
 	if (!$website instanceof WebsitePage) continue;

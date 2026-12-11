@@ -8,10 +8,11 @@
  * Input, per language (API language names, the website's default first): the documents of
  * the public API: `common`, `blocks` (block types), `pages` (each as pages/{id}/), `menus`
  * (each as menus/{name}/, with `title`), `collections` (each as collections/{name}/, all
- * items), `dataTables` (each as data-tables/{name}/). Documents of one thing in several
- * languages are matched by their source ID (pages, blocks, menu items) or name (block types,
- * collections, items, menus, data tables; a data table's rows by position); the website's
- * default language creates, the others add their translations.
+ * items), `dataTables` (each as data-tables/{name}/), `globals` (each as globals/{name}/, with
+ * its `schema`). Documents of one thing in several languages are matched by their source ID
+ * (pages, blocks, menu items) or name (block types, collections, items, menus, data tables,
+ * globals; a data table's rows by position); the website's default language creates, the
+ * others add their translations.
  *
  * - Creates or updates; never deletes or trashes: CMS content without a document stays. A
  *   page's published blocks are replaced by the imported ones; unpublished or hidden blocks
@@ -86,7 +87,7 @@ class WebsiteImporter extends Wire {
 	/**
 	 * @param string $name Website name (its API path)
 	 * @param string[] $languages Language names, the website's default first
-	 * @param array $content Language name => { common, blocks, pages, menus, collections, dataTables }
+	 * @param array $content Language name => { common, blocks, pages, menus, collections, dataTables, globals }
 	 * @param array $files Uploaded files: local url => { name, data (base64) }
 	 * @param bool $dryRun Check everything, then roll back
 	 */
@@ -113,7 +114,7 @@ class WebsiteImporter extends Wire {
 		$database = $this->wire()->database;
 		$database->beginTransaction();
 		try {
-			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importCollections', 'importPages', 'importBlocks', 'importMenus'] as $step) {
+			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importCollections', 'importPages', 'importBlocks', 'importGlobals', 'importMenus'] as $step) {
 				$this->$step();
 				if($this->errors) break;
 			}
@@ -160,7 +161,7 @@ class WebsiteImporter extends Wire {
 		}
 	}
 
-	/** A list of documents of one language: pages, menus, collections, blocks */
+	/** A list of documents of one language: pages, menus, collections, blocks, dataTables, globals */
 	protected function docs(string $language, string $key): array {
 		$docs = $this->content[$language][$key] ?? [];
 		return is_array($docs) && array_is_list($docs) ? $docs : [];
@@ -532,12 +533,13 @@ class WebsiteImporter extends Wire {
 	}
 
 	/**
-	 * Block values in their stored form (BlockSchema) from the API's values of each language
+	 * Block values in their stored form (BlockSchema) from the API's values of each language;
+	 * also a global's values ($item is then the global)
 	 *
 	 * @param array $defs Field definitions
 	 * @param array $byLanguage language => values (null: not in that language)
 	 */
-	protected function blockValues(array $defs, array $byLanguage, RepeaterPage $item, string $where): array {
+	protected function blockValues(array $defs, array $byLanguage, Page $item, string $where): array {
 		$out = [];
 		foreach($defs as $def) {
 			if($def['kind'] === 'tab') continue;
@@ -550,7 +552,7 @@ class WebsiteImporter extends Wire {
 		return $out;
 	}
 
-	protected function blockValue(array $def, array $values, RepeaterPage $item, string $where): mixed {
+	protected function blockValue(array $def, array $values, Page $item, string $where): mixed {
 		$default = $values[$this->defaultLanguage()] ?? null;
 		switch($def['kind']) {
 			case 'text':
@@ -598,6 +600,71 @@ class WebsiteImporter extends Wire {
 				return $rows;
 		}
 		return $default;
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Globals                                                                            */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Globals from `globals` documents ({ name, title, schema, data }): the schema from the
+	 * default language's document, the values from every language's `data`, as a block's
+	 * (page references by path, files uploaded to the global). After pages and data tables, so
+	 * references to them resolve. A global missing from a language is inactive in it.
+	 */
+	protected function importGlobals(): void {
+		$byName = $this->byKey('globals', fn($doc) => isset($doc['name']) ? $this->wire()->sanitizer->pageName((string) $doc['name']) ?: null : null);
+		if(!count($byName[$this->defaultLanguage()] ?? [])) return;
+		$container = $this->website->container('globals');
+		if(!$container->id) {
+			$this->warnings[] = 'globals: the website has no globals page (run the migrations), skipped';
+			return;
+		}
+		$template = $this->wire()->templates->get('global');
+		foreach($byName[$this->defaultLanguage()] as $name => $doc) {
+			$where = "global $name";
+			$titles = [];
+			foreach($this->languages as $language) $titles[$language] = $byName[$language][$name]['title'] ?? null;
+			if(($titles[$this->defaultLanguage()] ?? '') === '') $titles[$this->defaultLanguage()] = ucfirst($name);
+			$page = $container->child("name=$name, include=all");
+			if($page->id && $page->template->name !== 'global') {
+				$this->warnings[] = "$where: exists with template {$page->template->name}, kept";
+				continue;
+			}
+			$new = !$page->id;
+			if($new) $page = $this->wire()->pages->newPage(['template' => $template, 'parent' => $container, 'name' => $name]);
+			$page->of(false);
+			$this->setText($page, 'title', $this->mergeText($titles, $this->inherits($template, 'title')));
+			$schema = is_array($doc['schema'] ?? null) ? $doc['schema'] : ['fields' => []];
+			$page->set('json_schema', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+			if($this->languageStatusSupported()) {
+				foreach($this->languageStatus($byName, $name) as $language => $on) {
+					$page->set('status' . $this->wire()->languages->get($language)->id, $on ? 1 : 0);
+				}
+			}
+			// Saved first: files are added to the saved global, and its schema is checked (stored normalized)
+			if(!$this->save($page, $where)) return;
+			$defs = BlockSchema::parseSchema((string) $page->getUnformatted('json_schema'))['fields'];
+			// The imported values replace the global's: so do their files (not in a dry run, whose
+			// rollback wouldn't bring removed files back)
+			if(!$new && !$this->dryRun) {
+				foreach(['images', 'files'] as $fieldName) {
+					$files = $page->getUnformatted($fieldName);
+					if(!$files instanceof Pagefiles || !$files->count()) continue;
+					$files->removeAll();
+					if(!$this->save($page, $where, $fieldName)) return;
+				}
+			}
+			$dataByLanguage = [];
+			foreach($this->languages as $language) {
+				$data = $byName[$language][$name]['data'] ?? null;
+				$dataByLanguage[$language] = is_array($data) ? $data : null;
+			}
+			$values = $this->blockValues($defs, $dataByLanguage, $page, $where);
+			$page->set('json_data', $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '');
+			if(!$this->save($page, $where)) return;
+			$new ? $this->created[] = $where : $this->updated[] = $where;
+		}
 	}
 
 	/* ---------------------------------------------------------------------------------- */

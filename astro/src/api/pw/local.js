@@ -11,6 +11,7 @@
  *   menus/{lang}/{name}.json         = GET menus/{name}/
  *   collections/{lang}/{name}.json   = GET collections/{name}/ (all items)
  *   data-tables/{lang}/{name}.json   = GET data-tables/{name}/
+ *   globals/{lang}/{name}.json       = GET globals/{name}/ (header, footer…: schema + data)
  *
  * `npm run sync` writes these files from the API. A page's path comes from its
  * file, so hand-written pages need only title, template and fields/blocks.
@@ -85,6 +86,9 @@ const routes = {
     name
       ? file("data-tables", lang, name)
       : { items: entries("data-tables", lang).map(({ name, data }) => ({ name, title: data.title ?? name })) },
+
+  globals: (lang, [name]) =>
+    name ? file("globals", lang, name) : { items: entries("globals", lang).map(({ name, data }) => ({ name, ...data })) },
 
   collections: (lang, [name], query) => {
     if (!name) return { items: entries("collections", lang).map(({ data }) => data.collection) };

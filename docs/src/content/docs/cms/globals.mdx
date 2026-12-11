@@ -1,0 +1,40 @@
+---
+title: "Globals"
+description: "Edit the content the whole website shares, like the header or footer."
+---
+
+import ApiButton from '../../../components/ApiButton.astro';
+import Screenshot from '../../../components/Screenshot.astro';
+
+Click **Globals** in the sidebar, below Menus. You see all globals of the website; click a
+title to open it. What is a global? See [Globals](/concepts/globals/).
+
+<ApiButton what="this global's content" path="/api/{website}/globals/{name}/" />
+
+<Screenshot caption="A global" />
+
+## Edit a global
+
+1. Open the global. Its fields are in one form, like a block's.
+2. Fill them in. To edit another language, switch the language at the top.
+3. Click **Save** (or press Ctrl+S / Cmd+S).
+
+Images and files are uploaded right away; the global uses them once you save.
+
+## Create a global
+
+Developers only.
+
+1. Click **New global**.
+2. Enter a **Title**. The name in the API is made from it.
+3. Click **Create**. The global opens on its **Fields** tab.
+4. Add fields, like in the [block type builder](/cms/block-builder/), and click **Save global**.
+5. Fill in its content on the **Content** tab.
+
+Once a field has content, its name and type can't change. Removing it asks first: its content is
+no longer shown.
+
+## Publish, hide and delete
+
+Use the **⋯** menu in the list. An unpublished global isn't in the API; a hidden one only in
+development. Only developers delete globals.

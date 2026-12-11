@@ -31,7 +31,7 @@ return [
 	],
 	'[website]/index' => $tags + [
 		'parameters' => $lang,
-		'responses' => [200 => $website + ['pages' => 'string', 'menus' => 'string', 'collections' => 'string', 'blocks' => 'string', 'data-tables' => 'string', 'static-paths' => 'string']],
+		'responses' => [200 => $website + ['pages' => 'string', 'menus' => 'string', 'collections' => 'string', 'globals' => 'string', 'blocks' => 'string', 'data-tables' => 'string', 'static-paths' => 'string']],
 	],
 	'[website]/menus' => $tags + [
 		'parameters' => $lang,
@@ -48,6 +48,14 @@ return [
 	'[website]/collections' => $tags + [
 		'parameters' => $lang,
 		'responses' => [200 => ['items' => 'array']],
+	],
+	'[website]/globals' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => ['items' => 'array']],
+	],
+	'[website]/globals/[name]' => $tags + [
+		'parameters' => $lang,
+		'responses' => [200 => ['name' => 'string', 'title' => 'string', 'schema' => 'object', 'data' => 'object'], 404 => ['message' => 'string']],
 	],
 	'[website]/common' => $tags + [
 		'parameters' => $lang,

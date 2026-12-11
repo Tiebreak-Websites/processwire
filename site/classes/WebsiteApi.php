@@ -37,7 +37,7 @@ class WebsiteApi extends Wire {
 	protected ?bool $showsHidden = null;
 
 	/** Top-level endpoints listed first in the website index (links()) */
-	const indexFirst = ['pages', 'menus', 'collections', 'blocks'];
+	const indexFirst = ['pages', 'menus', 'collections', 'globals', 'blocks'];
 
 	/** Top-level endpoints not linked from the website index: route needs ?path, common repeats the website */
 	const indexSkip = ['route', 'common'];
@@ -674,6 +674,61 @@ class WebsiteApi extends Wire {
 			];
 		}
 		return $out;
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Globals                                                                            */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * The website's public globals, in order: [ { name, title, schema, data } ] (globalData())
+	 *
+	 * @return array
+	 *
+	 */
+	public function globalList(): array {
+		$container = $this->website->container('globals');
+		$out = [];
+		if($container->id) foreach($this->publicChildren($container, 'template=global') as $global) {
+			if($this->isActiveInLanguage($global)) $out[] = $this->globalData($global);
+		}
+		return $out;
+	}
+
+	/**
+	 * Find a public global by name
+	 */
+	public function findGlobal(string $name): ?Page {
+		$container = $this->website->container('globals');
+		$name = $this->wire()->sanitizer->pageName($name);
+		if($name === '' || !$container->id) return null;
+		$global = $this->publicChild($container, "name=$name, template=global");
+		return $global && $this->isPublic($global) ? $global : null;
+	}
+
+	/**
+	 * A global: { name, title, schema, data }
+	 *
+	 * `schema`: its fields `{ fields: [ … ] }`, groups expanded, as a block type's in blocks/
+	 * (BlockSchema::expand()). `data`: its values (json_data) through its schema, as a block's
+	 * `data` (BlockSchema::resolveValues()): every field of the schema, text in the request
+	 * language, page references, files. Both empty when the stored schema is invalid.
+	 *
+	 * @param Page $global
+	 * @return array
+	 *
+	 */
+	public function globalData(Page $global): array {
+		$schema = ['fields' => []];
+		$data = [];
+		try {
+			$schema = BlockSchema::parseSchema((string) $global->getUnformatted('json_schema'));
+			$values = json_decode((string) $global->getUnformatted('json_data'), true);
+			$data = $this->wire(new BlockSchema())->resolveValues($schema, is_array($values) ? $values : [], $global, $this);
+		} catch(WebsiteRuleException) {
+			// An invalid stored schema: no values until a developer fixes it
+		}
+		return ['name' => $global->name, 'title' => $this->titleOf($global), 'schema' => BlockSchema::expand($schema), 'data' => (object) $data];
 	}
 
 	/**

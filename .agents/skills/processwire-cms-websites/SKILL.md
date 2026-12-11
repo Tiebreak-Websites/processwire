@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-websites
-description: Workflows for the structure of the headless multisite CMS - websites (`website` pages under the root) and their containers (pages, menus, data-tables, collections, blocks), page templates (blocks-page, basic-page), collections (one item template, table columns), data tables (data_table pages, columns and rows in json_data, turned off per website by unpublishing its data-tables page), menus and menu items, website users and access (website-admin / website-editor roles, the `websites` user field, access hooks in site/hooks/access/), structure rules (Websites::checkSave, WebsiteRuleException 422s), published and hidden status, and what is core schema versus schema made in the admin. Use when adding a website, page template, collection, data table or menu, deciding where new content or a new field belongs, giving a user access to a website, changing access or structure rules, or debugging a 403/422 when saving pages, a page or collection missing from the CMS, or a user who sees too much or too little.
+description: Workflows for the structure of the headless multisite CMS - websites (`website` pages under the root) and their containers (pages, menus, data-tables, collections, globals, blocks), page templates (blocks-page, basic-page), collections (one item template, table columns), data tables (data_table pages, columns and rows in json_data, turned off per website by unpublishing its data-tables page), menus and menu items, globals (header, footer, contact details: one `global` template, fields in json_schema, values in json_data), website users and access (website-admin / website-editor roles, the `websites` user field, access hooks in site/hooks/access/), structure rules (Websites::checkSave, WebsiteRuleException 422s), published and hidden status, and what is core schema versus schema made in the admin. Use when adding a website, page template, collection, data table, global or menu, deciding where new content or a new field belongs, giving a user access to a website, changing access or structure rules, or debugging a 403/422 when saving pages, a page or collection missing from the CMS, or a user who sees too much or too little.
 ---
 
 # Website structure workflows
@@ -54,7 +54,7 @@ unpublished page hides its subtree.
      rules reject those.
    - Title, Website URL (the front end's address), **Languages**, **Page templates**
      (empty = `blocks-page`). Languages and page templates are superuser-only.
-2. Save: the `pages/`, `menus/`, `data-tables/`, `collections/`, `blocks/` containers are created
+2. Save: the `pages/`, `menus/`, `data-tables/`, `collections/`, `globals/`, `blocks/` containers are created
    (`site/hooks/websites/create-containers.php`).
 3. In the CMS (or admin): create the home page, a page named `home` directly under
    `pages/` (its path is `/`), block types (developers), menus and collections.
@@ -107,6 +107,24 @@ It gives the collection its own item template, allowed only under `collection` p
 2. Editors build it in the CMS (Menus → a tab per menu): `menu_item` pages, nested for
    submenus, each linking to a page of the same website (`link_page`) or an address
    (`link_url`). Items linking to non-public pages are left out of the API.
+
+## 4b. Add a global
+
+A global is content used across a whole website (header, footer, contact details): a `global`
+page under the website's `globals/`. **Every global uses the `global` template**: its fields are
+a block schema in `json_schema`, never a new template (with 50 websites, a template per global
+would flood the shared schema). Things with their own URL are pages; lists of items are
+collections.
+
+1. CMS (developers): Globals → **New global** (title; the name, its API path, from it), then
+   the **Fields** tab: the block builder's field list. BlocksBuilder module,
+   `/api/blocks-builder/globals/` (`site/modules/BlocksBuilder/API.md`).
+2. Editors and admins fill in the **Content** tab (JsonApi `json_data`, files in `images` /
+   `files`). They can't add, delete, sort or rename globals or change `json_schema`
+   (`Websites::superuserStructureTemplates`, `superuserTemplateFields`).
+3. Public: `GET /api/{website}/globals/` (all with their schemas and values) and `…/globals/{name}/`.
+4. Agents and scripts: abilities `site/globals-list`, `-get`, `-update` (values merged by field
+   name; `site/abilities/globals/`). No create or schema ability.
 
 ## 5. Data tables
 
@@ -165,6 +183,8 @@ at most; items that need real fields, files or their own status are a collection
 | Page template not offered in New page | Not in the website's Page templates field |
 | Website name rejected | Reserved name or taken by an ApiRouter route |
 | No Data tables in the CMS sidebar | The website's `data-tables` page is unpublished (turned off) or missing (run the migration) |
+| 422 "Only developers can change the fields of a global" / "rename" | A website user sent `json_schema` or a new name; they edit `json_data` only |
+| 422 `json_data.x` saving a global | Its values don't match its schema (`BlockSchema::normalizeValue()`), e.g. a required field empty |
 | Data table 404 in one language | The table is inactive in it ("Active" next to the language's page name); tables are created active in every language |
 | 422 "Only website admins can change the columns" | A website editor changed a column's name, type, order or Translatable; editors change rows and labels only |
 | Editor sees nothing in the CMS | No websites in their `websites` field |

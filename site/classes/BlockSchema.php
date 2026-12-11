@@ -45,6 +45,9 @@
  * page an ID or list of IDs; datatable an ID; image/file a basename or list of basenames of files in the
  * item's `images` / `files` field; repeater a list of objects.
  *
+ * Globals (`global` pages under a website's `globals/`) use the same formats: the schema in their
+ * `json_schema`, the values in their `json_data`, files in their own `images` / `files`.
+ *
  */
 class BlockSchema extends Wire {
 
@@ -345,16 +348,17 @@ class BlockSchema extends Wire {
 	 *
 	 * @param array $schema From parseSchema()
 	 * @param mixed $values Decoded json_data of the block
-	 * @param RepeaterPage $item The block (for its images and files)
+	 * @param Page $item The block (repeater item) or global holding the values (for its images and files)
 	 * @param WebsitePage $website
 	 * @return array Normalized values
 	 * @throws WebsiteRuleException With errors keyed by "json_data.{path}"
 	 *
 	 */
-	public function normalizeValues(array $schema, mixed $values, RepeaterPage $item, WebsitePage $website): array {
+	public function normalizeValues(array $schema, mixed $values, Page $item, WebsitePage $website): array {
 		$errors = [];
+		$noun = $item instanceof RepeaterPage ? 'Block content' : 'Content';
 		if(!is_array($values) || (array_is_list($values) && $values !== [])) {
-			throw new WebsiteRuleException('Block content must be a JSON object', ['json_data' => 'Must be a JSON object']);
+			throw new WebsiteRuleException("$noun must be a JSON object", ['json_data' => 'Must be a JSON object']);
 		}
 		// A block without any content is a placeholder (just added in the CMS, files can be
 		// uploaded to it): nothing is required yet, and the public API leaves it out
@@ -364,7 +368,7 @@ class BlockSchema extends Wire {
 		if(count($errors)) {
 			$keyed = [];
 			foreach($errors as $path => $message) $keyed["json_data.$path"] = $message;
-			throw new WebsiteRuleException('Invalid block content: ' . implode('; ', array_map(fn($k, $v) => "$k: $v", array_keys($errors), $errors)), $keyed);
+			throw new WebsiteRuleException('Invalid ' . lcfirst($noun) . ': ' . implode('; ', array_map(fn($k, $v) => "$k: $v", array_keys($errors), $errors)), $keyed);
 		}
 		return $out;
 	}
@@ -372,7 +376,7 @@ class BlockSchema extends Wire {
 	/**
 	 * @return array
 	 */
-	protected function normalizeLevel(array $defs, array $values, RepeaterPage $item, WebsitePage $website, array $languages, string $path, array &$errors): array {
+	protected function normalizeLevel(array $defs, array $values, Page $item, WebsitePage $website, array $languages, string $path, array &$errors): array {
 		$out = [];
 		foreach($defs as $def) {
 			if($def['kind'] === 'tab') continue; // layout, no value
@@ -394,7 +398,7 @@ class BlockSchema extends Wire {
 	/**
 	 * @return mixed The stored form, or null when empty or invalid (an error is added)
 	 */
-	protected function normalizeValue(array $def, mixed $value, RepeaterPage $item, WebsitePage $website, array $languages, string $path, array &$errors): mixed {
+	protected function normalizeValue(array $def, mixed $value, Page $item, WebsitePage $website, array $languages, string $path, array &$errors): mixed {
 		if($value === null || $value === '' || $value === []) return null;
 		$sanitizer = $this->wire()->sanitizer;
 		$kind = $def['kind'];
@@ -503,7 +507,7 @@ class BlockSchema extends Wire {
 					if(is_array($basename)) $basename = $basename['basename'] ?? '';
 					$basename = basename((string) $basename);
 					if(!$files instanceof Pagefiles || !$files->get($basename)) {
-						$errors[$path] = "\"$basename\" is not in this block's $fieldName (upload it first)";
+						$errors[$path] = "\"$basename\" is not in $fieldName (upload it first)";
 						continue;
 					}
 					$out[] = $basename;
@@ -554,16 +558,16 @@ class BlockSchema extends Wire {
 	 *
 	 * @param array $schema
 	 * @param array $values Stored values
-	 * @param RepeaterPage $item
+	 * @param Page $item The block (repeater item) or global holding the values
 	 * @param WebsiteApi $api For languages, page references and files
 	 * @return array
 	 *
 	 */
-	public function resolveValues(array $schema, array $values, RepeaterPage $item, WebsiteApi $api): array {
+	public function resolveValues(array $schema, array $values, Page $item, WebsiteApi $api): array {
 		return $this->resolveLevel($schema['fields'], $values, $item, $api);
 	}
 
-	protected function resolveLevel(array $defs, array $values, RepeaterPage $item, WebsiteApi $api): array {
+	protected function resolveLevel(array $defs, array $values, Page $item, WebsiteApi $api): array {
 		$out = [];
 		foreach($defs as $def) {
 			if($def['kind'] === 'tab') continue; // layout, no value
@@ -572,7 +576,7 @@ class BlockSchema extends Wire {
 		return $out;
 	}
 
-	protected function resolveValue(array $def, mixed $value, RepeaterPage $item, WebsiteApi $api): mixed {
+	protected function resolveValue(array $def, mixed $value, Page $item, WebsiteApi $api): mixed {
 		$kind = $def['kind'];
 		$multiple = !empty($def['multiple']) || (in_array($kind, ['image', 'file'], true) && (int) ($def['maxFiles'] ?? 0) !== 1);
 

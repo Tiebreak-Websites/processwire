@@ -59,7 +59,7 @@ this skill.
    Developer-only screens (Blocks, Collection builder) show their sidebar item and content only
    when `isDeveloper(me)`; the layout route renders an `Empty` explanation otherwise. Core
    checks again (the builder modules answer 403).
-6. **Builders** (block types, collections) share the field list
+6. **Builders** (block types, globals' Fields, collections) share the field list
    `features/field-builder/field-list-editor.tsx` (`FieldListEditor`). Each passes a
    `FieldPolicy`: which names, kinds, Translatable and settings are locked (with the reason
    shown), fixed rows, the group lookup and its Add field picker. They write through their
@@ -101,6 +101,16 @@ it in one PATCH; Core checks it (`DataTablePage`) and reports `json_data.rows.2.
 Columns are admin-only (the role from `/api/me/websites/`; Core enforces it). Not
 `PageEditor`: a new column type is `COLUMN_TYPES` in `features/data-tables/api.ts`, its cell in
 `table-editor.tsx`, and `DataTablePage::types` in Core.
+
+## 3c. Globals (a block form on its own page)
+
+`features/globals/` and `routes/_app/$site/globals/` (`cms/DESIGN.md` → "Globals"): the list
+(like data tables), then one global with **Content | Fields** tabs for developers
+(`?tab=fields`, both kept mounted), Content only for editors. Content is `BlockFields` of the
+global's schema with media on the global itself (`itemId` = the global's id), saved as
+`json_data` through JsonApi; 422 errors keyed `json_data.x` land on the fields. Fields is
+`SchemaBuilder` (`features/blocks/schema-builder.tsx`, shared with the block builder) saving
+through `/api/blocks-builder/globals/{id}/`; names of fields with a value (`filled`) are locked.
 
 ## 4. Add a shadcn component
 

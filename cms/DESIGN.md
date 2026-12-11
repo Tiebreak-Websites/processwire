@@ -194,6 +194,18 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 - "Add field" is a picker: field types (`features/blocks/kind-info.ts`) and field groups.
 - The field list shows each field's kind with its icon.
 
+## Globals
+
+- One sidebar item, **Globals**, in Content below Menus: shown once the website has a
+  global, and always to developers (they add them).
+- The list is like the data tables' (title and name, fields, modified, status badges, row
+  menu). New global and Delete are for developers only.
+- A global: its header (title, status badges, language switch), then for developers
+  **Content | Fields** tabs above (`?tab=fields`; both stay mounted, unsaved values survive).
+  Editors get the Content form only. Content is the global's fields in a card (the block form,
+  `BlockFields`) with Discard / Save in the action bar; Fields is the block builder's form
+  without Preview (Content is the real form). Names of fields that have a value are locked.
+
 ## Data tables
 
 - One sidebar item, **Data tables**, below Pages and Menus. Not shown when the website's data

@@ -22,7 +22,7 @@ class Websites extends Wire {
 	 */
 	const structureTemplates = [
 		'home', 'website', 'website_pages', 'website_menus', 'website_data_tables', 'website_collections',
-		'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'block',
+		'website_globals', 'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'global', 'block',
 	];
 
 	/**
@@ -41,6 +41,17 @@ class Websites extends Wire {
 	 * CMS app's block builder (BlocksBuilder module)
 	 */
 	const superuserOnlyTemplates = ['block'];
+
+	/**
+	 * Templates website users edit but only superusers add, delete, sort or rename: globals
+	 * (developers build their fields in the CMS app; editors fill in their values)
+	 */
+	const superuserStructureTemplates = ['global'];
+
+	/**
+	 * Fields only superusers change, by template: a global's schema
+	 */
+	const superuserTemplateFields = ['global' => ['json_schema']];
 
 	/**
 	 * First API path segments that can't be website names, besides ApiRouter's routes
@@ -102,7 +113,7 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * The container a page is in (pages, menus, data-tables, collections, blocks), null for the website itself
+	 * The container a page is in (pages, menus, data-tables, collections, globals, blocks), null for the website itself
 	 *
 	 * @param Page $page
 	 * @return string|null
@@ -161,6 +172,7 @@ class Websites extends Wire {
 			case 'menu_item': return ['menu_item'];
 			case 'website_data_tables': return ['data_table'];
 			case 'website_collections': return ['collection'];
+			case 'website_globals': return ['global'];
 			case 'collection':
 				$template = $parent instanceof CollectionPage ? $parent->itemTemplate() : null;
 				return $template ? [$template->name] : [];
@@ -362,7 +374,7 @@ class Websites extends Wire {
 		// Containers, and the children of each kind, in one query each, not one per website
 		WebsitePage::loadContainers($websites);
 		$children = [];
-		foreach(['collections', 'menus', 'data-tables', 'blocks'] as $name) {
+		foreach(['collections', 'menus', 'data-tables', 'globals', 'blocks'] as $name) {
 			$containers = [];
 			foreach($websites as $website) $containers[] = $website->container($name);
 			$children[$name] = $this->childrenOf($containers);
@@ -397,6 +409,10 @@ class Websites extends Wire {
 			if($tablesOn) foreach($children['data-tables'][$tablesContainer->id] ?? [] as $t) {
 				$dataTables[] = ['id' => $t->id, 'name' => $t->name, 'title' => $title($t), 'published' => !$t->isUnpublished(), 'hidden' => $t->isHidden()];
 			}
+			$globals = [];
+			foreach($children['globals'][$website->container('globals')->id] ?? [] as $g) {
+				$globals[] = ['id' => $g->id, 'name' => $g->name, 'title' => $title($g), 'published' => !$g->isUnpublished(), 'hidden' => $g->isHidden()];
+			}
 			$blocks = [];
 			foreach($children['blocks'][$website->container('blocks')->id] ?? [] as $b) {
 				$blocks[] = ['id' => $b->id, 'name' => $b->name, 'title' => $title($b), 'usage' => $usage[$b->id] ?? 0];
@@ -418,10 +434,12 @@ class Websites extends Wire {
 				// Null when the website has no data tables (its container is missing or unpublished)
 				'dataTablesId' => $tablesOn ? $tablesContainer->id : null,
 				'collectionsId' => $website->container('collections')->id ?: null,
+				'globalsId' => $website->container('globals')->id ?: null,
 				'blocksId' => $website->container('blocks')->id ?: null,
 				'collections' => $collections,
 				'menus' => $menus,
 				'dataTables' => $dataTables,
+				'globals' => $globals,
 				'blocks' => $blocks,
 			];
 		}
@@ -465,12 +483,14 @@ class Websites extends Wire {
 	 *
 	 * @param Page $page
 	 * @param Field|string $field
-	 * @return bool False for the superuser-only fields of a website (languages, templates)
+	 * @return bool False for the superuser-only fields of a website (languages, templates) and
+	 *   of other templates (superuserTemplateFields: a global's schema)
 	 *
 	 */
 	public function canEditField(Page $page, Field|string $field): bool {
-		if(!$page instanceof WebsitePage) return true;
 		$name = $field instanceof Field ? $field->name : $field;
+		if(in_array($name, self::superuserTemplateFields[$page->template->name] ?? [], true)) return false;
+		if(!$page instanceof WebsitePage) return true;
 		return !in_array($name, WebsitePage::superuserFields, true);
 	}
 
@@ -501,7 +521,7 @@ class Websites extends Wire {
 			if(!$template) return false;
 		}
 
-		$allowed = array_values(array_diff($this->allowedChildTemplates($parent) ?? [], self::superuserOnlyTemplates));
+		$allowed = array_values(array_diff($this->allowedChildTemplates($parent) ?? [], self::superuserOnlyTemplates, self::superuserStructureTemplates));
 		if(!$this->isWebsiteAdmin($user)) {
 			$allowed = array_values(array_diff($allowed, self::adminOnlyTemplates, self::adminStructureTemplates, array_values(WebsitePage::containers)));
 		}
@@ -538,7 +558,8 @@ class Websites extends Wire {
 
 	/**
 	 * May the user add, delete, sort or rename the page and change its structure (a data
-	 * table's columns)? False only for website editors on adminStructureTemplates.
+	 * table's columns)? False for website editors on adminStructureTemplates and for all
+	 * website users on superuserStructureTemplates.
 	 *
 	 * @param Page $page
 	 * @param User|null $user Default: current user
@@ -546,8 +567,9 @@ class Websites extends Wire {
 	 *
 	 */
 	public function mayChangeStructure(Page $page, ?User $user = null): bool {
-		if(!in_array($page->template->name, self::adminStructureTemplates, true)) return true;
 		$user = $user ?: $this->wire()->user;
+		if(in_array($page->template->name, self::superuserStructureTemplates, true)) return !$this->isWebsiteUser($user);
+		if(!in_array($page->template->name, self::adminStructureTemplates, true)) return true;
 		return !$this->isWebsiteUser($user) || $this->isWebsiteAdmin($user);
 	}
 
@@ -599,6 +621,7 @@ class Websites extends Wire {
 
 		if($page instanceof CollectionPage) $this->checkCollection($page);
 		if($page->template->name === 'block') $this->checkBlockType($page);
+		if($page->template->name === 'global') $this->checkGlobal($page, $website);
 		if($page instanceof DataTablePage) $this->checkDataTable($page, $website);
 		$this->checkReferences($page);
 	}
@@ -614,6 +637,47 @@ class Websites extends Wire {
 		if($blockType->id && !$blockType->isChanged('json_data')) return;
 		$schema = BlockSchema::parseSchema((string) $blockType->getUnformatted('json_data'));
 		$blockType->set('json_data', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+	}
+
+	/**
+	 * Global: its schema (json_schema) is valid, stored normalized; its values (json_data) are
+	 * checked and normalized against it, as a block's (BlockSchema::normalizeValues()). Website
+	 * users change the values only: not the schema, nor the global's name.
+	 *
+	 * A changed schema leaves the stored values as they are (the API filters them through the
+	 * schema, as blocks' values), so a field made required doesn't stop the schema's save.
+	 *
+	 * @param Page $global
+	 * @param WebsitePage|null $website
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkGlobal(Page $global, ?WebsitePage $website): void {
+		if($global->id && !$this->mayChangeStructure($global)) {
+			if($global->isChanged('name')) throw new WebsiteRuleException('Only developers can rename a global', ['name' => 'Developers only']);
+			if($global->isChanged('json_schema')) throw new WebsiteRuleException('Only developers can change the fields of a global', ['json_schema' => 'Developers only']);
+		}
+		// Active in every language, as data tables (its values hold the translations)
+		$languages = $this->wire()->languages;
+		if(!$global->id && $languages && $this->wire()->modules->isInstalled('LanguageSupportPageNames')) {
+			foreach($languages as $language) if(!$language->isDefault()) $global->set("status$language->id", 1);
+		}
+		$schemaChanged = !$global->id || $global->isChanged('json_schema');
+		try {
+			$schema = BlockSchema::parseSchema((string) $global->getUnformatted('json_schema'));
+		} catch(WebsiteRuleException $e) {
+			if(!$schemaChanged) return; // a stored invalid schema: values can't be checked until it is fixed
+			$errors = [];
+			foreach($e->errors as $key => $message) $errors[$key === 'json_data' ? 'json_schema' : "json_schema.$key"] = $message;
+			throw new WebsiteRuleException($e->getMessage(), $errors);
+		}
+		if($schemaChanged) $global->set('json_schema', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+		if($global->id && !$global->isChanged('json_data')) return;
+		$json = trim((string) $global->getUnformatted('json_data'));
+		$data = $json === '' ? [] : json_decode($json, true);
+		if(!$website) return;
+		$values = $this->wire(new BlockSchema())->normalizeValues($schema, $data, $global, $website);
+		$global->set('json_data', $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '');
 	}
 
 	/**

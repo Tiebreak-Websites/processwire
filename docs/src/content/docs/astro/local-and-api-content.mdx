@@ -21,6 +21,7 @@ src/content/
   menus/{lang}/{name}.json
   collections/{lang}/{name}.json
   data-tables/{lang}/{name}.json
+  globals/{lang}/{name}.json     a global: its schema (fields) and data (values)
 ```
 
 A hand-written page needs `title`, `template` and its `blocks` or `fields`. Keep the same
@@ -38,7 +39,7 @@ ddev exec -d /var/www/html/astro npm run sync
 ## Sync up: npm run sync-up
 
 Creates or completes the website in the CMS from `src/content/`: block types, data tables,
-collections, pages, blocks and menus. Use it once, to seed a new website. After that the CMS is the source
+collections, pages, blocks, globals (with their fields) and menus. Use it once, to seed a new website. After that the CMS is the source
 of content.
 
 ```bash

@@ -33,6 +33,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
     collections/               website_collections
       {collection}/            collection           holds items of ONE template
         {item}/                {item template}
+    globals/                   website_globals
+      {global}/                global               header, footer…: json_schema + values in json_data
     blocks/                    website_blocks
       {block}/                 block                a block type: title + json_data schema
 ```
@@ -65,7 +67,11 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
    field. Never mix item templates in one collection. Collections are data shown as tables
    in the CMS; anything that needs its own URL in the site belongs under `pages/`.
 5. **Block types belong to a website.** A block page holds its schema in `json_data`.
-6. **Field groups are FieldsetPage fields** (e.g. `button`: label, page or address, new tab;
+6. **Globals: one template for all.** Content used across a whole website (header, footer,
+   contact details) is a `global` page under `globals/`. Every global uses the `global`
+   template; its own fields are a block schema in `json_schema`, never a new template, so 50
+   websites add no schema to the shared library.
+7. **Field groups are FieldsetPage fields** (e.g. `button`: label, page or address, new tab;
    a `slider`: a repeater of slides). Page templates use them as fields; every FieldsetPage
    is offered in the block builder as a field type (`group` fields,
    `site/classes/BlockSchema.php`), with its repeaters and nested groups. A group is defined
@@ -109,6 +115,31 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   `required` on image/file fields is only enforced by the CMS form: files are uploaded to a
   block after it is saved.
 
+## Globals
+
+- A **global** (`global` template, under `{website}/globals/`): one set of values used across
+  the website, e.g. `header`, `footer`, `company-info`. Like a block type and its one block on
+  the same page: `json_schema` holds its fields (block schema format,
+  `site/classes/BlockSchema.php`), `json_data` its values (a block's value format), `images` and
+  `files` the files they reference by name. Every global uses this one template.
+- **Developers** build them (CMS app → Globals → New global, then the Fields tab; BlocksBuilder
+  module, `/api/blocks-builder/globals/`). **Website users** (admins and editors) edit the
+  values only (Content tab, JsonApi `json_data`): they can't add, delete, sort or rename
+  globals or change `json_schema` (`Websites::superuserStructureTemplates`,
+  `superuserTemplateFields`).
+- Checked on every save (`Websites::checkGlobal()`): the schema is parsed and stored
+  normalized; values are checked and normalized against it when they change, as a block's.
+  A schema change leaves stored values as they are: the API filters them through the schema.
+- Published, unpublished or hidden like a page. Active in every language; text values are
+  translated in the JSON (`{ "default": "…", "es": "…" }`).
+- Public: `GET /api/{website}/globals/` (all, with their schemas and values) and `…/globals/{name}/`.
+- **Abilities** (`site/abilities/globals/`, REST `/api/abilities/site/globals-…/run/`, not MCP
+  tools): `site/globals-list`, `-get` (schema, stored values in every language, file names) and
+  `-update` (values merged by field name, title, published, hidden), through JsonApi, so access
+  and the rules are the CMS's. No create or schema ability: developers build globals in the CMS.
+- In **snapshots** (values and files included) and **website import** (`globals` documents
+  with their `schema`, `npm run sync-up`; the Astro starter's `src/content/globals/`).
+
 ## Data tables
 
 - A **data table** (`data_table` template, `DataTablePage`, under `{website}/data-tables/`):
@@ -144,7 +175,9 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   structure: adding, deleting, sorting and renaming tables and changing their columns
   (`Websites::adminStructureTemplates`). Editors edit a table's rows and column labels.
   Block types: superusers only (`Websites::superuserOnlyTemplates`), built by developers in
-  the CMS app's block builder (BlocksBuilder module).
+  the CMS app's block builder (BlocksBuilder module). Globals: website users edit their values;
+  adding, deleting, sorting, renaming and their schema are superusers only
+  (`Websites::superuserStructureTemplates`).
 - Access is enforced with hooks (`site/hooks/access/`, logic in `site/classes/Websites.php`),
   not with template access settings, so templates made in the admin need no access setup.
   For website users they decide `editable`, `addable`, `deleteable`, `trashable`,
@@ -170,7 +203,8 @@ save that breaks the structure with `WebsiteRuleException` (JsonApi: `422` with 
 
 - Templates per parent: containers under a website; pages (the website's page templates)
   under `pages/` and under pages; `menu` → `menu_item` (nested); `collection` under
-  `collections/`; items of the collection's template in a collection; `block` under `blocks/`.
+  `collections/`; items of the collection's template in a collection; `global` under
+  `globals/`; `block` under `blocks/`.
 - A collection has one item template, which can't change while items of another template exist.
 - A data table's `json_data` is valid (`DataTablePage::parse()`); website editors don't change
   its columns (names, types, order, translatable) or its name.
@@ -178,6 +212,8 @@ save that breaks the structure with `WebsiteRuleException` (JsonApi: `422` with 
 - Page references only point to pages of the same website (or outside websites).
 - Pages don't move between websites (superusers excepted).
 - A block's `json_data` is a JSON object.
+- A global's `json_schema` is a valid block schema and its `json_data` valid values for it;
+  website users change neither its schema nor its name.
 
 ## Example website (development)
 
@@ -193,7 +229,7 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 
   | Endpoint | Returns |
   |---|---|
-  | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `menus`, `collections`, `blocks`, `static-paths`: full URLs of those endpoints (any new top-level endpoint file in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
+  | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `menus`, `collections`, `globals`, `blocks`, `static-paths`: full URLs of those endpoints (any new top-level endpoint file in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
   | `GET /api/{website}/common/` | what every page needs: `website` (as the index, without links) + URLs of global endpoints (`static-paths`) |
   | `GET /api/{website}/static-paths/` | for Astro's `getStaticPaths()`: [ { params: { slug }, props: { id, template, title, parentId, depth, api } } ]: `slug` is the full path (`about/team`), the home page has none; one `[...slug].astro` builds every level |
   | `GET /api/{website}/pages/` | `total`, `items`: id, name, template, title, path, paths per language, parentId, depth, modified, link (address on the website), api (the page's endpoint) |
@@ -207,6 +243,8 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   | `GET /api/{website}/collections/` | the collections { name, title, itemTemplate, api } |
   | `GET /api/{website}/collections/{c}/` | items, `?start&limit` (max 500), in the collection's order |
   | `GET /api/{website}/collections/{c}/{item}/` | one item by name |
+  | `GET /api/{website}/globals/` | the globals { name, title, schema, data }: `schema` its fields (as a block type's), `data` keyed by its field names, as a block's |
+  | `GET /api/{website}/globals/{name}/` | one global { name, title, schema, data } |
   | `GET /api/{website}/blocks/` | block types with their schemas |
 
   Paths are relative to the website's `pages/` container; the page named `home` directly in
@@ -232,13 +270,13 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 - **Website import:** the WebsiteImport module (`site/modules/WebsiteImport/API.md`),
   `POST /api/website-import/import/` (developers: superuser + `developer` role), creates or
   completes a website from public API documents in each language (the Astro starter's
-  `npm run sync-up`), the reverse of `WebsiteApi`: website, block types, data tables,
+  `npm run sync-up`), the reverse of `WebsiteApi`: website, block types, data tables, globals,
   collections (a missing item template from existing fields), pages, blocks, menus. Images and files with a local `url`
   come in the request (`files`, base64, checked against the target field); full URLs are
   downloaded. Creates and updates, never deletes; one transaction; `dryRun` by default.
 - **Website snapshots:** the WebsiteSnapshots module (`site/modules/WebsiteSnapshots/API.md`),
   `/api/website-snapshots/{website}/…` (superusers): take a snapshot of one website (its pages
-  in any status, data tables, blocks, FieldsetPage values and files, as a ZIP in
+  in any status, data tables, globals, blocks, FieldsetPage values and files, as a ZIP in
   `site/assets/backups/snapshots/`), list, download, delete, and restore a website to one
   (same page IDs; pages made since removed, deleted ones back; a snapshot of the current state
   first). By hand only, no schedule. Not a replacement for whole-install backups. Also in the
@@ -246,9 +284,10 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   (`website-snapshots/list|create|restore`, MCP tools).
   Installed only where websites are seeded.
 - **Block builder:** the BlocksBuilder module (`site/modules/BlocksBuilder/API.md`),
-  `/api/blocks-builder/…` (developers), behind the CMS app's Website → Blocks: creates,
-  changes (title, schema) and deletes block types. Website users can't write block types
-  anywhere; editors read them (JsonApi) to add blocks to pages.
+  `/api/blocks-builder/…` (developers), behind the CMS app's Website → Blocks and Globals
+  (Fields tab): creates, changes (title, schema) and deletes block types and globals. Website
+  users can't write block types or globals' schemas anywhere; editors read block types
+  (JsonApi) to add blocks to pages, and write globals' values.
 - **Collection builder:** the CollectionBuilder module (`site/modules/CollectionBuilder/API.md`),
   `/api/collection-builder/…` (developers: superuser + `developer` role), behind the CMS app's
   Website → Collection builder. It creates a collection with its own item template (only under
@@ -277,7 +316,7 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Hooks | `site/hooks/` (AutoloadHooks, one hook per file) |
 | Public and CMS endpoints | `site/api/` (ApiRouter) |
 | Structure, access, page classes | `site/classes/` (`Websites`, `WebsitePage`, `CollectionPage`, `DataTablePage`) |
-| Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`) |
+| Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`; `globals/`: `site/globals-list|get|update`) |
 | Development seed | `site/seeds/example.php` |
 | CMS app | `cms/` |
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |

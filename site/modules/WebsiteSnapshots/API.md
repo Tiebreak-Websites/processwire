@@ -37,7 +37,8 @@ nginx or Caddy, deny `/site/assets/backups/` yourself.
 | `files/{page id}/…` | Each page's files folder, image variations included |
 
 The website's pages are the website page, everything under it (any status: pages, menus,
-data tables with their rows and columns, collections, block types) and, for each of those
+data tables with their rows and columns, collections, globals with their fields and values,
+block types) and, for each of those
 pages, its repeater items (blocks) and FieldsetPage values (`seo`) under `admin/repeaters/`,
 and theirs (`pageIds()`).
 
@@ -57,8 +58,9 @@ The website's rows are deleted and the snapshot's inserted, in one transaction:
 - **Files folders** of the website's pages are replaced by the snapshot's.
 - `pages_parents` and `pages_access` are rebuilt, and the website's public API cache is cleared.
 - No save hooks run. The rows were valid when the snapshot was taken.
-- Containers the snapshot didn't have (a snapshot from before the `data-tables` container,
-  2026-12) are created again, empty, after the restore (a warning in the report says so).
+- Containers the snapshot didn't have (a snapshot from before the `data-tables` or `globals`
+  container, 2026-12) are created again, empty, after the restore (a warning in the report
+  says so).
 
 A snapshot of the website as it is is taken first (`before` in the report, note "Before
 restoring “{note}” ({date})"). Restore it to undo the restore. A dry run (the default) only reports.

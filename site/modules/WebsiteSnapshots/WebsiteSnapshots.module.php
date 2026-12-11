@@ -25,7 +25,7 @@
  * Restoring replaces the website's rows with the snapshot's in one transaction: pages keep
  * their IDs, so page references, block values and users' websites stay valid; pages made
  * after the snapshot are removed; pages deleted since come back. Containers the snapshot
- * didn't have (data-tables, added later) are created again, empty. Fields, templates and
+ * didn't have (data-tables, globals: added later) are created again, empty. Fields, templates and
  * modules are not part of a snapshot: they are the install's schema (site/RockMigrations/).
  * A snapshot of the website as it is is taken before every restore, so a restore can be
  * undone.
@@ -351,7 +351,7 @@ class WebsiteSnapshots extends WireData implements Module {
 				$this->restoreFiles($zip, $manifest, $replace, $report);
 				$pages->uncacheAll();
 				$this->rebuildIndexes($restore['pages']['rows']);
-				// A snapshot from before a container existed (data-tables, 2026-12) has removed it:
+				// A snapshot from before a container existed (data-tables, globals: 2026-12) has removed it:
 				// it comes back empty, as on a new website
 				$restored = $pages->get($website->id);
 				if($restored instanceof WebsitePage && ($added = $restored->ensureContainers())) {

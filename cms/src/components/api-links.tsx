@@ -34,7 +34,7 @@ export function websitePath(site: string, pwPath: string): string {
 export const publicApi = {
   website: (site: string): ApiTarget => ({
     path: `/api/${site}/`,
-    what: "the website: name, languages, settings and links to its pages, menus, collections and blocks",
+    what: "the website: name, languages, settings and links to its pages, menus, collections, globals and blocks",
   }),
   menus: (site: string): ApiTarget => ({ path: `/api/${site}/menus/`, what: "the website's menus, each with its endpoint" }),
   pages: (site: string): ApiTarget => ({
@@ -68,6 +68,11 @@ export const publicApi = {
     what: "this item and its fields",
   }),
   blocks: (site: string): ApiTarget => ({ path: `/api/${site}/blocks/`, what: "the block types with their schemas" }),
+  globals: (site: string): ApiTarget => ({ path: `/api/${site}/globals/`, what: "the website's globals with their values" }),
+  global: (site: string, name: string): ApiTarget => ({
+    path: `/api/${site}/globals/${name}/`,
+    what: "this global's values, text in the requested language",
+  }),
 }
 
 /** A highlighted snippet with a copy button (shadcn Code Block) */

@@ -26,6 +26,7 @@ this skill.
 |---|---|---|
 | Block type | `block` page under `{website}/blocks/` | `title`, `json_data` = `{ "fields": [ … ] }` |
 | Block on a page | item of the page's `blocks` repeater | `block` (type), `json_data` (values by field name), `images`, `files` |
+| Global | `global` page under `{website}/globals/` (one template for all globals) | `json_schema` = `{ "fields": [ … ] }` (developers), `json_data` (values, as a block's), `images`, `files`; `Websites::checkGlobal()` |
 | Field group | a FieldsetPage field (e.g. `button`), made in the ProcessWire admin | its sub-fields, offered as kind `group` |
 | Data table field | kind `datatable` | a data table of the website (`data_table` page) by ID; the public API embeds the table `{ name, title, columns, rows }` (`site/AGENTS.md` → "Data tables") |
 
@@ -89,7 +90,7 @@ Every place that knows the kinds (keep them in step):
 | `cms/src/lib/blocks.ts` | `BLOCK_KINDS`, `KIND_LABELS`, the `BlockFieldDef` type and `fieldDefSchema` for new settings |
 | `cms/src/features/blocks/kind-info.ts` | icon and description in the kind picker |
 | `cms/src/features/field-builder/field-list-editor.tsx` | the kind's settings in both builders (`DraftSettings`, `toDefs`, `newDraft` defaults) |
-| `cms/src/features/blocks/add-field-dialog.tsx`, `cms/src/features/collection-builder/collection-builder.tsx` | the Add field pickers (block builder, collection builder) |
+| `cms/src/features/blocks/add-field-dialog.tsx`, `cms/src/features/collection-builder/collection-builder.tsx` | the Add field pickers (block builder and globals' Fields, collection builder) |
 | `site/modules/CollectionBuilder/CollectionFields.php` | if collections may create it: `newKinds`, the Fieldtype in `create()`, its settings in `updateSettings()` |
 | `cms/src/components/blocks/block-fields.tsx` | the control: map to a shared field component when the stored value matches JsonApi's format, or a custom control |
 | `site/AGENTS.md` → "Blocks", `cms/AGENTS.md` → "Blocks" | the list of kinds |

@@ -9,11 +9,12 @@ tree, blocks, access, APIs).
 | What | Where | API |
 |---|---|---|
 | Session, CSRF, current user | `src/lib/auth.ts`, `src/lib/api.ts` | `/api/auth/…` (Auth module) |
-| Websites of the user, role, containers, collections, menus, data tables, block types | `src/lib/cms.ts` | `GET /api/me/websites/` (`site/api/me/`) |
+| Websites of the user, role, containers, collections, menus, data tables, globals, block types | `src/lib/cms.ts` | `GET /api/me/websites/` (`site/api/me/`) |
 | Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/classes/DataTablePage.php` is the format) |
 | Pages, items, menu items, block types, settings: read and write | `src/lib/pw.ts` | JsonApi `/api/pw/` |
 | Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, `blocks` repeater) |
 | Block builder (developers): block types' title and schema | `src/features/blocks/api.ts` | `/api/blocks-builder/` (BlocksBuilder module) |
+| Globals: values (editors) and schema (developers) | `src/features/globals/api.ts` | JsonApi (`global` pages: `json_data`, `images`, `files`); `/api/blocks-builder/globals/` |
 | Collection builder (developers) | `src/features/collection-builder/api.ts` | `/api/collection-builder/` (CollectionBuilder module) |
 | Website snapshots (superusers) | `src/features/snapshots/api.ts` | `/api/website-snapshots/` (WebsiteSnapshots module) |
 
@@ -45,7 +46,13 @@ tree, blocks, access, APIs).
   registers them). The `blocks` repeater is rendered by `components/blocks/blocks-field.tsx`.
 - `src/components/blocks/`: the page's blocks (list, dialog per block) and `block-fields.tsx`,
   which renders a block type's schema with the field components.
-- `src/features/blocks/block-builder.tsx`: the block builder (block type fields → schema).
+- `src/features/blocks/schema-builder.tsx`: `SchemaBuilder`, the form that builds a block
+  schema (title, field list, Discard / Save, a confirmation before removing fields with
+  content); `block-builder.tsx` (block types, with Preview) and `features/globals/global-fields.tsx`
+  use it.
+- `src/features/globals/`: a global's Content form (`GlobalContent`: `BlockFields` of its
+  schema, saved as `json_data`) and Fields (`GlobalFields`, developers); routes in
+  `routes/_app/$site/globals/` (list, then `/globals/{name}?tab=fields`).
 - `src/features/collection-builder/`: the collection builder (`/$site/collection-builder`,
   developers): a collection's item template fields as ProcessWire fields.
 - `src/features/field-builder/field-list-editor.tsx`: the field list both builders share

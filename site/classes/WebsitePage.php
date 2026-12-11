@@ -19,6 +19,7 @@ class WebsitePage extends Page {
 		'menus' => 'website_menus',
 		'data-tables' => 'website_data_tables',
 		'collections' => 'website_collections',
+		'globals' => 'website_globals',
 		'blocks' => 'website_blocks',
 	];
 
@@ -38,7 +39,7 @@ class WebsitePage extends Page {
 	/**
 	 * A container of this website
 	 *
-	 * @param string $name One of the keys of self::containers: pages, menus, data-tables, collections, blocks
+	 * @param string $name One of the keys of self::containers: pages, menus, data-tables, collections, globals, blocks
 	 * @return Page|NullPage
 	 *
 	 */

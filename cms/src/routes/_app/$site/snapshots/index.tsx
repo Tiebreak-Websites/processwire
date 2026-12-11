@@ -201,7 +201,7 @@ function RestoreSnapshotDialog({ snapshot: open, onClose }: { snapshot: Snapshot
   const restore = useMutation({
     mutationFn: (id: string) => restoreSnapshot(website.name, id),
     onSuccess: async (report) => {
-      // Pages, menus, collections and block types may all have changed
+      // Pages, menus, collections, globals and block types may all have changed
       await queryClient.invalidateQueries()
       toast.add({
         title: "Website restored",

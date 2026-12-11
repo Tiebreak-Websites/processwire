@@ -1,6 +1,6 @@
 ---
 title: "Fetching content"
-description: "Reading pages, menus, collections and data tables from the website's public API with the starter's SDK."
+description: "Reading pages, menus, collections, data tables and globals from the website's public API with the starter's SDK."
 ---
 
 Each website has a public, read-only API at `/api/{website}/`. The starter's `API_URL` points
@@ -16,6 +16,7 @@ import { getPage, getPages } from "@src/api/pw/pages";
 import { getCollection } from "@src/api/pw/collections";
 import { getMenu } from "@src/api/pw/menus";
 import { getDataTable } from "@src/api/pw/data-tables";
+import { getGlobal } from "@src/api/pw/globals";
 import { getCommon } from "@src/api/pw/global";
 
 const page = await getPage("/about/team/", Astro);           // or by id
@@ -23,12 +24,13 @@ const faq = await getCollection("faq", Astro);
 const news = await getCollection("news", Astro, { limit: 3 });
 const menu = await getMenu("main", Astro);
 const prices = await getDataTable("prices", Astro);           // { name, title, columns, rows }
+const company = await getGlobal("company-info", Astro);       // its values: { phone, … }
 const { website } = await getCommon(Astro);                   // title, settings…
 ```
 
 - Always pass `Astro`: it carries the request's language.
-- `getPage()`, `getCollection()` and `getDataTable()` return `null` when not found or not
-  public. Menus return `[]`.
+- `getPage()`, `getCollection()`, `getDataTable()` and `getGlobal()` return `null` when not
+  found or not public. Menus return `[]`.
 
 ## Data tables
 
@@ -36,6 +38,23 @@ const { website } = await getCommon(Astro);                   // title, settings
 table. Rows are keyed by column `name`; show `label`. A block's *Data table* field and a
 collection item's `data_table` field hold the whole table, so there is nothing to fetch:
 `<DataTable table={block.data.table} />`. More: the `astro-data-tables` skill in the starter.
+
+## Globals
+
+A [global](/concepts/globals/) is content the whole website shares: contact details, social
+links, a footer text. `getGlobal(name, Astro)` returns its values, keyed by its field names and
+shaped like a block's `data` (text in the page's language, images, page references, lists).
+Editors may leave fields empty and developers may change them, so read them with `?.`:
+
+```astro
+---
+const company = await getGlobal("company-info", Astro);
+---
+{company?.phone && <a href={`tel:${company.phone}`}>{company.phone}</a>}
+```
+
+`getGlobals(Astro)` returns every global whole: `{ name, title, schema, data }`. More: the
+`astro-globals` skill in the starter.
 
 ## What the API returns
 
