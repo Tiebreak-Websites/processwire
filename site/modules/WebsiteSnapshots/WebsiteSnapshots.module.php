@@ -19,7 +19,8 @@
  * and FieldsetPage values, and their files:
  *
  *   snapshot.json        what it holds (see manifest in create())
- *   tables/{table}.json  rows of pages, pages_sortfields, every field table (and pages_meta)
+ *   tables/{table}.json  rows of pages, pages_sortfields, every field table (and pages_meta,
+ *                        website_revisions)
  *   files/{id}/…         each page's files folder, image variations included
  *
  * Restoring replaces the website's rows with the snapshot's in one transaction: pages keep
@@ -525,8 +526,9 @@ class WebsiteSnapshots extends WireData implements Module {
 	/**
 	 * Tables that hold a page's own data: table => column of the page ID
 	 *
-	 * pages, pages_sortfields, every field's table and pages_meta (when the install has
-	 * it). pages_parents and pages_access are derived from the tree and rebuilt instead.
+	 * pages, pages_sortfields, every field's table, pages_meta and website_revisions (when the
+	 * install has them). pages_parents and pages_access are derived from the tree and rebuilt
+	 * instead.
 	 *
 	 * @return array<string, string>
 	 *
@@ -541,6 +543,8 @@ class WebsiteSnapshots extends WireData implements Module {
 			if(in_array('pages_id', $this->columns($table), true)) $tables[$table] = 'pages_id';
 		}
 		if($database->tableExists('pages_meta')) $tables['pages_meta'] = 'source_id';
+		// Revisions of the website's pages (WebsiteRevisions)
+		if($database->tableExists('website_revisions')) $tables['website_revisions'] = 'pages_id';
 		return $tables;
 	}
 

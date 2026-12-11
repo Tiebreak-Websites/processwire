@@ -321,6 +321,14 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   admin (Setup → Website snapshots), the CMS app (Website → Snapshots) and as abilities
   (`website-snapshots/list|create|restore`, MCP tools).
   Installed only where websites are seeded.
+- **Revisions:** the WebsiteRevisions module (`site/modules/WebsiteRevisions/API.md`): the
+  content of pages and documents (`blocks-page`, `basic-page`, `document`) is a revision after
+  each save (the newest 5 per page kept; deleted with the page). Content only: files and images
+  are never part of a revision, so a restore leaves them as they are. A Revisions tab in the
+  ProcessWire page editor and the CMS app's page and document editors,
+  `/api/website-revisions/{page}/…` (users who may edit the page) and abilities
+  (`website-revisions/list|compare|restore`, MCP tools). Restoring shows a comparison first
+  (now next to the revision, field by field).
 - **Block builder:** the BlocksBuilder module (`site/modules/BlocksBuilder/API.md`),
   `/api/blocks-builder/…` (developers), behind the CMS app's Website → Blocks and Globals
   (Fields tab): creates, changes (title, schema) and deletes block types and globals. Website
@@ -361,5 +369,6 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Collection builder | `site/modules/CollectionBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |
 | Block builder | `site/modules/BlocksBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |
 | Website snapshots | `site/modules/WebsiteSnapshots` (`/api/website-snapshots/`, abilities, Setup → Website snapshots; installed everywhere by `site/RockMigrations/afterData.php`) |
+| Revisions of pages and documents | `site/modules/WebsiteRevisions` (`/api/website-revisions/`, abilities, the page editor's Revisions tab; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Blocks on pages (CMS app) | `site/modules/Blocks` (`/api/blocks/`; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Later: MCP, OAuth | `site/modules/Mcp`, `site/modules/Oauth` (not installed yet) |

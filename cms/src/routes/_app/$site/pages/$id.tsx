@@ -66,7 +66,7 @@ function EditPage() {
           />
         }
       >
-        <PageEditor key={page.id} page={page} languages={website.languages} copyLanguage title="Page" />
+        <PageEditor key={page.id} page={page} languages={website.languages} copyLanguage revisions title="Page" />
       </EditLayout>
       <DeletePageDialog
         page={deleting ? page : null}

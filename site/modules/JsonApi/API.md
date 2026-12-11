@@ -25,6 +25,7 @@ trash are never returned. Errors are thrown as `JsonApiException`.
 | `updatePage(Page $page, array $data)` | `Page` | Body of `PATCH /pages/{id}/`: `name?`, `parent?`, `published?`, `hidden?`, `title?`, `fields?` (partial) |
 | `trashPage(Page $page)` | `void` | Move to trash (needs delete access) |
 | `deletePage(Page $page)` | `void` | Delete permanently (delete access, no children: 409) |
+| `exportValues(Page $page, array $without = [])` | `array` | Field values in the shape `updatePage()` takes back (`fields`), to store and write later: every language of multi-language values, references compact, repeater items and FieldsetPage values with their fields. Fields `updatePage()` refuses (comments, PageTable, unknown types) and the kinds in `$without` (e.g. `['file', 'image']`) are left out at every level. Only fields the user may view. Used by WebsiteRevisions |
 | `canPublish(Template $template)` | `bool` | Whether the user may publish new pages of the template |
 | `fieldKind(Field $field)` | `string` | Kind used for reading/writing (`text`, `image`, `repeater`, …). Hookable |
 | `getLanguages()` | `array` | The site's languages as `[{id, name, title, default}]` (`languages` in `GET /api/pw/`); `[]` without LanguageSupport |

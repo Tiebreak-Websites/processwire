@@ -546,6 +546,96 @@ class BlockSchema extends Wire {
 	}
 
 	/* ---------------------------------------------------------------------------------- */
+	/* Values: from a revision                                                            */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * A block's values from a revision (WebsiteRevisions), made fit to save to the block now
+	 *
+	 * Files aren't part of revisions: image and file values are the block's current ones
+	 * (inside repeater rows, which have no identity: the revision's, as far as the files are
+	 * still in the block). Pages and data tables that no longer exist are left out (a warning
+	 * for each). Everything else is the revision's; normalizeValues() checks it on save.
+	 *
+	 * @param array $schema From parseSchema()
+	 * @param array $values The revision's values (decoded json_data)
+	 * @param array $current The block's values now ([] for a block that no longer exists)
+	 * @param Page|null $item The block now (for its files), null when it no longer exists
+	 * @param string[] $warnings
+	 * @param string $path Where the values are, for warnings ("blocks.2.json_data")
+	 * @return array
+	 *
+	 */
+	public function revisionValues(array $schema, array $values, array $current, ?Page $item, array &$warnings, string $path = 'json_data'): array {
+		return $this->revisionLevel($schema['fields'], $values, $current, $item, $warnings, $path);
+	}
+
+	/**
+	 * @param array|null $current Values at the same place now; null inside repeater rows
+	 */
+	protected function revisionLevel(array $defs, array $values, ?array $current, ?Page $item, array &$warnings, string $path): array {
+		$pages = $this->wire()->pages;
+		foreach($defs as $def) {
+			$name = $def['name'] ?? '';
+			$kind = $def['kind'] ?? '';
+			$p = "$path.$name";
+			if($kind === 'tab' || $name === '') continue;
+
+			if($kind === 'image' || $kind === 'file') {
+				if($current !== null) {
+					if(array_key_exists($name, $current)) $values[$name] = $current[$name];
+					else unset($values[$name]);
+					continue;
+				}
+				if(!array_key_exists($name, $values)) continue;
+				$files = $item ? $item->getUnformatted($kind === 'image' ? 'images' : 'files') : null;
+				$kept = array_values(array_filter((array) $values[$name], fn($basename) => $files instanceof Pagefiles && is_string($basename) && $files->get($basename)));
+				if(is_array($values[$name])) $values[$name] = $kept;
+				elseif(count($kept)) $values[$name] = $kept[0];
+				else unset($values[$name]);
+				continue;
+			}
+
+			if(!array_key_exists($name, $values)) continue;
+			$value = $values[$name];
+
+			switch($kind) {
+				case 'page':
+				case 'datatable':
+					$kept = [];
+					foreach(is_array($value) ? $value : [$value] as $id) {
+						if(is_array($id)) $id = $id['id'] ?? 0;
+						$page = ctype_digit((string) $id) ? $pages->get('id=' . (int) $id . ', include=all') : null;
+						$exists = $page && $page->id && !$page->isTrash() && ($kind === 'page' || $page instanceof DataTablePage);
+						if($exists) $kept[] = (int) $id;
+						else $warnings[] = sprintf($this->_('A page selected in “%s” no longer exists: it is left out'), $p);
+					}
+					if(is_array($value)) $values[$name] = $kept;
+					elseif(count($kept)) $values[$name] = $kept[0];
+					else unset($values[$name]);
+					break;
+
+				case 'group':
+					$group = self::groupDef((string) ($def['field'] ?? ''));
+					if($group && is_array($value) && !array_is_list($value)) {
+						$now = $current !== null && is_array($current[$name] ?? null) ? $current[$name] : ($current !== null ? [] : null);
+						$values[$name] = $this->revisionLevel($group['fields'], $value, $now, $item, $warnings, $p);
+					}
+					break;
+
+				case 'repeater':
+					if(is_array($value) && array_is_list($value)) {
+						foreach($value as $i => $row) {
+							if(is_array($row)) $values[$name][$i] = $this->revisionLevel($def['fields'] ?? [], $row, null, $item, $warnings, "$p.$i");
+						}
+					}
+					break;
+			}
+		}
+		return $values;
+	}
+
+	/* ---------------------------------------------------------------------------------- */
 	/* Values: resolve for the API                                                        */
 	/* ---------------------------------------------------------------------------------- */
 

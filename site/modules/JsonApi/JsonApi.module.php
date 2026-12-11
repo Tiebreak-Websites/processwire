@@ -81,6 +81,9 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	/** IDs of the pages currently being expanded, to stop reference cycles. */
 	protected array $refChain = [];
 
+	/** Field kinds left out of values at every level, while exportValues() runs */
+	protected array $skipKinds = [];
+
 	/** Read-only page keys ignored in write requests, so a read response can be sent back. */
 	const readOnlyPageKeys = ['id', 'path', 'parentId', 'locked', 'created', 'modified', 'publishedAt', 'createdBy', 'modifiedBy', 'sort', 'numChildren', 'access'];
 
@@ -993,7 +996,8 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			/** @var Field $field */
 			if ($only !== null && $only !== ['*'] && !in_array($field->name, $only, true)) continue;
 			if ($page instanceof RepeaterPage && str_starts_with($field->name, 'repeater_')) continue;
-			if (in_array($this->fieldKind($field), self::noValueKinds, true)) continue;
+			$kind = $this->fieldKind($field);
+			if (in_array($kind, self::noValueKinds, true) || in_array($kind, $this->skipKinds, true)) continue;
 			if (!$this->fieldViewable($page, $field)) continue;
 			$out[$field->name] = $this->formatFieldValue($page, $field, $depth);
 		}
@@ -1661,6 +1665,32 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	 */
 	public function formatValues(Page $page, ?array $only = null): object {
 		return $this->formatFieldsOf($page, $only);
+	}
+
+	/**
+	 * Field values of a page in the shape updatePage() accepts, to store and write back later
+	 *
+	 * As `GET /pages/{id}/?translations=1&depth=0` returns them: multi-language values in every
+	 * language, page references compact, repeater items and FieldsetPage values with their
+	 * fields. Fields updatePage() refuses (comments, PageTable, unknown types) are left out, and
+	 * so are the kinds in $without, at every level (e.g. `['file', 'image']`). Only fields the
+	 * current user may view; unpublished repeater items only if they may edit the page.
+	 * Used by WebsiteRevisions.
+	 *
+	 * @param string[] $without Field kinds to leave out (fieldKind())
+	 * @return array Field name => value (JSON-decoded: objects are associative arrays)
+	 */
+	public function exportValues(Page $page, array $without = []): array {
+		$saved = [$this->translations, $this->refDepth, $this->skipKinds];
+		$this->translations = true;
+		$this->refDepth = 0;
+		$this->skipKinds = array_values(array_unique(array_merge($without, self::readOnlyKinds)));
+		try {
+			$values = $this->formatFieldsOf($page, null);
+		} finally {
+			[$this->translations, $this->refDepth, $this->skipKinds] = $saved;
+		}
+		return json_decode(json_encode($values, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	/**

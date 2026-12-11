@@ -64,6 +64,10 @@ The page editor does this with `FieldList grouped` (`components/fields/field-lis
 - Tabs that switch a whole form or view (a template's Content | SEO, the block builder's
   Fields | Preview) go **above** the content, outside the cards, with one action bar for all
   tabs. A tab with errors gets a red dot; after a failed save the tab of the first error opens.
+- Pages and documents have a **Revisions** tab after the template's tabs (Content | SEO |
+  Revisions), as the ProcessWire page editor: the revisions as a list (when, who, what
+  changed, Current badge) with Restore… for the others: a wide dialog comparing the content
+  now with the revision's (Now | This revision, blocks with a status badge), then Restore.
 - Tabs inside a form (ProcessWire tabs in a dialog or field group) stay in the form.
 - Several things of one kind on one screen get a tab each above it, with its own URL: the
   Menus screen (one sidebar item under Pages) has a tab per menu.

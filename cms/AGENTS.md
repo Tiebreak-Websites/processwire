@@ -17,6 +17,7 @@ tree, blocks, access, APIs).
 | Globals: values (editors) and schema (developers) | `src/features/globals/api.ts` | JsonApi (`global` pages: `json_data`, `images`, `files`); `/api/blocks-builder/globals/` |
 | Collection builder (developers) | `src/features/collection-builder/api.ts` | `/api/collection-builder/` (CollectionBuilder module) |
 | Website snapshots (superusers) | `src/features/snapshots/api.ts` | `/api/website-snapshots/` (WebsiteSnapshots module) |
+| Revisions of pages and documents (the editors' Revisions tab: `PageEditor revisions`) | `src/features/revisions/api.ts` | `/api/website-revisions/` (WebsiteRevisions module) |
 
 - Never hard-code access: use the role in `/api/me/websites/` (admin / editor) and the
   `access` flags JsonApi returns per page (`edit`, `delete`, `addChildren`…). Core checks

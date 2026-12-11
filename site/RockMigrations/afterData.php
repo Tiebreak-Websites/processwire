@@ -22,6 +22,10 @@ $rm->installModule('CollectionBuilder');
 $rm->installModule('WebsiteSnapshots');
 $rm->installModule('ProcessWebsiteSnapshots');
 
+// Revisions of pages and documents, taken on save (editors restore them): the API, abilities,
+// the page editor's Revisions tab
+$rm->installModule('WebsiteRevisions');
+
 // Containers added after websites were created (data-tables, globals and documents, 2026-12): every website gets
 // the ones it misses. New websites get them when they are saved (create-containers hook)
 foreach (wire()->pages->find('parent=1, template=website, include=all') as $website) {

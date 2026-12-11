@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
+import { RevisionsList } from "@/features/revisions/revisions-list"
 import { ApiError } from "@/lib/api"
 import { meQueryOptions } from "@/lib/auth"
 import { blockGroupsQueryOptions, blockTypesQueryOptions, isBlocksField } from "@/lib/blocks"
@@ -65,7 +66,16 @@ export type PageEditorProps = {
    * text (lib/copy-language.ts), unsaved until the editor saves. Pages, collection items, documents.
    */
   copyLanguage?: boolean
+  /**
+   * Edit, `page` variant, with the template's tabs: a Revisions tab after them, as the
+   * ProcessWire page editor's (WebsiteRevisions: pages and documents), for users who may edit
+   * the page. Restoring one reloads the form.
+   */
+  revisions?: boolean
 }
+
+/** Value of the Revisions tab (template tabs are field names, which never start with "_r") */
+const REVISIONS_TAB = "_revisions"
 
 /**
  * The CMS form for any page: every field of its template, in template layout (fieldsets,
@@ -80,6 +90,7 @@ export type PageEditorProps = {
  * - The template's top-level tabs (Content, SEO…) show above the fields (`page` variant).
  * - Leaving with unsaved changes asks first.
  * - `copyLanguage`: copy empty translations from the default language (top bar).
+ * - `revisions`: a Revisions tab after the template's tabs.
  */
 export function PageEditor({
   page,
@@ -94,6 +105,7 @@ export function PageEditor({
   header,
   exclude,
   copyLanguage,
+  revisions,
 }: PageEditorProps) {
   if (!page === !create) throw new Error("PageEditor needs either `page` (edit) or `create` (new page)")
 
@@ -157,9 +169,12 @@ export function PageEditor({
   const formId = useId()
   const actionsTarget = useEditActionsTarget()
   const [tab, setTab] = useState<string | null>(null)
-  const activeTab = tab && layout.tabs.some((t) => t.field.name === tab) ? tab : (layout.tabs[0]?.field.name ?? "")
+  const revisionsTab = !!(revisions && page && page.access.edit && layout.tabs.length)
+  const activeTab =
+    tab && (layout.tabs.some((t) => t.field.name === tab) || (revisionsTab && tab === REVISIONS_TAB)) ? tab : (layout.tabs[0]?.field.name ?? "")
   const tabOf = (errorKey: string) => layout.tabs.find((t) => t.set.order.includes(errorKey.split(".")[0]))
 
+  const fieldLabels = useMemo(() => Object.fromEntries(ordered(set).map((f) => [f.name, f.label || f.name])), [set])
   const editableFields = useMemo(() => ordered(set).filter((f) => isVisible(f) && isEditable(f)), [set])
   const changed = editableFields.filter((f) => JSON.stringify(values[f.name]) !== JSON.stringify(baseline[f.name]))
   const dirty = isCreate ? editableFields.some((f) => !isEmptyValue(values[f.name])) : changed.length > 0
@@ -252,6 +267,11 @@ export function PageEditor({
           {fieldList(t.set)}
         </TabsContent>
       ))}
+      {revisionsTab && (
+        <TabsContent value={REVISIONS_TAB}>
+          <RevisionsList pageId={page!.id} labels={fieldLabels} dirty={dirty} />
+        </TabsContent>
+      )}
     </div>
   ) : (
     <div className="flex flex-col gap-6">
@@ -339,6 +359,7 @@ export function PageEditor({
                 </TabsTrigger>
               )
             })}
+            {revisionsTab && <TabsTrigger value={REVISIONS_TAB}>Revisions</TabsTrigger>}
           </TabsList>
           {body}
           {actionBar}

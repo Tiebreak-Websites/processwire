@@ -33,7 +33,7 @@ nginx or Caddy, deny `/site/assets/backups/` yourself.
 | In the ZIP | Holds |
 |---|---|
 | `snapshot.json` | format, id, website { id, name, title }, created, createdBy, note, ProcessWire version, pages, files, templates used (id → name), tables (key, columns, rows), files folder of each page |
-| `tables/{table}.json` | The rows of `pages`, `pages_sortfields`, every field's table (and `pages_meta`) for the website's pages |
+| `tables/{table}.json` | The rows of `pages`, `pages_sortfields`, every field's table (and `pages_meta`, and `website_revisions`: the pages' revisions) for the website's pages |
 | `files/{page id}/…` | Each page's files folder, image variations included |
 
 The website's pages are the website page, everything under it (any status: pages, menus,
