@@ -183,6 +183,9 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   inherits blank values ("Blank behavior", `langBlankInherit`; block text: the `json_data`
   field's setting), and a page inactive in a language (the "Active" checkbox of
   LanguageSupportPageNames, JsonApi's `languageStatus`) is a 404 and left out of lists in it.
+  Responses are cached per website (`WebsiteApi::cached()`, WireCache); saving, sorting or
+  deleting a page of a website clears its cache, a field, template or language change clears
+  all (`site/hooks/websites/clear-api-cache.php`). `?env=dev` responses aren't cached.
 - **CMS app:** `GET /api/me/websites/` (websites of the current user),
   the Blocks module (`site/modules/Blocks/API.md`: `POST /api/blocks/` adds a block to a page,
   `GET /api/blocks/groups/` the field groups), editing through JsonApi (`/api/pw/`), which

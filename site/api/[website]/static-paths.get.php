@@ -9,4 +9,4 @@
  * ("about/team"), the home page has none. `props.api` is the page's endpoint, to fetch its
  * fields and blocks; `depth` 0 = top level. Paths are in the request language (`?lang`).
  */
-return WebsiteApi::forRequest($params['website'])->staticPaths();
+return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) => $api->staticPaths());

@@ -251,6 +251,66 @@ class Websites extends Wire {
 	}
 
 	/**
+	 * Children of several pages (any status), in one query: parent id => children in order
+	 *
+	 * Same as `$parent->children('include=all')` for each parent. Parents sorted by their
+	 * own field (not "sort") are loaded on their own.
+	 *
+	 * @param Page[] $parents
+	 * @return array<int, Page[]>
+	 *
+	 */
+	public function childrenOf(array $parents): array {
+		$out = [];
+		$ids = [];
+		foreach($parents as $parent) {
+			if(!$parent->id) continue;
+			$out[$parent->id] = [];
+			if($parent->sortfield() === 'sort') {
+				$ids[] = $parent->id;
+			} else {
+				foreach($parent->children('include=all') as $child) $out[$parent->id][] = $child;
+			}
+		}
+		if(count($ids)) {
+			$selector = 'parent=' . implode('|', $ids) . ', include=all, sort=sort';
+			foreach($this->wire()->pages->find($selector) as $child) $out[$child->parent_id][] = $child;
+		}
+		return $out;
+	}
+
+	/**
+	 * Blocks on pages that use each block type (also unpublished ones and in the trash), in
+	 * one query: block type id => count
+	 *
+	 * Same as `$pages->count("template=repeater_blocks, block=$id, include=all, check_access=0")`
+	 * for each type.
+	 *
+	 * @param int[] $typeIds
+	 * @return array<int, int> Every given id, 0 when unused
+	 *
+	 */
+	public function blockUsage(array $typeIds): array {
+		$typeIds = array_values(array_unique(array_filter(array_map('intval', $typeIds))));
+		$out = array_fill_keys($typeIds, 0);
+		$template = $this->wire()->templates->get('repeater_blocks');
+		$field = $this->wire()->fields->get('block');
+		if(!count($typeIds) || !$template || !$field) return $out;
+		$table = $field->getTable();
+		$in = implode(',', $typeIds); // integers only
+		$query = $this->wire()->database->prepare(
+			"SELECT b.data, COUNT(DISTINCT b.pages_id) FROM `$table` AS b " .
+			"JOIN pages ON pages.id=b.pages_id " .
+			"WHERE pages.templates_id=:template AND b.data IN($in) GROUP BY b.data"
+		);
+		$query->bindValue(':template', $template->id, \PDO::PARAM_INT);
+		$query->execute();
+		while($row = $query->fetch(\PDO::FETCH_NUM)) $out[(int) $row[0]] = (int) $row[1];
+		$query->closeCursor();
+		return $out;
+	}
+
+	/**
 	 * A website's accent color in the CMS app: its accent_color as #rrggbb, or "" when it is
 	 * empty or not a hex color (the CMS then uses its theme's accent)
 	 *
@@ -287,12 +347,28 @@ class Websites extends Wire {
 			return [];
 		}
 		$title = fn(Page $p) => (string) $p->getUnformatted('title');
+		$list = [];
+		foreach($websites as $website) {
+			if($website instanceof WebsitePage && !$website->isTrash()) $list[] = $website;
+		}
+		$websites = $list;
+		// Containers, and the children of each kind, in one query each, not one per website
+		WebsitePage::loadContainers($websites);
+		$children = [];
+		foreach(['collections', 'menus', 'blocks'] as $name) {
+			$containers = [];
+			foreach($websites as $website) $containers[] = $website->container($name);
+			$children[$name] = $this->childrenOf($containers);
+		}
+		$blockIds = [];
+		foreach($children['blocks'] as $list) foreach($list as $b) $blockIds[] = $b->id;
+		// Blocks of pages using each type: the block builder warns before removing fields
+		$usage = $this->blockUsage($blockIds);
 		$out = [];
 		foreach($websites as $website) {
 			/** @var WebsitePage $website */
-			if(!$website instanceof WebsitePage || $website->isTrash()) continue;
 			$collections = [];
-			foreach($website->container('collections')->children('include=all') as $c) {
+			foreach($children['collections'][$website->container('collections')->id] ?? [] as $c) {
 				/** @var CollectionPage $c */
 				$template = $c instanceof CollectionPage ? $c->itemTemplate() : null;
 				$collections[] = [
@@ -304,16 +380,12 @@ class Websites extends Wire {
 				];
 			}
 			$menus = [];
-			foreach($website->container('menus')->children('include=all') as $m) {
+			foreach($children['menus'][$website->container('menus')->id] ?? [] as $m) {
 				$menus[] = ['id' => $m->id, 'name' => $m->name, 'title' => $title($m)];
 			}
 			$blocks = [];
-			foreach($website->container('blocks')->children('include=all') as $b) {
-				$blocks[] = [
-					'id' => $b->id, 'name' => $b->name, 'title' => $title($b),
-					// Blocks of pages using this type: the block builder warns before removing fields
-					'usage' => $pages->count("template=repeater_blocks, block=$b->id, include=all, check_access=0"),
-				];
+			foreach($children['blocks'][$website->container('blocks')->id] ?? [] as $b) {
+				$blocks[] = ['id' => $b->id, 'name' => $b->name, 'title' => $title($b), 'usage' => $usage[$b->id] ?? 0];
 			}
 			$out[] = [
 				'id' => $website->id,

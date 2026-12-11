@@ -7,4 +7,4 @@
  * links) and the URLs of the website's global endpoints: `static-paths` (for Astro's
  * getStaticPaths()).
  */
-return WebsiteApi::forRequest($params['website'])->common();
+return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) => $api->common());

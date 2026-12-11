@@ -16,11 +16,12 @@
 $query = $modules->get('Validation')->validate($input->get->getArray(), [
 	'path' => 'sometimes|string|max:2048',
 ]);
-$api = WebsiteApi::forRequest($params['website']);
-if (isset($query['path'])) {
-	$page = $api->findByPath((string) $query['path']);
-	if (!$page) throw new ApiRouterException('Page not found', 404);
-	return $api->page($page);
-}
-$items = $api->routes();
-return ['total' => count($items), 'items' => $items];
+return WebsiteApi::forRequest($params['website'])->cached(function (WebsiteApi $api) use ($query) {
+	if (isset($query['path'])) {
+		$page = $api->findByPath((string) $query['path']);
+		if (!$page) throw new ApiRouterException('Page not found', 404);
+		return $api->page($page);
+	}
+	$items = $api->routes();
+	return ['total' => count($items), 'items' => $items];
+});

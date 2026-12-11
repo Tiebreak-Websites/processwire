@@ -9,5 +9,4 @@
  * appear on their own). `?lang` must be one of the website's languages; without it, the
  * website's default language.
  */
-$api = WebsiteApi::forRequest($params['website']);
-return $api->info() + $api->links();
+return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) => $api->info() + $api->links());

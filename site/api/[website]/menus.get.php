@@ -5,4 +5,4 @@
  *
  * `items` [ { name, title, api } ], `api` being the menu's endpoint (its items, nested).
  */
-return ['items' => WebsiteApi::forRequest($params['website'])->menuList()];
+return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) => ['items' => $api->menuList()]);

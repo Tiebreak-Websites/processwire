@@ -86,6 +86,11 @@ $config->useFunctionsAPI = true;
 $config->usePageClasses = true;
 $config->templateCompile = false;
 
+// Page files in nested folders (site/assets/files/0/01/23/456/ for page 123456), not one
+// folder per page in site/assets/files/: many websites make hundreds of thousands of pages.
+// Existing site/assets/files/{id}/ folders keep working; new pages get nested folders.
+$config->pagefileExtendedPaths = true;
+
 $config->defaultAdminTheme = 'AdminThemeUikit';
 $config->AdminThemeUikit('themeName', 'default');
 

@@ -10,7 +10,8 @@
 $query = $modules->get('Validation')->validate($input->get->getArray(), [
 	'path' => 'required|max:2048',
 ]);
-$api = WebsiteApi::forRequest($params['website']);
-$page = $api->findByPath((string) $query['path']);
-if (!$page) throw new ApiRouterException('Page not found', 404);
-return $api->page($page);
+return WebsiteApi::forRequest($params['website'])->cached(function (WebsiteApi $api) use ($query) {
+	$page = $api->findByPath((string) $query['path']);
+	if (!$page) throw new ApiRouterException('Page not found', 404);
+	return $api->page($page);
+});

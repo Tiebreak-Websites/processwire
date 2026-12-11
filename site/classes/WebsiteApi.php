@@ -75,6 +75,79 @@ class WebsiteApi extends Wire {
 	}
 
 	/* ---------------------------------------------------------------------------------- */
+	/* Cache                                                                              */
+	/* ---------------------------------------------------------------------------------- */
+
+	/** Seconds a cached response is kept without changes (changes clear it, see clearCache()) */
+	const cacheExpire = 86400;
+
+	/** @var array<int, bool> Websites whose cache this request has cleared and not filled since */
+	protected static array $cleared = [];
+
+	/**
+	 * A response from the cache, or built and cached
+	 *
+	 * Cached per website, endpoint, query string and language until the website changes
+	 * (clearCache() from site/hooks/websites/clear-api-cache.php). Not cached when hidden pages
+	 * are shown (development). Errors (ApiRouterException) aren't cached.
+	 *
+	 * ~~~~~
+	 * return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) => $api->common());
+	 * ~~~~~
+	 *
+	 * @param callable $build fn(WebsiteApi $api): array, the response
+	 * @return array|\stdClass The response; from the cache as decoded JSON objects
+	 *
+	 */
+	public function cached(callable $build): array|\stdClass {
+		if($this->showsHidden()) return $build($this);
+		$input = $this->wire()->input;
+		$query = $input->get->getArray();
+		ksort($query);
+		$key = md5($input->url() . '?' . http_build_query($query) . '|' . ($this->language ? $this->language->name : ''));
+		$cache = $this->wire()->cache;
+		$namespace = self::cacheNamespace($this->website->id);
+		// Stored as a prefixed JSON string: WireCache would decode JSON to arrays, turning {} into []
+		$json = $cache->getFor($namespace, $key);
+		if(is_string($json) && str_starts_with($json, 'json:')) {
+			$data = json_decode(substr($json, 5));
+			if($data instanceof \stdClass || is_array($data)) return $data;
+		}
+		$data = $build($this);
+		$flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_INVALID_UTF8_SUBSTITUTE;
+		$cache->saveFor($namespace, $key, 'json:' . json_encode($data, $flags), self::cacheExpire);
+		unset(self::$cleared[$this->website->id]);
+		return $data;
+	}
+
+	/**
+	 * Clear the cached responses of a website, or of every website
+	 *
+	 * @param WebsitePage|null $website Null: every website
+	 *
+	 */
+	public static function clearCache(?WebsitePage $website = null): void {
+		$cache = wire()->cache;
+		if($website === null) {
+			$cache->delete(self::cacheNamespace() . '*');
+			self::$cleared = [];
+			return;
+		}
+		// Saving a page saves its blocks too: clear once until the cache is filled again
+		if(isset(self::$cleared[$website->id])) return;
+		$cache->deleteFor(self::cacheNamespace($website->id));
+		self::$cleared[$website->id] = true;
+	}
+
+	/**
+	 * WireCache namespace of a website's responses ("WebsiteApi-1050"), the prefix of all
+	 * without a website id
+	 */
+	protected static function cacheNamespace(int $websiteId = 0): string {
+		return 'WebsiteApi-' . ($websiteId ?: '');
+	}
+
+	/* ---------------------------------------------------------------------------------- */
 	/* Language                                                                           */
 	/* ---------------------------------------------------------------------------------- */
 
@@ -367,17 +440,26 @@ class WebsiteApi extends Wire {
 		$container = $this->website->container('pages');
 		$segments = [];
 		$p = $page;
-		// Page names per language (LanguageSupportPageNames): the name{languageID} property.
-		// Not $page->localName(): that module adds it in ready(), after ApiRouter runs.
-		$localKey = $language && !$language->isDefault() && $this->wire()->modules->isInstalled('LanguageSupportPageNames')
-			? "name$language->id" : '';
 		while($p->id && $p->id !== $container->id && $p->id !== 1) {
-			$segments[] = $localKey !== '' ? ((string) $p->get($localKey) ?: $p->name) : $p->name;
+			$segments[] = $this->pathSegment($p, $language);
 			$p = $p->parent;
 		}
 		$segments = array_reverse($segments);
 		if(count($segments) === 1 && $page->name === 'home' && $page->parent_id === $container->id) return '/';
 		return '/' . implode('/', $segments) . (count($segments) ? '/' : '');
+	}
+
+	/**
+	 * A page's name in its path in a language (see path())
+	 *
+	 * Page names per language (LanguageSupportPageNames): the name{languageID} property, the
+	 * default name when blank. Not $page->localName(): that module adds it in ready(), after
+	 * ApiRouter runs.
+	 */
+	protected function pathSegment(Page $page, ?Language $language): string {
+		if(!$language || $language->isDefault()) return $page->name;
+		if(!$this->wire()->modules->isInstalled('LanguageSupportPageNames')) return $page->name;
+		return (string) $page->get("name$language->id") ?: $page->name;
 	}
 
 	/**
@@ -460,10 +542,37 @@ class WebsiteApi extends Wire {
 			$page = $this->wire()->pages->get($this->wire()->sanitizer->pagePathName($path));
 			return $page->id && $this->isPublic($page) && Websites::instance()->sectionOf($page) === 'pages' ? $page : null;
 		}
-		foreach($this->routes() as $route) {
-			if($route['path'] === $path || in_array($path, (array) $route['paths'], true)) {
-				return $this->wire()->pages->get((int) $route['id']);
+		if(!$container->id) return null;
+		// Walk down the path, not the whole tree (routes()): only the public children of each
+		// page on it are loaded, the same lists routes() walks
+		$children = [];
+		$childrenOf = function(Page $parent) use (&$children): PageArray {
+			return $children[$parent->id] ??= $this->publicChildren($parent);
+		};
+		if($path === '/') {
+			foreach($childrenOf($container) as $child) if($child->name === 'home') return $child;
+			return null;
+		}
+		$segments = explode('/', trim($path, '/'));
+		// The current language first, then the website's others: a path is in one language
+		$languages = [$this->language];
+		$all = $this->wire()->languages;
+		foreach($this->website->languageNames() as $name) {
+			$language = $all ? $all->get($name) : null;
+			if($language && $language->id && $language !== $this->language) $languages[] = $language;
+		}
+		foreach($languages as $language) {
+			$page = $container;
+			foreach($segments as $segment) {
+				$next = null;
+				foreach($childrenOf($page) as $child) {
+					if($this->pathSegment($child, $language) === $segment) { $next = $child; break; }
+				}
+				$page = $next;
+				if(!$page) break;
 			}
+			// Same path as routes() gives it ("/home/" isn't the home page: that is "/")
+			if($page && $this->path($page, $language) === $path) return $page;
 		}
 		return null;
 	}

@@ -35,6 +35,12 @@ this skill.
 - **Pages inactive in a language** (ProcessWire's "Active" checkbox next to each language's
   page name, JsonApi `languageStatus`) aren't public in it: `isPublic()` checks it for the
   page and its parents, and core `find()`/`children()` leave them out of lists.
+- **Cached per website:** endpoints return through `$api->cached(fn(WebsiteApi $api) => …)`
+  (WireCache, keyed by URL, query and language). Any save, sort or delete of a page in a
+  website clears that website's cache; a field, template or language change clears all
+  (`site/hooks/websites/clear-api-cache.php`). Not cached with `?env=dev` (hidden content) or
+  for errors. Output that depends on anything else (time, the user, outside data) must
+  not go through `cached()`, or must clear it itself (`WebsiteApi::clearCache()`).
 - **Unpublished blocks**, empty placeholder blocks and blocks whose `languages` ("Show in")
   don't include the request language are left out of a page's `blocks`.
 
@@ -48,7 +54,9 @@ this skill.
    or `$pages->find()` directly for public content: you'd bypass the hidden/unpublished rules.
 2. **Add the file** `site/api/[website]/{name}.get.php` (or a folder with `[param]`s). Start
    with `WebsiteApi::forRequest($params['website'])` (404 for unknown websites, applies
-   `?lang`). Validate query input with the Validation module (`processwire-validation`).
+   `?lang`) and return through `->cached(fn(WebsiteApi $api) => …)`: put the lookups and
+   404s inside the function (errors aren't cached). Validate query input with the
+   Validation module (`processwire-validation`) before it.
 3. **The docblock's first line is the endpoint's summary** in OpenAPI. Make it a short noun
    phrase ("Menus of the website").
 4. **Add its `site/api/_openapi.php` entry** (`'[website]/{name}' => $tags + [...]`) with
@@ -70,7 +78,7 @@ this skill.
  *
  * `items` [ { name, title, api } ], `api` being the menu's endpoint (its items, nested).
  */
-return ['items' => WebsiteApi::forRequest($params['website'])->menuList()];
+return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) => ['items' => $api->menuList()]);
 ```
 
 There is nothing to register. The website index (`GET /api/{website}/`) is name, title,
@@ -161,4 +169,5 @@ endpoint (copy, open the JSON), `fetch` examples, the `?lang` values and `?env=d
 | Block missing from `blocks` | Unpublished, empty placeholder, its `languages` don't include `?lang`, or its block type was deleted / has an invalid schema |
 | Page 404 in one language only | Inactive in that language (`languageStatus` in JsonApi, "Active" in the admin), itself or a parent |
 | Default language's text shows in another language | The field inherits blank values ("Blank behavior" in the field's settings); set it to inherit nothing to keep blanks blank |
+| Old content after a change | A change that doesn't go through `$pages->save()`/`saveField()`/`sort()`/`delete()` (direct SQL, a field's table) doesn't clear the cache: call `WebsiteApi::clearCache($website)`. Cached responses expire after a day (`WebsiteApi::cacheExpire`). A new hook file needs Modules → Refresh in production |
 | Website 404 | Unpublished website, or the name isn't a `website` page under the root |

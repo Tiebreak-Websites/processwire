@@ -10,7 +10,8 @@ $query = $modules->get('Validation')->validate($input->get->getArray(), [
 	'start' => 'sometimes|integer|min:0',
 	'limit' => 'sometimes|integer|min:1|max:500',
 ]);
-$api = WebsiteApi::forRequest($params['website']);
-$collection = $api->findCollection($params['collection']);
-if (!$collection) throw new ApiRouterException('Collection not found', 404);
-return $api->collection($collection, (int) ($query['start'] ?? 0), (int) ($query['limit'] ?? 50));
+return WebsiteApi::forRequest($params['website'])->cached(function (WebsiteApi $api) use ($params, $query) {
+	$collection = $api->findCollection($params['collection']);
+	if (!$collection) throw new ApiRouterException('Collection not found', 404);
+	return $api->collection($collection, (int) ($query['start'] ?? 0), (int) ($query['limit'] ?? 50));
+});

@@ -6,4 +6,4 @@
  * `items` [ { name, title, itemTemplate, api } ], `api` being the collection's endpoint
  * (its items).
  */
-return ['items' => WebsiteApi::forRequest($params['website'])->collectionList()];
+return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) => ['items' => $api->collectionList()]);

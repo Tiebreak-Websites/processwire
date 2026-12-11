@@ -26,6 +26,9 @@ class WebsitePage extends Page {
 	 */
 	const superuserFields = ['languages', 'templates'];
 
+	/** @var array<string, Page> Containers found by container(): name => page */
+	protected array $containerPages = [];
+
 	/**
 	 * A container of this website
 	 *
@@ -36,7 +39,31 @@ class WebsitePage extends Page {
 	public function container(string $name): Page {
 		$template = self::containers[$name] ?? null;
 		if($template === null || !$this->id) return $this->wire()->pages->newNullPage();
-		return $this->child("name=$name, template=$template, include=all");
+		// Remembered once found: the API asks for the pages container once per page
+		if(isset($this->containerPages[$name])) return $this->containerPages[$name];
+		$container = $this->child("name=$name, template=$template, include=all");
+		if($container->id) $this->containerPages[$name] = $container;
+		return $container;
+	}
+
+	/**
+	 * Load the containers of several websites in one query (see container())
+	 *
+	 * @param WebsitePage[] $websites
+	 *
+	 */
+	public static function loadContainers(array $websites): void {
+		$byId = [];
+		foreach($websites as $website) if($website->id) $byId[$website->id] = $website;
+		if(!count($byId)) return;
+		$templates = implode('|', self::containers);
+		$selector = 'parent=' . implode('|', array_keys($byId)) . ", template=$templates, include=all";
+		foreach(wire()->pages->find($selector) as $container) {
+			$name = array_search($container->template->name, self::containers, true);
+			$website = $byId[$container->parent_id] ?? null;
+			if($name === false || !$website || $container->name !== $name) continue;
+			$website->containerPages[$name] ??= $container;
+		}
 	}
 
 	/**

@@ -78,7 +78,9 @@ class BlocksBuilder extends WireData implements Module {
 	 */
 	public function types(WebsitePage $website): array {
 		$out = [];
-		foreach($website->container('blocks')->children('template=block, include=all') as $type) $out[] = $this->type($type);
+		$types = $website->container('blocks')->children('template=block, include=all');
+		$usage = Websites::instance()->blockUsage($types->explode('id'));
+		foreach($types as $type) $out[] = $this->type($type, $usage[$type->id]);
 		return $out;
 	}
 
@@ -86,10 +88,11 @@ class BlocksBuilder extends WireData implements Module {
 	 * One block type
 	 *
 	 * @param Page $type
+	 * @param int|null $usage Its usage when known (see types()), otherwise counted
 	 * @return array { id, name, title, published, website, usage, schema: { fields } }
 	 *
 	 */
-	public function type(Page $type): array {
+	public function type(Page $type, ?int $usage = null): array {
 		$schema = ['fields' => []];
 		try {
 			$schema = BlockSchema::parseSchema((string) $type->getUnformatted('json_data'));
@@ -102,7 +105,7 @@ class BlocksBuilder extends WireData implements Module {
 			'title' => (string) $type->getUnformatted('title'),
 			'published' => !$type->isUnpublished(),
 			'website' => Websites::instance()->websiteOf($type)?->name,
-			'usage' => $this->usage($type),
+			'usage' => $usage ?? $this->usage($type),
 			'schema' => $schema,
 		];
 	}
@@ -111,7 +114,7 @@ class BlocksBuilder extends WireData implements Module {
 	 * Blocks on pages that use a type (also unpublished ones and in the trash)
 	 */
 	public function usage(Page $type): int {
-		return $this->wire()->pages->count("template=repeater_blocks, block=$type->id, include=all, check_access=0");
+		return Websites::instance()->blockUsage([$type->id])[$type->id] ?? 0;
 	}
 
 	/**

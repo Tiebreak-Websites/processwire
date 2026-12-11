@@ -7,4 +7,4 @@
  * `blocks[].data`, e.g. to generate front-end types or check that a component exists for
  * every block type.
  */
-return ['items' => WebsiteApi::forRequest($params['website'])->blockTypes()];
+return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) => ['items' => $api->blockTypes()]);
