@@ -14,6 +14,7 @@ tree, blocks, access, APIs).
 | Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, `blocks` repeater) |
 | Block builder (developers): block types' title and schema | `src/features/blocks/api.ts` | `/api/blocks-builder/` (BlocksBuilder module) |
 | Collection builder (developers) | `src/features/collection-builder/api.ts` | `/api/collection-builder/` (CollectionBuilder module) |
+| Website snapshots (superusers) | `src/features/snapshots/api.ts` | `/api/website-snapshots/` (WebsiteSnapshots module) |
 
 - Never hard-code access: use the role in `/api/me/websites/` (admin / editor) and the
   `access` flags JsonApi returns per page (`edit`, `delete`, `addChildren`…). Core checks
@@ -90,7 +91,7 @@ come from a theme in `src/themes/` (`VITE_CMS_THEME`, build time;
 ## Skills
 
 `processwire-cms-app` (workflows for this app), `processwire-cms-blocks`,
-`processwire-cms-websites`, `processwire-cms-api` in `.agents/skills/`.
+`processwire-cms-websites`, `processwire-cms-api`, `processwire-website-snapshots` in `.agents/skills/`.
 
 ## Checks
 

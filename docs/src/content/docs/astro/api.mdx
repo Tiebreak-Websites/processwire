@@ -33,6 +33,9 @@ const { website } = await getCommon(Astro);                   // title, settings
 Only public content: published and not hidden. See
 [Published and hidden](/concepts/published-and-hidden/).
 
+The CMS caches the API's answers. Any change in the CMS clears its website's cache, so the API
+shows it right away.
+
 To see hidden content while developing, set `PW_ENV=dev`. It only works against a CMS running
 in development, never in production. Unpublished content is never returned.
 

@@ -17,6 +17,11 @@ $rm->installModule('Blocks');
 $rm->installModule('BlocksBuilder');
 $rm->installModule('CollectionBuilder');
 
+// Website snapshots, taken and restored by hand (superusers only): the API, abilities and the
+// admin page Setup → Website snapshots
+$rm->installModule('WebsiteSnapshots');
+$rm->installModule('ProcessWebsiteSnapshots');
+
 // The websites field on every user template
 foreach (wire()->config->userTemplateIDs as $id) {
 	$template = wire()->templates->get((int) $id);

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, useMatchRoute } from "@tanstack/react-router"
-import { IconCube, IconDatabase, IconDatabaseCog, IconFileText, IconMenu2 } from "@tabler/icons-react"
+import { IconCube, IconDatabase, IconDatabaseCog, IconFileText, IconHistory, IconMenu2 } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 
 import { NavUser } from "@/components/nav-user"
@@ -18,19 +18,21 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar"
 import { WebsiteSwitcher } from "@/components/website-switcher"
-import { isDeveloper, meQueryOptions } from "@/lib/auth"
+import { isDeveloper, isSuperuser, meQueryOptions } from "@/lib/auth"
 import { useCurrentWebsite } from "@/lib/cms"
 
 /**
  * The current website's parts, as Core lists them (GET /api/me/websites/): its pages, its
- * menus (one screen, a tab per menu), each collection, and for developers the block builder
- * and the collection builder (Website settings is in the user menu). Nothing
+ * menus (one screen, a tab per menu), each collection, for developers the block builder
+ * and the collection builder, and for superusers the snapshots (Website settings is in the
+ * user menu). Nothing
  * here is configured in the app: a collection or menu added in Core appears on the next load.
  */
 export function AppSidebar() {
   const website = useCurrentWebsite()
   const { data: me } = useQuery(meQueryOptions)
   const developer = isDeveloper(me)
+  const superuser = isSuperuser(me)
   const showBlocks = developer && website?.blocksId != null
   const matchRoute = useMatchRoute()
 
@@ -113,7 +115,7 @@ export function AppSidebar() {
                 </SidebarGroupContent>
               </SidebarGroup>
             )}
-            {(showBlocks || developer) && (
+            {(showBlocks || developer || superuser) && (
               <SidebarGroup>
                 <SidebarGroupLabel>Website</SidebarGroupLabel>
                 <SidebarGroupContent>
@@ -139,6 +141,18 @@ export function AppSidebar() {
                         <Link to="/$site/collection-builder" params={{ site: website.name }} />,
                         !!matchRoute({
                           to: "/$site/collection-builder",
+                          params: { site: website.name },
+                          fuzzy: true,
+                        }),
+                      )}
+                    {superuser &&
+                      item(
+                        "snapshots",
+                        "Snapshots",
+                        <IconHistory />,
+                        <Link to="/$site/snapshots" params={{ site: website.name }} />,
+                        !!matchRoute({
+                          to: "/$site/snapshots",
                           params: { site: website.name },
                           fuzzy: true,
                         }),

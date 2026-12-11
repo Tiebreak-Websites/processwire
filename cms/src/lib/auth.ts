@@ -101,6 +101,11 @@ export function canUseCms(me: Me | undefined) {
   return !!me?.access && (me.access.isSuperuser || me.access.roles.some((role) => CMS_ROLES.includes(role)))
 }
 
+/** Whether the user is a superuser (website snapshots, everything else Core allows them) */
+export function isSuperuser(me: Me | undefined) {
+  return !!me?.access && me.access.isSuperuser
+}
+
 /**
  * Whether the user is a developer: a superuser with the `developer` role
  * (site/RockMigrations/roles/developer.php), for developer-only things such as the API docs

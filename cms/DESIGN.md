@@ -199,6 +199,17 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   templates use it, with a line naming them. The title row stays first.
 - Removing fields from a collection with items asks first: their values are deleted.
 
+## Snapshots
+
+- Superusers only (Website → Snapshots), the same snapshots as Setup → Website snapshots in
+  ProcessWire. A list like the block types (note, or the date, as the title; date, who, pages,
+  files under it; size on the right) with **Take snapshot** in the header (a dialog with a
+  note).
+- The row menu: **Restore…**, Download, then Delete (destructive). Restore is an
+  `AlertDialog` that shows the dry run first (pages after, removed, back again, files;
+  warnings as an `Alert`). A snapshot that can't be restored shows why and disables Restore.
+  The toast after a restore says how to undo it (the "Before restoring" snapshot).
+
 ## Bulk actions
 
 - Tables whose rows can be changed together (collections) have a checkbox column: select all

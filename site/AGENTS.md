@@ -197,6 +197,14 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   item template from existing fields), pages, blocks, menus. Images and files with a local `url`
   come in the request (`files`, base64, checked against the target field); full URLs are
   downloaded. Creates and updates, never deletes; one transaction; `dryRun` by default.
+- **Website snapshots:** the WebsiteSnapshots module (`site/modules/WebsiteSnapshots/API.md`),
+  `/api/website-snapshots/{website}/…` (superusers): take a snapshot of one website (its pages
+  in any status, blocks, FieldsetPage values and files, as a ZIP in
+  `site/assets/backups/snapshots/`), list, download, delete, and restore a website to one
+  (same page IDs; pages made since removed, deleted ones back; a snapshot of the current state
+  first). By hand only, no schedule. Not a replacement for whole-install backups. Also in the
+  admin (Setup → Website snapshots), the CMS app (Website → Snapshots) and as abilities
+  (`website-snapshots/list|create|restore`, MCP tools).
   Installed only where websites are seeded.
 - **Block builder:** the BlocksBuilder module (`site/modules/BlocksBuilder/API.md`),
   `/api/blocks-builder/…` (developers), behind the CMS app's Website → Blocks: creates,
@@ -235,5 +243,6 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |
 | Collection builder | `site/modules/CollectionBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |
 | Block builder | `site/modules/BlocksBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |
+| Website snapshots | `site/modules/WebsiteSnapshots` (`/api/website-snapshots/`, abilities, Setup → Website snapshots; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Blocks on pages (CMS app) | `site/modules/Blocks` (`/api/blocks/`; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Later: MCP, OAuth | `site/modules/Mcp`, `site/modules/Oauth` (not installed yet) |
