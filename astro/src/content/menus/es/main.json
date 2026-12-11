@@ -63,6 +63,21 @@
       "external": false,
       "newTab": false,
       "children": []
+    },
+    {
+      "id": 2413,
+      "title": "Página básica",
+      "url": "/basic-page/",
+      "page": {
+        "id": 1146,
+        "name": "basic-page",
+        "template": "basic-page",
+        "title": "Página básica",
+        "path": "/basic-page/"
+      },
+      "external": false,
+      "newTab": false,
+      "children": []
     }
   ]
 }

@@ -90,6 +90,19 @@ this skill.
   (`components/blocks/blocks-field.tsx`).
 - Bulk actions (collections): `features/collections/bulk-item-actions.tsx`.
 
+## 3a. Collections and documents (tables of pages)
+
+A collection's items and a website's documents share one table: `ItemsTable`
+(`features/collections/items-table.tsx`): the parent's columns and sort, search, sort and page
+in the URL, drag and drop in manual order, bulk actions, delete. Each route passes its
+`ItemLink` (link to the edit screen) and New button. Documents (`routes/_app/$site/documents/`)
+give the documents container a collection's shape with `documentsCollection(website)`
+(`lib/cms.ts`: template `document`, columns title and PDF, the sort from `documentsSort`), and
+edit a document with `PageEditor` like a collection item. Its PDF per language: `FieldList`
+shows a field's language alternate (`pdf_es`, ProcessWire's LanguageSupportFields) in its place
+while that language is edited, and hides alternates otherwise. Turned off (no sidebar item, an
+`Empty` in the layout) when `documentsId` is null.
+
 ## 3b. Data tables (a grid, not a page form)
 
 `features/data-tables/` and `routes/_app/$site/data-tables/` (`cms/DESIGN.md` → "Data tables"):

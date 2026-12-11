@@ -46,6 +46,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Websites', slug: 'concepts/websites' },
 						{ label: 'Pages', slug: 'concepts/pages' },
+						{ label: 'Documents', slug: 'concepts/documents' },
 						{ label: 'Blocks', slug: 'concepts/blocks' },
 						{ label: 'Collections', slug: 'concepts/collections' },
 						{ label: 'Menus', slug: 'concepts/menus' },
@@ -61,6 +62,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Getting around', slug: 'cms/getting-around' },
 						{ label: 'Pages', slug: 'cms/pages' },
+						{ label: 'Documents', slug: 'cms/documents' },
 						{ label: 'Blocks on a page', slug: 'cms/blocks-on-pages' },
 						{ label: 'Block types', slug: 'cms/block-builder' },
 						{ label: 'Collections', slug: 'cms/collections' },

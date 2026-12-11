@@ -18,7 +18,13 @@ type Values = z.infer<typeof schema>
  * An item's name (its URL segment, "slug": what front ends use in
  * /collections/{collection}/{item}/). Saved on its own, like the status switches.
  */
-export function ItemNameForm({ item }: { item: { id: number; name: string; title: string; access: { edit: boolean } } }) {
+export function ItemNameForm({
+  item,
+  description = "The item's part of the URL.",
+}: {
+  item: { id: number; name: string; title: string; access: { edit: boolean } }
+  description?: string
+}) {
   const queryClient = useQueryClient()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { name: item.name } })
   useEffect(() => form.reset({ name: item.name }), [item.name, form])
@@ -44,7 +50,7 @@ export function ItemNameForm({ item }: { item: { id: number; name: string; title
           disabled={!item.access.edit}
           autoCapitalize="none"
           spellCheck={false}
-          description="The item's part of the URL."
+          description={description}
         />
         <Button type="submit" variant="outline" disabled={save.isPending || !form.formState.isDirty}>
           {save.isPending && <Spinner data-icon="inline-start" />}

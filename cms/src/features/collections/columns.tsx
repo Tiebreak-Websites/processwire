@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router"
+import type { ComponentPropsWithRef, ComponentType } from "react"
 import { IconDots, IconPencil, IconTrash } from "@tabler/icons-react"
 
 import { columnHelper } from "@/components/data-table"
@@ -49,32 +49,35 @@ function text(value: unknown): string {
 }
 
 /**
+ * A link to an item's edit screen (a collection item's, a document's). Passes the other anchor
+ * props on to its Link: menu items render it with their own (`render`).
+ */
+export type ItemLinkComponent = ComponentType<{ item: PageListItem } & ComponentPropsWithRef<"a">>
+
+/**
  * Table columns from the collection's settings: title (links to the item), the configured
  * columns (labels from the item template), status, last change and actions.
  */
 export function itemColumns({
-  site,
   collection,
   fields,
   onDelete,
+  ItemLink,
 }: {
-  site: string
   collection: Collection
   fields: Record<string, FieldDescriptor>
   onDelete: (item: PageListItem) => void
+  /** Renders the link to an item's edit screen */
+  ItemLink: ItemLinkComponent
 }) {
   const col = columnHelper<PageListItem>()
   return col.columns([
     col.accessor("title", {
       header: fields.title?.label || "Title",
       cell: ({ row }) => (
-        <Link
-          to="/$site/collections/$collection/$id"
-          params={{ site, collection: collection.name, id: row.original.id }}
-          className={cn("font-medium underline-offset-4 hover:underline", statusClass(row.original))}
-        >
+        <ItemLink item={row.original} className={cn("font-medium underline-offset-4 hover:underline", statusClass(row.original))}>
           {row.original.title}
-        </Link>
+        </ItemLink>
       ),
     }),
     ...collection.columns
@@ -111,9 +114,7 @@ export function itemColumns({
               <IconDots />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                render={<Link to="/$site/collections/$collection/$id" params={{ site, collection: collection.name, id: row.original.id }} />}
-              >
+              <DropdownMenuItem render={<ItemLink item={row.original} />}>
                 <IconPencil />
                 Edit
               </DropdownMenuItem>

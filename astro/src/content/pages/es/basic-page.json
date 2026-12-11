@@ -1,0 +1,26 @@
+{
+  "sort": 4,
+  "id": 1146,
+  "name": "basic-page",
+  "template": "basic-page",
+  "title": "Página básica",
+  "path": "/basic-page/",
+  "paths": {
+    "default": "/basic-page/",
+    "es": "/basic-page/"
+  },
+  "parentId": null,
+  "depth": 0,
+  "modified": "2026-12-11T16:08:22+02:00",
+  "link": "https://example.com/basic-page/",
+  "api": "https://processwire.ddev.site/api/example/pages/1146/?lang=es",
+  "seo": {
+    "title": "Página básica",
+    "description": "",
+    "image": null
+  },
+  "fields": {
+    "body": "<p>Esta página muestra la plantilla de página básica: un título y texto enriquecido. Para condiciones, políticas de privacidad y otros documentos con versión PDF, consulta los documentos.</p>"
+  },
+  "blocks": []
+}

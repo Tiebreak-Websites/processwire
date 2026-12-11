@@ -61,7 +61,11 @@ export const fileSchema = z.object({
   ext: z.string(),
   filesize: z.number(),
   modified: z.string().nullable().optional(),
-  tags: z.string().nullable().optional(),
+  /** JsonApi reads them as a list (["hero", "dark"]); a string is accepted too */
+  tags: z
+    .union([z.array(z.string()), z.string()])
+    .nullable()
+    .optional(),
   /** Images only */
   width: z.number().optional(),
   height: z.number().optional(),

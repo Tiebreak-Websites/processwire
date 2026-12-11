@@ -1,2 +1,4 @@
 - Multilang - copy from default language on top next to the language switcher
 - Documents - like a collection but separate entity documents ->list of documents -> document. On cms app below the pages in the sidebar.
+- Dashboard
+- Revisions

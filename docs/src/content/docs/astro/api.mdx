@@ -1,6 +1,6 @@
 ---
 title: "Fetching content"
-description: "Reading pages, menus, collections, data tables and globals from the website's public API with the starter's SDK."
+description: "Reading pages, documents, menus, collections, data tables and globals from the website's public API with the starter's SDK."
 ---
 
 Each website has a public, read-only API at `/api/{website}/`. The starter's `API_URL` points
@@ -17,6 +17,7 @@ import { getCollection } from "@src/api/pw/collections";
 import { getMenu } from "@src/api/pw/menus";
 import { getDataTable } from "@src/api/pw/data-tables";
 import { getGlobal } from "@src/api/pw/globals";
+import { getDocument, getDocuments } from "@src/api/pw/documents";
 import { getCommon } from "@src/api/pw/global";
 
 const page = await getPage("/about/team/", Astro);           // or by id
@@ -25,11 +26,13 @@ const news = await getCollection("news", Astro, { limit: 3 });
 const menu = await getMenu("main", Astro);
 const prices = await getDataTable("prices", Astro);           // { name, title, columns, rows }
 const company = await getGlobal("company-info", Astro);       // its values: { phone, … }
+const documents = await getDocuments(Astro);                  // [{ name, title, summary, pdf, … }]
+const terms = await getDocument("terms", Astro);              // also body and seo
 const { website } = await getCommon(Astro);                   // title, settings…
 ```
 
 - Always pass `Astro`: it carries the request's language.
-- `getPage()`, `getCollection()`, `getDataTable()` and `getGlobal()` return `null` when not
+- `getPage()`, `getCollection()`, `getDataTable()`, `getGlobal()` and `getDocument()` return `null` when not
   found or not public. Menus return `[]`.
 
 ## Data tables
@@ -55,6 +58,18 @@ const company = await getGlobal("company-info", Astro);
 
 `getGlobals(Astro)` returns every global whole: `{ name, title, schema, data }`. More: the
 `astro-globals` skill in the starter.
+
+## Documents
+
+[Documents](/concepts/documents/) have their own routes in the starter:
+`src/pages/documents/index.astro` (a grid of all documents with a PDF icon) and
+`src/pages/documents/[document].astro` (one document: its text, a **Download PDF** button when it
+has a PDF, and the other documents in a sidebar). Rename the folder for another address
+(`src/pages/legal/`): the links follow the current URL.
+
+A document's `pdf` is `{ url, basename, filesize, … }` or `null`. Static builds copy it into the
+site, like every CMS file ([Images](/astro/images/)): the download doesn't link to the CMS.
+`formatFileSize(bytes, lang)` shows its size. More: the `astro-documents` skill in the starter.
 
 ## What the API returns
 

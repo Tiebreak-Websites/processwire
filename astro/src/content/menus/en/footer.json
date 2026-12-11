@@ -13,16 +13,10 @@
       "children": []
     },
     {
-      "id": 1154,
-      "title": "Privacy",
-      "url": "/privacy/",
-      "page": {
-        "id": 1146,
-        "name": "privacy",
-        "template": "basic-page",
-        "title": "Privacy",
-        "path": "/privacy/"
-      },
+      "id": 2370,
+      "title": "Documents",
+      "url": "/documents/",
+      "page": null,
       "external": false,
       "newTab": false,
       "children": []

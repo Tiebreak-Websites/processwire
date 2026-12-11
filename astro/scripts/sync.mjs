@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const contentDir = join(root, "src/content");
-const types = ["global", "pages", "menus", "collections", "data-tables", "globals"];
+const types = ["global", "pages", "documents", "menus", "collections", "data-tables", "globals"];
 
 const { API_URL, PW_ENV, PW_API_KEY } = process.env;
 if (!API_URL) throw new Error("API_URL is not set (.env)");
@@ -79,6 +79,12 @@ async function fetchLanguage(apiLang) {
   // Data tables (none when the website has them turned off)
   for (const [sort, { name }] of (await get("data-tables/", apiLang)).items.entries()) {
     files[`data-tables/${name}.json`] = { sort, ...(await get(`data-tables/${name}/`, apiLang)) };
+  }
+
+  // Documents with their text (none when the website has them turned off); their PDFs are
+  // downloaded below like every other file
+  for (const [sort, { name }] of (await get("documents/", apiLang)).items.entries()) {
+    files[`documents/${name}.json`] = { sort, ...(await get(`documents/${name}/`, apiLang)) };
   }
 
   // Globals (header, footer…): the list holds each one whole, schema and data

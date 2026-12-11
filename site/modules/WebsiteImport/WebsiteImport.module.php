@@ -10,7 +10,7 @@ require_once __DIR__ . '/WebsiteImporter.php';
  * Creates or completes a website of the headless multisite CMS from the public website API's
  * documents (the reverse of WebsiteApi), e.g. a front end's local content: the Astro starter's
  * `npm run sync-up`. Website, block types, data tables, collections, pages with fields, SEO and blocks, globals,
- * menus, images and files. Creates and updates, never deletes; one transaction; dry run by
+ * documents, menus, images and files. Creates and updates, never deletes; one transaction; dry run by
  * default. For seeding a new website; install it where websites are seeded.
  *
  *   WebsiteImport.module.php   import(), canImport()
@@ -59,7 +59,7 @@ class WebsiteImport extends WireData implements Module {
 	 *
 	 * @param string $website Website name (its API path)
 	 * @param string[] $languages Language names, the website's default first
-	 * @param array $content Language name => { common, blocks, pages, menus, collections, dataTables, globals }
+	 * @param array $content Language name => { common, blocks, pages, menus, collections, dataTables, globals, documents }
 	 * @param array $files Uploaded files: local url => { name, data (base64) }
 	 * @param bool $dryRun Check everything, then roll back
 	 * @return array { website, dryRun, applied, created, updated, warnings, errors }

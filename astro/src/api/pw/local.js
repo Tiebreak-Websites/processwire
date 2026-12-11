@@ -8,6 +8,7 @@
  *   pages/{lang}/index.json          = GET pages/{id}/ of the home page ("/")
  *   pages/{lang}/about.json          = "/about/"
  *   pages/{lang}/about/team.json     = "/about/team/"
+ *   documents/{lang}/{name}.json     = GET documents/{name}/ (the list: these without body and seo)
  *   menus/{lang}/{name}.json         = GET menus/{name}/
  *   collections/{lang}/{name}.json   = GET collections/{name}/ (all items)
  *   data-tables/{lang}/{name}.json   = GET data-tables/{name}/
@@ -38,6 +39,9 @@ function entries(type, lang) {
     .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name))
     .map(({ name, data }) => ({ name, data: content(data) }));
 }
+
+/** A document as the list has it: without its text and SEO */
+const withoutText = ({ body, seo, ...data }) => data;
 
 const file = (type, lang, name) => content(files[`/src/content/${type}/${lang}/${name}.json`]);
 
@@ -76,6 +80,11 @@ const routes = {
     const items = list.map(({ seo, fields, blocks, ...page }) => page);
     return { total: items.length, items };
   },
+
+  documents: (lang, [name]) =>
+    name
+      ? file("documents", lang, name)
+      : { items: entries("documents", lang).map(({ name, data }) => ({ ...withoutText(data), name })) },
 
   menus: (lang, [name]) =>
     name

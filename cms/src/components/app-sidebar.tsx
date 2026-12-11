@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, useMatchRoute } from "@tanstack/react-router"
-import { IconCube, IconDatabase, IconDatabaseCog, IconFileText, IconHistory, IconMenu2, IconTable, IconWorld } from "@tabler/icons-react"
+import { IconCube, IconDatabase, IconDatabaseCog, IconFileText, IconFiles, IconHistory, IconMenu2, IconTable, IconWorld } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 
 import { NavUser } from "@/components/nav-user"
@@ -23,7 +23,7 @@ import { useCurrentWebsite } from "@/lib/cms"
 
 /**
  * The current website's parts, as Core lists them (GET /api/me/websites/): its pages, its
- * menus (one screen, a tab per menu), its globals (once it has one; developers always, to add
+ * documents (not when the website's documents page is unpublished in ProcessWire), its menus (one screen, a tab per menu), its globals (once it has one; developers always, to add
  * them), its data tables (one screen, a tab per table; not when
  * the website's data-tables page is unpublished in ProcessWire), each collection, for developers the block builder
  * and the collection builder, and for superusers the snapshots (Website settings is in the
@@ -67,6 +67,18 @@ export function AppSidebar() {
                       <Link to="/$site/pages" params={{ site: website.name }} />,
                       !!matchRoute({
                         to: "/$site/pages",
+                        params: { site: website.name },
+                        fuzzy: true,
+                      }),
+                    )}
+                  {website.documentsId !== null &&
+                    item(
+                      "documents",
+                      "Documents",
+                      <IconFiles />,
+                      <Link to="/$site/documents" params={{ site: website.name }} />,
+                      !!matchRoute({
+                        to: "/$site/documents",
                         params: { site: website.name },
                         fuzzy: true,
                       }),

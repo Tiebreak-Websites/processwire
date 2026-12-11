@@ -9,7 +9,7 @@ tree, blocks, access, APIs).
 | What | Where | API |
 |---|---|---|
 | Session, CSRF, current user | `src/lib/auth.ts`, `src/lib/api.ts` | `/api/auth/…` (Auth module) |
-| Websites of the user, role, containers, collections, menus, data tables, globals, block types | `src/lib/cms.ts` | `GET /api/me/websites/` (`site/api/me/`) |
+| Websites of the user, role, containers, documents, collections, menus, data tables, globals, block types | `src/lib/cms.ts` | `GET /api/me/websites/` (`site/api/me/`) |
 | Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/classes/DataTablePage.php` is the format) |
 | Pages, items, menu items, block types, settings: read and write | `src/lib/pw.ts` | JsonApi `/api/pw/` |
 | Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, `blocks` repeater) |
@@ -35,6 +35,9 @@ tree, blocks, access, APIs).
 - `src/routes/`: file routes. `_app.tsx` is the signed-in layout (superusers and website
   roles only), `_app/$site/…` works on one website.
 - `src/features/{name}/`: screens' parts (pages, collections, menus, data tables, blocks).
+- `src/features/collections/items-table.tsx`: the table of a collection's items, also the
+  website's documents (`routes/_app/$site/documents/`, the container in a collection's shape:
+  `documentsCollection()` in `lib/cms.ts`).
 - `src/features/data-tables/`: a table's editor (`TableEditor`: header with the title menu
   (`TableSettingsDialog`: title and name), the grid in a card with Discard / Save in its footer,
   cells per column type, paste from spreadsheets, column menus, row selection with bulk

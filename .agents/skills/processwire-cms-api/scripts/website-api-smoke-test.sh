@@ -5,7 +5,7 @@
 #
 # Creates temporary pages in the website (zz-api-test-*: a hidden page, an unpublished page,
 # a hidden collection item, a data table and a hidden one), then checks: the index and its
-# links (every linked endpoint answers), the menus and collections lists, data tables (in
+# links (every linked endpoint answers), the menus, collections, globals and documents lists, data tables (in
 # the requested language, turned off by unpublishing the website's data-tables page), hidden content (only in development
 # with ?env=dev or an Env: dev header), unpublished content (never), ?lang, languages
 # (blank values follow the fields' Blank behavior, blocks' "Show in", pages inactive in a
@@ -75,15 +75,15 @@ DEV=$([[ "$ENV" == "development" ]] && echo 200 || echo 404)
 
 echo "== Index and endpoints"
 status "GET /api/$SITE/" 200 "$(get /)"
-check "website fields, then links in order" "list(d)[:11] == ['name', 'title', 'url', 'language', 'languages', 'settings', 'pages', 'menus', 'collections', 'globals', 'blocks'] and d['name'] == '$SITE'"
-check "links are full URLs of the endpoints" "all(d[k].startswith('http') and d[k].endswith('/api/$SITE/' + k + '/') for k in ['pages', 'menus', 'collections', 'globals', 'blocks'])"
+check "website fields, then links in order" "list(d)[:12] == ['name', 'title', 'url', 'language', 'languages', 'settings', 'pages', 'documents', 'menus', 'collections', 'globals', 'blocks'] and d['name'] == '$SITE'"
+check "links are full URLs of the endpoints" "all(d[k].startswith('http') and d[k].endswith('/api/$SITE/' + k + '/') for k in ['pages', 'documents', 'menus', 'collections', 'globals', 'blocks'])"
 check "route and common aren't linked" "'route' not in d and 'common' not in d"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); [print(v) for k, v in d.items() if k not in ("url",) and isinstance(v, str) and v.startswith("http") and "/api/" in v]' "$TMP/body" > "$TMP/links"
 while read -r url; do status "linked endpoint $url" 200 "$(curl -sk -o "$TMP/body" -w '%{http_code}' "$url")"; done < "$TMP/links"
 get "/?env=dev" >/dev/null
 if [[ "$ENV" == "development" ]]; then check "links keep ?env=dev" "d['pages'].endswith('?env=dev')"; fi
 
-echo "== Menus and collections"
+echo "== Menus, collections, globals and documents"
 status "GET menus/" 200 "$(get /menus/)"
 python3 -c 'import json,sys; [print(i["api"]) for i in json.load(open(sys.argv[1]))["items"]]' "$TMP/body" > "$TMP/menus"
 while read -r url; do status "menu $url" 200 "$(curl -sk -o "$TMP/body" -w '%{http_code}' "$url")"; done < "$TMP/menus"
@@ -95,6 +95,10 @@ status "GET globals/" 200 "$(get /globals/)"
 check "globals have name, title, schema, data" "all({'name', 'title', 'schema', 'data'} <= set(g) and isinstance(g['data'], dict) and isinstance(g['schema'].get('fields'), list) for g in d['items'])"
 python3 -c 'import json,sys; [print(i["name"]) for i in json.load(open(sys.argv[1]))["items"]]' "$TMP/body" > "$TMP/globals"
 while read -r name; do status "global $name" 200 "$(get "/globals/$name/")"; done < "$TMP/globals"
+status "GET documents/" 200 "$(get /documents/)"
+check "documents have id, name, title, summary, pdf, api (no body)" "all({'id', 'name', 'title', 'summary', 'pdf', 'api'} <= set(x) and 'body' not in x and (x['pdf'] is None or x['pdf']['url'].startswith('http')) for x in d['items'])"
+python3 -c 'import json,sys; [print(i["api"]) for i in json.load(open(sys.argv[1]))["items"]]' "$TMP/body" > "$TMP/docs"
+while read -r url; do status "document $url" 200 "$(curl -sk -o "$TMP/body" -w '%{http_code}' "$url")"; done < "$TMP/docs"
 
 echo "== Data tables"
 OUT="$(pw "
@@ -222,6 +226,7 @@ status "unknown page" 404 "$(get /pages/999999999/)"
 status "unknown menu" 404 "$(get /menus/zz-nope/)"
 status "unknown collection" 404 "$(get /collections/zz-nope/)"
 status "unknown global" 404 "$(get /globals/zz-nope/)"
+status "unknown document" 404 "$(get /documents/zz-nope/)"
 status "unknown website" 404 "$(curl -sk -o "$TMP/body" -w '%{http_code}' "$BASE/api/zz-nope-site/")"
 
 echo

@@ -1,6 +1,6 @@
 ---
 name: astro-content
-description: Content workflows of the Astro starter - the ProcessWire SDK in src/api/pw/ (pwFetch, pwGet, pages, collections, menus, data tables, globals, static-paths, global), CONTENT_SOURCE=api|local and the local JSON content in src/content/, npm run sync (CMS → local content, images, files) and npm run sync-up (local content → a ProcessWire website through the WebsiteImport module), languages (languages.json, apiLang, ?lang). Use when fetching content in a page or component, adding an SDK function, switching between API and local content, editing or writing local JSON content by hand, syncing a website down or seeding one up, or debugging missing, wrong-language or 404 content.
+description: Content workflows of the Astro starter - the ProcessWire SDK in src/api/pw/ (pwFetch, pwGet, pages, collections, menus, data tables, globals, documents, static-paths, global), CONTENT_SOURCE=api|local and the local JSON content in src/content/, npm run sync (CMS → local content, images, files) and npm run sync-up (local content → a ProcessWire website through the WebsiteImport module), languages (languages.json, apiLang, ?lang). Use when fetching content in a page or component, adding an SDK function, switching between API and local content, editing or writing local JSON content by hand, syncing a website down or seeding one up, or debugging missing, wrong-language or 404 content.
 ---
 
 # Content: SDK, local content, sync
@@ -48,8 +48,8 @@ const { website } = await getCommon(Astro);        // name, title, url, language
 
 Always pass `Astro`: it carries the request's language and API URL (server mode). Shapes:
 `/api/{website}/` endpoints (`pages/{id}/`: route + `seo`, `fields`, `blocks`). Showing
-collections, menus, data tables and globals: `astro-collections`, `astro-menus`,
-`astro-data-tables`, `astro-globals`.
+collections, menus, data tables, globals and documents: `astro-collections`, `astro-menus`,
+`astro-data-tables`, `astro-globals`, `astro-documents`.
 
 ### Add an SDK function
 
@@ -69,6 +69,7 @@ src/content/
   menus/{lang}/{name}.json                    menus/{name}/ + title
   collections/{lang}/{name}.json              collections/{name}/, all items
   data-tables/{lang}/{name}.json              data-tables/{name}/
+  documents/{lang}/{name}.json                documents/{name}/ (the list: these without body and seo)
   globals/{lang}/{name}.json                  globals/{name}/ (schema + data)
 ```
 

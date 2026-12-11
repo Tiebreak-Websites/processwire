@@ -25,6 +25,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   {website}/                   website              settings, options, info
     pages/                     website_pages        page tree of the website
       home/                    blocks-page or basic-page (the website's page templates)
+    documents/                 website_documents    optional: unpublish to turn documents off
+      {document}/              document             title, summary, body, pdf; SEO tab
     menus/                     website_menus
       {menu}/                  menu
         {item}/                menu_item            nested for submenus
@@ -71,7 +73,17 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
    contact details) is a `global` page under `globals/`. Every global uses the `global`
    template; its own fields are a block schema in `json_schema`, never a new template, so 50
    websites add no schema to the shared library.
-7. **Field groups are FieldsetPage fields** (e.g. `button`: label, page or address, new tab;
+7. **Documents are their own section.** Terms, privacy policy, price lists: rich text with an
+   optional PDF version, shown by the front end at its own URLs (`/documents/{name}/` in the
+   Astro starter), not in the page tree. A `document` page under `documents/`; never a page
+   template or a collection for them.
+8. **Files per language are language alternate fields.** File fields have no values per
+   language. A field named `{field}_{language}` (`pdf_es`) next to `{field}` in a template is
+   that field in that language (ProcessWire's LanguageSupportFields): used when it holds a
+   file, else `{field}`. Created per language by `site/RockMigrations/afterData.php`
+   (`$alternates`); the public API returns it as `{field}` in `?lang` (never `pdf_es` itself),
+   the CMS shows it as one field following the language switch.
+9. **Field groups are FieldsetPage fields** (e.g. `button`: label, page or address, new tab;
    a `slider`: a repeater of slides). Page templates use them as fields; every FieldsetPage
    is offered in the block builder as a field type (`group` fields,
    `site/classes/BlockSchema.php`), with its repeaters and nested groups. A group is defined
@@ -139,6 +151,30 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   and the rules are the CMS's. No create or schema ability: developers build globals in the CMS.
 - In **snapshots** (values and files included) and **website import** (`globals` documents
   with their `schema`, `npm run sync-up`; the Astro starter's `src/content/globals/`).
+
+## Documents
+
+- A **document** (`document` template, under `{website}/documents/`): `title`, `summary` (the
+  list of documents), `body` (rich text), `pdf` (one PDF, optional: its downloadable version)
+  and the SEO tab (`tab_seo` + `seo`). Text is translatable. A PDF per language: `pdf` is the
+  default language's, `pdf_es` (a language alternate field) the Spanish one; a language without
+  its own uses the default's.
+- **Order:** the `documents` page's "Children sorted by" (set in the admin by superusers;
+  manual = drag and drop in the CMS app). The public API and the CMS list them in that order.
+- **Optional per website:** unpublish the website's `documents` page to turn them off (no
+  Documents in the CMS sidebar, none in the public API, the abilities answer 409).
+- **Website users** (admins and editors) add, edit, sort, publish, hide and delete documents
+  (CMS app → Documents, below Pages). Published, unpublished or hidden like a page; active in the
+  languages of the container (every language) when made in the CMS or JsonApi.
+- Public: `GET /api/{website}/documents/` (list: id, name, title, summary, pdf, modified, api)
+  and `…/documents/{name}/` (also body and seo). Front ends choose their URLs: the CMS doesn't
+  know them, so menu items link to them with a custom address (`link_url`, e.g. `/documents/`).
+- **Abilities** (`site/abilities/documents/`, REST `/api/abilities/site/documents-…/run/`, not
+  MCP tools yet): `site/documents-list`, `-get` (text in every language, PDF), `-create` and
+  `-update` (title, summary, body, name, published, hidden), through JsonApi. The PDF is
+  uploaded in the CMS.
+- In **snapshots** (PDFs included) and **website import** (`documents` documents, the PDF
+  replaced when its name or size differs; the Astro starter's `src/content/documents/`).
 
 ## Data tables
 
@@ -229,13 +265,15 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 
   | Endpoint | Returns |
   |---|---|
-  | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `menus`, `collections`, `globals`, `blocks`, `static-paths`: full URLs of those endpoints (any new top-level endpoint file in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
+  | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `documents`, `menus`, `collections`, `globals`, `blocks`, `static-paths`: full URLs of those endpoints (any new top-level endpoint file in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
   | `GET /api/{website}/common/` | what every page needs: `website` (as the index, without links) + URLs of global endpoints (`static-paths`) |
   | `GET /api/{website}/static-paths/` | for Astro's `getStaticPaths()`: [ { params: { slug }, props: { id, template, title, parentId, depth, api } } ]: `slug` is the full path (`about/team`), the home page has none; one `[...slug].astro` builds every level |
   | `GET /api/{website}/pages/` | `total`, `items`: id, name, template, title, path, paths per language, parentId, depth, modified, link (address on the website), api (the page's endpoint) |
   | `GET /api/{website}/pages/?path=/about/team/` | one page, as `pages/{id}/`, by its website path (`/` = home) or full ProcessWire path (`/{website}/pages/about/team/`) |
   | `GET /api/{website}/pages/{id}/` | a route + `seo` { title, description, image } + `fields` (JsonApi format) + `blocks` [ { id, type, data } ] |
   | `GET /api/{website}/route/?path=/about/` | the same as `pages/?path=` (server-side rendering) |
+  | `GET /api/{website}/documents/` | the documents in their order { id, name, title, summary, pdf, modified, api } (`pdf`: the file { url, basename, filesize, … } or null; none when documents are off) |
+  | `GET /api/{website}/documents/{name}/` | one document { id, name, title, summary, body, pdf, seo, modified }: `body` rich text HTML |
   | `GET /api/{website}/menus/` | the menus { name, title, api } (`api`: the menu's endpoint) |
   | `GET /api/{website}/menus/{menu}/` | nested items { title, url, page, external, children } |
   | `GET /api/{website}/data-tables/` | the data tables { name, title, api } (none when data tables are off) |
@@ -270,13 +308,13 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 - **Website import:** the WebsiteImport module (`site/modules/WebsiteImport/API.md`),
   `POST /api/website-import/import/` (developers: superuser + `developer` role), creates or
   completes a website from public API documents in each language (the Astro starter's
-  `npm run sync-up`), the reverse of `WebsiteApi`: website, block types, data tables, globals,
+  `npm run sync-up`), the reverse of `WebsiteApi`: website, block types, data tables, globals, documents,
   collections (a missing item template from existing fields), pages, blocks, menus. Images and files with a local `url`
   come in the request (`files`, base64, checked against the target field); full URLs are
   downloaded. Creates and updates, never deletes; one transaction; `dryRun` by default.
 - **Website snapshots:** the WebsiteSnapshots module (`site/modules/WebsiteSnapshots/API.md`),
   `/api/website-snapshots/{website}/…` (superusers): take a snapshot of one website (its pages
-  in any status, data tables, globals, blocks, FieldsetPage values and files, as a ZIP in
+  in any status, documents, data tables, globals, blocks, FieldsetPage values and files, as a ZIP in
   `site/assets/backups/snapshots/`), list, download, delete, and restore a website to one
   (same page IDs; pages made since removed, deleted ones back; a snapshot of the current state
   first). By hand only, no schedule. Not a replacement for whole-install backups. Also in the
@@ -316,7 +354,7 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Hooks | `site/hooks/` (AutoloadHooks, one hook per file) |
 | Public and CMS endpoints | `site/api/` (ApiRouter) |
 | Structure, access, page classes | `site/classes/` (`Websites`, `WebsitePage`, `CollectionPage`, `DataTablePage`) |
-| Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`; `globals/`: `site/globals-list|get|update`) |
+| Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`; `globals/`: `site/globals-list|get|update`; `documents/`: `site/documents-list|get|create|update`) |
 | Development seed | `site/seeds/example.php` |
 | CMS app | `cms/` |
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |

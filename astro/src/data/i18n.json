@@ -7,7 +7,11 @@
     "primary_navigation": "Primary",
     "get_started": "Get started",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "documents": "Documents",
+    "no_documents": "No documents yet.",
+    "download_pdf": "Download PDF",
+    "pdf_size": "PDF · {s}"
   },
   "es": {
     "title": "Spanish",
@@ -17,6 +21,10 @@
     "primary_navigation": "Principal",
     "get_started": "Empezar",
     "yes": "Sí",
-    "no": "No"
+    "no": "No",
+    "documents": "Documentos",
+    "no_documents": "Todavía no hay documentos.",
+    "download_pdf": "Descargar PDF",
+    "pdf_size": "PDF · {s}"
   }
 }

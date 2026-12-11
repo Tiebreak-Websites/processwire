@@ -1,0 +1,30 @@
+---
+/**
+ * A document in the grid of documents: PDF icon, title (the link: the whole card is
+ * clickable), summary, and the PDF's size when it has one.
+ * <DocumentCard document={document} href={`${base}${document.name}/`} />
+ */
+import PdfIcon from "./PdfIcon.astro";
+import { formatFileSize } from "@src/api/pw/documents";
+import { getLang, i18n } from "@src/api/utility/util.js";
+
+const { document, href } = Astro.props;
+const lang = getLang(Astro);
+---
+
+<article
+  class="relative flex h-full flex-col gap-4 rounded-xl border border-border bg-background p-6 transition-colors focus-within:border-primary hover:border-primary"
+>
+  <PdfIcon class="size-10 text-primary" />
+  <h2 class="text-lg leading-snug font-semibold">
+    <a href={href} class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">{document.title}</a>
+  </h2>
+  {document.summary && <p class="line-clamp-3 text-muted">{document.summary}</p>}
+  {
+    document.pdf && (
+      <p class="mt-auto text-sm text-muted">
+        {i18n("pdf_size", formatFileSize(document.pdf.filesize, lang), lang)}
+      </p>
+    )
+  }
+</article>

@@ -22,7 +22,7 @@ $rm->installModule('CollectionBuilder');
 $rm->installModule('WebsiteSnapshots');
 $rm->installModule('ProcessWebsiteSnapshots');
 
-// Containers added after websites were created (data-tables and globals, 2026-12): every website gets
+// Containers added after websites were created (data-tables, globals and documents, 2026-12): every website gets
 // the ones it misses. New websites get them when they are saved (create-containers hook)
 foreach (wire()->pages->find('parent=1, template=website, include=all') as $website) {
 	if (!$website instanceof WebsitePage) continue;
@@ -30,6 +30,39 @@ foreach (wire()->pages->find('parent=1, template=website, include=all') as $webs
 	// One-off (2026-12): data-tables containers made before containers were active in every
 	// language, so tables added to them are too. Remove once every environment has run it.
 	$website->activateInAllLanguages($website->container('data-tables'));
+}
+
+// Language alternate fields (LanguageSupportFields): a field per language, named
+// {field}_{language} (pdf_es), that ProcessWire uses instead of {field} in that language when it
+// holds a value, else {field} (the default language's). For files, which have no language
+// values of their own. One per non-default language, after its field in the template; a
+// language added later gets its fields on the next migration. Read by WebsiteApi, shown by the
+// CMS app as one field following the language switch.
+$alternates = ['pdf' => ['document']];
+foreach (wire()->languages ?? [] as $language) {
+	if ($language->isDefault()) continue;
+	$suffix = str_replace(['-', '.'], '_', $language->name);
+	$languageTitle = (string) $language->getLanguageValue(wire()->languages->getDefault(), 'title') ?: $language->name;
+	foreach ($alternates as $fieldName => $templateNames) {
+		$options = require __DIR__ . "/fields/$fieldName.php";
+		$altName = "{$fieldName}_$suffix";
+		$rm->createField($altName, array_merge($options, [
+			'label' => "{$options['label']} ($languageTitle)",
+			'description' => "The {$options['label']} in $languageTitle. Empty: the default language's is used.",
+			'tags' => 'language-alternates',
+		]));
+		foreach ($templateNames as $templateName) {
+			$template = wire()->templates->get($templateName);
+			if (!$template) continue;
+			// After the field and the alternates before it, in the languages' order
+			$after = $fieldName;
+			foreach ($template->fieldgroup as $f) if (str_starts_with($f->name, "{$fieldName}_") && $f->name !== $altName) $after = $f->name;
+			if (!$template->hasField($altName)) $rm->addFieldToTemplate($altName, $template, $after);
+			$context = $template->fieldgroup->getFieldContext($fieldName);
+			$label = ($context ? $context->label : '') ?: $options['label'];
+			$rm->setFieldData($altName, ['label' => "$label ($languageTitle)", 'description' => "Empty: the default language's is used."], $template);
+		}
+	}
 }
 
 // The websites field on every user template

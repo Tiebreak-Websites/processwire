@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ReactNode } from "react"
+import { useId, useMemo, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
 import { useBlocker } from "@tanstack/react-router"
@@ -151,9 +151,11 @@ export function PageEditor({
   const editableFields = useMemo(() => ordered(set).filter((f) => isVisible(f) && isEditable(f)), [set])
   const changed = editableFields.filter((f) => JSON.stringify(values[f.name]) !== JSON.stringify(baseline[f.name]))
   const dirty = isCreate ? editableFields.some((f) => !isEmptyValue(values[f.name])) : changed.length > 0
+  // While onSaved runs: it may navigate (to a created page) before the saved values re-render
+  const leavingSaved = useRef(false)
 
   useBlocker({
-    shouldBlockFn: () => !window.confirm("You have unsaved changes. Leave without saving?"),
+    shouldBlockFn: () => !leavingSaved.current && !window.confirm("You have unsaved changes. Leave without saving?"),
     disabled: !dirty,
     enableBeforeUnload: () => dirty,
   })
@@ -189,7 +191,12 @@ export function PageEditor({
         title: isCreate ? `${title} added` : `${title} saved`,
         type: "success",
       })
-      await onSaved?.(saved)
+      leavingSaved.current = true
+      try {
+        await onSaved?.(saved)
+      } finally {
+        leavingSaved.current = false
+      }
     },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 422 && Object.keys(error.errors).length) {

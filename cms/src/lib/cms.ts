@@ -6,7 +6,7 @@ import { api } from "@/lib/api"
 
 /**
  * The websites the current user works on (`GET /api/me/websites/`, site/api/me/), with their
- * role, containers, collections, menus, data tables, globals and block types. Everything else (pages, items, menu
+ * role, containers, documents, collections, menus, data tables, globals and block types. Everything else (pages, items, menu
  * items, block types, settings) is read and written through JsonApi (`lib/pw.ts`). See
  * site/AGENTS.md for the website structure.
  */
@@ -80,6 +80,10 @@ export const websiteSchema = z.object({
   /** The website's containers */
   pagesId: z.number().nullable(),
   menusId: z.number().nullable(),
+  /** Null when the website has no documents: its documents page is missing or unpublished in ProcessWire */
+  documentsId: z.number().nullable(),
+  /** The documents' order (the documents page's "Children sorted by"), JsonApi format: "sort" is manual */
+  documentsSort: z.string(),
   /** Null when the website has no data tables: its data-tables page is missing or unpublished in ProcessWire */
   dataTablesId: z.number().nullable(),
   collectionsId: z.number().nullable(),
@@ -136,6 +140,26 @@ export const docsUrlQueryOptions = queryOptions({
 
 /** The template of menu items (site/RockMigrations/templates/menu_item.php) */
 export const MENU_ITEM_TEMPLATE = "menu_item"
+
+/** The template of documents (site/RockMigrations/templates/document.php) */
+export const DOCUMENT_TEMPLATE = "document"
+
+/**
+ * The website's documents container in a collection's shape (its items table, `ItemsTable`), or
+ * null when the website has no documents
+ */
+export function documentsCollection(website: Website): Collection | null {
+  if (website.documentsId === null) return null
+  return {
+    id: website.documentsId,
+    name: "documents",
+    title: "Documents",
+    published: true,
+    itemTemplate: DOCUMENT_TEMPLATE,
+    columns: ["title", "pdf"],
+    sort: website.documentsSort,
+  }
+}
 
 /** The template of data tables (site/RockMigrations/templates/data_table.php) */
 export const DATA_TABLE_TEMPLATE = "data_table"

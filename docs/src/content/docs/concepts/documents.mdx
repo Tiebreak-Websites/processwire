@@ -1,0 +1,34 @@
+---
+title: "Documents"
+description: "Texts like terms or a privacy policy, each with an optional PDF version."
+---
+
+A document is a text the website offers on its own: terms and conditions, a privacy policy, a
+price list, a code of conduct. Each has a title, a short summary, its text and, if you like, a
+PDF version that visitors can download.
+
+The website shows documents in their own section: a list of all documents, and a page for each
+one with the others next to it. In the Astro starter that's `/documents/`, but the website can
+use another address, like `/legal/`.
+
+Everything is translated: each language has its own title, summary, text and PDF. A language
+without its own PDF offers the default language's.
+
+## Document or page?
+
+- **Document:** a text in the documents section, with an optional PDF.
+- **[Page](/concepts/pages/):** part of the page tree, built from blocks.
+
+## Order
+
+Documents are listed in one order, everywhere. It's set on the website's Documents page in
+ProcessWire: by hand (drag and drop in the CMS), by title, or by date.
+
+## Turned off
+
+A website that doesn't need documents can turn them off: unpublish its Documents page in
+ProcessWire. The CMS then hides them and the API leaves them out.
+
+The website gets every document at `/api/{website}/documents/`, or one with its text at
+`/api/{website}/documents/{name}/`. The Astro starter reads them with `getDocuments()` and
+`getDocument()` ([Fetching content](/astro/api/#documents)).

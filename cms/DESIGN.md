@@ -194,6 +194,20 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 - "Add field" is a picker: field types (`features/blocks/kind-info.ts`) and field groups.
 - The field list shows each field's kind with its icon.
 
+## Documents
+
+- One sidebar item, **Documents**, in Content right below Pages. Not shown when the website's
+  documents are off (its `documents` page unpublished in ProcessWire).
+- **The list** is a collection's items table (`ItemsTable`): title, PDF, status badges,
+  modified, row menu, search, bulk actions, drag and drop in manual order. **New document** in
+  the header.
+- **A document** is edited like a collection item: the document template's form (Content |
+  SEO tabs: title, summary, rich text, PDF), status, details and Name (slug) in the sidebar.
+- **A PDF per language:** the PDF field follows the language switch (its language alternate
+  field, `pdf_es`, in Spanish, labelled "PDF version (Spanish)"); while it's empty a hint names
+  the default language's file the website uses. Generic: any `{field}_{language}` alternate
+  (`FieldList`).
+
 ## Globals
 
 - One sidebar item, **Globals**, in Content below Menus: shown once the website has a
@@ -294,8 +308,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   row (`DataTable reorder`, the page tree's `SortableTree`). A line shows where the row
   lands, Escape cancels; the handle also moves the row with ↑/↓ (announced to screen
   readers). The new order shows at once and is saved right away.
-- Collections: only in the collection's manual order (ProcessWire's "Children sorted by"
-  is manual) and without a search or column sort; otherwise there are no handles.
+- Collections and documents: only in their manual order (ProcessWire's "Children sorted by" of
+  the collection or the website's documents page is manual) and without a search or column
+  sort; otherwise there are no handles.
 
 ## Search
 

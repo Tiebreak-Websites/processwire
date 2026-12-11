@@ -23,6 +23,6 @@ return [
 		],
 	],
 	'parentTemplates' => ['home'],
-	'childTemplates' => ['website_pages', 'website_menus', 'website_data_tables', 'website_collections', 'website_globals', 'website_blocks'],
+	'childTemplates' => ['website_pages', 'website_documents', 'website_menus', 'website_data_tables', 'website_collections', 'website_globals', 'website_blocks'],
 	'noChangeTemplate' => 1,
 ];

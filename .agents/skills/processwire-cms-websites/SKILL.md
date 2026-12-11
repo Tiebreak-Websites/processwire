@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-websites
-description: Workflows for the structure of the headless multisite CMS - websites (`website` pages under the root) and their containers (pages, menus, data-tables, collections, globals, blocks), page templates (blocks-page, basic-page), collections (one item template, table columns), data tables (data_table pages, columns and rows in json_data, turned off per website by unpublishing its data-tables page), menus and menu items, globals (header, footer, contact details: one `global` template, fields in json_schema, values in json_data), website users and access (website-admin / website-editor roles, the `websites` user field, access hooks in site/hooks/access/), structure rules (Websites::checkSave, WebsiteRuleException 422s), published and hidden status, and what is core schema versus schema made in the admin. Use when adding a website, page template, collection, data table, global or menu, deciding where new content or a new field belongs, giving a user access to a website, changing access or structure rules, or debugging a 403/422 when saving pages, a page or collection missing from the CMS, or a user who sees too much or too little.
+description: Workflows for the structure of the headless multisite CMS - websites (`website` pages under the root) and their containers (pages, documents, menus, data-tables, collections, globals, blocks), page templates (blocks-page, basic-page), documents (document pages: rich text with an optional PDF, ordered by the documents page, turned off per website by unpublishing it), collections (one item template, table columns), data tables (data_table pages, columns and rows in json_data, turned off per website by unpublishing its data-tables page), menus and menu items, globals (header, footer, contact details: one `global` template, fields in json_schema, values in json_data), website users and access (website-admin / website-editor roles, the `websites` user field, access hooks in site/hooks/access/), structure rules (Websites::checkSave, WebsiteRuleException 422s), published and hidden status, and what is core schema versus schema made in the admin. Use when adding a website, page template, document, collection, data table, global or menu, deciding where new content or a new field belongs, giving a user access to a website, changing access or structure rules, or debugging a 403/422 when saving pages, a page or collection missing from the CMS, or a user who sees too much or too little.
 ---
 
 # Website structure workflows
@@ -54,7 +54,7 @@ unpublished page hides its subtree.
      rules reject those.
    - Title, Website URL (the front end's address), **Languages**, **Page templates**
      (empty = `blocks-page`). Languages and page templates are superuser-only.
-2. Save: the `pages/`, `menus/`, `data-tables/`, `collections/`, `globals/`, `blocks/` containers are created
+2. Save: the `pages/`, `documents/`, `menus/`, `data-tables/`, `collections/`, `globals/`, `blocks/` containers are created
    (`site/hooks/websites/create-containers.php`).
 3. In the CMS (or admin): create the home page, a page named `home` directly under
    `pages/` (its path is `/`), block types (developers), menus and collections.
@@ -126,6 +126,25 @@ collections.
 4. Agents and scripts: abilities `site/globals-list`, `-get`, `-update` (values merged by field
    name; `site/abilities/globals/`). No create or schema ability.
 
+## 4c. Documents
+
+A document is one `document` page under the website's `documents/`: title, summary, rich text
+(`body`), an optional PDF per language (`pdf`; `pdf_es`… language alternate fields, made by the
+migrations for each language) and the SEO tab. For terms, privacy policies, price lists:
+text that front ends show at their own URLs (`/documents/{name}/` in the Astro starter), not in
+the page tree. Not a page template, not a collection.
+
+- **Turn on or off per website:** publish or unpublish the website's `documents` page in the
+  admin. Off: no Documents in the CMS, none in the public API.
+- **Order:** the `documents` page's "Children sorted by" in the admin (superusers). Manual:
+  editors drag and drop them in the CMS.
+- **Create and edit:** CMS → Documents (below Pages) → New document; website admins and
+  editors. Or the abilities `site/documents-create|update` (text only; the PDF is uploaded in
+  the CMS).
+- **Link from a menu:** a menu item with a custom address (`link_url`, e.g. `/documents/`):
+  the CMS doesn't know the front end's URLs for documents.
+- Public: `GET /api/{website}/documents/` and `…/documents/{name}/`.
+
 ## 5. Data tables
 
 A data table is one `data_table` page under the website's `data-tables/`: columns and rows in
@@ -182,6 +201,7 @@ at most; items that need real fields, files or their own status are a collection
 | Collection or menu missing from the CMS | The app has an old `/api/me/websites/` (reload), or it's under another website's container. The CMS lists every collection, unpublished or without an item template too; the public API only published ones |
 | Page template not offered in New page | Not in the website's Page templates field |
 | Website name rejected | Reserved name or taken by an ApiRouter route |
+| No Documents in the CMS sidebar | The website's `documents` page is unpublished (turned off) or missing (run the migration) |
 | No Data tables in the CMS sidebar | The website's `data-tables` page is unpublished (turned off) or missing (run the migration) |
 | 422 "Only developers can change the fields of a global" / "rename" | A website user sent `json_schema` or a new name; they edit `json_data` only |
 | 422 `json_data.x` saving a global | Its values don't match its schema (`BlockSchema::normalizeValue()`), e.g. a required field empty |

@@ -37,7 +37,7 @@ class WebsiteApi extends Wire {
 	protected ?bool $showsHidden = null;
 
 	/** Top-level endpoints listed first in the website index (links()) */
-	const indexFirst = ['pages', 'menus', 'collections', 'globals', 'blocks'];
+	const indexFirst = ['pages', 'documents', 'menus', 'collections', 'globals', 'blocks'];
 
 	/** Top-level endpoints not linked from the website index: route needs ?path, common repeats the website */
 	const indexSkip = ['route', 'common'];
@@ -878,8 +878,15 @@ class WebsiteApi extends Wire {
 	 *
 	 */
 	protected function fieldValues(Page $page, array $names): object {
+		$alternates = $this->alternateFields($page->template);
+		// Language alternates (pdf_es) aren't returned on their own: they are their field's value
+		$names = array_values(array_filter($names, fn($name) => !isset($alternates['parents'][$name])));
 		if(!count($names)) return (object) [];
 		$values = $this->jsonApi()->formatValues($page, $names);
+		foreach($names as $name) {
+			$alternate = $this->alternateOf($page, $name, $alternates);
+			if($alternate !== null && property_exists($values, $name)) $values->$name = $this->jsonApi()->formatValues($page, [$alternate])->$alternate;
+		}
 		foreach($names as $name) {
 			$field = $this->wire()->fields->get($name);
 			if(!$field || !$field->type instanceof FieldtypePage || !property_exists($values, $name)) continue;
@@ -893,6 +900,51 @@ class WebsiteApi extends Wire {
 			}
 		}
 		return $values;
+	}
+
+	/**
+	 * Language alternate fields of a template (LanguageSupportFields: `pdf_es` is the Spanish
+	 * `pdf`): { fields: { field: { language name: alternate } }, parents: { alternate: field } }
+	 *
+	 * @param Template $template
+	 * @return array
+	 *
+	 */
+	public function alternateFields(Template $template): array {
+		$out = ['fields' => [], 'parents' => []];
+		$support = $this->wire()->modules->isInstalled('LanguageSupportFields') ? $this->wire()->modules->get('LanguageSupportFields') : null;
+		if(!$support instanceof LanguageSupportFields) return $out;
+		foreach($template->fieldgroup as $field) {
+			foreach($support->getAlternateFields($field->name) as $altName) {
+				$language = $support->getAlternateFieldLanguage($altName);
+				if(!$language || !$template->fieldgroup->hasField($altName)) continue;
+				$out['fields'][$field->name][$language->name] = $altName;
+				$out['parents'][$altName] = $field->name;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The language alternate a field's value comes from in the current language, or null for
+	 * the field itself: the first of the request's language and the website's default language
+	 * whose alternate has a value (ProcessWire's own fallback: an empty alternate uses the field)
+	 *
+	 * @param Page $page
+	 * @param string $name
+	 * @param array $alternates alternateFields() of the page's template
+	 * @return string|null
+	 *
+	 */
+	protected function alternateOf(Page $page, string $name, array $alternates): ?string {
+		foreach($this->fallback as $languageName) {
+			$altName = $alternates['fields'][$name][$languageName] ?? null;
+			if($altName === null) continue;
+			$value = $page->getUnformatted($altName);
+			$empty = $value instanceof WireArray ? !$value->count() : ($value instanceof NullPage || $value === null || $value === '');
+			if(!$empty) return $altName;
+		}
+		return null;
 	}
 
 	/**
@@ -947,6 +999,73 @@ class WebsiteApi extends Wire {
 			$rows[] = (object) $out;
 		}
 		return ['name' => $table->name, 'title' => $this->titleOf($table), 'columns' => $columns, 'rows' => $rows];
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Documents                                                                          */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Does the website show documents? Its documents container exists and is published
+	 * (unpublishing it turns them off) and not hidden (or showsHidden()), as data tables.
+	 */
+	protected function documentsOn(): bool {
+		$container = $this->website->container('documents');
+		return $container->id && !$container->isUnpublished() && !$container->isTrash() && (!$container->isHidden() || $this->showsHidden());
+	}
+
+	/**
+	 * The website's public documents in their order (the container's "Children sorted by"):
+	 * [ { id, name, title, summary, pdf, modified, api } ], `pdf` being the PDF file or null,
+	 * `api` the document's endpoint. None when documents are turned off.
+	 *
+	 * @return array
+	 *
+	 */
+	public function documentList(): array {
+		$out = [];
+		if($this->documentsOn()) foreach($this->publicChildren($this->website->container('documents'), 'template=document') as $document) {
+			$data = $this->document($document);
+			unset($data['body'], $data['seo']);
+			$out[] = $data + ['api' => $this->endpoint("documents/$document->name")];
+		}
+		return $out;
+	}
+
+	/**
+	 * Find a public document by name
+	 */
+	public function findDocument(string $name): ?Page {
+		$name = $this->wire()->sanitizer->pageName($name);
+		if($name === '' || !$this->documentsOn()) return null;
+		return $this->publicChild($this->website->container('documents'), "name=$name, template=document");
+	}
+
+	/**
+	 * A document: { id, name, title, summary, body, pdf, seo, modified }
+	 *
+	 * Text in the request language (body: rich text HTML), `pdf` the PDF file (url, basename,
+	 * filesize, …) or null: the language's own (pdf_es, a language alternate field) when it has
+	 * one, else the default language's.
+	 *
+	 * @param Page $document
+	 * @return array
+	 *
+	 */
+	public function document(Page $document): array {
+		$values = $this->fieldValues($document, ['summary', 'body', 'pdf']);
+		$pdf = $values->pdf ?? null;
+		if(is_array($pdf) && array_is_list($pdf)) $pdf = $pdf[0] ?? null;
+		return [
+			'id' => $document->id,
+			'name' => $document->name,
+			'title' => $this->titleOf($document),
+			'summary' => (string) ($values->summary ?? ''),
+			'body' => (string) ($values->body ?? ''),
+			'pdf' => $pdf ?: null,
+			'seo' => $this->seo($document),
+			'modified' => date('c', $document->modified),
+		];
 	}
 
 	/* ---------------------------------------------------------------------------------- */

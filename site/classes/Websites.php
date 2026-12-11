@@ -21,8 +21,8 @@ class Websites extends Wire {
 	 * Templates of the website structure (not offered as page or item templates)
 	 */
 	const structureTemplates = [
-		'home', 'website', 'website_pages', 'website_menus', 'website_data_tables', 'website_collections',
-		'website_globals', 'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'global', 'block',
+		'home', 'website', 'website_pages', 'website_documents', 'website_menus', 'website_data_tables', 'website_collections',
+		'website_globals', 'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'global', 'block', 'document',
 	];
 
 	/**
@@ -113,7 +113,7 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * The container a page is in (pages, menus, data-tables, collections, globals, blocks), null for the website itself
+	 * The container a page is in (pages, documents, menus, data-tables, collections, globals, blocks), null for the website itself
 	 *
 	 * @param Page $page
 	 * @return string|null
@@ -170,6 +170,7 @@ class Websites extends Wire {
 			case 'website_menus': return ['menu'];
 			case 'menu':
 			case 'menu_item': return ['menu_item'];
+			case 'website_documents': return ['document'];
 			case 'website_data_tables': return ['data_table'];
 			case 'website_collections': return ['collection'];
 			case 'website_globals': return ['global'];
@@ -409,6 +410,10 @@ class Websites extends Wire {
 			if($tablesOn) foreach($children['data-tables'][$tablesContainer->id] ?? [] as $t) {
 				$dataTables[] = ['id' => $t->id, 'name' => $t->name, 'title' => $title($t), 'published' => !$t->isUnpublished(), 'hidden' => $t->isHidden()];
 			}
+			// Documents are optional too: an unpublished documents container turns them off. Their
+			// order is the container's "Children sorted by" (set in the admin)
+			$documents = $website->container('documents');
+			$documentsOn = $documents->id && !$documents->isUnpublished();
 			$globals = [];
 			foreach($children['globals'][$website->container('globals')->id] ?? [] as $g) {
 				$globals[] = ['id' => $g->id, 'name' => $g->name, 'title' => $title($g), 'published' => !$g->isUnpublished(), 'hidden' => $g->isHidden()];
@@ -431,6 +436,9 @@ class Websites extends Wire {
 				'pageTemplates' => $website->pageTemplates(),
 				'pagesId' => $website->container('pages')->id ?: null,
 				'menusId' => $website->container('menus')->id ?: null,
+				// Null when the website has no documents (its container is missing or unpublished)
+				'documentsId' => $documentsOn ? $documents->id : null,
+				'documentsSort' => $documentsOn ? (string) ($documents->sortfield() ?: 'sort') : 'sort',
 				// Null when the website has no data tables (its container is missing or unpublished)
 				'dataTablesId' => $tablesOn ? $tablesContainer->id : null,
 				'collectionsId' => $website->container('collections')->id ?: null,

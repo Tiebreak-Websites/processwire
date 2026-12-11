@@ -204,10 +204,10 @@ foreach([[$homePage, 'The Example website of the CMS.'], [$about, 'About the Exa
 }
 $team = $page($about, 'blocks-page', 'team', ['title' => 'Team']);
 $contact = $page($pagesRoot, 'blocks-page', 'contact', ['title' => 'Contact']);
-// A basic page: title and rich text
-$privacy = $page($pagesRoot, 'basic-page', 'privacy', [
-	'title' => 'Privacy',
-	'body' => '<p>The Example website stores no personal data. This page shows the basic page template: a title and rich text.</p>',
+// A basic page: title and rich text (in the main menu, as the template's showcase)
+$basicPage = $page($pagesRoot, 'basic-page', 'basic-page', [
+	'title' => 'Basic page',
+	'body' => '<p>This page shows the basic page template: a title and rich text. For terms, privacy policies and other documents with a PDF version, see the documents.</p>',
 ]);
 
 $setBlocks($homePage, [
@@ -245,9 +245,11 @@ $page($main, 'menu_item', 'home', ['title' => 'Home', 'link_page' => $homePage])
 $aboutItem = $page($main, 'menu_item', 'about', ['title' => 'About', 'link_page' => $about]);
 $page($aboutItem, 'menu_item', 'team', ['title' => 'Team', 'link_page' => $team]);
 $page($main, 'menu_item', 'contact', ['title' => 'Contact', 'link_page' => $contact]);
+$page($main, 'menu_item', 'basic-page', ['title' => 'Basic page', 'link_page' => $basicPage]);
 $footer = $page($menus, 'menu', 'footer', ['title' => 'Footer menu']);
-$page($footer, 'menu_item', 'privacy', ['title' => 'Privacy', 'link_page' => $privacy]);
 $page($footer, 'menu_item', 'processwire', ['title' => 'Built with ProcessWire', 'link_url' => 'https://processwire.com', 'new_tab' => 1]);
+// Documents have no page to link to: a custom link to the front end's documents section
+$page($footer, 'menu_item', 'documents', ['title' => 'Documents', 'link_url' => '/documents/']);
 
 // --- Another website (empty), to test access between websites ---------------------------
 

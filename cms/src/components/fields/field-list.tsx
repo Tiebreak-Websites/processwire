@@ -1,9 +1,12 @@
-import type { ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
+import { useQuery } from "@tanstack/react-query"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { isBlocksField } from "@/lib/blocks"
-import type { FieldDescriptor, FieldSet } from "@/lib/pw"
+import { cn } from "@/lib/utils"
+import { useEditLanguage } from "@/lib/edit-language"
+import { languagesQueryOptions, type FieldDescriptor, type FieldSet, type Language } from "@/lib/pw"
 import { FieldControl } from "./field-control"
 import { isEditable, isVisible, matchesShowIf, ordered, widthStyle } from "./rules"
 import type { FieldContext } from "./types"
@@ -41,11 +44,40 @@ function toTree(fields: FieldDescriptor[]): Node[] {
   return root
 }
 
+/** A language alternate's name (ProcessWire's LanguageSupportFields): `pdf` in `es` is `pdf_es` */
+const alternateName = (field: string, language: Language) => `${field}_${language.name.replace(/[-.]/g, "_")}`
+
+/**
+ * Language alternate fields of a set: alternate name → its field. A field named
+ * `{field}_{language}` (any installed language but the default) next to `{field}` is that
+ * field's value in the language: ProcessWire uses it there when it holds a value, else
+ * `{field}` (for files, which have no values per language).
+ */
+function alternatesOf(set: FieldSet, languages: Language[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const name of set.order) {
+    for (const language of languages) {
+      if (language.default) continue
+      const alt = alternateName(name, language)
+      if (alt in set.fields) out.set(alt, name)
+    }
+  }
+  return out
+}
+
+/** File names of a file field's value, for hints */
+function fileNames(value: unknown): string[] {
+  const list = Array.isArray(value) ? value : value ? [value] : []
+  return list.flatMap((file) => (file && typeof file === "object" && "basename" in file ? [String(file.basename)] : []))
+}
+
 /**
  * Renders a field set (a template, a repeater item, a FieldsetPage) with its layout: fields
  * side by side by column width, fieldsets as titled groups, tabs as tabs. Each field gets the
  * component for its kind (field-control.tsx). Hidden, not viewable and showIf-hidden fields
- * are left out.
+ * are left out. A field with language alternates (`pdf` with `pdf_es`) is one field following
+ * the language switch: the alternate of the language being edited, with a hint while it is
+ * empty (the website then uses the default language's).
  */
 export function FieldList({
   set,
@@ -70,7 +102,10 @@ export function FieldList({
    */
   grouped?: boolean
 }) {
-  const tree = toTree(ordered(set).filter(isVisible))
+  const { data: installLanguages = [] } = useQuery(languagesQueryOptions)
+  const alternates = useMemo(() => alternatesOf(set, installLanguages), [set, installLanguages])
+  const edit = useEditLanguage()
+  const tree = toTree(ordered(set).filter((f) => isVisible(f) && !alternates.has(f.name)))
   const alone = tree.length === 1 && tree[0].type === "field"
 
   const render = (nodes: Node[]): ReactNode[] =>
@@ -78,17 +113,30 @@ export function FieldList({
       if (node.type === "field") {
         const { field } = node
         if (!matchesShowIf(field.showIf, values)) return []
+        // The language being edited has its own field (pdf_es): show that one instead
+        const altName = edit && !edit.language.default ? alternateName(field.name, edit.language) : ""
+        const alt = altName && alternates.get(altName) === field.name ? set.fields[altName] : undefined
+        // Per language (not "All languages"), with the field's own description
+        const shown = alt ? { ...alt, multilanguage: true, description: field.description || alt.description } : field
+        const fallback = alt && !fileNames(values[alt.name]).length ? fileNames(values[field.name]) : []
         return (
-          <div key={field.name} className="w-full min-w-0 md:w-(--field-w)" style={widthStyle(field)}>
+          <div key={shown.name} className={cn("w-full min-w-0 md:w-(--field-w)", alt && "flex flex-col gap-2")} style={widthStyle(field)}>
             <FieldControl
-              field={field}
-              value={values[field.name]}
-              onChange={(value, options) => onChange(field.name, value, options)}
-              editable={isEditable(field, editable)}
-              path={pathPrefix + field.name}
+              field={shown}
+              value={values[shown.name]}
+              onChange={(value, options) => onChange(shown.name, value, options)}
+              editable={isEditable(shown, editable)}
+              path={pathPrefix + shown.name}
               ctx={ctx}
               alone={alone}
             />
+            {alt && fileNames(values[alt.name]).length === 0 && (
+              <p className="text-muted-foreground text-xs">
+                {fallback.length
+                  ? `Nothing in ${edit!.language.title || edit!.language.name}: the website uses the default language's, ${fallback.join(", ")}.`
+                  : `Nothing in ${edit!.language.title || edit!.language.name} or the default language.`}
+              </p>
+            )}
           </div>
         )
       }

@@ -9,9 +9,9 @@
  * the public API: `common`, `blocks` (block types), `pages` (each as pages/{id}/), `menus`
  * (each as menus/{name}/, with `title`), `collections` (each as collections/{name}/, all
  * items), `dataTables` (each as data-tables/{name}/), `globals` (each as globals/{name}/, with
- * its `schema`). Documents of one thing in several languages are matched by their source ID
- * (pages, blocks, menu items) or name (block types, collections, items, menus, data tables,
- * globals; a data table's rows by position); the website's default language creates, the
+ * its `schema`), `documents` (each as documents/{name}/). Documents of one thing in several
+ * languages are matched by their source ID (pages, blocks, menu items) or name (block types,
+ * collections, items, menus, data tables, globals, documents; a data table's rows by position); the website's default language creates, the
  * others add their translations.
  *
  * - Creates or updates; never deletes or trashes: CMS content without a document stays. A
@@ -87,7 +87,7 @@ class WebsiteImporter extends Wire {
 	/**
 	 * @param string $name Website name (its API path)
 	 * @param string[] $languages Language names, the website's default first
-	 * @param array $content Language name => { common, blocks, pages, menus, collections, dataTables, globals }
+	 * @param array $content Language name => { common, blocks, pages, menus, collections, dataTables, globals, documents }
 	 * @param array $files Uploaded files: local url => { name, data (base64) }
 	 * @param bool $dryRun Check everything, then roll back
 	 */
@@ -114,7 +114,7 @@ class WebsiteImporter extends Wire {
 		$database = $this->wire()->database;
 		$database->beginTransaction();
 		try {
-			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importCollections', 'importPages', 'importBlocks', 'importGlobals', 'importMenus'] as $step) {
+			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importCollections', 'importPages', 'importBlocks', 'importDocuments', 'importGlobals', 'importMenus'] as $step) {
 				$this->$step();
 				if($this->errors) break;
 			}
@@ -161,7 +161,7 @@ class WebsiteImporter extends Wire {
 		}
 	}
 
-	/** A list of documents of one language: pages, menus, collections, blocks, dataTables, globals */
+	/** A list of documents of one language: pages, menus, collections, blocks, dataTables, globals, documents */
 	protected function docs(string $language, string $key): array {
 		$docs = $this->content[$language][$key] ?? [];
 		return is_array($docs) && array_is_list($docs) ? $docs : [];
@@ -600,6 +600,72 @@ class WebsiteImporter extends Wire {
 				return $rows;
 		}
 		return $default;
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Documents                                                                          */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Documents from `documents` documents ({ name, title, summary, body, pdf, seo }): text from
+	 * every language, SEO as a page's, the default language's PDF in `pdf` and another
+	 * language's in its language alternate field (`pdf_es`) when it isn't the default's (each
+	 * replaced when its name or size differs; a document without one keeps the CMS's). A
+	 * document missing from a language is inactive in it.
+	 */
+	protected function importDocuments(): void {
+		$byName = $this->byKey('documents', fn($doc) => isset($doc['name']) ? $this->wire()->sanitizer->pageName((string) $doc['name']) ?: null : null);
+		if(!count($byName[$this->defaultLanguage()] ?? [])) return;
+		$container = $this->website->container('documents');
+		if(!$container->id) {
+			$this->warnings[] = 'documents: the website has no documents page (run the migrations), skipped';
+			return;
+		}
+		if($container->isUnpublished()) $this->warnings[] = 'documents: imported, but they are turned off for this website (its documents page is unpublished)';
+		$template = $this->wire()->templates->get('document');
+		foreach($byName[$this->defaultLanguage()] as $name => $doc) {
+			$name = (string) $name;
+			$where = "document $name";
+			$fields = [];
+			foreach(['summary', 'body'] as $fieldName) {
+				$texts = [];
+				foreach($this->languages as $language) {
+					$text = $byName[$language][$name][$fieldName] ?? null;
+					$texts[$language] = is_scalar($text) ? (string) $text : null;
+				}
+				$fields[$fieldName] = $this->mergeText($texts, $this->inherits($template, $fieldName));
+			}
+			$titles = [];
+			foreach($this->languages as $language) $titles[$language] = $byName[$language][$name]['title'] ?? null;
+			if(($titles[$this->defaultLanguage()] ?? '') === '') $titles[$this->defaultLanguage()] = ucfirst($name);
+			$data = ['title' => $this->mergeText($titles, $this->inherits($template, 'title')), 'fields' => $fields];
+			if($this->languageStatusSupported()) $data['languageStatus'] = $this->languageStatus($byName, $name);
+			$page = $this->upsert($container, 'document', $name, $data, $where);
+			if(!$page) return;
+
+			$page = $this->wire()->pages->get($page->id);
+			$page->of(false);
+			$this->setSeo($page, $byName, $name, $where);
+			if(!$this->save($page, $where)) return;
+			// The default language's PDF in pdf; another language's in its language alternate field
+			// (pdf_es), unless it's the default's (the API's fallback for a language without one)
+			$defaultPdf = is_array($doc['pdf'] ?? null) ? $doc['pdf'] : null;
+			foreach($this->languages as $language) {
+				$isDefault = $language === $this->defaultLanguage();
+				$pdf = $isDefault ? $defaultPdf : ($byName[$language][$name]['pdf'] ?? null);
+				if(!is_array($pdf) || empty($pdf['url'])) continue;
+				if(!$isDefault && $defaultPdf && ($defaultPdf['url'] ?? null) === $pdf['url']) continue;
+				$fieldName = $isDefault || $this->wire()->languages->get($language)->isDefault() ? 'pdf' : 'pdf_' . str_replace(['-', '.'], '_', $language);
+				if(!$page->template->hasField($fieldName)) {
+					$this->warnings[] = "$where: no field $fieldName for the $language PDF (run the migrations), skipped";
+					continue;
+				}
+				$current = $page->getUnformatted($fieldName);
+				$current = $current instanceof Pagefiles ? $current->first() : null;
+				$same = $current && $current->basename === basename((string) ($pdf['basename'] ?? $pdf['url'])) && (int) $current->filesize === (int) ($pdf['filesize'] ?? -1);
+				if(!$same) $this->addFile($page, $fieldName, $pdf, "$where.$fieldName", true);
+			}
+		}
 	}
 
 	/* ---------------------------------------------------------------------------------- */
