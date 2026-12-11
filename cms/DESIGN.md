@@ -84,9 +84,20 @@ every field.
   language, whatever the switch says.
 - Multi-language fields (text, textarea, rich text, file descriptions, block text) show the
   value in that language. An empty translation shows the default language's text under the
-  field in small muted text, as a hint; it is never copied into the field. Whether the
-  website shows the default text for a blank translation is the field's Blank behavior in
+  field in small muted text, as a hint; it is never copied into the field on its own. Whether
+  the website shows the default text for a blank translation is the field's Blank behavior in
   ProcessWire.
+- **Copy from the default language**: while another language than the default is edited, a
+  ghost button in the top bar next to the language switch ("Copy from English", copy icon,
+  `CopyLanguageButton`) fills that language's **empty** translations with the default
+  language's text. Text already translated is kept. Nothing is saved: the form shows unsaved
+  changes, the editor translates and saves (`lib/copy-language.ts`). A copied text no longer
+  follows the default language (Blank behavior applies to blanks only). On:
+  - pages, collection items and documents (`PageEditor copyLanguage`): fields, file
+    descriptions, repeaters, field groups and blocks;
+  - a global's Content tab (not Fields): its values, not file descriptions (saved right away);
+  - a data table: translated cells and column labels, not the title (saved right away).
+  Dialogs and website settings don't have it.
 - The language shows once per screen or dialog, not on every field. While another language
   than the default is edited, only fields that aren't translated get a badge next to their
   label, **All languages** (changing them changes every language); fields that hold other

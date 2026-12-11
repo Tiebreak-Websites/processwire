@@ -46,7 +46,7 @@ function EditItem() {
           />
         }
       >
-        <PageEditor key={page.id} page={page} languages={website.languages} title={page.title} invalidates={[collectionKeys.all]} />
+        <PageEditor key={page.id} page={page} languages={website.languages} copyLanguage title={page.title} invalidates={[collectionKeys.all]} />
       </EditLayout>
       <DeletePageDialog
         page={deleting ? page : null}

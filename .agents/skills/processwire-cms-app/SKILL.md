@@ -77,6 +77,10 @@ this skill.
   `field-control.tsx`; write format in `fields/rules.ts` (`toWriteValue`). Repeater items
   pass `id`, `published` and `fields` back.
 - Ctrl/Cmd+S saves; leaving with unsaved changes asks first.
+- Copy from the default language (`CopyLanguageButton`, `lib/copy-language.ts`, DESIGN.md →
+  "Languages"): a top bar button that fills empty translations into the form's unsaved values.
+  `PageEditor copyLanguage` (pages, collection items, documents), the globals Content tab and
+  data tables. A new screen with a draft form passes `onCopy` (returns how many it filled).
 
 ## 3. Lists, row menus and status
 

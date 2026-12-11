@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import { FieldList, emptyValue, isEditable, isEmptyValue, isVisible, ordered, splitTabs, toWriteValue, withCreateAccess } from "@/components/fields"
 import { useEditActionsTarget } from "@/components/edit-actions"
+import { CopyLanguageButton } from "@/components/copy-language-button"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
@@ -13,6 +14,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { ApiError } from "@/lib/api"
 import { meQueryOptions } from "@/lib/auth"
+import { blockGroupsQueryOptions, blockTypesQueryOptions, isBlocksField } from "@/lib/blocks"
+import { useCurrentWebsite } from "@/lib/cms"
+import { copyFromDefault } from "@/lib/copy-language"
 import { cn } from "@/lib/utils"
 import {
   languagesQueryOptions,
@@ -55,6 +59,12 @@ export type PageEditorProps = {
   header?: ReactNode
   /** Field names left out of the form (managed elsewhere, e.g. only in the ProcessWire admin) */
   exclude?: string[]
+  /**
+   * Edit, `page` variant: while another language than the default is edited, a "Copy from
+   * {default}" button in the top bar fills the empty translations with the default language's
+   * text (lib/copy-language.ts), unsaved until the editor saves. Pages, collection items, documents.
+   */
+  copyLanguage?: boolean
 }
 
 /**
@@ -69,6 +79,7 @@ export type PageEditorProps = {
  *   of the first error opens.
  * - The template's top-level tabs (Content, SEO…) show above the fields (`page` variant).
  * - Leaving with unsaved changes asks first.
+ * - `copyLanguage`: copy empty translations from the default language (top bar).
  */
 export function PageEditor({
   page,
@@ -82,6 +93,7 @@ export function PageEditor({
   invalidates,
   header,
   exclude,
+  copyLanguage,
 }: PageEditorProps) {
   if (!page === !create) throw new Error("PageEditor needs either `page` (edit) or `create` (new page)")
 
@@ -249,6 +261,21 @@ export function PageEditor({
   )
 
   const canSave = editableFields.length > 0 && (page ? page.access.edit : true)
+
+  // Copy from the default language (CopyLanguageButton: only while another language is edited)
+  const website = useCurrentWebsite()
+  const canCopy = copyLanguage && page && variant === "page" && canSave
+  async function copyFrom(languages: { from: string; to: string }) {
+    const blocksId = website?.blocksId ?? 0
+    const hasBlocks = blocksId > 0 && ordered(set).some(isBlocksField)
+    const [types, groups] = hasBlocks
+      ? await Promise.all([queryClient.ensureQueryData(blockTypesQueryOptions(blocksId)), queryClient.ensureQueryData(blockGroupsQueryOptions)])
+      : [[], []]
+    const schemas = new Map(types.map((t) => [t.id, t.schema]))
+    const result = copyFromDefault(set, values, { ...languages, blockSchema: (id) => schemas.get(id) ?? null, groups }, page!.access.edit)
+    if (result.count) setValues(result.values)
+    return result.count
+  }
   const actions = (
     <>
       {onCancel ? (
@@ -327,6 +354,7 @@ export function PageEditor({
           <div className="flex justify-end gap-2">{actions}</div>
         </div>
       )}
+      {canCopy && <CopyLanguageButton onCopy={copyFrom} />}
       {sidebarActions &&
         createPortal(
           <Card size="sm">

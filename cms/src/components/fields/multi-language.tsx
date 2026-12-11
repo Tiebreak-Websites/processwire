@@ -12,7 +12,8 @@ type Translations = Record<string, string>
  *
  * In another language than the default, an empty translation shows the default language's
  * text under the control, as a hint. Whether the website shows that text for a blank
- * translation is the field's "Blank behavior" in ProcessWire; the CMS never copies it.
+ * translation is the field's "Blank behavior" in ProcessWire; the CMS copies it only when the
+ * editor asks ("Copy from …" in the top bar, lib/copy-language.ts).
  * A plain string (no translations loaded) renders one control.
  */
 export function MultiLanguage({

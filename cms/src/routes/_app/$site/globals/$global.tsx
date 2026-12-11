@@ -63,7 +63,15 @@ function GlobalScreen() {
   )
 
   // Keeps unsaved values while the global is refetched; another global remounts it
-  const content = <GlobalContent key={global.id} global={global} website={website} onBuildFields={developer ? () => showTab("fields") : undefined} />
+  const content = (
+    <GlobalContent
+      key={global.id}
+      global={global}
+      website={website}
+      onBuildFields={developer ? () => showTab("fields") : undefined}
+      active={!developer || tab === "content"}
+    />
+  )
   if (!developer) {
     return (
       <>

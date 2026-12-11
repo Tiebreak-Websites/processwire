@@ -22,6 +22,7 @@ import {
 import { z } from "zod"
 
 import { BulkActionBar, BulkActionButton } from "@/components/bulk-actions"
+import { CopyLanguageButton } from "@/components/copy-language-button"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageHeader } from "@/components/page-header"
 import { hasStatusItems, PageStatusMenuItems } from "@/components/page-status-menu"
@@ -40,6 +41,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "@/components/ui/toast"
 import { ApiError } from "@/lib/api"
 import { cmsKeys, useWebsite } from "@/lib/cms"
+import { copyTranslation, type Languages } from "@/lib/copy-language"
 import { useEditLanguage } from "@/lib/edit-language"
 import { pw, pwKeys } from "@/lib/pw"
 import { cn } from "@/lib/utils"
@@ -59,6 +61,7 @@ import {
   type DataTablePageData,
   type Row,
   type TableData,
+  type Translations,
 } from "./api"
 import { ColumnDialog } from "./column-dialog"
 import { download, parseCsv, toCsv } from "./csv"
@@ -122,8 +125,9 @@ function pastedGrid(text: string): string[][] | null {
  * it with Edit title and name, a dialog saved right away) and the grid of its columns and rows
  * in a card, saved as the page's json_data. The card's footer has Add row and Add column on
  * the left, Discard and Save on the right (Ctrl/Cmd+S saves too). Text is edited in the language of the language switch;
- * an empty translation shows the default language's text as a placeholder. Cells copied from
- * a spreadsheet are pasted from the focused cell on, adding rows as needed.
+ * an empty translation shows the default language's text as a placeholder; "Copy from …" in the
+ * top bar fills the empty translations of cells and column labels with it (unsaved). Cells
+ * copied from a spreadsheet are pasted from the focused cell on, adding rows as needed.
  *
  * Rows have a checkbox (shift-click for a range) for bulk actions in the floating bar:
  * duplicate, move up or down, to the top or bottom, delete. Add row adds one at the end. Website admins add, edit, move and remove
@@ -391,6 +395,31 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
     download("\uFEFF" + toCsv(rows), `${page.name}${otherLanguage ? `-${language}` : ""}.csv`, "text/csv;charset=utf-8")
   }
 
+  /** Copy from the default language: empty translations of column labels and translated cells */
+  const copyFrom = (languages: Languages) => {
+    let count = 0
+    const fill = (value: unknown) => {
+      const copied = copyTranslation(value, languages)
+      if (copied) count++
+      return copied
+    }
+    const columns = data.columns.map((column) => {
+      const label = fill(column.label)
+      return label ? { ...column, label: label as Translations } : column
+    })
+    const translated = data.columns.filter(isTranslated)
+    const rows = data.rows.map((row) => {
+      let values = row.values
+      for (const column of translated) {
+        const value = fill(row.values[column.name])
+        if (value) values = { ...values, [column.name]: value }
+      }
+      return values === row.values ? row : { ...row, values }
+    })
+    if (count) setData({ columns, rows })
+    return count
+  }
+
   const addRowButton = canEdit && (
     <Button type="button" variant="outline" size="sm" onClick={addRow}>
       <IconPlus data-icon="inline-start" />
@@ -420,6 +449,7 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
         }
       }}
     >
+      {canEdit && <CopyLanguageButton onCopy={copyFrom} />}
       <PageHeader
         title={heading}
         language

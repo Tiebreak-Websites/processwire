@@ -5,6 +5,7 @@ import { IconForms } from "@tabler/icons-react"
 import { z } from "zod"
 
 import { BlockFields } from "@/components/blocks/block-fields"
+import { CopyLanguageButton } from "@/components/copy-language-button"
 import { ActionBar } from "@/components/page-editor"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -12,7 +13,9 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { ApiError } from "@/lib/api"
+import { blockGroupsQueryOptions } from "@/lib/blocks"
 import { cmsKeys, type Website } from "@/lib/cms"
+import { copyBlockValues, type Languages } from "@/lib/copy-language"
 import { useWebsiteLanguages } from "@/lib/edit-language"
 import { pw, pwKeys, type PwFile } from "@/lib/pw"
 import type { GlobalPage } from "./api"
@@ -21,8 +24,20 @@ import type { GlobalPage } from "./api"
  * A global's values: the form of its schema (BlockFields, as a block's), saved as its
  * json_data in one PATCH (Ctrl/Cmd+S too). Images and files upload to the global right away;
  * the values reference them by name. Core's 422 errors ("json_data.tagline") land on the fields.
+ * `active`: the Content tab is shown (the Copy from … button in the top bar is only for it);
+ * copying fills the values' empty translations, not file descriptions (saved right away).
  */
-export function GlobalContent({ global, website, onBuildFields }: { global: GlobalPage; website: Website; onBuildFields?: () => void }) {
+export function GlobalContent({
+  global,
+  website,
+  onBuildFields,
+  active = true,
+}: {
+  global: GlobalPage
+  website: Website
+  onBuildFields?: () => void
+  active?: boolean
+}) {
   const queryClient = useQueryClient()
   const languages = useWebsiteLanguages()
   const [values, setValues] = useState<Record<string, unknown>>(global.values)
@@ -33,6 +48,13 @@ export function GlobalContent({ global, website, onBuildFields }: { global: Glob
   const json = JSON.stringify(values)
   const dirty = json !== baseline
   const canEdit = global.access.edit
+
+  async function copyFrom(languages: Languages) {
+    const groups = await queryClient.ensureQueryData(blockGroupsQueryOptions)
+    const result = copyBlockValues(global.schema.fields, values, { ...languages, groups })
+    if (result.count) setValues(result.values)
+    return result.count
+  }
 
   useBlocker({
     shouldBlockFn: () => !window.confirm("You have unsaved changes. Leave without saving?"),
@@ -115,6 +137,7 @@ export function GlobalContent({ global, website, onBuildFields }: { global: Glob
           />
         </CardContent>
       </Card>
+      {canEdit && active && <CopyLanguageButton onCopy={copyFrom} />}
       {canEdit && (
         <ActionBar>
           <Button
