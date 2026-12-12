@@ -1,0 +1,11 @@
+---
+/**
+ * A Button that opens a Dialog (or Alert Dialog) by its id. Button's props (variant, size…).
+ * <DialogTrigger dialog="edit-profile" variant="outline">Edit profile</DialogTrigger>
+ */
+import Button from "../button/Button.astro";
+
+const { dialog, ...attrs } = Astro.props;
+---
+
+<Button aria-haspopup="dialog" aria-controls={dialog} onclick={`document.getElementById('${dialog}').showModal()`} {...attrs}><slot /></Button>

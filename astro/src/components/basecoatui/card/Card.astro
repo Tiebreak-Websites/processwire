@@ -1,0 +1,68 @@
+---
+/**
+ * Card (Basecoat `.card`): optional image, header (title, description, action), content, footer.
+ * title / description: the header's text (or the `title` / `description` slots for markup).
+ * headingLevel: the title's heading (2 by default). size "sm": denser spacing.
+ * Slots: default (content), `image` (before the header), `action` (top end of the header),
+ * `footer`.
+ *
+ * <Card title="Plan" description="Billed monthly">
+ *   <p>…</p>
+ *   <Button slot="footer" class="w-full">Upgrade</Button>
+ * </Card>
+ * https://basecoatui.com/components/card/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+	title?: string;
+	description?: string;
+	headingLevel?: 2 | 3 | 4 | 5 | 6;
+	size?: "default" | "sm";
+};
+
+const { title, description, headingLevel = 2, size, class: className, ...attrs } = Astro.props;
+const Heading = `h${headingLevel}`;
+const hasTitle = title || Astro.slots.has("title");
+const hasDescription = description || Astro.slots.has("description");
+const hasHeader = hasTitle || hasDescription || Astro.slots.has("action");
+---
+
+<div class:list={["card", className]} data-size={size === "sm" ? "sm" : undefined} {...attrs}>
+	<slot name="image" />
+	{
+		hasHeader && (
+			<header>
+				{hasTitle && (
+					<Heading>
+						<slot name="title">{title}</slot>
+					</Heading>
+				)}
+				{hasDescription && (
+					<p>
+						<slot name="description">{description}</slot>
+					</p>
+				)}
+				{Astro.slots.has("action") && (
+					<div class="card-action">
+						<slot name="action" />
+					</div>
+				)}
+			</header>
+		)
+	}
+	{
+		Astro.slots.has("default") && (
+			<div>
+				<slot />
+			</div>
+		)
+	}
+	{
+		Astro.slots.has("footer") && (
+			<footer>
+				<slot name="footer" />
+			</footer>
+		)
+	}
+</div>

@@ -1,0 +1,27 @@
+---
+/**
+ * Aspect ratio (Basecoat pattern, Tailwind utilities): a box at a fixed width-to-height
+ * ratio; an image or video in the slot fills it (give it class="h-full w-full object-cover").
+ * ratio: "video" (16:9, default) | "square" | any "w/h" such as "4/3" or "9/16".
+ * Set the width with `class` (e.g. "w-full max-w-sm").
+ *
+ * <AspectRatio ratio="4/3" class="w-full max-w-sm">
+ *   <img src="/photo.jpg" alt="Our office" class="h-full w-full object-cover" />
+ * </AspectRatio>
+ * https://basecoatui.com/components/aspect-ratio/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+	ratio?: "video" | "square" | `${number}/${number}`;
+};
+
+const { ratio = "video", class: className, style, ...attrs } = Astro.props;
+const ratioClass = ratio === "video" ? "aspect-video" : ratio === "square" ? "aspect-square" : undefined;
+// Arbitrary ratios as an inline style: Tailwind can't see class names built at runtime.
+const ratioStyle = ratioClass ? undefined : `aspect-ratio: ${ratio.replace("/", " / ")}`;
+---
+
+<div class:list={[ratioClass, "overflow-hidden rounded-lg bg-muted", className]} style={[ratioStyle, style].filter(Boolean).join("; ") || undefined} {...attrs}>
+	<slot />
+</div>

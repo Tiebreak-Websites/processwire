@@ -1,0 +1,66 @@
+---
+/**
+ * Menubar (Basecoat `.menubar`): a row of application menus with a single Tab stop
+ * (role="menubar"). Left/Right move between menus, Down/Enter/Space open one, hover switches
+ * menus once one is open. Flat menus only, no submenus. For website navigation use
+ * NavigationMenu instead.
+ * menus: [{ value, label, align?: "start" | "end", class? }], one panel per menu, its content
+ * from the named slot `value` (DropdownMenuItem, DropdownMenuGroup, DropdownMenuSeparator from
+ * ../dropdown-menu/). class on a menu: on its panel (e.g. its width, "w-44").
+ * label: the bar's accessible name (required by the docs).
+ * JS API on the root element: close(), refresh().
+ *
+ * <Menubar label="Editor" menus={[{ value: "file", label: "File" }, { value: "help", label: "Help", align: "end" }]}>
+ *   <Fragment slot="file"><DropdownMenuItem shortcut="⌘N">New page</DropdownMenuItem></Fragment>
+ *   <Fragment slot="help"><DropdownMenuItem href="/docs/">Documentation</DropdownMenuItem></Fragment>
+ * </Menubar>
+ * https://basecoatui.com/components/menubar/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Menu = { value: string; label: string; align?: "start" | "end"; class?: string };
+type Props = HTMLAttributes<"div"> & {
+	menus: Menu[];
+	label: string;
+};
+
+const { menus = [], label, id = uid("menubar"), class: className, ...attrs } = Astro.props;
+const panels = await Promise.all(menus.map((menu) => Astro.slots.render(menu.value)));
+---
+
+<div id={id} class:list={["menubar", className]} role="menubar" aria-label={label} {...attrs}>
+	{
+		menus.map((menu, i) => (
+			<div role="none">
+				<button
+					type="button"
+					role="menuitem"
+					id={`${id}-${menu.value}`}
+					aria-haspopup="menu"
+					aria-expanded="false"
+					aria-controls={`${id}-${menu.value}-menu`}
+					tabindex={i === 0 ? undefined : -1}
+				>
+					{menu.label}
+				</button>
+				<div
+					id={`${id}-${menu.value}-menu`}
+					role="menu"
+					aria-labelledby={`${id}-${menu.value}`}
+					class={menu.class}
+					data-popover
+					data-align={menu.align === "end" ? "end" : undefined}
+					aria-hidden="true"
+					inert
+					set:html={panels[i]}
+				/>
+			</div>
+		))
+	}
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/menubar";
+</script>

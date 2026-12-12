@@ -1,0 +1,43 @@
+---
+/**
+ * Accordion (Basecoat `.accordion`): stacked <details>/<summary> items, one open at a time
+ * (the script closes the others) unless `multiple`. Works without JavaScript as plain
+ * disclosures.
+ * items: [{ title, content (HTML string), open?, disabled? }], e.g. an FAQ from the CMS.
+ * Or AccordionItem parts in the default slot (rendered after `items`).
+ * multiple: allow several open items (data-multiple).
+ * Bordered look: class="rounded-md border [&>details>summary]:px-4 [&>details>:not(summary)]:px-4".
+ *
+ * <Accordion items={faq.map((item) => ({ title: item.title, content: item.body }))} />
+ * <Accordion multiple>
+ *   <AccordionItem title="Shipping" open>We ship worldwide.</AccordionItem>
+ * </Accordion>
+ * https://basecoatui.com/components/accordion/
+ */
+import type { HTMLAttributes } from "astro/types";
+import AccordionItem from "./AccordionItem.astro";
+
+type Item = { title: string; content: string; open?: boolean; disabled?: boolean };
+type Props = HTMLAttributes<"section"> & {
+	items?: Item[];
+	multiple?: boolean;
+};
+
+const { items = [], multiple = false, class: className, ...attrs } = Astro.props;
+---
+
+<section class:list={["accordion", className]} data-multiple={multiple ? "" : undefined} {...attrs}>
+	{
+		items.map((item) => (
+			<AccordionItem title={item.title} open={item.open} disabled={item.disabled}>
+				<Fragment set:html={item.content} />
+			</AccordionItem>
+		))
+	}
+	<slot />
+</section>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/accordion";
+</script>

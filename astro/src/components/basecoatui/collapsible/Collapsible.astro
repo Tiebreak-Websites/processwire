@@ -1,0 +1,35 @@
+---
+/**
+ * Collapsible (Basecoat pattern on native <details>/<summary>, no script): a disclosure that
+ * reveals more content. By default the summary is a full-width ghost button with a chevron
+ * (the docs' Basic example).
+ * title: the summary text (or slot `summary` for your own summary content).
+ * open: expanded at load. summaryClass / contentClass: extra classes on the summary / the
+ * content wrapper. Other attributes (id, class…) go on the <details>.
+ *
+ * <Collapsible title="Product details" class="w-full">
+ *   <p>Hand-made from recycled oak.</p>
+ * </Collapsible>
+ * https://basecoatui.com/components/collapsible/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"details"> & {
+	title?: string;
+	open?: boolean;
+	summaryClass?: string;
+	contentClass?: string;
+};
+
+const { title, open = false, summaryClass, contentClass, class: className, ...attrs } = Astro.props;
+---
+
+<details class:list={["group rounded-md open:bg-muted", className]} open={open} {...attrs}>
+	<summary class:list={["btn w-full justify-between", summaryClass]} data-variant="ghost">
+		<slot name="summary">{title}</slot>
+		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="group-open:rotate-180" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+	</summary>
+	<div class:list={["grid justify-items-start gap-2 p-2.5 pt-0 text-sm", contentClass]}>
+		<slot />
+	</div>
+</details>

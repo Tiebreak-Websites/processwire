@@ -1,0 +1,67 @@
+---
+/**
+ * Alert Dialog (Basecoat `.alert-dialog`): a modal confirmation on the native <dialog
+ * role="alertdialog"> that expects a response. No close button and no backdrop click: the
+ * user answers with an action, Esc cancels. No component script.
+ * id: required; open it with dialog/DialogTrigger.astro (it opens any <dialog> by id) or
+ * onclick="document.getElementById('id').showModal()".
+ * title / description: the header (also its accessible name and description).
+ * size "sm": compact, stacked header and a two-column footer.
+ * class: on the content surface.
+ * Slots: `media` (an icon or image in the header's <figure>), `footer` (the actions: a cancel
+ * and the primary action; close with onclick="this.closest('dialog').close()" or a
+ * <form method="dialog">).
+ *
+ * <DialogTrigger dialog="delete-chat" variant="destructive">Delete chat</DialogTrigger>
+ * <AlertDialog id="delete-chat" title="Delete this chat?" description="This action cannot be undone.">
+ *   <Fragment slot="footer">
+ *     <Button variant="outline" onclick="this.closest('dialog').close()">Cancel</Button>
+ *     <Button variant="destructive" onclick="this.closest('dialog').close()">Delete</Button>
+ *   </Fragment>
+ * </AlertDialog>
+ * https://basecoatui.com/components/alert-dialog/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"dialog"> & {
+	id: string;
+	title: string;
+	description?: string;
+	size?: "default" | "sm";
+};
+
+const { id, title, description, size, class: className, ...attrs } = Astro.props;
+const titleId = `${id}-title`;
+const descriptionId = description ? `${id}-description` : undefined;
+---
+
+<dialog
+	id={id}
+	class="alert-dialog"
+	role="alertdialog"
+	data-size={size === "sm" ? "sm" : undefined}
+	aria-labelledby={titleId}
+	aria-describedby={descriptionId}
+	{...attrs}
+>
+	<div class={className}>
+		<header>
+			{
+				Astro.slots.has("media") && (
+					<figure>
+						<slot name="media" />
+					</figure>
+				)
+			}
+			<h2 id={titleId}>{title}</h2>
+			{description && <p id={descriptionId}>{description}</p>}
+		</header>
+		{
+			Astro.slots.has("footer") && (
+				<footer>
+					<slot name="footer" />
+				</footer>
+			)
+		}
+	</div>
+</dialog>

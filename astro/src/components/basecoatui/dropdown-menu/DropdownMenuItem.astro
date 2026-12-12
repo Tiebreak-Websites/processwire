@@ -1,0 +1,64 @@
+---
+/**
+ * An item of a DropdownMenu, ContextMenu or Menubar menu: an action (<div role="menuitem">),
+ * a link (<a role="menuitem" tabindex="-1"> when `href` is set), or a checkbox / radio item.
+ * type: item (default) | checkbox | radio; checked: for checkbox and radio items (the menu
+ * script toggles it; radios are exclusive within their DropdownMenuGroup).
+ * variant "destructive"; inset: aligns the label with checkbox / radio labels;
+ * disabled: aria-disabled; shortcut: a <kbd> hint at the inline end.
+ * Slots: default (the label), `icon` (a Lucide SVG before the label).
+ * Other attributes (onclick, data-*…) go on the item.
+ *
+ * <DropdownMenuItem href="/settings/" shortcut="⌘S">Settings</DropdownMenuItem>
+ * <DropdownMenuItem type="checkbox" checked>Show prices with VAT</DropdownMenuItem>
+ * https://basecoatui.com/components/dropdown-menu/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> &
+	HTMLAttributes<"a"> & {
+		type?: "item" | "checkbox" | "radio";
+		checked?: boolean;
+		variant?: "default" | "destructive";
+		inset?: boolean;
+		disabled?: boolean;
+		shortcut?: string;
+	};
+
+const { type = "item", checked = false, variant, inset, disabled, shortcut, href, ...attrs } = Astro.props;
+const Tag = href && type === "item" ? "a" : "div";
+const role = type === "item" ? "menuitem" : `menuitem${type}`;
+const hasIndicator = type !== "item";
+---
+
+<Tag
+	role={role}
+	href={Tag === "a" ? href : undefined}
+	tabindex={Tag === "a" ? -1 : undefined}
+	aria-checked={hasIndicator ? String(checked) : undefined}
+	aria-disabled={disabled ? "true" : undefined}
+	data-variant={variant === "destructive" ? "destructive" : undefined}
+	data-inset={inset ? "" : undefined}
+	{...attrs}
+>
+	{
+		hasIndicator && (
+			<span data-indicator>
+				<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+			</span>
+		)
+	}
+	<slot name="icon" />
+	{
+		shortcut ? (
+			<>
+				<span>
+					<slot />
+				</span>
+				<kbd>{shortcut}</kbd>
+			</>
+		) : (
+			<slot />
+		)
+	}
+</Tag>

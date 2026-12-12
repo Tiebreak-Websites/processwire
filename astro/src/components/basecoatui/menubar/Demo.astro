@@ -1,0 +1,46 @@
+---
+import Menubar from "./Menubar.astro";
+import DropdownMenuItem from "../dropdown-menu/DropdownMenuItem.astro";
+import DropdownMenuGroup from "../dropdown-menu/DropdownMenuGroup.astro";
+import DropdownMenuSeparator from "../dropdown-menu/DropdownMenuSeparator.astro";
+---
+
+<Menubar
+	id="demo-menubar"
+	label="Editor"
+	menus={[
+		{ value: "file", label: "File" },
+		{ value: "edit", label: "Edit" },
+		{ value: "view", label: "View", class: "w-48" },
+		{ value: "help", label: "Help", align: "end" },
+	]}
+>
+	<Fragment slot="file">
+		<DropdownMenuItem shortcut="⌘N">New page</DropdownMenuItem>
+		<DropdownMenuItem shortcut="⌘D">Duplicate</DropdownMenuItem>
+		<DropdownMenuItem disabled>Publish</DropdownMenuItem>
+		<DropdownMenuSeparator />
+		<DropdownMenuItem shortcut="⌘P">Print…</DropdownMenuItem>
+	</Fragment>
+	<Fragment slot="edit">
+		<DropdownMenuItem shortcut="⌘Z">Undo</DropdownMenuItem>
+		<DropdownMenuItem shortcut="⇧⌘Z">Redo</DropdownMenuItem>
+		<DropdownMenuSeparator />
+		<DropdownMenuItem>Cut</DropdownMenuItem>
+		<DropdownMenuItem>Copy</DropdownMenuItem>
+		<DropdownMenuItem>Paste</DropdownMenuItem>
+	</Fragment>
+	<Fragment slot="view">
+		<DropdownMenuItem type="checkbox" checked>Show outline</DropdownMenuItem>
+		<DropdownMenuItem type="checkbox">Show comments</DropdownMenuItem>
+		<DropdownMenuSeparator />
+		<DropdownMenuGroup label="Device">
+			<DropdownMenuItem type="radio" checked>Desktop</DropdownMenuItem>
+			<DropdownMenuItem type="radio">Mobile</DropdownMenuItem>
+		</DropdownMenuGroup>
+	</Fragment>
+	<Fragment slot="help">
+		<DropdownMenuItem href="#menubar">Documentation</DropdownMenuItem>
+		<DropdownMenuItem href="#menubar">Contact support</DropdownMenuItem>
+	</Fragment>
+</Menubar>

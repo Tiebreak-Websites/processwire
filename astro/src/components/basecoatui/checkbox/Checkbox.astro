@@ -1,0 +1,66 @@
+---
+/**
+ * Checkbox (Basecoat `input[type=checkbox].input`). With a label it renders the Basecoat
+ * horizontal field: checkbox, then its label (and description); without one, the bare
+ * checkbox (give it an aria-label).
+ * label / description: texts (or the default / `description` slots for markup).
+ * invalid: the invalid style (aria-invalid on the input, data-invalid on the field).
+ * class: on the field (or on the bare checkbox). Every other attribute goes on the input:
+ * name, value, checked, required, disabled…
+ *
+ * <Checkbox name="terms" label="Accept terms and conditions" required />
+ * <Checkbox name="newsletter" value="yes" checked label="Newsletter" description="One email a month." />
+ * <Checkbox name="row" aria-label="Select row" />
+ * https://basecoatui.com/components/checkbox/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Props = Omit<HTMLAttributes<"input">, "type"> & {
+	label?: string;
+	description?: string;
+	invalid?: boolean;
+};
+
+const { label, description, invalid, id = uid("checkbox"), class: className, ...attrs } = Astro.props;
+const hasLabel = label || Astro.slots.has("default");
+const hasDescription = description || Astro.slots.has("description");
+const descriptionId = hasDescription ? `${id}-description` : undefined;
+---
+
+{
+	hasLabel ? (
+		<div
+			role="group"
+			class:list={["field", className]}
+			data-orientation="horizontal"
+			data-disabled={attrs.disabled ? "true" : undefined}
+			data-invalid={invalid ? "" : undefined}
+		>
+			<input
+				type="checkbox"
+				id={id}
+				class="input"
+				aria-invalid={invalid ? "true" : undefined}
+				aria-describedby={descriptionId}
+				{...attrs}
+			/>
+			{hasDescription ? (
+				<section>
+					<label for={id}>
+						<slot>{label}</slot>
+					</label>
+					<p id={descriptionId}>
+						<slot name="description">{description}</slot>
+					</p>
+				</section>
+			) : (
+				<label for={id}>
+					<slot>{label}</slot>
+				</label>
+			)}
+		</div>
+	) : (
+		<input type="checkbox" id={id} class:list={["input", className]} aria-invalid={invalid ? "true" : undefined} {...attrs} />
+	)
+}

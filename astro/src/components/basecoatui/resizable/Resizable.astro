@@ -1,0 +1,27 @@
+---
+/**
+ * Resizable (Basecoat `.resizable`): two panels and a handle to drag or move with the
+ * keyboard. Slots `first` and `second`. orientation "vertical": stacked panels. size: the
+ * first panel's share in % (default 50). label: the handle's accessible name. Give it a
+ * height with classes or style. Nest another Resizable in a slot for three panels.
+ * <Resizable class="h-52 rounded-lg border" size={30}><div slot="first">…</div><div slot="second">…</div></Resizable>
+ * https://basecoatui.com/components/resizable/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Props = HTMLAttributes<"div"> & { orientation?: "horizontal" | "vertical"; size?: number; label?: string };
+const { orientation = "horizontal", size, label, id = uid("resizable"), class: className, style, ...attrs } = Astro.props;
+const sizeStyle = size !== undefined ? `--resizable-size: ${size};` : "";
+---
+
+<div class:list={["resizable", className]} style={[sizeStyle, style].filter(Boolean).join(" ") || undefined} {...attrs}>
+	<div id={`${id}-first`}><slot name="first" /></div>
+	<div role="separator" aria-label={label} aria-controls={`${id}-first`} aria-orientation={orientation === "vertical" ? "horizontal" : undefined}></div>
+	<div><slot name="second" /></div>
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/resizable";
+</script>

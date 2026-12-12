@@ -1,0 +1,39 @@
+---
+/**
+ * One Trace step. title: its text; meta: e.g. a duration (<small>); href: a link step.
+ * With slot content, the step expands to show it (details/summary); open: expanded.
+ * Slot `icon`: a decorative SVG before the text.
+ * <TraceItem title="Ran npm test" meta="4s"><pre>…</pre></TraceItem>
+ */
+const { title, meta, href, open } = Astro.props;
+const expandable = Astro.slots.has("default");
+---
+
+<li>
+	{
+		expandable ? (
+			<details open={open}>
+				<summary class="trace-line">
+					<slot name="icon" />
+					<span>{title}</span>
+					{meta && <small>{meta}</small>}
+				</summary>
+				<div>
+					<slot />
+				</div>
+			</details>
+		) : href ? (
+			<a class="trace-line" href={href}>
+				<slot name="icon" />
+				<span>{title}</span>
+				{meta && <small>{meta}</small>}
+			</a>
+		) : (
+			<p class="trace-line">
+				<slot name="icon" />
+				<span>{title}</span>
+				{meta && <small>{meta}</small>}
+			</p>
+		)
+	}
+</li>

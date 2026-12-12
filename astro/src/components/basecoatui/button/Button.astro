@@ -1,0 +1,33 @@
+---
+/**
+ * Button (Basecoat `.btn`): a <button>, or an <a> when `href` is set.
+ * variant: primary (default) | secondary | outline | ghost | link | destructive
+ * size: default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg (icon sizes need an aria-label)
+ * Icons in the slot: add data-icon="inline-start" / "inline-end" for icon-aware spacing.
+ * Other attributes (id, onclick, aria-*, data-*, disabled, form…) go on the element.
+ *
+ * <Button>Save</Button>
+ * <Button href="/contact/" variant="outline" size="lg">Contact</Button>
+ * <Button variant="ghost" size="icon" aria-label="Close"><svg aria-hidden="true">…</svg></Button>
+ * https://basecoatui.com/components/button/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"button"> &
+	HTMLAttributes<"a"> & {
+		variant?: "primary" | "secondary" | "outline" | "ghost" | "link" | "destructive";
+		size?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg";
+	};
+
+const { variant, size, href, type = "button", class: className, ...attrs } = Astro.props;
+const Tag = href ? "a" : "button";
+---
+
+<Tag
+	class:list={["btn", className]}
+	href={href}
+	type={href ? undefined : type}
+	data-variant={variant !== "primary" ? variant : undefined}
+	data-size={size !== "default" ? size : undefined}
+	{...attrs}><slot /></Tag
+>

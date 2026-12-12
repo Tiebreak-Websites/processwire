@@ -1,13 +1,16 @@
 ---
 name: astro-ui
-description: UI workflows of the Astro starter - Tailwind 4 (src/assets/css/tailwind.css, theme tokens, self-hosted Google Fonts with Astro's Fonts API such as bg-primary, text-foreground, border-border, bg-surface, text-muted, min-h-header), Tailwind Typography for CMS rich text (RichText), the shared components (Container, Dropdown, RichText, AstroImage, header Logo / Menu / Cta, Footer), when a component may have a <style> block, accessibility of navigation and dropdowns. Use when building or restyling a component, a block's markup, the header, footer or navigation, adding a theme token, adding or changing a font, styling CMS rich text, or debugging styles that don't apply.
+description: UI workflows of the Astro starter - Tailwind 4 + Basecoat UI (shadcn/ui components as HTML: src/components/basecoatui/, src/assets/css/tailwind.css, shadcn theme tokens, self-hosted Google Fonts with Astro's Fonts API such as bg-primary, text-foreground, border-border, bg-muted, text-muted-foreground, min-h-header), Basecoat Typeset for CMS rich text (RichText), the shared components (Container, Dropdown, RichText, AstroImage, header Logo / Menu / Cta, Footer), when a component may have a <style> block, accessibility of navigation and dropdowns. Use when building or restyling a component, a block's markup, the header, footer or navigation, adding a theme token, adding or changing a font, styling CMS rich text, or debugging styles that don't apply.
 ---
 
 # UI: Tailwind and components
 
 ## Source of truth
 
-- `src/assets/css/tailwind.css`: the only global CSS (Tailwind, Typography plugin, theme, base).
+- `src/assets/css/tailwind.css`: the only global CSS (Tailwind, Basecoat + Typeset, theme, base).
+- `src/components/basecoatui/`: Basecoat UI components (Button, Card, Dialog, Tabs, Accordion…),
+  one folder each; their README lists them and the rules. Demos on `/guidelines/ui/`;
+  `npm run ui` lists the used ones, `npm run ui -- prune` deletes the rest.
 - `src/components/ui/` (Container, Dropdown, RichText, image/), `src/components/global/`
   (header: Header, Logo, Menu, Cta; footer: Footer), `src/layouts/Layout.astro`.
 - `astro.config.mjs` (`fonts`) + `src/components/base/BaseHead.astro` (`<Font>`): the fonts.
@@ -16,12 +19,14 @@ If this skill disagrees with those files, the files win; update this skill.
 
 ## The rules
 
+- **Basecoat components first:** buttons, cards, dialogs, tabs, form controls… from
+  `src/components/basecoatui/` (or their classes: `btn`, `card`, `input`); don't restyle them
+  with one-off classes, change the theme tokens.
 - **Tailwind classes in the markup.** No new global CSS, no per-component CSS for what a class
   can do.
-- **Use the theme tokens**, not raw colors: `bg-background`, `text-foreground`, `text-muted`,
-  `bg-surface`, `border-border`, `bg-primary`, `hover:bg-primary-hover`,
-  `text-primary-foreground`, `min-h-header` / `scroll-mt-header`. A new design = new values in
-  `@theme` in `tailwind.css`, not new classes everywhere.
+- **Use the theme tokens**, not raw colors: `bg-background`, `text-foreground`,   `bg-muted`, `text-muted-foreground`, `border-border`, `bg-primary`, `hover:bg-primary/90`,
+  `text-primary-foreground`, `text-destructive`, `min-h-header` / `scroll-mt-header`. A new design = new values in
+  `:root` (and `.dark`) in `tailwind.css` (shadcn token names), not new classes everywhere.
 - **A `<style>` block only for what classes can't express:** popover and anchor positioning
   (`anchor()`, `position-area`), pseudo-elements of inputs (range thumbs), `define:vars`.
   Component `<style>` is unlayered and beats Tailwind classes: never style one property both ways.
@@ -65,7 +70,7 @@ src/components/
 | Component | Use |
 |---|---|
 | `<Container>` | Centered column, max 72rem with side padding. `as="section"`, `class` adds classes. Don't set `max-w-*` on it; nest a `div` for narrower content |
-| `<RichText html={…} />` | CMS HTML (`prose` from Tailwind Typography, links in `primary`). Renders nothing when empty. `class="max-w-prose"` for shorter lines |
+| `<RichText html={…} />` | CMS HTML (Basecoat Typeset, `.typeset`). Renders nothing when empty. `class="max-w-prose"` for shorter lines |
 | `<AstroImage image={…} />` | CMS and own images (`astro-images` skill) |
 | `<Dropdown id label inlineBelow?>` | A button opening a list (`<li>` items in the slot). A popover under the button; below `inlineBelow` (e.g. `48rem`, inside the collapsed menu) the list opens in place. `class` styles the button |
 | `Logo`, `Menu name="main"`, `Cta title url target class` | Header parts; `Menu` renders a CMS menu (items with children become a `Dropdown`, the parent page first), its slot goes last in the list |
@@ -96,8 +101,8 @@ use the class. Spacing: `--spacing-{name}` → `p-{name}`, `h-{name}`…
 
 ## 4. Style CMS rich text
 
-Change the `prose` modifiers in `RichText.astro` (`prose-a:…`, `prose-headings:…`) or the
-Typography plugin's theme; don't add global element styles (Preflight resets them on purpose).
+RichText uses Basecoat Typeset (`.typeset`); tune it with its custom properties
+(`--typeset-leading`, `--typeset-flow`…) or the theme tokens; don't add global element styles (Preflight resets them on purpose).
 
 ## 5. Add or change a font
 

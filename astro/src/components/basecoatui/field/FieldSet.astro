@@ -1,0 +1,47 @@
+---
+/**
+ * Field set (Basecoat `.fieldset`): related Fields under a legend and description, e.g. an
+ * address block or a group of checkboxes.
+ * legend / description: texts (or the `legend` / `description` slots). legendVariant "label":
+ * the legend at label size (for a group of checkboxes or radios).
+ * label: the accessible name of the inner group (defaults to none; the legend names the set).
+ * Slot: the Fields (and FieldSeparators).
+ *
+ * <FieldSet legend="Address" description="Where should we deliver?">
+ *   <Field label="Street" for="street"><Input id="street" name="street" /></Field>
+ * </FieldSet>
+ * https://basecoatui.com/components/field/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"fieldset"> & {
+	legend?: string;
+	description?: string;
+	legendVariant?: "default" | "label";
+	label?: string;
+};
+
+const { legend, description, legendVariant, label, class: className, ...attrs } = Astro.props;
+const hasLegend = legend || Astro.slots.has("legend");
+const hasDescription = description || Astro.slots.has("description");
+---
+
+<fieldset class:list={["fieldset", className]} {...attrs}>
+	{
+		hasLegend && (
+			<legend data-variant={legendVariant === "label" ? "label" : undefined}>
+				<slot name="legend">{legend}</slot>
+			</legend>
+		)
+	}
+	{
+		hasDescription && (
+			<p>
+				<slot name="description">{description}</slot>
+			</p>
+		)
+	}
+	<div role="group" aria-label={label}>
+		<slot />
+	</div>
+</fieldset>

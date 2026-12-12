@@ -1,18 +1,23 @@
 ---
 /**
- * Site header: logo, primary navigation (the "main" menu) and a call-to-action button.
+ * Site header: logo, primary navigation (the "main" menu), a call-to-action button and the
+ * light / dark switch.
  */
 import Container from "@src/components/ui/Container.astro";
 import Logo from "./Logo.astro";
 import Menu from "./Menu.astro";
 import Cta from "./Cta.astro";
+import ThemeSwitcher from "@src/components/basecoatui/theme-switcher/ThemeSwitcher.astro";
 ---
 
 <header class="sticky top-0 z-10 border-b border-border bg-background">
   <Container class="flex min-h-header items-center justify-between gap-6">
     <Logo />
-    <Menu name="main">
-      <Cta class="w-full md:w-auto" />
-    </Menu>
+    <div class="flex items-center gap-2">
+      <Menu name="main">
+        <Cta class="w-full md:w-auto" />
+      </Menu>
+      <ThemeSwitcher />
+    </div>
   </Container>
 </header>

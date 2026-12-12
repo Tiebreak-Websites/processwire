@@ -1,0 +1,33 @@
+---
+/**
+ * A group of items in a DropdownMenu, ContextMenu or Menubar menu (<div role="group">), with
+ * an optional visible label. Radio items are exclusive within their group.
+ * label: the group's heading; without it, pass aria-label to name the group for screen readers.
+ *
+ * <DropdownMenuGroup label="Language">
+ *   <DropdownMenuItem type="radio" checked>English</DropdownMenuItem>
+ *   <DropdownMenuItem type="radio">Español</DropdownMenuItem>
+ * </DropdownMenuGroup>
+ * https://basecoatui.com/components/dropdown-menu/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Props = HTMLAttributes<"div"> & {
+	label?: string;
+};
+
+const { label, ...attrs } = Astro.props;
+const labelId = label ? uid("menu-group") : undefined;
+---
+
+<div role="group" aria-labelledby={labelId} {...attrs}>
+	{
+		label && (
+			<div data-group-label aria-hidden="true" id={labelId}>
+				{label}
+			</div>
+		)
+	}
+	<slot />
+</div>

@@ -1,0 +1,13 @@
+---
+/**
+ * Separator: an <hr role="separator">, horizontal or vertical (in a flex row).
+ * <Separator /> <Separator orientation="vertical" class="h-5" />
+ * https://basecoatui.com/components/separator/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"hr"> & { orientation?: "horizontal" | "vertical" };
+const { orientation = "horizontal", ...attrs } = Astro.props;
+---
+
+<hr role="separator" aria-orientation={orientation === "vertical" ? "vertical" : undefined} {...attrs} />

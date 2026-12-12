@@ -1,0 +1,79 @@
+---
+/**
+ * Dropdown Menu (Basecoat `.dropdown-menu`): a button that opens a menu of actions or links,
+ * positioned inline under the trigger. Keyboard: arrows, Home/End, typeahead, Esc.
+ * No submenus.
+ * trigger: the button's text (or the `trigger` slot for markup such as an icon or avatar).
+ * triggerVariant / triggerSize: the trigger's Button variant (default outline) and size;
+ * triggerLabel: its aria-label (needed for icon-only triggers).
+ * side: top | right | bottom (default) | left | inline-start | inline-end;
+ * align: start (default) | center | end (use end near the inline end of the viewport).
+ * popoverClass: classes on the panel (its width, e.g. "w-56").
+ * Slot: default, the menu content: DropdownMenuItem, DropdownMenuGroup, DropdownMenuSeparator
+ * (the same parts serve ContextMenu and Menubar).
+ * JS API on the root element: open(), close(), toggle(), refresh().
+ *
+ * <DropdownMenu trigger="Account" popoverClass="w-48" align="end">
+ *   <DropdownMenuGroup label="My account">
+ *     <DropdownMenuItem href="/profile/">Profile</DropdownMenuItem>
+ *     <DropdownMenuItem shortcut="⌘B">Billing</DropdownMenuItem>
+ *   </DropdownMenuGroup>
+ *   <DropdownMenuSeparator />
+ *   <DropdownMenuItem variant="destructive">Log out</DropdownMenuItem>
+ * </DropdownMenu>
+ * https://basecoatui.com/components/dropdown-menu/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Props = HTMLAttributes<"div"> & {
+	trigger?: string;
+	triggerVariant?: "primary" | "secondary" | "outline" | "ghost" | "link" | "destructive";
+	triggerSize?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg";
+	triggerLabel?: string;
+	triggerClass?: string;
+	side?: "top" | "right" | "bottom" | "left" | "inline-start" | "inline-end";
+	align?: "start" | "center" | "end";
+	popoverClass?: string;
+};
+
+const {
+	trigger,
+	triggerVariant = "outline",
+	triggerSize,
+	triggerLabel,
+	triggerClass,
+	side,
+	align,
+	popoverClass,
+	id = uid("dropdown-menu"),
+	class: className,
+	...attrs
+} = Astro.props;
+---
+
+<div id={id} class:list={["dropdown-menu", className]} {...attrs}>
+	<button
+		type="button"
+		id={`${id}-trigger`}
+		aria-haspopup="menu"
+		aria-controls={`${id}-menu`}
+		aria-expanded="false"
+		aria-label={triggerLabel}
+		class:list={["btn", triggerClass]}
+		data-variant={triggerVariant !== "primary" ? triggerVariant : undefined}
+		data-size={triggerSize && triggerSize !== "default" ? triggerSize : undefined}
+	>
+		<slot name="trigger">{trigger}</slot>
+	</button>
+	<div id={`${id}-popover`} data-popover aria-hidden="true" data-side={side} data-align={align} class={popoverClass}>
+		<div role="menu" id={`${id}-menu`} aria-labelledby={`${id}-trigger`}>
+			<slot />
+		</div>
+	</div>
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/dropdown-menu";
+</script>

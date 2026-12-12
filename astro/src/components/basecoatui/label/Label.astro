@@ -1,0 +1,17 @@
+---
+/**
+ * Label (Basecoat `.label`): a <label> for a control outside a Field (a Field styles its own
+ * label). `for` names the control; or wrap the control in the slot.
+ *
+ * <Label for="email">Your email address</Label>
+ * <Label class="gap-2"><Checkbox name="terms" /> Accept terms and conditions</Label>
+ * https://basecoatui.com/components/label/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"label">;
+
+const { class: className, ...attrs } = Astro.props;
+---
+
+<label class:list={["label", className]} {...attrs}><slot /></label>

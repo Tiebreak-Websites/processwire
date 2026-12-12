@@ -1,0 +1,67 @@
+---
+/**
+ * One radio of a RadioGroup: a horizontal field (radio, label, optional description) or, with
+ * variant "card", a clickable choice card. Used by RadioGroup; use it directly in
+ * RadioGroup's slot for custom lists. Other attributes go on the radio input.
+ *
+ * <RadioGroupItem name="plan" value="pro" label="Pro" description="For growing businesses." checked />
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Props = Omit<HTMLAttributes<"input">, "type"> & {
+	name: string;
+	value: string;
+	label: string;
+	description?: string;
+	variant?: "default" | "card";
+	invalid?: boolean;
+};
+
+const { label, description, variant, invalid, id = uid("radio"), class: className, ...attrs } = Astro.props;
+const labelId = `${id}-label`;
+const descriptionId = description ? `${id}-description` : undefined;
+const ariaInvalid = invalid ? "true" : undefined;
+---
+
+{
+	variant === "card" ? (
+		<label for={id} class={className}>
+			<span class="field" data-orientation="horizontal" data-invalid={invalid ? "true" : undefined}>
+				<span>
+					<strong id={labelId}>{label}</strong>
+					{description && <span id={descriptionId}>{description}</span>}
+				</span>
+				<input
+					aria-labelledby={labelId}
+					aria-describedby={descriptionId}
+					type="radio"
+					id={id}
+					class="input"
+					aria-invalid={ariaInvalid}
+					{...attrs}
+				/>
+			</span>
+		</label>
+	) : (
+		<div
+			role="group"
+			class:list={["field", className]}
+			data-orientation="horizontal"
+			data-disabled={attrs.disabled ? "true" : undefined}
+			data-invalid={invalid ? "" : undefined}
+		>
+			<input type="radio" id={id} class="input" aria-invalid={ariaInvalid} aria-describedby={descriptionId} {...attrs} />
+			{description ? (
+				<section>
+					<label for={id}>{label}</label>
+					<p id={descriptionId}>{description}</p>
+				</section>
+			) : (
+				<label for={id} class="font-normal">
+					{label}
+				</label>
+			)}
+		</div>
+	)
+}

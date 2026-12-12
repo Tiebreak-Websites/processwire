@@ -1,0 +1,46 @@
+---
+/**
+ * Alert (Basecoat `.alert`): an optional icon, a title, a description and an action.
+ * variant: default | destructive. title: the heading (or slot `title`).
+ * Slots: default (the description, in a <div>), `icon` (an inline Lucide SVG), `action`
+ * (in the <footer>, aligned to the inline end).
+ *
+ * <Alert title="Payment successful">Your receipt has been sent by email.</Alert>
+ * <Alert variant="destructive" title="Payment failed"><svg slot="icon" aria-hidden="true">…</svg>Please try again.</Alert>
+ * https://basecoatui.com/components/alert/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+	title?: string;
+	variant?: "default" | "destructive";
+};
+
+const { title, variant, class: className, ...attrs } = Astro.props;
+const hasTitle = title || Astro.slots.has("title");
+---
+
+<div class:list={["alert", className]} data-variant={variant === "destructive" ? "destructive" : undefined} {...attrs}>
+	<slot name="icon" />
+	{
+		hasTitle && (
+			<h2>
+				<slot name="title">{title}</slot>
+			</h2>
+		)
+	}
+	{
+		Astro.slots.has("default") && (
+			<div>
+				<slot />
+			</div>
+		)
+	}
+	{
+		Astro.slots.has("action") && (
+			<footer>
+				<slot name="action" />
+			</footer>
+		)
+	}
+</div>

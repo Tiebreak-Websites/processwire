@@ -1,0 +1,9 @@
+---
+import Textarea from "./Textarea.astro";
+---
+
+<div class="grid w-full max-w-xs gap-3">
+	<Textarea name="demo-textarea-message" placeholder="Type your message here" aria-label="Message" />
+	<Textarea placeholder="Disabled" aria-label="Disabled" disabled />
+	<Textarea aria-label="Invalid message" aria-invalid="true" value="Too short" />
+</div>

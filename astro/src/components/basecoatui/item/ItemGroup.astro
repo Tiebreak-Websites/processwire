@@ -1,0 +1,19 @@
+---
+/**
+ * A list of Items (Basecoat `.item-group`, a <ul role="list">). Put Item as="li" in it, or
+ * an <li> around a linked Item. class "gap-4" to space outlined items.
+ *
+ * <ItemGroup>
+ *   <Item as="li" title="Ana Ruiz" description="Design" />
+ * </ItemGroup>
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"ul">;
+
+const { class: className, ...attrs } = Astro.props;
+---
+
+<ul class:list={["item-group", className]} role="list" {...attrs}>
+	<slot />
+</ul>

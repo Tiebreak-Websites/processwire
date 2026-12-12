@@ -1,0 +1,26 @@
+---
+/**
+ * Button group (Basecoat `.button-group`): joined controls (buttons, links, inputs, nested
+ * groups). Each direct child is a segment; <hr role="separator" /> divides two segments,
+ * a <span>/<label>/<output> is a text segment.
+ * label: the group's accessible name (aria-label). orientation "vertical": stacked.
+ *
+ * <ButtonGroup label="Share">
+ *   <Button variant="outline">Copy link</Button>
+ *   <Button variant="outline">Email</Button>
+ * </ButtonGroup>
+ * https://basecoatui.com/components/button-group/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+	label?: string;
+	orientation?: "horizontal" | "vertical";
+};
+
+const { label, orientation, class: className, ...attrs } = Astro.props;
+---
+
+<div role="group" aria-label={label} class:list={["button-group", className]} data-orientation={orientation === "vertical" ? "vertical" : undefined} {...attrs}>
+	<slot />
+</div>

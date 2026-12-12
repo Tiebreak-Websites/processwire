@@ -1,0 +1,27 @@
+---
+/**
+ * Spinner: an animated loading icon (role="status"). Size and color with classes.
+ * label: its accessible name (i18n "loading").
+ * <Spinner /> <Spinner class="size-8 text-primary" />
+ * https://basecoatui.com/components/spinner/
+ */
+import { getLang, i18n } from "@src/api/utility/util";
+
+const { label = i18n("loading", getLang(Astro)), class: className, ...attrs } = Astro.props;
+---
+
+<svg
+	role="status"
+	aria-label={label}
+	class:list={["size-4 animate-spin", className]}
+	xmlns="http://www.w3.org/2000/svg"
+	width="24"
+	height="24"
+	viewBox="0 0 24 24"
+	fill="none"
+	stroke="currentColor"
+	stroke-width="2"
+	stroke-linecap="round"
+	stroke-linejoin="round"
+	{...attrs}><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg
+>

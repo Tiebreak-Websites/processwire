@@ -1,0 +1,80 @@
+---
+/**
+ * Sidebar (Basecoat `.sidebar`): an app-style side navigation, an overlay on small screens.
+ * Put it before the page's <main> (Basecoat lays them out side by side). Toggle it with
+ * <SidebarTrigger sidebar="id" /> (or document.getElementById(id).toggle()).
+ * groups: [{ label?, items: [{ title, url?, current?, children?: [{ title, url, current? }] }] }];
+ * an item with children is a collapsible submenu. Slots `header` and `footer`.
+ * side: left (default) | right. label: the nav's accessible name.
+ * <Sidebar id="docs-sidebar" label="Documentation" groups={[{ label: "Guides", items: [{ title: "Install", url: "/docs/install/" }] }]} />
+ * https://basecoatui.com/components/sidebar/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Link = { title: string; url?: string; current?: boolean };
+type Item = Link & { children?: Link[] };
+type Group = { label?: string; items: Item[] };
+type Props = HTMLAttributes<"aside"> & { id: string; groups: Group[]; label?: string; side?: "left" | "right" };
+
+const { id, groups = [], label, side = "left", class: className, ...attrs } = Astro.props;
+const link = (item: Link) => ({ href: item.url, "aria-current": item.current ? "page" : undefined });
+---
+
+<aside id={id} class:list={["sidebar", className]} data-side={side} {...attrs}>
+	<nav aria-label={label}>
+		{
+			Astro.slots.has("header") && (
+				<header>
+					<slot name="header" />
+				</header>
+			)
+		}
+		<section class="scrollbar scrollbar-thin">
+			{
+				groups.map((group, g) => (
+					<div role="group" aria-labelledby={group.label ? `${id}-group-${g}` : undefined}>
+						{group.label && <h3 id={`${id}-group-${g}`}>{group.label}</h3>}
+						<ul>
+							{group.items.map((item, i) => (
+								<li>
+									{item.children?.length ? (
+										<details id={`${id}-submenu-${g}-${i}`} open={item.children.some((child) => child.current)}>
+											<summary aria-controls={`${id}-submenu-${g}-${i}-content`}>
+												<span>{item.title}</span>
+											</summary>
+											<ul id={`${id}-submenu-${g}-${i}-content`}>
+												{item.children.map((child) => (
+													<li>
+														<a {...link(child)}>
+															<span>{child.title}</span>
+														</a>
+													</li>
+												))}
+											</ul>
+										</details>
+									) : (
+										<a {...link(item)}>
+											<span>{item.title}</span>
+										</a>
+									)}
+								</li>
+							))}
+						</ul>
+					</div>
+				))
+			}
+		</section>
+		{
+			Astro.slots.has("footer") && (
+				<footer>
+					<slot name="footer" />
+				</footer>
+			)
+		}
+	</nav>
+</aside>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/sidebar";
+</script>

@@ -1,0 +1,17 @@
+---
+import Checkbox from "./Checkbox.astro";
+---
+
+<div role="group" aria-label="Checkbox examples" class="fieldset w-full max-w-sm">
+	<Checkbox name="demo-checkbox-terms" label="Accept terms and conditions" />
+	<Checkbox
+		name="demo-checkbox-newsletter"
+		value="yes"
+		checked
+		label="Subscribe to the newsletter"
+		description="One email a month with our latest projects. Unsubscribe at any time."
+	/>
+	<Checkbox name="demo-checkbox-disabled" label="Enable notifications" disabled />
+	<Checkbox name="demo-checkbox-invalid" label="I have read the privacy policy" invalid />
+</div>
+<Checkbox name="demo-checkbox-bare" aria-label="Select row" checked />

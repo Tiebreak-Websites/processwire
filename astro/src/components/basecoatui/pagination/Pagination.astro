@@ -1,0 +1,104 @@
+---
+/**
+ * Pagination (Basecoat pattern: Button classes in a <nav>): links to pages 1…total, the
+ * current page marked with aria-current="page"; first, last and `siblings` pages around the
+ * current one, an ellipsis for the gaps. Previous / Next are links too (inactive at the ends).
+ * current: the current page (1-based). total: the number of pages (nothing renders below 2).
+ * url: (page) => the page's URL. siblings: pages shown on each side of the current one (1).
+ * label / previousLabel / nextLabel: override the i18n texts.
+ *
+ * <Pagination current={page.currentPage} total={page.lastPage} url={(n) => (n === 1 ? "/blog/" : `/blog/${n}/`)} />
+ * https://basecoatui.com/components/pagination/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { getLang, i18n } from "@src/api/utility/util";
+
+type Props = HTMLAttributes<"nav"> & {
+	current: number;
+	total: number;
+	url: (page: number) => string;
+	siblings?: number;
+	label?: string;
+	previousLabel?: string;
+	nextLabel?: string;
+};
+
+const lang = getLang(Astro);
+const {
+	current,
+	total,
+	url,
+	siblings = 1,
+	label = i18n("pagination", lang),
+	previousLabel = i18n("previous", lang),
+	nextLabel = i18n("next", lang),
+	class: className,
+	...attrs
+} = Astro.props;
+
+// Page numbers with "…" for gaps: 1 … 4 5 6 … 20. A gap of one page shows that page instead.
+const pages: (number | "…")[] = [];
+const from = Math.max(1, current - siblings);
+const to = Math.min(total, current + siblings);
+for (let page = 1; page <= total; page++) {
+	if (page === 1 || page === total || (page >= from && page <= to)) pages.push(page);
+	else if ((page === 2 && from === 3) || (page === total - 1 && to === total - 2)) pages.push(page);
+	else if (pages.at(-1) !== "…") pages.push("…");
+}
+const hasPrevious = current > 1;
+const hasNext = current < total;
+---
+
+{
+	total > 1 && (
+		<nav role="navigation" aria-label={label} class:list={["mx-auto flex w-full justify-center", className]} {...attrs}>
+			<ul class="flex flex-row items-center gap-1">
+				<li>
+					<a
+						href={hasPrevious ? url(current - 1) : undefined}
+						rel={hasPrevious ? "prev" : undefined}
+						aria-disabled={hasPrevious ? undefined : "true"}
+						class:list={["btn", !hasPrevious && "pointer-events-none opacity-50"]}
+						data-variant="ghost"
+					>
+						<svg class="lucide lucide-chevron-left rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+						<span>{previousLabel}</span>
+					</a>
+				</li>
+				{pages.map((page) =>
+					page === "…" ? (
+						<li>
+							<div class="size-9 flex items-center justify-center" aria-hidden="true">
+								<svg class="size-4 shrink-0 lucide lucide-ellipsis" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
+							</div>
+						</li>
+					) : (
+						<li>
+							<a
+								href={url(page)}
+								aria-current={page === current ? "page" : undefined}
+								class="btn"
+								data-variant={page === current ? "outline" : "ghost"}
+								data-size="icon"
+							>
+								{page}
+							</a>
+						</li>
+					)
+				)}
+				<li>
+					<a
+						href={hasNext ? url(current + 1) : undefined}
+						rel={hasNext ? "next" : undefined}
+						aria-disabled={hasNext ? undefined : "true"}
+						class:list={["btn", !hasNext && "pointer-events-none opacity-50"]}
+						data-variant="ghost"
+					>
+						<span>{nextLabel}</span>
+						<svg class="lucide lucide-chevron-right rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+					</a>
+				</li>
+			</ul>
+		</nav>
+	)
+}

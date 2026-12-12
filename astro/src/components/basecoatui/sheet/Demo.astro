@@ -1,0 +1,33 @@
+---
+import Sheet from "./Sheet.astro";
+import DialogTrigger from "../dialog/DialogTrigger.astro";
+import Button from "../button/Button.astro";
+---
+
+<DialogTrigger dialog="demo-sheet" variant="outline">Contact us</DialogTrigger>
+<Sheet id="demo-sheet" title="Contact us" description="We usually reply within one business day.">
+	<form id="demo-sheet-form" method="dialog" class="grid gap-6">
+		<div class="grid gap-3">
+			<label class="label" for="demo-sheet-email">Email</label>
+			<input class="input" type="email" id="demo-sheet-email" placeholder="you@example.com" />
+		</div>
+		<div class="grid gap-3">
+			<label class="label" for="demo-sheet-message">Message</label>
+			<textarea class="textarea" id="demo-sheet-message" rows="4"></textarea>
+		</div>
+	</form>
+	<Fragment slot="footer">
+		<Button type="submit" form="demo-sheet-form">Send message</Button>
+		<Button variant="outline" onclick="this.closest('dialog').close()">Cancel</Button>
+	</Fragment>
+</Sheet>
+
+<DialogTrigger dialog="demo-sheet-left" variant="outline">Left sheet</DialogTrigger>
+<Sheet id="demo-sheet-left" side="left" title="Menu">
+	<nav class="grid gap-2 text-sm">
+		<a href="#sheet">Home</a>
+		<a href="#sheet">Services</a>
+		<a href="#sheet">About</a>
+		<a href="#sheet">Contact</a>
+	</nav>
+</Sheet>

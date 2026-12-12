@@ -1,0 +1,81 @@
+---
+/**
+ * Command (Basecoat `.command`): a search box filtering a list of actions or links.
+ * groups: [{ label?, items: [{ label, href?, keywords?, shortcut?, disabled? }] }].
+ * An item with href is a link; otherwise listen for the option's click. placeholder, label
+ * (input's accessible name), empty (i18n "no_results"). In a dialog: put it in a <dialog class="dialog">.
+ * <Command label="Search the site" groups={[{ label: "Pages", items: [{ label: "Pricing", href: "/pricing/" }] }]} />
+ * https://basecoatui.com/components/command/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+import { getLang, i18n } from "@src/api/utility/util";
+
+type Item = { label: string; href?: string; keywords?: string; shortcut?: string; disabled?: boolean };
+type Group = { label?: string; items: Item[] };
+type Props = HTMLAttributes<"div"> & { groups: Group[]; placeholder?: string; label?: string; empty?: string };
+
+const lang = getLang(Astro);
+const {
+	groups = [],
+	label = i18n("search", lang),
+	placeholder = `${i18n("search", lang)}…`,
+	empty = i18n("no_results", lang),
+	id = uid("command"),
+	class: className,
+	...attrs
+} = Astro.props;
+---
+
+<div id={id} class:list={["command", className]} {...attrs}>
+	<header>
+		<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+		<input
+			type="text"
+			id={`${id}-input`}
+			placeholder={placeholder}
+			autocomplete="off"
+			autocorrect="off"
+			spellcheck="false"
+			aria-autocomplete="list"
+			role="combobox"
+			aria-label={label}
+			aria-expanded="true"
+			aria-controls={`${id}-menu`}
+		/>
+	</header>
+	<div role="listbox" aria-label={label} id={`${id}-menu`} aria-orientation="vertical" data-empty={empty}>
+		{
+			groups.map((group, g) => (
+				<>
+					{g > 0 && <hr aria-hidden="true" role="separator" />}
+					<div role="group" aria-labelledby={group.label ? `${id}-group-${g}` : undefined}>
+						{group.label && (
+							<span data-group-label aria-hidden="true" id={`${id}-group-${g}`}>
+								{group.label}
+							</span>
+						)}
+						{group.items.map((item) =>
+							item.href ? (
+								<a role="option" href={item.href} data-filter={item.label} data-keywords={item.keywords} aria-disabled={item.disabled ? "true" : undefined}>
+									<span>{item.label}</span>
+									{item.shortcut && <span data-shortcut>{item.shortcut}</span>}
+								</a>
+							) : (
+								<div role="option" data-filter={item.label} data-keywords={item.keywords} aria-disabled={item.disabled ? "true" : undefined}>
+									<span>{item.label}</span>
+									{item.shortcut && <span data-shortcut>{item.shortcut}</span>}
+								</div>
+							)
+						)}
+					</div>
+				</>
+			))
+		}
+	</div>
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/command";
+</script>

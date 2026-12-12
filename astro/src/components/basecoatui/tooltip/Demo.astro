@@ -1,0 +1,9 @@
+---
+import Tooltip from "./Tooltip.astro";
+---
+
+<div class="flex gap-2">
+	<button type="button" class="btn" data-variant="outline" data-tooltip="Save a copy">Top</button>
+	<button type="button" class="btn" data-variant="outline" data-tooltip="Below the button" data-side="bottom">Bottom</button>
+	<Tooltip text="Wrapped with Tooltip" side="right"><span class="badge" data-variant="secondary" tabindex="0">Wrapper</span></Tooltip>
+</div>

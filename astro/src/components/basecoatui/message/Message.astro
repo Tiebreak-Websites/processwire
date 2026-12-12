@@ -1,0 +1,55 @@
+---
+/**
+ * Message (Basecoat `.message`): one conversation turn - optional avatar, then a wrapper with
+ * the sender, the content (a Bubble, text, attachments) and an optional footer. Layout only,
+ * no script. Put messages in <ol role="list" aria-label="Conversation">.
+ * sender: who wrote it, visually hidden unless showSender (then a visible <header>).
+ * align "end": an outgoing message. avatar: image URL, initials: fallback text (or alone) -
+ * the avatar is decorative (aria-hidden);
+ * avatarSpacer: an invisible avatar keeping earlier rows of a "message-group" aligned.
+ * footer: a timestamp or delivery status (or the `footer` slot for actions).
+ * as: li (default) | article | div.
+ *
+ * <Message sender="Oliver" avatar="/oliver.png"><Bubble variant="muted" text="It's Friday." /></Message>
+ * <Message sender="You" align="end" footer="Delivered"><Bubble text="It's a one-line change." /></Message>
+ * https://basecoatui.com/components/message/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"li"> & {
+	sender?: string;
+	showSender?: boolean;
+	align?: "start" | "end";
+	avatar?: string;
+	initials?: string;
+	avatarSpacer?: boolean;
+	footer?: string;
+	as?: "li" | "article" | "div";
+};
+
+const { sender, showSender = false, align, avatar, initials, avatarSpacer = false, footer, as: Tag = "li", class: className, ...attrs } = Astro.props;
+---
+
+<Tag class:list={["message", className]} data-align={align === "end" ? "end" : undefined} {...attrs}>
+	{
+		avatar || initials ? (
+			<span class="avatar" aria-hidden="true">
+				{avatar && <img src={avatar} alt="" />}
+				{initials && <span>{initials}</span>}
+			</span>
+		) : (
+			avatarSpacer && <span class="avatar invisible" aria-hidden="true" />
+		)
+	}
+	<div>
+		{sender && (showSender ? <header>{sender}</header> : <span class="sr-only">{sender}</span>)}
+		<slot />
+		{
+			(footer || Astro.slots.has("footer")) && (
+				<footer>
+					<slot name="footer">{footer}</slot>
+				</footer>
+			)
+		}
+	</div>
+</Tag>

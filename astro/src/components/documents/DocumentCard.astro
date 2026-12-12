@@ -19,10 +19,10 @@ const lang = getLang(Astro);
   <h2 class="text-lg leading-snug font-semibold">
     <a href={href} class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">{document.title}</a>
   </h2>
-  {document.summary && <p class="line-clamp-3 text-muted">{document.summary}</p>}
+  {document.summary && <p class="line-clamp-3 text-muted-foreground">{document.summary}</p>}
   {
     document.pdf && (
-      <p class="mt-auto text-sm text-muted">
+      <p class="mt-auto text-sm text-muted-foreground">
         {i18n("pdf_size", formatFileSize(document.pdf.filesize, lang), lang)}
       </p>
     )

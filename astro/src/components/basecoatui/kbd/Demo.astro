@@ -1,0 +1,20 @@
+---
+import Kbd from "./Kbd.astro";
+import KbdGroup from "./KbdGroup.astro";
+import Button from "../button/Button.astro";
+---
+
+<div class="flex flex-wrap items-center gap-6">
+	<KbdGroup>
+		<Kbd>⌘</Kbd>
+		<Kbd>⇧</Kbd>
+		<Kbd>⌥</Kbd>
+	</KbdGroup>
+	<p class="text-sm text-muted-foreground">
+		Press <KbdGroup><Kbd>Ctrl</Kbd><span>+</span><Kbd>K</Kbd></KbdGroup> to search.
+	</p>
+	<Button variant="outline">
+		Send
+		<Kbd class="ms-0.5" data-icon="inline-end">⏎</Kbd>
+	</Button>
+</div>

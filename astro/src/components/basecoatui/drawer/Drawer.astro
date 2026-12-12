@@ -1,0 +1,72 @@
+---
+/**
+ * Drawer (Basecoat `.drawer`): a panel that slides in from an edge of the screen, on the
+ * native <dialog> (focus trap, Esc). The script closes it on a backdrop click and lets the
+ * exit animation finish. No swipe-to-close or snap points.
+ * id: required; open it with dialog/DialogTrigger.astro (it opens any <dialog> by id) or
+ * onclick="document.getElementById('id').showModal()".
+ * side: bottom (default) | top | left | right.
+ * title / description: the header (also its accessible name and description).
+ * class: on the content surface.
+ * Slots: default (the scrollable body, a padded <section>), `footer` (actions; close with
+ * onclick="this.closest('dialog').close()").
+ *
+ * <DialogTrigger dialog="filters" variant="outline">Filters</DialogTrigger>
+ * <Drawer id="filters" title="Filters" description="Narrow down the results.">
+ *   <form>…</form>
+ *   <Button slot="footer" onclick="this.closest('dialog').close()">Apply</Button>
+ * </Drawer>
+ * https://basecoatui.com/components/drawer/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"dialog"> & {
+	id: string;
+	title?: string;
+	description?: string;
+	side?: "bottom" | "top" | "left" | "right";
+};
+
+const { id, title, description, side, class: className, ...attrs } = Astro.props;
+const titleId = title ? `${id}-title` : undefined;
+const descriptionId = description ? `${id}-description` : undefined;
+---
+
+<dialog
+	id={id}
+	class="drawer"
+	data-side={side && side !== "bottom" ? side : undefined}
+	aria-labelledby={titleId}
+	aria-describedby={descriptionId}
+	{...attrs}
+>
+	<div class={className}>
+		{
+			(title || description) && (
+				<header>
+					{title && <h2 id={titleId}>{title}</h2>}
+					{description && <p id={descriptionId}>{description}</p>}
+				</header>
+			)
+		}
+		{
+			Astro.slots.has("default") && (
+				<section class="px-4">
+					<slot />
+				</section>
+			)
+		}
+		{
+			Astro.slots.has("footer") && (
+				<footer>
+					<slot name="footer" />
+				</footer>
+			)
+		}
+	</div>
+</dialog>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/drawer";
+</script>

@@ -1,0 +1,33 @@
+---
+import Message from "./Message.astro";
+import Bubble from "../bubble/Bubble.astro";
+import Attachment from "../attachment/Attachment.astro";
+---
+
+<ol role="list" aria-label="Conversation" class="flex w-full max-w-sm flex-col gap-6">
+	<Message sender="You" align="end" initials="YO">
+		<Bubble text="Deploying to prod real quick." />
+	</Message>
+	<Message sender="Oliver" initials="OL">
+		<Bubble variant="muted" text="It's 4:55 PM. On a Friday." />
+	</Message>
+	<Message sender="You" align="end" initials="YO" footer="Delivered">
+		<Bubble text="It's a one-line change." />
+	</Message>
+	<Message sender="Oliver" initials="OL">
+		<div class="bubble-group">
+			<Bubble variant="muted" text="It's always a one-line change." />
+			<Bubble variant="muted" text="Alright, let me take a look." reactions={["👍"]} reactionsLabel="Reaction: thumbs up" />
+		</div>
+	</Message>
+</ol>
+<ol role="list" aria-label="Conversation with attachment" class="flex w-full max-w-sm flex-col gap-6">
+	<Message sender="Olivia" showSender>
+		<Bubble variant="muted" text="Here's the sales report." />
+		<Attachment name="sales-report.pdf" meta="PDF · 1.2 MB" />
+	</Message>
+	<Message sender="You" align="end">
+		<Bubble text="Thanks. Looks good." />
+		<span slot="footer" class="text-destructive">Failed to send</span>
+	</Message>
+</ol>

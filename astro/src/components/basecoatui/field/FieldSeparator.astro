@@ -1,0 +1,19 @@
+---
+/**
+ * Field separator (Basecoat `.field-separator`): a line between Fields or FieldSets, with an
+ * optional centered text (the slot).
+ *
+ * <FieldSeparator />
+ * <FieldSeparator>Or continue with</FieldSeparator>
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div">;
+
+const { class: className, ...attrs } = Astro.props;
+---
+
+<div class:list={["field-separator", className]} {...attrs}>
+	<hr role="separator" />
+	{Astro.slots.has("default") && <span><slot /></span>}
+</div>

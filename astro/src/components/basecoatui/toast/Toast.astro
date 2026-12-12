@@ -1,0 +1,18 @@
+---
+/**
+ * A server-rendered toast, inside <Toaster>. title, description, category
+ * (success | info | warning | error | loading), duration (ms, -1 stays open).
+ * <Toaster><Toast title="Saved" description="Your changes are live." category="success" /></Toaster>
+ */
+const { title, description, category, duration } = Astro.props;
+---
+
+<li class="toast" data-category={category} data-duration={duration}>
+	<div class="toast-content" role="status" aria-atomic="true">
+		<section>
+			{title && <h2>{title}</h2>}
+			{description && <p>{description}</p>}
+		</section>
+		<slot />
+	</div>
+</li>

@@ -6,7 +6,8 @@
  *
  * Cells follow the column type: numbers right-aligned, checkboxes ✓ (with Yes / No for
  * screen readers), urls as links, textarea with its line breaks. `caption`: the table's
- * title as its caption (default true); `class` adds to the wrapper.
+ * title as its caption (default true); `class` adds to the wrapper. Styled by Basecoat
+ * (`.table`, https://basecoatui.com/components/table/).
  *
  * <DataTable table={await getDataTable("prices", Astro)} />
  * <DataTable table={block.data.table} caption={false} />
@@ -21,13 +22,13 @@ const align = (type) => (type === "number" ? "text-right tabular-nums" : type ==
 
 {
   columns.length > 0 && (
-    <div class:list={["overflow-x-auto", className]}>
-      <table class="w-full border-collapse text-sm">
-        {caption && table.title && <caption class="mb-3 text-left text-lg font-semibold">{table.title}</caption>}
+    <div class:list={["table-container", className]}>
+      <table class="table">
+        {caption && table.title && <caption class="mt-0 mb-3 caption-top text-start text-lg font-semibold text-foreground">{table.title}</caption>}
         <thead>
-          <tr class="border-b border-border">
+          <tr>
             {columns.map((column) => (
-              <th scope="col" class:list={["px-3 py-2 font-semibold", align(column.type)]}>
+              <th scope="col" class={align(column.type)}>
                 {column.label || column.name}
               </th>
             ))}
@@ -35,11 +36,11 @@ const align = (type) => (type === "number" ? "text-right tabular-nums" : type ==
         </thead>
         <tbody>
           {table.rows.map((row) => (
-            <tr class="border-b border-border last:border-0">
+            <tr>
               {columns.map((column) => {
                 const value = row[column.name];
                 return (
-                  <td class:list={["px-3 py-2 align-top", align(column.type), column.type === "textarea" && "whitespace-pre-line"]}>
+                  <td class:list={["align-top", align(column.type), column.type === "textarea" && "whitespace-pre-line"]}>
                     {column.type === "checkbox" ? (
                       value ? (
                         <>

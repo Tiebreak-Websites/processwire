@@ -1,0 +1,36 @@
+---
+/**
+ * Toggle group (Basecoat): related toggles in a fieldset. multiple: checkboxes (several on),
+ * else radios (one on). items: [{ value, label, ariaLabel?, checked?, disabled? }];
+ * name: the form field; legend: the group's name (visually hidden). Button variant / size.
+ * <ToggleGroup name="view" legend="View" items={[{ value: "grid", label: "Grid", checked: true }, { value: "list", label: "List" }]} />
+ * https://basecoatui.com/components/toggle-group/
+ */
+import Toggle from "../toggle/Toggle.astro";
+
+type Item = { value: string; label: string; ariaLabel?: string; checked?: boolean; disabled?: boolean };
+type Props = { items: Item[]; name: string; legend: string; multiple?: boolean; variant?: string; size?: string; class?: string };
+const { items = [], name, legend, multiple, variant = "outline", size, class: className } = Astro.props;
+---
+
+<fieldset class={className}>
+	<legend class="sr-only">{legend}</legend>
+	<div class="flex gap-2">
+		{
+			items.map((item) => (
+				<Toggle
+					type={multiple ? "checkbox" : "radio"}
+					name={name}
+					value={item.value}
+					checked={item.checked}
+					disabled={item.disabled}
+					aria-label={item.ariaLabel}
+					variant={variant}
+					size={size}
+				>
+					{item.label}
+				</Toggle>
+			))
+		}
+	</div>
+</fieldset>

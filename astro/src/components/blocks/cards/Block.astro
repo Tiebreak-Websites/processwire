@@ -1,8 +1,10 @@
 ---
 /**
  * Cards block: { heading, layout: "grid" | "list", cards: [{ title, text, link }] }
+ * Each card is a Basecoat Card; with a link, the whole card is clickable.
  */
 import Container from "@src/components/ui/Container.astro";
+import Card from "@src/components/basecoatui/card/Card.astro";
 
 const { data } = Astro.props;
 const cards = data.cards ?? [];
@@ -14,15 +16,19 @@ const cards = data.cards ?? [];
     <ul class:list={["grid gap-6", data.layout !== "list" && "sm:grid-cols-2 lg:grid-cols-3"]}>
       {
         cards.map((card) => (
-          <li class="relative rounded-lg border border-border p-6 hover:bg-surface">
-            <h3 class="text-lg font-semibold">
-              {card.link?.path ? (
-                <a class="after:absolute after:inset-0" href={card.link.path}>{card.title}</a>
-              ) : (
-                card.title
+          <li>
+            <Card
+              headingLevel={3}
+              title={card.link?.path ? undefined : card.title}
+              description={card.text}
+              class:list={["h-full", card.link?.path && "relative transition-colors hover:bg-muted/50 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"]}
+            >
+              {card.link?.path && (
+                <a slot="title" class="outline-none after:absolute after:inset-0" href={card.link.path}>
+                  {card.title}
+                </a>
               )}
-            </h3>
-            {card.text && <p class="mt-2 text-muted">{card.text}</p>}
+            </Card>
           </li>
         ))
       }

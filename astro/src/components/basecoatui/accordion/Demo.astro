@@ -1,0 +1,18 @@
+---
+import Accordion from "./Accordion.astro";
+import AccordionItem from "./AccordionItem.astro";
+---
+
+<Accordion
+	class="w-full max-w-md"
+	items={[
+		{ title: "How long does delivery take?", content: "<p>Standard delivery takes 3–5 working days, express delivery 1–2.</p>", open: true },
+		{ title: "Can I return my order?", content: "<p>Yes, within <strong>30 days</strong> of delivery, unused and in the original packaging.</p>" },
+		{ title: "Do you ship abroad?", content: "<p>We ship to all EU countries and the UK.</p>" },
+	]}
+/>
+<Accordion multiple class="w-full max-w-md rounded-md border [&>details>summary]:px-4 [&>details>:not(summary)]:px-4">
+	<AccordionItem title="Opening hours" open>Monday to Friday, 9:00–17:00.</AccordionItem>
+	<AccordionItem title="Parking">Free parking behind the building.</AccordionItem>
+	<AccordionItem title="Gift cards (coming soon)" disabled>Not available yet.</AccordionItem>
+</Accordion>

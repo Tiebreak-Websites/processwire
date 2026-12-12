@@ -34,8 +34,11 @@ assets, or from scratch (`astro-site-build` skill). Always:
    `src/components/blocks/<type>/` (`astro-ui`).
 5. **A component with parts gets its own folder** (`<name>/<Name>.astro` + its parts); big
    components are split into parts.
-6. **Design as Tailwind theme tokens** in `src/assets/css/tailwind.css` and classes; images in
-   `src/assets/images/`, other files in `public/` (`astro-ui`, `astro-images`).
+6. **UI by source:** from scratch → Basecoat UI components (`src/components/basecoatui/`) +
+   Tailwind + the site's own style (shadcn tokens in `src/assets/css/tailwind.css`)
+   (`astro-basecoatui`); from provided HTML/CSS/JS files → convert those files to Astro, keep
+   their CSS and JS, don't rebuild them (`astro-site-build`). Images in `src/assets/images/`,
+   other files in `public/` (`astro-ui`, `astro-images`).
 
 ## The starter
 
@@ -52,7 +55,8 @@ A website front end for the headless ProcessWire CMS: content from its public we
 | Data tables: CMS rows and columns (prices, specs), `DataTable` | `src/api/pw/data-tables.js`, `src/components/ui/DataTable.astro` | `astro-data-tables` |
 | Documents: terms, privacy policy… with a PDF version; `/documents/` routes | `src/api/pw/documents.js`, `src/pages/documents/`, `src/components/documents/` | `astro-documents` |
 | Globals: site-wide content (contact details, footer texts, social links) | `src/api/pw/globals.js` | `astro-globals` |
-| UI: Tailwind 4 tokens, Container, RichText, Dropdown, header, footer | `src/assets/css/tailwind.css`, `src/components/` | `astro-ui` |
+| UI: Tailwind 4, tokens, Container, RichText, header, footer | `src/assets/css/tailwind.css`, `src/components/` | `astro-ui` |
+| Basecoat UI components, theme, dark mode, `npm run ui` | `src/components/basecoatui/` | `astro-basecoatui` |
 | Images and files: AstroImage, CMS images, `cms-files` | `src/components/ui/image/`, `scripts/cms-files.mjs` | `astro-images` |
 | Static strings: `i18n.json`, `i18n()` | `src/data/i18n.json`, `src/api/utility/util.js` | `astro-i18n` |
 | Building a website: from a URL, HTML files or scratch | everything above | `astro-site-build` |

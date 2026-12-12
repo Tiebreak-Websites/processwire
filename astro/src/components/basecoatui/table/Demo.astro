@@ -1,0 +1,20 @@
+---
+import Table from "./Table.astro";
+
+const rows = [
+	{ plan: "Starter", pages: 10, price: "€19" },
+	{ plan: "Business", pages: 50, price: "€49" },
+	{ plan: "Enterprise", pages: "Unlimited", price: "€149" },
+];
+---
+
+<Table
+	caption="Plans and prices"
+	class="max-w-md"
+	columns={[
+		{ key: "plan", label: "Plan", class: "font-medium" },
+		{ key: "pages", label: "Pages" },
+		{ key: "price", label: "Price", class: "text-right" },
+	]}
+	rows={rows}
+/>

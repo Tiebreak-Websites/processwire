@@ -1,0 +1,71 @@
+---
+/**
+ * Combobox (Basecoat `.combobox`): a text input that filters a listbox; the chosen value is
+ * submitted through a hidden input. options: [{ value, label }]; value: selected;
+ * name: the form field; placeholder; empty: text when nothing matches (i18n "no_results").
+ * label: the input's accessible name. inputId: the text input's id (default `${id}-input`), the
+ * `for` of a Field around it.
+ * <Combobox name="country" label="Country" placeholder="Search a country" options={countries} />
+ * https://basecoatui.com/components/combobox/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+import { getLang, i18n } from "@src/api/utility/util";
+
+type Option = { value: string; label: string; disabled?: boolean };
+type Props = HTMLAttributes<"div"> & { options: Option[]; value?: string; inputId?: string; name?: string; placeholder?: string; empty?: string; label?: string };
+
+const {
+	options = [],
+	value,
+	name,
+	placeholder,
+	label,
+	empty = i18n("no_results", getLang(Astro)),
+	id = uid("combobox"),
+	inputId = `${id}-input`,
+	class: className,
+	...attrs
+} = Astro.props;
+const selected = options.find((option) => option.value === value);
+---
+
+<div id={id} class:list={["combobox", className]} {...attrs}>
+	<input
+		id={inputId}
+		type="text"
+		role="combobox"
+		placeholder={placeholder}
+		value={selected?.label}
+		aria-label={label}
+		autocomplete="off"
+		autocorrect="off"
+		spellcheck="false"
+		aria-autocomplete="list"
+		aria-expanded="false"
+		aria-controls={`${id}-listbox`}
+	/>
+	<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg>
+	<div id={`${id}-popover`} data-popover aria-hidden="true">
+		<div role="listbox" id={`${id}-listbox`} aria-orientation="vertical" data-empty={empty}>
+			{
+				options.map((option) => (
+					<div
+						role="option"
+						data-value={option.value}
+						aria-selected={option.value === value ? "true" : undefined}
+						aria-disabled={option.disabled ? "true" : undefined}
+					>
+						{option.label}
+					</div>
+				))
+			}
+		</div>
+	</div>
+	<input type="hidden" name={name} value={selected?.value ?? ""} />
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/combobox";
+</script>

@@ -1,0 +1,42 @@
+---
+/**
+ * Context Menu (Basecoat `.context-menu`): a menu opened by right-clicking a target, or by
+ * focusing it and pressing Shift+F10 or the Menu key. Opens at the pointer (native popover,
+ * so ancestors don't clip it). No submenus. Touch long-press depends on the browser: give
+ * touch users a visible way to the same actions.
+ * Slots: `target` (the focusable area's content), default (the menu content:
+ * DropdownMenuItem, DropdownMenuGroup, DropdownMenuSeparator from ../dropdown-menu/).
+ * targetClass: classes on the target; menuClass: on the menu panel (its width, e.g. "w-48").
+ * JS API on the root element: open(), close(), refresh().
+ *
+ * <ContextMenu targetClass="rounded-xl border border-dashed p-8" menuClass="w-48">
+ *   <Fragment slot="target">Right-click the photo</Fragment>
+ *   <DropdownMenuItem>Download</DropdownMenuItem>
+ *   <DropdownMenuItem href="/gallery/">Open gallery</DropdownMenuItem>
+ * </ContextMenu>
+ * https://basecoatui.com/components/context-menu/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Props = HTMLAttributes<"div"> & {
+	targetClass?: string;
+	menuClass?: string;
+};
+
+const { targetClass, menuClass, id = uid("context-menu"), class: className, ...attrs } = Astro.props;
+---
+
+<div id={id} class:list={["context-menu", className]} {...attrs}>
+	<div id={`${id}-target`} tabindex="0" aria-controls={`${id}-menu`} class={targetClass}>
+		<slot name="target" />
+	</div>
+	<div role="menu" id={`${id}-menu`} aria-labelledby={`${id}-target`} popover="manual" hidden class={menuClass}>
+		<slot />
+	</div>
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/context-menu";
+</script>

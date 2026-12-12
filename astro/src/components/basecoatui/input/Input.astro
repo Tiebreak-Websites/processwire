@@ -1,0 +1,20 @@
+---
+/**
+ * Input (Basecoat `.input`): a native text-like <input> (text, email, password, number, tel,
+ * url, search, date, time, file…). Every attribute goes on the input: name, value, required,
+ * placeholder, autocomplete, disabled, aria-invalid="true" for the invalid style…
+ * type: "text" by default. Checkboxes, radios, switches and sliders have their own components.
+ * In a Field, give it the Field's `for` as id.
+ *
+ * <Input type="email" name="email" placeholder="Email" required />
+ * <Field label="Email" for="email"><Input id="email" type="email" name="email" /></Field>
+ * https://basecoatui.com/components/input/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"input">;
+
+const { type = "text", class: className, ...attrs } = Astro.props;
+---
+
+<input class:list={["input", className]} type={type} {...attrs} />

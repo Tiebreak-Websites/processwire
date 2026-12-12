@@ -1,0 +1,78 @@
+---
+/**
+ * Radio Group (Basecoat radios `input[type=radio].input` in a radiogroup): one choice out of
+ * a few. Each option is a horizontal field (radio, label, optional description), or a
+ * clickable choice card with variant "card".
+ * name: shared by the radios. options: [{ value, label, description?, disabled? }] (or
+ * RadioGroupItem parts in the slot). value: the checked option.
+ * label: the group's accessible name (aria-label).
+ * legend / description: wrap it in a <fieldset class="fieldset"> with a visible legend and text.
+ * required / invalid: on every radio (invalid also sets the fields' data-invalid).
+ * class: on the root. Other attributes go on the radiogroup element.
+ *
+ * <RadioGroup name="plan" label="Plan" value="monthly" options={[{ value: "monthly", label: "Monthly" }, { value: "yearly", label: "Yearly" }]} />
+ * <RadioGroup name="plan" legend="Subscription plan" description="Yearly saves 20%." options={plans} required />
+ * https://basecoatui.com/components/radio-group/
+ */
+import type { HTMLAttributes } from "astro/types";
+import RadioGroupItem from "./RadioGroupItem.astro";
+import { uid } from "../utils";
+
+type Option = { value: string; label: string; description?: string; disabled?: boolean };
+type Props = HTMLAttributes<"div"> & {
+	name: string;
+	options?: Option[];
+	value?: string;
+	label?: string;
+	legend?: string;
+	description?: string;
+	variant?: "default" | "card";
+	required?: boolean;
+	invalid?: boolean;
+};
+
+const {
+	name,
+	options = [],
+	value,
+	label,
+	legend,
+	description,
+	variant,
+	required,
+	invalid,
+	id = uid("radio-group"),
+	class: className,
+	...attrs
+} = Astro.props;
+const items = options.map((option, i) => ({
+	id: `${id}-${i + 1}`,
+	name,
+	value: option.value,
+	label: option.label,
+	description: option.description,
+	disabled: option.disabled,
+	checked: option.value === value,
+	required,
+	invalid,
+	variant,
+}));
+---
+
+{
+	legend ? (
+		<fieldset class:list={["fieldset", className]} id={id}>
+			<legend data-variant="label">{legend}</legend>
+			{description && <p>{description}</p>}
+			<div role="radiogroup" aria-label={label ?? legend} {...attrs}>
+				{items.map((item) => <RadioGroupItem {...item} />)}
+				<slot />
+			</div>
+		</fieldset>
+	) : (
+		<div role="radiogroup" aria-label={label} class={className} id={id} {...attrs}>
+			{items.map((item) => <RadioGroupItem {...item} />)}
+			<slot />
+		</div>
+	)
+}

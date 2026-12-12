@@ -1,0 +1,18 @@
+---
+/**
+ * Textarea (Basecoat `.textarea`): a native <textarea> that grows with its content. Every
+ * attribute goes on the textarea (name, rows, required, placeholder, disabled,
+ * aria-invalid="true"…). value: the initial text (or the slot).
+ *
+ * <Textarea name="message" placeholder="Type your message here" />
+ * <Field label="Message" for="message"><Textarea id="message" name="message" rows={4} /></Field>
+ * https://basecoatui.com/components/textarea/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"textarea"> & { value?: string };
+
+const { value, class: className, ...attrs } = Astro.props;
+---
+
+<textarea class:list={["textarea", className]} {...attrs}>{value ?? <slot />}</textarea>

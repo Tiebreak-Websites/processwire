@@ -1,0 +1,129 @@
+---
+/**
+ * Questionnaire (Basecoat `.questionnaire`): a form asking one question at a time.
+ * Questions are QuestionnaireStep parts in the slot. With several steps the script shows
+ * them one by one (Previous / Skip / Next, A–Z shortcuts, required answers checked per step,
+ * progress "2 / 5"); with one, it's a plain form. Submits natively (action, method).
+ * submitLabel: the submit button's text (i18n "submit").
+ * <Questionnaire action="/api/survey" method="post">
+ *   <QuestionnaireStep name="budget" legend="What's your budget?" required options={[{ value: "s", label: "Under €5k" }, { value: "m", label: "€5–20k" }]} />
+ *   <QuestionnaireStep name="topics" legend="What do you need?" multiple optional options={[…]} />
+ * </Questionnaire>
+ * https://basecoatui.com/components/questionnaire/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { getLang, i18n } from "@src/api/utility/util";
+
+type Props = HTMLAttributes<"form"> & { submitLabel?: string };
+const lang = getLang(Astro);
+const { submitLabel = i18n("submit", lang), class: className, ...attrs } = Astro.props;
+---
+
+<form
+	class:list={["questionnaire", className]}
+	data-questionnaire
+	data-required-message={i18n("answer_required", lang)}
+	{...attrs}
+>
+	<output aria-label={i18n("question_progress", lang)}></output>
+	<slot />
+	<footer>
+		<button type="button" class="btn" data-variant="outline" data-previous hidden>{i18n("previous", lang)}</button>
+		<div class="ms-auto flex items-center gap-2">
+			<button type="button" class="btn" data-variant="outline" data-skip hidden>{i18n("skip", lang)}</button>
+			<button type="button" class="btn" data-next hidden>{i18n("next", lang)}</button>
+			<button type="submit" class="btn">{submitLabel}</button>
+		</div>
+	</footer>
+</form>
+
+<script>
+	// Step navigation, shortcuts and per-step validation (after Basecoat's Questionnaire example)
+	for (const form of document.querySelectorAll<HTMLFormElement>("form[data-questionnaire]")) {
+		const steps = () => Array.from(form.querySelectorAll<HTMLFieldSetElement>("fieldset:not(:disabled)"));
+		const progress = form.querySelector("output")!;
+		const previous = form.querySelector<HTMLElement>("[data-previous]")!;
+		const next = form.querySelector<HTMLElement>("[data-next]")!;
+		const skip = form.querySelector<HTMLElement>("[data-skip]")!;
+		const submit = form.querySelector<HTMLElement>('[type="submit"]')!;
+		if (steps().length < 2) {
+			progress.hidden = true;
+			continue;
+		}
+		let current: HTMLFieldSetElement;
+
+		const answered = (step: HTMLFieldSetElement, report: boolean) => {
+			if (!step.hasAttribute("data-required")) return true;
+			const inputs = Array.from(step.querySelectorAll("input"));
+			if (inputs.some((input) => (input.matches("[type=radio], [type=checkbox]") ? input.checked : input.value.trim()))) return true;
+			if (report) {
+				inputs[0]?.focus();
+				const alert = step.querySelector("[role=alert]");
+				if (alert) alert.textContent = form.dataset.requiredMessage ?? "";
+			}
+			return false;
+		};
+		const valid = (step: HTMLFieldSetElement, report = false) => {
+			if (!answered(step, report)) return false;
+			const invalid = step.querySelector<HTMLInputElement>(":invalid");
+			if (invalid && report) invalid.reportValidity();
+			return !invalid;
+		};
+		const show = (step: HTMLFieldSetElement, focus = true) => {
+			current = step;
+			const items = steps();
+			const index = items.indexOf(step);
+			for (const item of form.querySelectorAll("fieldset")) item.hidden = item !== step;
+			previous.hidden = index === 0;
+			next.hidden = index === items.length - 1;
+			submit.hidden = !next.hidden;
+			skip.hidden = !step.hasAttribute("data-optional");
+			progress.value = `${index + 1} / ${items.length}`;
+			if (focus) step.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
+		};
+
+		form.noValidate = true;
+		form.addEventListener("keydown", (event) => {
+			const target = event.target as HTMLElement;
+			if (event.key === "Enter" && target.matches("input") && !event.isComposing && !next.hidden) {
+				event.preventDefault();
+				next.click();
+				return;
+			}
+			if (event.altKey || event.ctrlKey || event.metaKey || target.matches("select, textarea, input:not([type=radio],[type=checkbox])")) return;
+			const input = Array.from(form.querySelectorAll<HTMLInputElement>("fieldset:not([hidden]) input[aria-keyshortcuts]")).find(
+				(input) => input.getAttribute("aria-keyshortcuts") === event.key.toUpperCase()
+			);
+			if (input) {
+				event.preventDefault();
+				input.focus();
+				input.click();
+			}
+		});
+		form.addEventListener("input", (event) => {
+			const step = (event.target as HTMLElement).closest<HTMLFieldSetElement>("fieldset[data-required]");
+			const alert = step?.querySelector("[role=alert]");
+			if (step && alert && answered(step, false)) alert.textContent = "";
+		});
+		previous.addEventListener("click", () => show(steps()[steps().indexOf(current) - 1]));
+		next.addEventListener("click", () => {
+			if (valid(current, true)) show(steps()[steps().indexOf(current) + 1]);
+		});
+		skip.addEventListener("click", () => {
+			for (const input of current.querySelectorAll("input")) {
+				if (input.matches('[type="radio"], [type="checkbox"]')) input.checked = false;
+				else input.value = "";
+			}
+			show(steps()[steps().indexOf(current) + 1]);
+		});
+		form.addEventListener("submit", (event) => {
+			const invalid = steps().find((step) => !valid(step));
+			if (invalid) {
+				event.preventDefault();
+				show(invalid);
+				valid(invalid, true);
+			}
+		});
+		show(steps()[0], false);
+	}
+</script>

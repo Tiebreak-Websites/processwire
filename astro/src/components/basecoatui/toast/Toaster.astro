@@ -1,0 +1,20 @@
+---
+/**
+ * Toaster: the list toasts appear in. Once per page (e.g. in the layout).
+ * Server-rendered toasts: <Toast> parts in the slot. From client JS:
+ *   document.querySelector(".toaster").toast({ title, description, category, duration, action })
+ *   category: success | info | warning | error | loading | null; duration in ms, -1 = stays.
+ * <Toaster />
+ * https://basecoatui.com/components/toast/
+ */
+import { getLang, i18n } from "@src/api/utility/util";
+
+const { id = "toaster", label = i18n("notifications", getLang(Astro)), class: className, ...attrs } = Astro.props;
+---
+
+<ol id={id} class:list={["toaster", className]} role="list" aria-label={label} {...attrs}><slot /></ol>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/toast";
+</script>

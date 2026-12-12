@@ -1,19 +1,14 @@
 ---
 /**
- * Call-to-action button.
+ * Call-to-action button: a Basecoat Button (size lg) linking to `url`.
  * <Cta /> or <Cta title="Book a demo" url="/demo/" target="_blank" class="w-full" />
  */
+import Button from "@src/components/basecoatui/button/Button.astro";
 import { getLang, i18n } from "@src/api/utility/util";
 
 const { title = i18n("get_started", getLang(Astro)), url = "/contact/", target, class: className } = Astro.props;
 ---
 
-<a
-  class:list={[
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 leading-tight font-semibold text-primary-foreground transition-colors hover:bg-primary-hover forced-colors:border",
-    className,
-  ]}
-  href={url}
-  target={target}
-  rel={target === "_blank" ? "noopener" : undefined}>{title}</a
+<Button size="lg" class:list={["forced-colors:border", className]} href={url} target={target} rel={target === "_blank" ? "noopener" : undefined}
+	>{title}</Button
 >

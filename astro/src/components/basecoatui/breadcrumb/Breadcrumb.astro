@@ -1,0 +1,47 @@
+---
+/**
+ * Breadcrumb (Basecoat `.breadcrumb`): a <nav> with an ordered list of links, chevrons
+ * between them; the last item is the current page (aria-current="page", not a link).
+ * items: [{ title, url? }] (an item without url is shown as text).
+ * label: the nav's accessible name (default i18n "breadcrumb").
+ * Slot `separator`: replace the chevron (an inline SVG).
+ *
+ * <Breadcrumb items={[{ title: "Home", url: "/" }, { title: "Blog", url: "/blog/" }, { title: page.title }]} />
+ * https://basecoatui.com/components/breadcrumb/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { getLang, i18n } from "@src/api/utility/util";
+
+type Item = { title: string; url?: string };
+type Props = HTMLAttributes<"nav"> & {
+	items: Item[];
+	label?: string;
+};
+
+const { items = [], label = i18n("breadcrumb", getLang(Astro)), class: className, ...attrs } = Astro.props;
+const separator = Astro.slots.has("separator") ? await Astro.slots.render("separator") : undefined;
+---
+
+<nav class:list={["breadcrumb", className]} aria-label={label} {...attrs}>
+	<ol>
+		{
+			items.map((item, i) => {
+				const last = i === items.length - 1;
+				return (
+					<>
+						{i > 0 && (
+							<li aria-hidden="true">
+								{separator ? (
+									<Fragment set:html={separator} />
+								) : (
+									<svg data-rtl-flip class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+								)}
+							</li>
+						)}
+						<li>{last ? <span aria-current="page">{item.title}</span> : item.url ? <a href={item.url}>{item.title}</a> : <span>{item.title}</span>}</li>
+					</>
+				);
+			})
+		}
+	</ol>
+</nav>

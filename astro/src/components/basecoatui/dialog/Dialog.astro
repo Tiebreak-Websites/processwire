@@ -1,0 +1,83 @@
+---
+/**
+ * Dialog (Basecoat `.dialog`): a modal on the native <dialog> (showModal: focus trap, Esc,
+ * inert page). Closes on Esc, a backdrop click and the close button. No component script.
+ * id: required, the trigger opens it by id (DialogTrigger, or
+ * onclick="document.getElementById('id').showModal()").
+ * title / description: the header (also its accessible name and description).
+ * closeButton: the × in the corner (default true). class: on the content surface, e.g.
+ * "sm:max-w-md" for its width.
+ * Slots: default (the body), `footer` (actions; close one with
+ * onclick="this.closest('dialog').close()" or a <form method="dialog">).
+ *
+ * <DialogTrigger dialog="edit-profile" variant="outline">Edit profile</DialogTrigger>
+ * <Dialog id="edit-profile" title="Edit profile" description="Save when you're done." class="sm:max-w-sm">
+ *   <form>…</form>
+ *   <Fragment slot="footer"><Button onclick="this.closest('dialog').close()">Save</Button></Fragment>
+ * </Dialog>
+ * https://basecoatui.com/components/dialog/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { getLang, i18n } from "@src/api/utility/util";
+
+type Props = HTMLAttributes<"dialog"> & {
+	id: string;
+	title?: string;
+	description?: string;
+	closeButton?: boolean;
+};
+
+const { id, title, description, closeButton = true, class: className, ...attrs } = Astro.props;
+const lang = getLang(Astro);
+const titleId = title ? `${id}-title` : undefined;
+const descriptionId = description ? `${id}-description` : undefined;
+---
+
+<dialog
+	id={id}
+	class="dialog"
+	aria-labelledby={titleId}
+	aria-describedby={descriptionId}
+	onpointerdown="this.dataset.backdropPress = event.target === this"
+	onclick="if (event.target === this && this.dataset.backdropPress === 'true') this.close()"
+	{...attrs}
+>
+	<div class={className}>
+		{
+			(title || description) && (
+				<header>
+					{title && <h2 id={titleId}>{title}</h2>}
+					{description && <p id={descriptionId}>{description}</p>}
+				</header>
+			)
+		}
+		{
+			Astro.slots.has("default") && (
+				<section>
+					<slot />
+				</section>
+			)
+		}
+		{
+			Astro.slots.has("footer") && (
+				<footer>
+					<slot name="footer" />
+				</footer>
+			)
+		}
+		{
+			closeButton && (
+				<button
+					type="button"
+					class="btn"
+					data-variant="ghost"
+					data-size="icon-sm"
+					aria-label={i18n("close", lang)}
+					onclick="this.closest('dialog').close()"
+				>
+					<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+				</button>
+			)
+		}
+	</div>
+</dialog>

@@ -1,0 +1,75 @@
+---
+/**
+ * Navigation menu (Basecoat `.navigation-menu`): links, and buttons opening panels of links.
+ * items: [{ title, url, children?: [{ title, url, description? }] }] (a CMS menu's shape).
+ * current: the current path (aria-current="page" on its link; its parent button is bold).
+ * label: the nav's accessible name. align: panels' alignment ("start" | "center" | "end").
+ * Slot: extra <li>s at the end of the list.
+ * <NavigationMenu items={await getMenu("main", Astro)} current={Astro.url.pathname} label="Primary" />
+ * https://basecoatui.com/components/navigation-menu/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Link = { title: string; url?: string; description?: string; newTab?: boolean; external?: boolean };
+type Item = Link & { children?: Link[] };
+type Props = HTMLAttributes<"nav"> & { items: Item[]; current?: string; label?: string; align?: "start" | "center" | "end" };
+
+const { items = [], current, label, align, id = uid("navigation-menu"), class: className, ...attrs } = Astro.props;
+const linkAttrs = (link: Link) => ({
+	href: link.url,
+	target: link.newTab ? "_blank" : undefined,
+	rel: link.external ? "noopener" : undefined,
+	"aria-current": link.url && link.url === current ? "page" : undefined,
+});
+---
+
+<nav id={id} class:list={["navigation-menu", className]} aria-label={label} {...attrs}>
+	<ul>
+		{
+			items.map((item, i) =>
+				item.children?.length ? (
+					<li>
+						<button
+							type="button"
+							aria-controls={`${id}-${i}`}
+							aria-expanded="false"
+							class:list={[item.children.some((child) => child.url === current) && "font-semibold"]}
+						>
+							{item.title}
+							<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" /></svg>
+						</button>
+						<div id={`${id}-${i}`} data-popover data-align={align} aria-hidden="true" inert>
+							<ul>
+								{[...(item.url ? [{ ...item, children: undefined }] : []), ...item.children].map((link) => (
+									<li>
+										<a {...linkAttrs(link)} class={link.description ? "flex-col items-start gap-1" : undefined}>
+											{link.description ? (
+												<>
+													<div class="leading-none font-medium">{link.title}</div>
+													<p class="line-clamp-2 leading-snug text-muted-foreground">{link.description}</p>
+												</>
+											) : (
+												link.title
+											)}
+										</a>
+									</li>
+								))}
+							</ul>
+						</div>
+					</li>
+				) : (
+					<li>
+						<a {...linkAttrs(item)}>{item.title}</a>
+					</li>
+				)
+			)
+		}
+		<slot />
+	</ul>
+</nav>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/navigation-menu";
+</script>

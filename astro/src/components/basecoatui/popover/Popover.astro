@@ -1,0 +1,41 @@
+---
+/**
+ * Popover (Basecoat `.popover`): a button opening floating content. trigger: the button's
+ * text (or the `trigger` slot). Button variant/size via triggerVariant / triggerSize.
+ * align: start | center | end; side: top | bottom | left | right. class: on the panel (width).
+ * <Popover trigger="Opening hours" class="w-72"><p>Mon–Fri 9–17</p></Popover>
+ * https://basecoatui.com/components/popover/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Props = HTMLAttributes<"div"> & {
+	trigger?: string;
+	triggerVariant?: string;
+	triggerSize?: string;
+	align?: "start" | "center" | "end";
+	side?: "top" | "bottom" | "left" | "right";
+};
+
+const { trigger, triggerVariant = "outline", triggerSize, align, side, id = uid("popover"), class: className, ...attrs } = Astro.props;
+---
+
+<div id={id} class="popover" {...attrs}>
+	<button
+		id={`${id}-trigger`}
+		type="button"
+		aria-expanded="false"
+		aria-controls={`${id}-panel`}
+		class="btn"
+		data-variant={triggerVariant === "primary" ? undefined : triggerVariant}
+		data-size={triggerSize}><slot name="trigger">{trigger}</slot></button
+	>
+	<div id={`${id}-panel`} data-popover aria-hidden="true" inert data-align={align} data-side={side} class={className}>
+		<slot />
+	</div>
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/popover";
+</script>

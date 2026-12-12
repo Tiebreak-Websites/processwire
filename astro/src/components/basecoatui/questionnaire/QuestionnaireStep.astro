@@ -1,0 +1,38 @@
+---
+/**
+ * One question of a Questionnaire: a fieldset with its legend, an optional description and
+ * choice rows (A, B, C… shortcuts). options: [{ value, label, description? }].
+ * multiple: checkboxes, else radios. required: an answer is needed to continue;
+ * optional: shows Skip. other: adds a free-text input with this placeholder (named `${name}-text`).
+ * The slot adds free controls after the choices.
+ * <QuestionnaireStep name="budget" legend="What's your budget?" required options={[…]} />
+ */
+import { uid } from "../utils";
+
+type Option = { value: string; label: string; description?: string };
+type Props = { name: string; legend: string; description?: string; options?: Option[]; multiple?: boolean; required?: boolean; optional?: boolean; other?: string };
+
+const { name, legend, description, options = [], multiple, required, optional, other } = Astro.props;
+const errorId = uid(`${name}-error`);
+const key = (i: number) => String.fromCharCode(65 + i);
+---
+
+<fieldset name={`step-${name}`} data-required={required ? "" : undefined} data-optional={optional ? "" : undefined} aria-describedby={required ? errorId : undefined}>
+	<legend>{legend}</legend>
+	{description && <p>{description}</p>}
+	{
+		options.map((option, i) => (
+			<label>
+				<input class="input" type={multiple ? "checkbox" : "radio"} name={name} value={option.value} aria-keyshortcuts={i < 26 ? key(i) : undefined} />
+				<span class:list={[option.description && "font-medium"]}>
+					{option.label}
+					{option.description && <small>{option.description}</small>}
+				</span>
+				{i < 26 && <kbd aria-hidden="true">{key(i)}</kbd>}
+			</label>
+		))
+	}
+	{other && <input class="input mt-2" name={`${name}-text`} aria-label={other} placeholder={other} />}
+	<slot />
+	{required && <p id={errorId} role="alert" class="empty:hidden"></p>}
+</fieldset>

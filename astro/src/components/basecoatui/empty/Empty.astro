@@ -1,0 +1,63 @@
+---
+/**
+ * Empty (Basecoat `.empty`): an empty state, e.g. no results, no posts yet, a 404.
+ * title / description: the header texts (or slots `title` / `description`).
+ * headingLevel: 2 (default), 3 or 4.
+ * Slots: `media` (in the <figure>: an inline SVG icon is styled automatically, or an image /
+ * avatar group; give the figure classes with mediaClass), default (actions and supporting
+ * content, in the <footer>).
+ * Variants are classes: "border border-dashed" (outline), "bg-muted/30" (background).
+ *
+ * <Empty title="No results" description="Try another search term.">
+ *   <svg slot="media" aria-hidden="true">…</svg>
+ *   <Button href="/">Back to home</Button>
+ * </Empty>
+ * https://basecoatui.com/components/empty/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"section"> & {
+	title?: string;
+	description?: string;
+	headingLevel?: 2 | 3 | 4;
+	mediaClass?: string;
+};
+
+const { title, description, headingLevel = 2, mediaClass, class: className, ...attrs } = Astro.props;
+const Heading = `h${headingLevel}`;
+const hasTitle = title || Astro.slots.has("title");
+const hasDescription = description || Astro.slots.has("description");
+---
+
+<section class:list={["empty", className]} {...attrs}>
+	<header>
+		{
+			Astro.slots.has("media") && (
+				<figure class={mediaClass}>
+					<slot name="media" />
+				</figure>
+			)
+		}
+		{
+			hasTitle && (
+				<Heading>
+					<slot name="title">{title}</slot>
+				</Heading>
+			)
+		}
+		{
+			hasDescription && (
+				<p>
+					<slot name="description">{description}</slot>
+				</p>
+			)
+		}
+	</header>
+	{
+		Astro.slots.has("default") && (
+			<footer>
+				<slot />
+			</footer>
+		)
+	}
+</section>

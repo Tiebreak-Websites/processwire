@@ -1,45 +1,70 @@
 /*
- * Tailwind 4: the site's global CSS, loaded once in src/layouts/Layout.astro.
- * Style with Tailwind classes in the markup. Theme tokens below are CSS
- * variables and classes at once: --color-primary → bg-primary, text-primary…
- * A component's <style> only for what classes can't express (popover/anchor
- * positioning, pseudo-elements like range slider thumbs).
+ * The site's global CSS, loaded once in src/layouts/Layout.astro: Tailwind 4 + Basecoat UI
+ * (shadcn/ui components as HTML + Tailwind, https://basecoatui.com).
+ * Style with Tailwind classes in the markup; components in src/components/basecoatui/.
+ *
+ * Theme: shadcn/ui tokens (--background, --primary, --muted-foreground…) below. Each is a
+ * Tailwind color too: --primary → bg-primary, text-primary… A token set in :root must also
+ * be set in .dark (same specificity: the later rule wins).
  * Breakpoint md (48rem): header menu goes inline.
  */
 @import "tailwindcss";
-/* prose: CMS rich text (src/components/ui/RichText.astro) */
-@plugin "@tailwindcss/typography";
+
+/*
+ * Basecoat: one style pack (vega is the default `basecoat-css`; or basecoat-css/nova, /maia,
+ * /lyra, /mira, /luma, /sera, /rhea). Never two. Component scripts are imported by the
+ * components that need them, so only what a page uses is loaded.
+ */
+@import "basecoat-css";
+/* Typeset: CMS rich text (.typeset, src/components/ui/RichText.astro) */
+@import "basecoat-css/typeset.css";
 
 @theme {
   /* Fonts from astro.config.mjs (fonts): --font-sans → font-sans… */
   --font-sans: var(--font-inter);
 
-  --color-foreground: #1a1a1a;
-  --color-muted: #5f6368;
-  --color-background: #ffffff;
-  --color-surface: #f5f5f4;
-  --color-border: #e4e4e2;
-  --color-primary: #2550d9;
-  --color-primary-hover: #1c3fb0;
-  --color-primary-foreground: #ffffff;
-
   /* h-header, top-header, scroll-mt-header… */
   --spacing-header: 4.5rem;
 }
 
-@layer base {
-  html {
-    color-scheme: light;
-  }
+:root {
+  color-scheme: light;
+  --font-heading: var(--font-inter);
 
+  --background: #ffffff;
+  --foreground: #1a1a1a;
+  --muted: #f5f5f4;
+  --muted-foreground: #5f6368;
+  --border: #e4e4e2;
+  --input: #e4e4e2;
+  --primary: #2550d9;
+  --primary-foreground: #ffffff;
+  --ring: #2550d9;
+}
+
+/* Dark mode: html.dark (Theme Switcher). Basecoat's dark values for the tokens not set here. */
+.dark {
+  color-scheme: dark;
+
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --primary: #7b9bff;
+  --primary-foreground: #0b1a4a;
+  --ring: #7b9bff;
+}
+
+@layer base {
   body {
-    background: var(--color-background);
-    color: var(--color-foreground);
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Components draw their own focus ring (and win: components layer) */
   :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 

@@ -1,0 +1,77 @@
+---
+/**
+ * Tabs (Basecoat `.tabs`): a tablist and one panel per tab, the panels from named slots
+ * (slot = the tab's value). Without JavaScript the selected panel shows; the script adds
+ * switching and arrow-key navigation.
+ * tabs: [{ value, label, disabled? }]; selected: a value (default: the first tab).
+ * label: the tablist's accessible name. variant "line": underlined tabs.
+ * orientation "vertical": tabs beside the panels.
+ *
+ * <Tabs label="Pricing" tabs={[{ value: "monthly", label: "Monthly" }, { value: "yearly", label: "Yearly" }]}>
+ *   <div slot="monthly">…</div>
+ *   <div slot="yearly">…</div>
+ * </Tabs>
+ * https://basecoatui.com/components/tabs/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Tab = { value: string; label: string; disabled?: boolean };
+type Props = HTMLAttributes<"div"> & {
+	tabs: Tab[];
+	selected?: string;
+	label?: string;
+	variant?: "default" | "line";
+	orientation?: "horizontal" | "vertical";
+};
+
+const {
+	tabs = [],
+	selected = tabs.find((tab) => !tab.disabled)?.value,
+	label,
+	variant,
+	orientation = "horizontal",
+	id = uid("tabs"),
+	class: className,
+	...attrs
+} = Astro.props;
+
+const panels = await Promise.all(tabs.map((tab) => Astro.slots.render(tab.value)));
+---
+
+<div class:list={["tabs", className]} id={id} {...attrs}>
+	<nav role="tablist" aria-label={label} aria-orientation={orientation} data-variant={variant === "line" ? "line" : undefined}>
+		{
+			tabs.map((tab) => (
+				<button
+					type="button"
+					role="tab"
+					id={`${id}-tab-${tab.value}`}
+					aria-controls={`${id}-panel-${tab.value}`}
+					aria-selected={String(tab.value === selected)}
+					tabindex={tab.value === selected ? 0 : -1}
+					disabled={tab.disabled}
+				>
+					{tab.label}
+				</button>
+			))
+		}
+	</nav>
+	{
+		tabs.map((tab, i) => (
+			<div
+				role="tabpanel"
+				id={`${id}-panel-${tab.value}`}
+				aria-labelledby={`${id}-tab-${tab.value}`}
+				tabindex="0"
+				hidden={tab.value !== selected}
+				set:html={panels[i]}
+			/>
+		))
+	}
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/tabs";
+</script>

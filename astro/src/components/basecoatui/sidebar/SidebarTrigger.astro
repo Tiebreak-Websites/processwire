@@ -1,0 +1,25 @@
+---
+/**
+ * A button toggling a Sidebar by id (icon button, Button's props). label: its accessible
+ * name (i18n "toggle_sidebar").
+ * <SidebarTrigger sidebar="docs-sidebar" />
+ */
+import Button from "../button/Button.astro";
+import { getLang, i18n } from "@src/api/utility/util";
+
+const { sidebar, label = i18n("toggle_sidebar", getLang(Astro)), variant = "ghost", size = "icon-sm", ...attrs } = Astro.props;
+---
+
+<Button
+	variant={variant}
+	size={size}
+	aria-label={label}
+	aria-controls={sidebar}
+	aria-expanded="true"
+	onclick={`document.getElementById('${sidebar}')?.toggle()`}
+	{...attrs}
+>
+	<slot>
+		<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path></svg>
+	</slot>
+</Button>

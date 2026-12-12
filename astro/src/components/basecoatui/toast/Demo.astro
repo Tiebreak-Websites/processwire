@@ -1,0 +1,7 @@
+---
+import Toaster from "./Toaster.astro";
+import Button from "../button/Button.astro";
+---
+
+<Button variant="outline" onclick="document.querySelector('.toaster').toast({ category: 'success', title: 'Message sent', description: 'We will reply within a day.' })">Show toast</Button>
+<Toaster />

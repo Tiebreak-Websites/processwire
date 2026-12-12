@@ -16,7 +16,7 @@ const currentPath = Astro.url.pathname;
 const lang = getLang(Astro);
 
 // Menu links and dropdown buttons
-const itemClass = "rounded-lg px-3 py-2.5 hover:bg-surface";
+const itemClass = "rounded-lg px-3 py-2.5 hover:bg-muted";
 const linkClass = `block ${itemClass} aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:decoration-2 forced-colors:aria-[current=page]:outline`;
 const isCurrent = (item) => item.url === currentPath || item.children.some((child) => child.url === currentPath);
 

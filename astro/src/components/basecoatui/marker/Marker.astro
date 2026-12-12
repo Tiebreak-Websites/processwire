@@ -1,0 +1,40 @@
+---
+/**
+ * Marker (Basecoat `.marker`): an inline status, note, bordered row or labeled separator in a
+ * conversation. No script.
+ * text: the marker text (or the default slot, inside the <span>). Slot `icon`: a decorative
+ * SVG before it (add aria-hidden="true"). variant: default | separator | border.
+ * status: role="status" for text that updates. shimmer: animated highlight on the text.
+ * href: renders an <a>; as "button" / "p" for other elements.
+ *
+ * <Marker variant="separator" text="Conversation compacted" />
+ * <Marker status shimmer text="Thinking…" />
+ * https://basecoatui.com/components/marker/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> &
+	HTMLAttributes<"a"> &
+	HTMLAttributes<"button"> & {
+		text?: string;
+		variant?: "default" | "separator" | "border";
+		status?: boolean;
+		shimmer?: boolean;
+		as?: "div" | "p" | "button";
+	};
+
+const { text, variant, status = false, shimmer = false, href, as = "div", type, class: className, ...attrs } = Astro.props;
+const Tag = href ? "a" : as;
+---
+
+<Tag
+	class:list={["marker", className]}
+	href={href}
+	type={Tag === "button" ? (type ?? "button") : undefined}
+	role={status ? "status" : undefined}
+	data-variant={variant && variant !== "default" ? variant : undefined}
+	{...attrs}
+>
+	<slot name="icon" />
+	<span class={shimmer ? "shimmer" : undefined}><slot>{text}</slot></span>
+</Tag>

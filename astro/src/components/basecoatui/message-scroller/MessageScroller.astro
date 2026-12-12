@@ -1,0 +1,100 @@
+---
+/**
+ * Message Scroller: a height-constrained, keyboard-scrollable conversation with a named
+ * role="log" (new messages are announced politely) and a "Scroll to latest message" button.
+ * Basecoat documents it as a pattern (no class, no package script); the script here is the
+ * docs' scrolling code made reusable: it starts at the latest message, follows appended or
+ * streamed content while the reader is at the bottom, shows the button when they scroll up,
+ * and scrolls a newly added child with `data-anchor` to the top edge (e.g. the user's prompt).
+ * Give it a height: `class="h-96"` or flex-1 inside a fixed-height flex column (a card).
+ * label: the log's name (default "Messages"); viewportLabel: the scroll area's name
+ * (default "Conversation"). Slot: the messages (Message, Marker, an Empty state…).
+ * Append messages to the element with role="log"; set aria-busy="true" on it while streaming.
+ *
+ * <MessageScroller class="h-96">
+ *   <Message as="article" sender="You" align="end"><Bubble text="Hi" /></Message>
+ * </MessageScroller>
+ * https://basecoatui.com/components/message-scroller/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { getLang, i18n } from "@src/api/utility/util";
+
+type Props = HTMLAttributes<"div"> & {
+	label?: string;
+	viewportLabel?: string;
+	latestLabel?: string;
+	logClass?: string;
+};
+
+const { label, viewportLabel, latestLabel, logClass, class: className, ...attrs } = Astro.props;
+const lang = getLang(Astro);
+---
+
+<div class:list={["relative min-h-0 min-w-0", className]} data-message-scroller {...attrs}>
+	<section
+		class="h-full overflow-y-auto overscroll-contain [overflow-anchor:none] [scrollbar-gutter:stable] [scrollbar-width:thin]"
+		tabindex="0"
+		aria-label={viewportLabel ?? i18n("conversation", lang)}
+		style="scroll-padding-block-start:64px"
+	>
+		<div
+			role="log"
+			aria-label={label ?? i18n("messages", lang)}
+			aria-relevant="additions"
+			class:list={["flex min-h-full flex-col gap-6 p-4 [&>*]:min-w-0 [&>*]:shrink-0", logClass]}
+		>
+			<slot />
+		</div>
+	</section>
+	<button
+		type="button"
+		aria-label={latestLabel ?? i18n("scroll_to_latest", lang)}
+		class="btn absolute start-1/2 bottom-4 -translate-x-1/2 rtl:translate-x-1/2 hidden:hidden"
+		data-size="icon-sm"
+		data-variant="secondary"
+		hidden
+	>
+		<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg>
+	</button>
+</div>
+
+<script>
+	function init(root: HTMLElement) {
+		if (root.dataset.messageScrollerInitialized) return;
+		const viewport = root.querySelector<HTMLElement>(":scope > section");
+		const log = viewport?.querySelector<HTMLElement>('[role="log"]');
+		const latest = root.querySelector<HTMLButtonElement>(":scope > button");
+		if (!viewport || !log || !latest) return;
+		let following = true;
+		const atEnd = () => viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2;
+		const updateLatest = () => {
+			following = atEnd();
+			latest.hidden = following;
+		};
+		const end = () => {
+			log.style.minHeight = "";
+			viewport.scrollTop = viewport.scrollHeight;
+			updateLatest();
+		};
+		const jump = (item: HTMLElement) => {
+			const offset = parseFloat(getComputedStyle(viewport).scrollPaddingBlockStart) || 0;
+			const top = item.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop - offset;
+			log.style.minHeight = Math.max(0, top + viewport.clientHeight) + "px";
+			viewport.scrollTop = top;
+			updateLatest();
+		};
+		latest.addEventListener("click", end);
+		viewport.addEventListener("scroll", updateLatest, { passive: true });
+		new MutationObserver((records) => {
+			const anchor = records
+				.flatMap((record) => [...record.addedNodes])
+				.findLast((node): node is HTMLElement => node instanceof HTMLElement && node.parentElement === log && node.hasAttribute("data-anchor"));
+			if (anchor) jump(anchor);
+			else if (following) end();
+			else updateLatest();
+		}).observe(log, { childList: true, subtree: true, characterData: true });
+		requestAnimationFrame(end);
+		root.dataset.messageScrollerInitialized = "true";
+	}
+	document.querySelectorAll<HTMLElement>("[data-message-scroller]").forEach(init);
+</script>

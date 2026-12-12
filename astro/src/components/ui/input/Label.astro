@@ -2,7 +2,7 @@
 const { field } = Astro.props;
 ---
 
-<label for={`input-${field.name}`} class="input-label mb-1 block text-sm font-medium">
+<label for={`input-${field.name}`} class="label input-label mb-2">
   {field.label}
-  {field.required && <span class="text-red-500">*</span>}
+  {field.required && <span class="text-destructive">*</span>}
 </label>

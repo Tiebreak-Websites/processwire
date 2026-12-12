@@ -1,0 +1,13 @@
+---
+/**
+ * Tooltip (Basecoat, CSS only): a hint on hover or keyboard focus, from the `data-tooltip`
+ * attribute of the wrapped element. Any focusable element works with the attribute alone:
+ * <button class="btn" data-tooltip="Save a copy" data-side="bottom">. This wrapper adds it
+ * to a <span> around the slot. text; side: top | bottom | left | right; align: start | center | end.
+ * <Tooltip text="Copy link"><Button size="icon" aria-label="Copy link">…</Button></Tooltip>
+ * https://basecoatui.com/components/tooltip/
+ */
+const { text, side, align, class: className, ...attrs } = Astro.props;
+---
+
+<span class:list={["inline-flex", className]} data-tooltip={text} data-side={side} data-align={align} {...attrs}><slot /></span>

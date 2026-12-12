@@ -1,0 +1,100 @@
+---
+/**
+ * Carousel (Basecoat `.carousel`): a natively scrolling, snap-aligned list of slides with
+ * optional previous/next buttons (revealed and updated by the script; arrow keys work on the
+ * list). No loop, autoplay or drag: touch and trackpad scrolling are native.
+ * Slides: CarouselItem parts in the default slot (each an <li>; `class="basis-…"` to show
+ * several at once, minus the list's gap).
+ * label: the region's accessible name. orientation "vertical": give the list a height
+ * (listClass="h-[270px] gap-1"). listClass: classes on the <ul> (default "gap-4").
+ * buttons: show previous/next (default true; false = scrolling only). The buttons sit
+ * outside the carousel by default (as in the docs): leave room around it (e.g. mx-12) or
+ * reposition with buttonClass.
+ *
+ * <Carousel label="Testimonials" class="mx-auto w-full max-w-xs">
+ *   <CarouselItem><Card>…</Card></CarouselItem>
+ *   <CarouselItem><Card>…</Card></CarouselItem>
+ * </Carousel>
+ * https://basecoatui.com/components/carousel/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { getLang, i18n } from "@src/api/utility/util";
+
+type Props = HTMLAttributes<"div"> & {
+	label: string;
+	orientation?: "horizontal" | "vertical";
+	buttons?: boolean;
+	listClass?: string;
+	buttonClass?: string;
+	slidesLabel?: string;
+	previousLabel?: string;
+	nextLabel?: string;
+};
+
+const lang = getLang(Astro);
+const {
+	label,
+	orientation = "horizontal",
+	buttons = true,
+	listClass = "gap-4",
+	buttonClass,
+	slidesLabel = i18n("slides", lang),
+	previousLabel = i18n("previous_slide", lang),
+	nextLabel = i18n("next_slide", lang),
+	class: className,
+	...attrs
+} = Astro.props;
+const vertical = orientation === "vertical";
+---
+
+<div
+	class:list={["carousel", className]}
+	role="region"
+	aria-roledescription="carousel"
+	aria-label={label}
+	data-orientation={vertical ? "vertical" : undefined}
+	{...attrs}
+>
+	<ul role="list" class:list={["scrollbar", listClass]} tabindex="0" aria-label={slidesLabel}>
+		<slot />
+	</ul>
+	{
+		buttons && (
+			<>
+				<button
+					type="button"
+					class:list={["btn absolute", vertical ? "-top-12 inset-x-0 mx-auto" : "inset-y-0 -start-12 my-auto", buttonClass]}
+					data-variant="outline"
+					data-size="icon-sm"
+					aria-label={previousLabel}
+					hidden
+				>
+					{vertical ? (
+						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
+					) : (
+						<svg class="rtl:rotate-180" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+					)}
+				</button>
+				<button
+					type="button"
+					class:list={["btn absolute", vertical ? "-bottom-12 inset-x-0 mx-auto" : "inset-y-0 -end-12 my-auto", buttonClass]}
+					data-variant="outline"
+					data-size="icon-sm"
+					aria-label={nextLabel}
+					hidden
+				>
+					{vertical ? (
+						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+					) : (
+						<svg class="rtl:rotate-180" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+					)}
+				</button>
+			</>
+		)
+	}
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/carousel";
+</script>

@@ -1,0 +1,35 @@
+---
+/**
+ * Input OTP (Basecoat `.input-otp`): one native input shown as code slots (the script draws
+ * the slots and handles editing). length: number of slots (6); name; label (accessible name).
+ * numeric (default true): digits keyboard. Other attributes go on the input.
+ * <InputOtp name="code" label="Verification code" />
+ * https://basecoatui.com/components/input-otp/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"input"> & { length?: number; label?: string; numeric?: boolean };
+const { length = 6, label, numeric = true, class: className, ...attrs } = Astro.props;
+---
+
+<div class:list={["input-otp", className]}>
+	<input
+		class="input"
+		type="text"
+		aria-label={label}
+		inputmode={numeric ? "numeric" : "text"}
+		autocomplete="one-time-code"
+		spellcheck="false"
+		maxlength={length}
+		dir="ltr"
+		{...attrs}
+	/>
+	<div aria-hidden="true">
+		<div>{Array.from({ length }, () => <span />)}</div>
+	</div>
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/input-otp";
+</script>

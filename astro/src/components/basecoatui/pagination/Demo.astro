@@ -1,0 +1,11 @@
+---
+import Pagination from "./Pagination.astro";
+
+const url = (page: number) => `#pagination-${page}`;
+---
+
+<div class="grid w-full gap-4">
+	<Pagination current={2} total={3} url={url} />
+	<Pagination current={6} total={20} url={url} />
+	<Pagination current={1} total={10} url={url} />
+</div>

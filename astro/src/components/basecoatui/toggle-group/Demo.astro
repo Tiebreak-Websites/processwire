@@ -1,0 +1,6 @@
+---
+import ToggleGroup from "./ToggleGroup.astro";
+---
+
+<ToggleGroup name="demo-view" legend="View" size="sm" items={[{ value: "grid", label: "Grid", checked: true }, { value: "list", label: "List" }, { value: "map", label: "Map" }]} />
+<ToggleGroup name="demo-format" legend="Formatting" size="sm" multiple items={[{ value: "bold", label: "Bold" }, { value: "italic", label: "Italic" }]} />

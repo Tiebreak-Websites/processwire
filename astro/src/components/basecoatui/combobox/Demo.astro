@@ -1,0 +1,7 @@
+---
+import Combobox from "./Combobox.astro";
+
+const options = ["Austria", "Belgium", "Croatia", "France", "Germany", "Serbia", "Spain"].map((name) => ({ value: name.toLowerCase(), label: name }));
+---
+
+<Combobox name="country" label="Country" placeholder="Search a country" options={options} class="w-60" />

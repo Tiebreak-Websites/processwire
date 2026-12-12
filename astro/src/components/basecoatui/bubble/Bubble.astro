@@ -1,0 +1,53 @@
+---
+/**
+ * Bubble (Basecoat `.bubble`): a chat message bubble with optional reactions. No script.
+ * text: the content as a <p> (or put one element in the slot: <p>, <div>, a full-surface
+ * <a href> or <button>). variant: primary (default) | secondary | muted | tinted | outline |
+ * ghost | destructive. align "end": an outgoing message (in a flex column).
+ * reactions: emoji shown on the edge, with reactionsLabel as their accessible description
+ * ("Reactions: thumbs up, fire"); reactionsSide "top" / reactionsAlign "start" move them.
+ * Slot `reactions`: other content for that corner, e.g. a ghost button.
+ * Group closely spaced bubbles in an element with class "bubble-group".
+ *
+ * <Bubble align="end" text="Deploying to prod real quick." />
+ * <Bubble variant="muted" reactions={["👍"]} reactionsLabel="Reaction: thumbs up"><p>Looks good.</p></Bubble>
+ * https://basecoatui.com/components/bubble/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+	text?: string;
+	variant?: "primary" | "secondary" | "muted" | "tinted" | "outline" | "ghost" | "destructive";
+	align?: "start" | "end";
+	reactions?: string[];
+	reactionsLabel?: string;
+	reactionsSide?: "top" | "bottom";
+	reactionsAlign?: "start" | "end";
+};
+
+const { text, variant, align, reactions = [], reactionsLabel, reactionsSide, reactionsAlign, class: className, ...attrs } = Astro.props;
+const reactionAttrs = {
+	"data-side": reactionsSide === "top" ? "top" : undefined,
+	"data-align": reactionsAlign === "start" ? "start" : undefined,
+};
+---
+
+<div class:list={["bubble", className]} data-variant={variant !== "primary" ? variant : undefined} data-align={align === "end" ? "end" : undefined} {...attrs}>
+	{text ? <p>{text}</p> : <slot />}
+	{
+		reactions.length > 0 && (
+			<div role={reactionsLabel ? "img" : undefined} aria-label={reactionsLabel} {...reactionAttrs}>
+				{reactions.map((reaction) => (
+					<span>{reaction}</span>
+				))}
+			</div>
+		)
+	}
+	{
+		reactions.length === 0 && Astro.slots.has("reactions") && (
+			<div {...reactionAttrs}>
+				<slot name="reactions" />
+			</div>
+		)
+	}
+</div>

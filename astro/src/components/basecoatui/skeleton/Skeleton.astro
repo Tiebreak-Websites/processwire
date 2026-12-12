@@ -1,0 +1,10 @@
+---
+/**
+ * Skeleton (Basecoat `.skeleton`): a pulsing placeholder; shape and size with classes.
+ * <Skeleton class="h-4 w-48" /> <Skeleton class="size-10 rounded-full" />
+ * https://basecoatui.com/components/skeleton/
+ */
+const { class: className, ...attrs } = Astro.props;
+---
+
+<div class:list={["skeleton", className]} aria-hidden="true" {...attrs}></div>

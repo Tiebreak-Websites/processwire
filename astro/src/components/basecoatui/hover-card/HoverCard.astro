@@ -1,0 +1,15 @@
+---
+/**
+ * Hover card (Basecoat `.hover-card`, CSS only): a preview shown while the link is hovered
+ * or focused. href + text (or the `trigger` slot) make the link; the slot is the card.
+ * class: on the card (width).
+ * <HoverCard href="/about/team/" text="Our team" class="w-64"><p>Twelve people in two offices.</p></HoverCard>
+ * https://basecoatui.com/components/hover-card/
+ */
+const { href, text, class: className, ...attrs } = Astro.props;
+---
+
+<div class="hover-card w-fit" {...attrs}>
+	<slot name="trigger"><a href={href} class="btn" data-variant="link">{text}</a></slot>
+	<div data-popover class:list={["flex flex-col gap-0.5", className]}><slot /></div>
+</div>

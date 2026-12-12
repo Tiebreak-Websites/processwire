@@ -1,0 +1,26 @@
+---
+/**
+ * Toggle (Basecoat): a checkbox styled as a button (pressed = checked), submitted with the form.
+ * name, value, checked, disabled: the checkbox's. variant: outline (default) | ghost;
+ * size: Button sizes (icon sizes need aria-label). type "radio" for one-of-many (see ToggleGroup).
+ * <Toggle name="saved" value="1" size="sm">Bookmark</Toggle>
+ * https://basecoatui.com/components/toggle/
+ */
+const {
+	name,
+	value,
+	checked,
+	disabled,
+	type = "checkbox",
+	variant = "outline",
+	size,
+	"aria-label": ariaLabel,
+	class: className,
+	...attrs
+} = Astro.props;
+---
+
+<label class:list={["btn has-checked:[&_svg]:fill-current", className]} data-variant={variant} data-size={size} {...attrs}>
+	<input type={type} name={name} value={value} checked={checked} disabled={disabled} aria-label={ariaLabel} />
+	<slot />
+</label>

@@ -1,0 +1,19 @@
+---
+/**
+ * Slider: a styled native range input (`input.input[type=range]`); the script paints the
+ * filled track. Native attributes (name, min, max, step, value, aria-label…) go on the input.
+ * <Slider name="budget" min="0" max="1000" value="250" aria-label="Budget" />
+ * https://basecoatui.com/components/slider/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"input">;
+const { class: className, ...attrs } = Astro.props;
+---
+
+<input type="range" class:list={["input w-full", className]} {...attrs} />
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/range";
+</script>

@@ -1,0 +1,13 @@
+---
+/**
+ * Groups Kbd keys inline (a key combination).
+ * <KbdGroup><Kbd>Ctrl</Kbd><span>+</span><Kbd>B</Kbd></KbdGroup>
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"span">;
+
+const { class: className, ...attrs } = Astro.props;
+---
+
+<span class:list={["inline-flex items-center gap-1", className]} {...attrs}><slot /></span>

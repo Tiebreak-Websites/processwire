@@ -1,0 +1,22 @@
+---
+/**
+ * Direction (Basecoat: the native `dir` attribute): a container that sets the text direction
+ * (and optionally the language) of its content. Basecoat components use logical properties,
+ * so they mirror in "rtl". For a whole right-to-left page set dir on <html> instead.
+ * dir: "rtl" (default) | "ltr" | "auto". lang: e.g. "ar", "he". as: the tag (default div).
+ *
+ * <Direction lang="ar"><Card title="تسجيل الدخول">…</Card></Direction>
+ * https://basecoatui.com/components/direction/
+ */
+import type { HTMLAttributes, HTMLTag } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+	as?: HTMLTag;
+	dir?: "rtl" | "ltr" | "auto";
+	lang?: string;
+};
+
+const { as: Tag = "div", dir = "rtl", lang, ...attrs } = Astro.props;
+---
+
+<Tag dir={dir} lang={lang} {...attrs}><slot /></Tag>

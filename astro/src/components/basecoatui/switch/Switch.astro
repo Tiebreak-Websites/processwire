@@ -1,0 +1,80 @@
+---
+/**
+ * Switch (Basecoat `input[type=checkbox][role=switch].input`): an on/off checkbox. With a
+ * label it renders the Basecoat horizontal field; without one, the bare switch (give it an
+ * aria-label).
+ * label / description: texts (or the default / `description` slots for markup).
+ * labelPosition: "end" (default, the switch first) | "start" (label first, the settings-row
+ * layout). size "sm": smaller switch. invalid: the invalid style.
+ * class: on the field (or on the bare switch). Every other attribute goes on the input:
+ * name, value, checked, required, disabled…
+ *
+ * <Switch name="airplane" label="Airplane mode" />
+ * <Switch name="mfa" checked labelPosition="start" label="Two-factor authentication" description="Ask for a code at login." />
+ * https://basecoatui.com/components/switch/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Props = Omit<HTMLAttributes<"input">, "type" | "size"> & {
+	label?: string;
+	description?: string;
+	labelPosition?: "start" | "end";
+	size?: "default" | "sm";
+	invalid?: boolean;
+};
+
+const {
+	label,
+	description,
+	labelPosition = "end",
+	size,
+	invalid,
+	id = uid("switch"),
+	class: className,
+	...attrs
+} = Astro.props;
+const hasLabel = label || Astro.slots.has("default");
+const hasDescription = description || Astro.slots.has("description");
+const descriptionId = hasDescription ? `${id}-description` : undefined;
+const inputAttrs = {
+	type: "checkbox",
+	role: "switch",
+	id,
+	"data-size": size === "sm" ? "sm" : undefined,
+	"aria-invalid": invalid ? "true" : undefined,
+	"aria-describedby": descriptionId,
+	...attrs,
+};
+---
+
+{
+	hasLabel ? (
+		<div
+			role="group"
+			class:list={["field", className]}
+			data-orientation="horizontal"
+			data-disabled={attrs.disabled ? "true" : undefined}
+			data-invalid={invalid ? "true" : undefined}
+		>
+			{labelPosition === "end" && <input class="input" {...inputAttrs} />}
+			{hasDescription ? (
+				<section>
+					<label for={id}>
+						<slot>{label}</slot>
+					</label>
+					<p id={descriptionId}>
+						<slot name="description">{description}</slot>
+					</p>
+				</section>
+			) : (
+				<label for={id}>
+					<slot>{label}</slot>
+				</label>
+			)}
+			{labelPosition === "start" && <input class="input" {...inputAttrs} />}
+		</div>
+	) : (
+		<input class:list={["input", className]} {...inputAttrs} />
+	)
+}

@@ -1,0 +1,30 @@
+---
+/**
+ * A group of overlapping Avatars (Basecoat `.avatar-group`).
+ * count: an indicator at the end, e.g. "+3" (or slot `count` for an icon).
+ *
+ * <AvatarGroup count="+3">
+ *   <Avatar src="/team/ana.jpg" alt="Ana Ruiz" fallback="AR" />
+ *   <Avatar src="/team/jon.jpg" alt="Jon Lee" fallback="JL" />
+ * </AvatarGroup>
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+	count?: string;
+};
+
+const { count, class: className, ...attrs } = Astro.props;
+const hasCount = count || Astro.slots.has("count");
+---
+
+<div class:list={["avatar-group", className]} {...attrs}>
+	<slot />
+	{
+		hasCount && (
+			<span data-count>
+				<slot name="count">{count}</slot>
+			</span>
+		)
+	}
+</div>

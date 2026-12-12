@@ -1,0 +1,120 @@
+---
+/**
+ * Code Block (Basecoat `.code-block`): code or terminal output in a scrollable <pre>, with an
+ * optional header (title, actions), line numbers, wrapping and a copy button. The script
+ * (Basecoat's code-block.js) runs the copy button and announces the result.
+ * code: the literal text (escaped). Or put pre-rendered markup in the slot (e.g. Shiki's
+ * colored spans, one <span> per line when lineNumbers is on).
+ * title: header label (slot `icon` before it); label: the <pre>'s accessible name (default:
+ * title or "Code"). copy: copy button (default true; in the header, or floating without one).
+ * wrapToggle: a "Wrap lines" button; download: a file name for a "Download" link.
+ * wrap: wrap long lines. lineNumbers: numbered lines. highlight: 1-based line numbers to
+ * emphasize. size "sm": tighter padding. variant "destructive": error output.
+ * preClass: classes on the <pre> (e.g. "max-h-48"). Slots: `actions` (more header buttons), `footer`.
+ *
+ * <CodeBlock title="Terminal" code={"$ npm run build\n✓ Built in 2.1s"} />
+ * <CodeBlock code={json} lineNumbers highlight={[2, 3]} copy={false} />
+ * https://basecoatui.com/components/code-block/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { getLang, i18n } from "@src/api/utility/util";
+
+type Props = HTMLAttributes<"div"> & {
+	code?: string;
+	title?: string;
+	label?: string;
+	copy?: boolean;
+	copyLabel?: string;
+	wrapToggle?: boolean;
+	download?: string;
+	wrap?: boolean;
+	lineNumbers?: boolean;
+	highlight?: number[];
+	size?: "default" | "sm";
+	variant?: "default" | "destructive";
+	preClass?: string;
+};
+
+const {
+	code,
+	title,
+	label,
+	copy = true,
+	copyLabel,
+	wrapToggle = false,
+	download,
+	wrap = false,
+	lineNumbers = false,
+	highlight = [],
+	size,
+	variant,
+	preClass,
+	class: className,
+	...attrs
+} = Astro.props;
+const lang = getLang(Astro);
+const copyText = copyLabel ?? i18n("copy_code", lang);
+const wrapText = i18n("wrap_lines", lang);
+const downloadText = i18n("download", lang);
+const hasHeader = Boolean(title) || Astro.slots.has("actions") || wrapToggle || Boolean(download);
+const lines = code !== undefined && (lineNumbers || highlight.length > 0) ? code.split("\n") : null;
+const html = code === undefined ? await Astro.slots.render("default") : undefined;
+const toggleWrap = "const pre = this.closest('.code-block').querySelector('pre'); this.setAttribute('aria-pressed', pre.toggleAttribute('data-wrap'))";
+---
+
+<div class:list={["code-block", className]} data-size={size === "sm" ? "sm" : undefined} data-variant={variant === "destructive" ? "destructive" : undefined} {...attrs}>
+	{
+		hasHeader && (
+			<header>
+				<span>
+					<slot name="icon" />
+					{title}
+				</span>
+				{(copy || wrapToggle || download || Astro.slots.has("actions")) && (
+					<div>
+						<slot name="actions" />
+						{wrapToggle && (
+							<button type="button" class="btn" data-variant="ghost" data-size="icon-xs" aria-label={wrapText} title={wrapText} aria-pressed={String(wrap)} onclick={toggleWrap}>
+								<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16-3 3 3 3" /><path d="M3 12h14.5a1 1 0 0 1 0 7H13" /><path d="M3 19h6" /><path d="M3 5h18" /></svg>
+							</button>
+						)}
+						{download && code !== undefined && (
+							<a class="btn" data-variant="ghost" data-size="icon-xs" aria-label={downloadText} title={downloadText} download={download} href={`data:text/plain;charset=utf-8,${encodeURIComponent(code)}`}>
+								<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>
+							</a>
+						)}
+						{copy && (
+							<button type="button" class="btn" data-variant="ghost" data-size="icon-xs" data-copy aria-label={copyText} title={copyText}>
+								<svg aria-hidden="true" class="lucide lucide-copy" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>
+								<svg aria-hidden="true" class="lucide lucide-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+							</button>
+						)}
+					</div>
+				)}
+			</header>
+		)
+	}
+	{
+		!hasHeader && copy && (
+			<div>
+				<button type="button" class="btn" data-variant="ghost" data-size="icon-xs" data-copy aria-label={copyText} title={copyText}>
+					<svg aria-hidden="true" class="lucide lucide-copy" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>
+					<svg aria-hidden="true" class="lucide lucide-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+				</button>
+			</div>
+		)
+	}
+	<pre class:list={["scrollbar", preClass]} tabindex="0" aria-label={label ?? title ?? i18n("code", lang)} data-wrap={wrap ? "" : undefined} data-line-numbers={lineNumbers ? "" : undefined}>{lines ? <code>{lines.map((line, i) => [i > 0 ? "\n" : "", <span class={highlight.includes(i + 1) ? "bg-foreground/5 forced-colors:outline" : undefined}>{line}</span>])}</code> : code !== undefined ? <code>{code}</code> : <code set:html={html} />}</pre>
+	{
+		Astro.slots.has("footer") && (
+			<footer>
+				<slot name="footer" />
+			</footer>
+		)
+	}
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/code-block";
+</script>

@@ -1,20 +1,11 @@
 ---
 /**
- * Rich text from the CMS (HTML of richtext fields and blocks), styled by Tailwind
- * Typography. Renders nothing when empty. `class` adds to it (e.g. "prose-lg").
+ * Rich text from the CMS (HTML of richtext fields and blocks), styled by Basecoat Typeset
+ * (`.typeset`, basecoat-css/typeset.css). Renders nothing when empty. `class` adds to it
+ * (e.g. "max-w-prose"). Basecoat components inside: add `not-typeset`.
  * <RichText html={page.fields.body} />
  */
 const { html, class: className } = Astro.props;
 ---
 
-{
-  html && (
-    <div
-      class:list={[
-        "prose prose-neutral max-w-none prose-a:text-primary hover:prose-a:text-primary-hover prose-headings:text-foreground",
-        className,
-      ]}
-      set:html={html}
-    />
-  )
-}
+{html && <div class:list={["typeset", className]} set:html={html} />}

@@ -7,12 +7,16 @@
  */
 import { Font } from "astro:assets";
 import Meta from "@src/components/base/Meta.astro";
+import ThemeScript from "@src/components/basecoatui/theme-switcher/ThemeScript.astro";
 
 const { title, description, image, scripts, styles, noindex } = Astro.props;
 ---
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<!-- Dark mode before the first paint (ThemeSwitcher in the header); remove both for light only -->
+<ThemeScript />
 
 <!-- Fonts: self-hosted, configured in astro.config.mjs (fonts) -->
 <Font cssVariable="--font-inter" preload={[{ subset: "latin" }]} />

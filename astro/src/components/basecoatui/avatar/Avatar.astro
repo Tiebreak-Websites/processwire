@@ -1,0 +1,38 @@
+---
+/**
+ * Avatar (Basecoat `.avatar`): an image with fallback initials (shown when there's no image
+ * or it fails to load).
+ * src / alt: the image (alt: meaningful text, e.g. the person's name). fallback: initials.
+ * size: sm | default | lg. Round by default; class="rounded-lg" for a rounded square.
+ * Slot `badge`: a status dot or icon (wrapped in .avatar-badge; badgeClass for its colour).
+ * Group several with AvatarGroup.
+ *
+ * <Avatar src="/team/ana.jpg" alt="Ana Ruiz" fallback="AR" />
+ * <Avatar fallback="JS" size="lg" badgeClass="bg-green-600" />
+ * https://basecoatui.com/components/avatar/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"span"> & {
+	src?: string;
+	alt?: string;
+	fallback?: string;
+	size?: "sm" | "default" | "lg";
+	badgeClass?: string;
+};
+
+const { src, alt = "", fallback, size, badgeClass, class: className, ...attrs } = Astro.props;
+const hasBadge = badgeClass || Astro.slots.has("badge");
+---
+
+<span class:list={["avatar", className]} data-size={size !== "default" ? size : undefined} {...attrs}>
+	{src && <img src={src} alt={alt} />}
+	{fallback && <span aria-hidden={src ? "true" : undefined}>{fallback}</span>}
+	{
+		hasBadge && (
+			<span class:list={["avatar-badge", badgeClass]}>
+				<slot name="badge" />
+			</span>
+		)
+	}
+</span>

@@ -1,0 +1,18 @@
+---
+/**
+ * Input group (Basecoat `.input-group`): an input or textarea with addons (icons, text,
+ * buttons, kbd). In the slot: the control first, then addons with data-align="start" or "end"
+ * (<span>, <button class="btn" data-size="icon-xs">…); <header>/<footer> for block addons.
+ * <InputGroup>
+ *   <input type="search" name="q" placeholder="Search…" />
+ *   <span data-align="start" aria-hidden="true"><svg>…</svg></span>
+ * </InputGroup>
+ * https://basecoatui.com/components/input-group/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div">;
+const { class: className, ...attrs } = Astro.props;
+---
+
+<div class:list={["input-group", className]} {...attrs}><slot /></div>

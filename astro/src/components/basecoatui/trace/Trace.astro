@@ -1,0 +1,15 @@
+---
+/**
+ * Trace (Basecoat `.trace`): the steps of an agent's turn (thoughts, tool calls, results).
+ * TraceItem parts in the slot. label: the list's accessible name (i18n "activity").
+ * <Trace><TraceItem title="Searched the docs" meta="2s" /><TraceItem title="Ran tests">…output…</TraceItem></Trace>
+ * https://basecoatui.com/components/trace/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { getLang, i18n } from "@src/api/utility/util";
+
+type Props = HTMLAttributes<"ol"> & { label?: string };
+const { label = i18n("activity", getLang(Astro)), class: className, ...attrs } = Astro.props;
+---
+
+<ol role="list" aria-label={label} class:list={["trace", className]} {...attrs}><slot /></ol>

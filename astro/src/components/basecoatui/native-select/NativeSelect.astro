@@ -1,0 +1,49 @@
+---
+/**
+ * Native Select (Basecoat `select.select`): the browser's own <select>, with native form
+ * submission and mobile pickers. For custom option content use Select.
+ * options: [{ value, label?, disabled? }] or groups [{ label, options: [...] }] (or <option>s
+ * in the slot). value: the selected value. placeholder: a first, empty option.
+ * size "sm": compact. Every other attribute goes on the <select> (name, required, disabled,
+ * aria-invalid="true", aria-label…).
+ *
+ * <NativeSelect name="country" aria-label="Country" placeholder="Select a country" options={[{ value: "es", label: "Spain" }, { value: "pt", label: "Portugal" }]} />
+ * <Field label="Country" for="country"><NativeSelect id="country" name="country" options={countries} class="w-full" /></Field>
+ * https://basecoatui.com/components/native-select/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Option = { value: string; label?: string; disabled?: boolean };
+type Group = { label: string; options: Option[] };
+type Props = Omit<HTMLAttributes<"select">, "value" | "size"> & {
+	options?: (Option | Group)[];
+	value?: string;
+	placeholder?: string;
+	size?: "default" | "sm";
+};
+
+const { options = [], value, placeholder, size, class: className, ...attrs } = Astro.props;
+const isGroup = (item: Option | Group): item is Group => "options" in item;
+---
+
+<select class:list={["select", className]} data-size={size === "sm" ? "sm" : undefined} {...attrs}>
+	{placeholder !== undefined && <option value="" selected={!value}>{placeholder}</option>}
+	{
+		options.map((item) =>
+			isGroup(item) ? (
+				<optgroup label={item.label}>
+					{item.options.map((option) => (
+						<option value={option.value} selected={option.value === value} disabled={option.disabled}>
+							{option.label ?? option.value}
+						</option>
+					))}
+				</optgroup>
+			) : (
+				<option value={item.value} selected={item.value === value} disabled={item.disabled}>
+					{item.label ?? item.value}
+				</option>
+			),
+		)
+	}
+	<slot />
+</select>

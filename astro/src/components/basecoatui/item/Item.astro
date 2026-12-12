@@ -1,0 +1,88 @@
+---
+/**
+ * Item (Basecoat `.item`): a display row with media, title, description and actions, e.g. a
+ * contact, a download, a linked teaser. An <article>, an <a> when `href` is set, or any tag
+ * with `as` (use as="li" inside an ItemGroup; a linked row in a group goes inside an <li>).
+ * title / description: the <section>'s heading and text (or slots `title` / `description`);
+ * the default slot adds more content to the <section>. headingLevel: 3 (default), 2 or 4.
+ * variant: default | outline | muted. size: default | sm | xs.
+ * Slots: `media` (the <figure>: an icon, an Avatar or an <img>), `actions` (trailing <div>:
+ * buttons, a chevron, metadata), `header` / `footer` (full-width regions, e.g. an image).
+ *
+ * <Item title="Price list 2026" description="PDF, 240 kB" variant="outline" href="/files/prices.pdf">
+ *   <svg slot="media" aria-hidden="true">…</svg>
+ * </Item>
+ * https://basecoatui.com/components/item/
+ */
+import type { HTMLAttributes, HTMLTag } from "astro/types";
+
+type Props = HTMLAttributes<"article"> &
+	HTMLAttributes<"a"> & {
+		as?: HTMLTag;
+		title?: string;
+		description?: string;
+		headingLevel?: 2 | 3 | 4;
+		variant?: "default" | "outline" | "muted";
+		size?: "default" | "sm" | "xs";
+	};
+
+const { as, href, title, description, headingLevel = 3, variant, size, class: className, ...attrs } = Astro.props;
+const Tag = as ?? (href ? "a" : "article");
+const Heading = `h${headingLevel}`;
+const hasTitle = title || Astro.slots.has("title");
+const hasDescription = description || Astro.slots.has("description");
+---
+
+<Tag
+	class:list={["item", className]}
+	href={href}
+	data-variant={variant !== "default" ? variant : undefined}
+	data-size={size !== "default" ? size : undefined}
+	{...attrs}
+>
+	{
+		Astro.slots.has("header") && (
+			<header>
+				<slot name="header" />
+			</header>
+		)
+	}
+	{
+		Astro.slots.has("media") && (
+			<figure>
+				<slot name="media" />
+			</figure>
+		)
+	}
+	<section>
+		{
+			hasTitle && (
+				<Heading>
+					<slot name="title">{title}</slot>
+				</Heading>
+			)
+		}
+		{
+			hasDescription && (
+				<p>
+					<slot name="description">{description}</slot>
+				</p>
+			)
+		}
+		<slot />
+	</section>
+	{
+		Astro.slots.has("actions") && (
+			<div>
+				<slot name="actions" />
+			</div>
+		)
+	}
+	{
+		Astro.slots.has("footer") && (
+			<footer>
+				<slot name="footer" />
+			</footer>
+		)
+	}
+</Tag>

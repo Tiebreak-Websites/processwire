@@ -1,0 +1,36 @@
+---
+import Carousel from "./Carousel.astro";
+import CarouselItem from "./CarouselItem.astro";
+
+const slides = ["Design", "Build", "Launch", "Grow", "Support"];
+---
+
+<div class="w-full px-12">
+	<div class="flex flex-wrap items-start gap-20">
+		<Carousel label="Our process" class="w-full max-w-[12rem] sm:max-w-xs">
+			{
+				slides.map((title, i) => (
+					<CarouselItem>
+						<div class="card">
+							<section class="flex aspect-square flex-col items-center justify-center gap-1 p-6">
+								<span class="text-4xl font-semibold">{i + 1}</span>
+								<span class="text-sm text-muted-foreground">{title}</span>
+							</section>
+						</div>
+					</CarouselItem>
+				))
+			}
+		</Carousel>
+		<Carousel label="Our process, two per view" class="w-full max-w-[12rem] sm:max-w-xs">
+			{
+				slides.map((title) => (
+					<CarouselItem class="basis-[calc((100%_-_1rem)/2)]">
+						<div class="card">
+							<section class="flex aspect-square items-center justify-center p-4 text-sm font-medium">{title}</section>
+						</div>
+					</CarouselItem>
+				))
+			}
+		</Carousel>
+	</div>
+</div>

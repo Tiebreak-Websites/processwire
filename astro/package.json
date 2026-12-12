@@ -9,14 +9,15 @@
     "start": "HOST=0.0.0.0 PORT=4321 node ./dist/server/entry.mjs --host",
     "astro": "astro",
     "sync": "node --env-file-if-exists=.env scripts/sync.mjs",
-    "sync-up": "node --env-file-if-exists=.env scripts/sync-up.mjs"
+    "sync-up": "node --env-file-if-exists=.env scripts/sync-up.mjs",
+    "ui": "node scripts/ui.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.5",
     "@astrojs/sitemap": "^3.7.4",
-    "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.14",
+    "basecoat-css": "^1.4.5",
     "tailwindcss": "^4.3.5"
   },
   "engines": {

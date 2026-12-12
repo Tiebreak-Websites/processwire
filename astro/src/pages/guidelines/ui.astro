@@ -1,0 +1,38 @@
+---
+/**
+ * UI kit (/guidelines/ui/): every Basecoat UI component's demo, from
+ * src/components/basecoatui/<name>/Demo.astro (a deleted component drops out).
+ * Not indexed, not in the sitemap. Delete this page when a site doesn't want it.
+ */
+import Layout from "@src/layouts/Layout.astro";
+import Container from "@src/components/ui/Container.astro";
+
+const demos = Object.entries(import.meta.glob("../../components/basecoatui/*/Demo.astro", { eager: true }))
+	.map(([path, module]: [string, any]) => ({ name: path.split("/").at(-2), Demo: module.default }))
+	.sort((a, b) => a.name.localeCompare(b.name));
+const title = (name: string) => name.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+---
+
+<Layout title="UI kit" noindex>
+	<Container class="py-12 md:py-16">
+		<h1 class="text-3xl font-bold md:text-5xl">UI kit</h1>
+		<p class="mt-2 text-muted-foreground">
+			Basecoat components in <code>src/components/basecoatui/</code>. {demos.length} components.
+		</p>
+		<nav aria-label="Components" class="mt-6 flex flex-wrap gap-2 text-sm">
+			{demos.map(({ name }) => <a class="badge" data-variant="outline" href={`#${name}`}>{title(name)}</a>)}
+		</nav>
+		<div class="mt-12 grid gap-16">
+			{
+				demos.map(({ name, Demo }) => (
+					<section id={name} class="grid gap-4 border-t pt-8">
+						<h2 class="text-xl font-semibold">{title(name)}</h2>
+						<div class="flex flex-wrap items-start gap-4">
+							<Demo />
+						</div>
+					</section>
+				))
+			}
+		</div>
+	</Container>
+</Layout>

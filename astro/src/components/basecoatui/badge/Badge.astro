@@ -1,0 +1,22 @@
+---
+/**
+ * Badge (Basecoat `.badge`): a <span>, or an <a> when `href` is set.
+ * variant: primary (default) | secondary | destructive | outline | ghost | link
+ * Icons in the slot: add data-icon="inline-start" / "inline-end" for icon-aware spacing.
+ *
+ * <Badge>New</Badge>
+ * <Badge variant="outline" href="/blog/tag/news/">News</Badge>
+ * https://basecoatui.com/components/badge/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"span"> &
+	HTMLAttributes<"a"> & {
+		variant?: "primary" | "secondary" | "destructive" | "outline" | "ghost" | "link";
+	};
+
+const { variant, href, class: className, ...attrs } = Astro.props;
+const Tag = href ? "a" : "span";
+---
+
+<Tag class:list={["badge", className]} href={href} data-variant={variant !== "primary" ? variant : undefined} {...attrs}><slot /></Tag>

@@ -1,0 +1,113 @@
+---
+/**
+ * Field (Basecoat `.field`): one form control with its label, description and error.
+ * The control goes in the slot (Input, Textarea, NativeSelect, Select, Combobox, Slider,
+ * InputOtp, InputGroup…), with the Field's `for` as its id. Field links them: it adds
+ * aria-describedby (description, error) and aria-invalid="true" (error) to the slotted element
+ * with that id, unless it already has aria-describedby.
+ * label / description / error: texts (or the `label` / `description` / `error` slots).
+ * for: the control's id (for Select: its id + "-trigger"; for Combobox: its inputId).
+ * required: a "*" after the label (put `required` on the control too).
+ * orientation: "vertical" (default) | "horizontal" (label and description beside the
+ * control) | "responsive" (stacked, beside it in wider containers; inside a FieldSet).
+ * invalid: the invalid style without an error text. disabled: the disabled style.
+ * Ids: `${for}-description`, `${for}-error`.
+ * For checkboxes, radios and switches use their own components (they render their field).
+ *
+ * <Field label="Email" for="email" description="We never share it." error={errors.email}>
+ *   <Input id="email" type="email" name="email" required />
+ * </Field>
+ * https://basecoatui.com/components/field/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & {
+	label?: string;
+	for?: string;
+	description?: string;
+	error?: string;
+	required?: boolean;
+	orientation?: "vertical" | "horizontal" | "responsive";
+	invalid?: boolean;
+	disabled?: boolean;
+};
+
+const {
+	label,
+	for: htmlFor,
+	description,
+	error,
+	required,
+	orientation = "vertical",
+	invalid,
+	disabled,
+	class: className,
+	...attrs
+} = Astro.props;
+
+const hasLabel = label || Astro.slots.has("label");
+const hasDescription = description || Astro.slots.has("description");
+const hasError = error || Astro.slots.has("error");
+const isInvalid = invalid || hasError;
+const descriptionId = hasDescription && htmlFor ? `${htmlFor}-description` : undefined;
+const errorId = hasError && htmlFor ? `${htmlFor}-error` : undefined;
+const describedBy = [descriptionId, errorId].filter(Boolean).join(" ");
+
+let control = Astro.slots.has("default") ? await Astro.slots.render("default") : "";
+if (htmlFor && control && !control.includes("aria-describedby=")) {
+	const extra = [describedBy && `aria-describedby="${describedBy}"`, hasError && 'aria-invalid="true"'].filter(Boolean).join(" ");
+	if (extra) control = control.replace(` id="${htmlFor}"`, ` id="${htmlFor}" ${extra}`);
+}
+const beside = orientation !== "vertical";
+---
+
+<div
+	role="group"
+	class:list={["field", className]}
+	data-orientation={beside ? orientation : undefined}
+	data-invalid={isInvalid ? "true" : undefined}
+	data-disabled={disabled ? "true" : undefined}
+	{...attrs}
+>
+	{
+		beside ? (
+			(hasLabel || hasDescription) && (
+				<section>
+					{hasLabel && (
+						<label for={htmlFor}>
+							<slot name="label">{label}</slot>
+							{required && <span class="text-destructive" aria-hidden="true">*</span>}
+						</label>
+					)}
+					{hasDescription && (
+						<p id={descriptionId}>
+							<slot name="description">{description}</slot>
+						</p>
+					)}
+				</section>
+			)
+		) : (
+			hasLabel && (
+				<label for={htmlFor}>
+					<slot name="label">{label}</slot>
+					{required && <span class="text-destructive" aria-hidden="true">*</span>}
+				</label>
+			)
+		)
+	}
+	<Fragment set:html={control} />
+	{
+		!beside && hasDescription && (
+			<p id={descriptionId}>
+				<slot name="description">{description}</slot>
+			</p>
+		)
+	}
+	{
+		hasError && (
+			<p id={errorId} role="alert">
+				<slot name="error">{error}</slot>
+			</p>
+		)
+	}
+</div>

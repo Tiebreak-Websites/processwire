@@ -1,0 +1,89 @@
+---
+/**
+ * Sheet (Basecoat `.sheet`): a modal side panel for viewing or editing information beside the
+ * page, on the native <dialog>. Uses the Drawer script (backdrop click, exit animation).
+ * id: required; open it with dialog/DialogTrigger.astro (it opens any <dialog> by id) or
+ * onclick="document.getElementById('id').showModal()".
+ * side: right (default) | left | top | bottom.
+ * title / description: the header (also its accessible name and description).
+ * closeButton: the × in the corner (default true); closeLabel: its aria-label (i18n "close").
+ * class: on the content surface (e.g. "max-h-[50vh]" for top/bottom sheets).
+ * Slots: default (the scrollable body, a padded <section>), `footer` (actions).
+ *
+ * <DialogTrigger dialog="menu-sheet" variant="outline">Menu</DialogTrigger>
+ * <Sheet id="menu-sheet" side="left" title="Menu">
+ *   <nav>…</nav>
+ * </Sheet>
+ * https://basecoatui.com/components/sheet/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { getLang, i18n } from "@src/api/utility/util";
+
+type Props = HTMLAttributes<"dialog"> & {
+	id: string;
+	title?: string;
+	description?: string;
+	side?: "right" | "left" | "top" | "bottom";
+	closeButton?: boolean;
+	closeLabel?: string;
+};
+
+const {
+	id,
+	title,
+	description,
+	side = "right",
+	closeButton = true,
+	closeLabel = i18n("close", getLang(Astro)),
+	class: className,
+	...attrs
+} = Astro.props;
+const titleId = title ? `${id}-title` : undefined;
+const descriptionId = description ? `${id}-description` : undefined;
+---
+
+<dialog id={id} class="sheet" data-side={side} aria-labelledby={titleId} aria-describedby={descriptionId} {...attrs}>
+	<div class={className}>
+		{
+			(title || description) && (
+				<header>
+					{title && <h2 id={titleId}>{title}</h2>}
+					{description && <p id={descriptionId}>{description}</p>}
+				</header>
+			)
+		}
+		{
+			Astro.slots.has("default") && (
+				<section class="px-4">
+					<slot />
+				</section>
+			)
+		}
+		{
+			Astro.slots.has("footer") && (
+				<footer>
+					<slot name="footer" />
+				</footer>
+			)
+		}
+		{
+			closeButton && (
+				<button
+					type="button"
+					class="btn"
+					data-variant="ghost"
+					data-size="icon-sm"
+					aria-label={closeLabel}
+					onclick="this.closest('dialog').close()"
+				>
+					<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+				</button>
+			)
+		}
+	</div>
+</dialog>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/drawer";
+</script>

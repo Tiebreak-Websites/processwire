@@ -1,0 +1,17 @@
+---
+/**
+ * Kbd (Basecoat `.kbd`): a keyboard key label. For a combination, put several in a
+ * KbdGroup (with an optional "+" between them).
+ *
+ * <Kbd>⌘K</Kbd>
+ * <KbdGroup><Kbd>Ctrl</Kbd><span>+</span><Kbd>B</Kbd></KbdGroup>
+ * https://basecoatui.com/components/kbd/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"kbd">;
+
+const { class: className, ...attrs } = Astro.props;
+---
+
+<kbd class:list={["kbd", className]} {...attrs}><slot /></kbd>

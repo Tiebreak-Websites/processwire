@@ -1,6 +1,6 @@
 ---
 name: astro-site-build
-description: Building a whole website with the Astro starter from a reference - a live URL to rebuild 1:1, or provided HTML files and assets - or from scratch. The workflow and rules - content always as local JSON (CONTENT_SOURCE=local, importable into the CMS with npm run sync-up), sections as CMS block types, navigation as menus, repeated lists as collections, site-wide content as globals, interface texts in src/data/i18n.json, design as Tailwind theme tokens, components in ui/, global/, blocks/<type>/ and <page>/ folders, big components split into parts, then checking the result against the reference. Use when asked to build, copy, clone, rebuild, convert or migrate a website, a page or a section into this starter.
+description: Building a whole website with the Astro starter from a reference - a live URL to rebuild 1:1, or provided HTML files and assets - or from scratch. The workflow and rules - content always as local JSON (CONTENT_SOURCE=local, importable into the CMS with npm run sync-up), sections as CMS block types, navigation as menus, repeated lists as collections, site-wide content as globals, interface texts in src/data/i18n.json, UI by source (from scratch: Basecoat UI + Tailwind + the site's own tokens; from provided HTML/CSS/JS files: those files converted to Astro, not rebuilt), components in ui/, global/, blocks/<type>/ and <page>/ folders, big components split into parts, then checking the result against the reference. Use when asked to build, copy, clone, rebuild, convert or migrate a website, a page or a section into this starter.
 ---
 
 # Build a website with the starter
@@ -25,8 +25,14 @@ editors can take over. Read the area skills as you go: `astro-content`, `astro-p
    interface labels ("Menu", "Read more") stay static strings (4).
 4. **Interface texts are static strings** in `src/data/i18n.json`, shown with
    `i18n(key, lang)` (`astro-i18n`). No hardcoded strings in components.
-5. **Design is tokens + classes.** Colors, fonts and spacing of the reference become `@theme`
-   tokens in `src/assets/css/tailwind.css`; components use Tailwind classes (`astro-ui`).
+5. **UI depends on the source** (`astro-basecoatui`):
+   - **From scratch:** Basecoat UI components (`src/components/basecoatui/`) + Tailwind
+     classes + the site's own style: shadcn tokens in `src/assets/css/tailwind.css`, a style
+     pack, fonts (`frontend-design` for the direction, `astro-ui`).
+   - **From provided HTML / CSS / JS files:** use those files. Turn the HTML into Astro
+     components, keep the CSS and JS (see "From existing files"); don't rebuild them with
+     Basecoat or rewrite them in Tailwind.
+   - **From a URL:** reproduce the look; Basecoat where it fits, restyled with tokens.
 6. **Components by scope** (`astro-ui` → "Component structure"):
    - `src/components/ui/`: generic, reusable, no content (buttons, cards, Container…).
    - `src/components/global/`: on every page (header, footer, cookie banner).
@@ -97,6 +103,24 @@ interface texts. Follow `modern-web-guidance` for interactive patterns.
 
 `npm run sync-up` (dry run) must report no errors; `--apply` with a developer's `PW_API_KEY`
 creates the website. Then `CONTENT_SOURCE=api` builds from the CMS.
+
+## From existing files
+
+The provided HTML, CSS and JS are the website's code: convert, don't recreate.
+
+- **CSS:** copy the files into `src/assets/css/` (keep their names and order) and import them
+  in `Layout.astro` after `tailwind.css`, or replace `tailwind.css`'s Basecoat import when
+  they bring their own reset. Don't translate them into Tailwind classes or Basecoat tokens.
+  Fonts and images they reference move to `src/assets/` / `public/` with the paths fixed.
+- **JS:** copy into `src/scripts/` and import it from the component that needs it
+  (`<script>import "@src/scripts/slider.js";</script>`), or from the layout when it's
+  site-wide. Vendor libraries: the npm package when there is one, else the file. Keep their
+  behavior; only fix what breaks under modules (globals, DOMContentLoaded).
+- **HTML:** cut it into the layout (head, header, footer), global components, and blocks per
+  section, keeping the original classes and structure. The content inside still becomes
+  local JSON, menus, collections and globals (rules 1–4); markup stays as it was.
+- Basecoat components only for what the files don't have (e.g. a new form), styled to match
+  them.
 
 ## 1:1 copies
 

@@ -1,10 +1,12 @@
 ---
 /**
  * FAQ block: { heading, collection } → the collection's items as questions (title)
- * and answers (fields.body, rich text).
+ * and answers (fields.body, rich text) in a Basecoat Accordion.
  */
 import Container from "@src/components/ui/Container.astro";
 import RichText from "@src/components/ui/RichText.astro";
+import Accordion from "@src/components/basecoatui/accordion/Accordion.astro";
+import AccordionItem from "@src/components/basecoatui/accordion/AccordionItem.astro";
 import { getCollection } from "@src/api/pw/collections";
 
 const { data } = Astro.props;
@@ -16,21 +18,15 @@ const items = faq?.items ?? [];
   <Container>
     <div class="max-w-3xl space-y-6">
       {data.heading && <h2 class="text-2xl font-bold md:text-3xl">{data.heading}</h2>}
-      <div class="divide-y divide-border border-y border-border">
+      <Accordion multiple>
         {
           items.map((item) => (
-            <details class="group py-4">
-              <summary class="flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden gap-4 font-semibold">
-                {item.title}
-                <svg class="shrink-0 transition-[rotate] group-open:rotate-180" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
-                  <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </summary>
-              <RichText html={item.fields?.body} class="mt-3" />
-            </details>
+            <AccordionItem title={item.title}>
+              <RichText html={item.fields?.body} />
+            </AccordionItem>
           ))
         }
-      </div>
+      </Accordion>
     </div>
   </Container>
 </section>

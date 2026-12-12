@@ -1,0 +1,47 @@
+---
+/**
+ * Table (Basecoat `.table`) in a horizontally scrolling container. Either free markup in the
+ * slot (<thead>, <tbody>…), or `columns` + `rows` for a simple table.
+ * columns: [{ key, label, class? }]; rows: objects keyed by column key. caption: optional.
+ * <Table caption="Plans" columns={[{ key: "name", label: "Plan" }, { key: "price", label: "Price", class: "text-right" }]} rows={plans} />
+ * <Table><thead>…</thead><tbody>…</tbody></Table>
+ * https://basecoatui.com/components/table/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Column = { key: string; label: string; class?: string };
+type Props = HTMLAttributes<"table"> & { columns?: Column[]; rows?: Record<string, any>[]; caption?: string };
+const { columns, rows = [], caption, class: className, ...attrs } = Astro.props;
+---
+
+<div class="table-container">
+	<table class:list={["table", className]} {...attrs}>
+		{caption && <caption>{caption}</caption>}
+		{
+			columns ? (
+				<>
+					<thead>
+						<tr>
+							{columns.map((column) => (
+								<th scope="col" class={column.class}>
+									{column.label}
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((row) => (
+							<tr>
+								{columns.map((column) => (
+									<td class={column.class}>{row[column.key]}</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</>
+			) : (
+				<slot />
+			)
+		}
+	</table>
+</div>

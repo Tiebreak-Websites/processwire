@@ -1,0 +1,13 @@
+---
+/**
+ * One Carousel slide (an <li>). class: e.g. "basis-[calc((100%_-_1rem)/2)]" for two per view
+ * with the default gap-4.
+ *
+ * <CarouselItem><img src="/a.jpg" alt="…" /></CarouselItem>
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"li">;
+---
+
+<li {...Astro.props}><slot /></li>

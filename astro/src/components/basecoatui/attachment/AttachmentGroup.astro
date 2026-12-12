@@ -1,0 +1,18 @@
+---
+/**
+ * A horizontally scrolling row of attachments (Basecoat `.attachment-group`), with scroll
+ * snapping and edge fades. label: the list's accessible name (required: it is focusable so
+ * keyboard users can scroll it). Put <Attachment as="li"> items in the slot.
+ *
+ * <AttachmentGroup label="Attached files">
+ *   <Attachment as="li" class="w-64" name="notes.pdf" meta="PDF · 1.2 MB" />
+ * </AttachmentGroup>
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"ul"> & { label: string };
+
+const { label, class: className, ...attrs } = Astro.props;
+---
+
+<ul class:list={["attachment-group", className]} tabindex="0" role="list" aria-label={label} {...attrs}><slot /></ul>

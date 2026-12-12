@@ -1,0 +1,23 @@
+---
+/**
+ * Scroll area: a region with a themed native scrollbar (`.scrollbar`). Give it a height or
+ * width with classes. label: its accessible name (focusable for keyboard scrolling).
+ * thin: the thin scrollbar.
+ * <ScrollArea label="Tags" class="h-72 w-48 rounded-md border">…</ScrollArea>
+ * https://basecoatui.com/components/scroll-area/
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"div"> & { label?: string; thin?: boolean; orientation?: "vertical" | "horizontal" };
+const { label, thin, orientation = "vertical", class: className, ...attrs } = Astro.props;
+---
+
+<div
+	class:list={["scrollbar", thin && "scrollbar-thin", orientation === "horizontal" ? "overflow-x-auto" : "overflow-y-auto", className]}
+	role="region"
+	tabindex="0"
+	aria-label={label}
+	{...attrs}
+>
+	<slot />
+</div>

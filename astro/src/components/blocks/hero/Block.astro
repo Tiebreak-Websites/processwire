@@ -12,11 +12,11 @@ const button = data.button ?? {};
 const buttonUrl = button.link_page?.path ?? button.link_url;
 ---
 
-<section class="bg-surface py-16 md:py-24">
+<section class="bg-muted py-16 md:py-24">
   <Container class="grid items-center gap-10 md:grid-cols-2">
     <div class="space-y-6">
       <h1 class="text-4xl font-bold tracking-tight text-balance md:text-6xl">{data.headline}</h1>
-      {data.text && <p class="text-lg text-muted">{data.text}</p>}
+      {data.text && <p class="text-lg text-muted-foreground">{data.text}</p>}
       {button.title && buttonUrl && <Cta title={button.title} url={buttonUrl} target={button.new_tab ? "_blank" : undefined} />}
     </div>
     <AstroImage image={image} className="h-auto w-full rounded-lg" sizes="(min-width: 48rem) 50vw, 100vw" priority />

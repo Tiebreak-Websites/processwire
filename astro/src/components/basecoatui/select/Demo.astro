@@ -1,0 +1,15 @@
+---
+import Select from "./Select.astro";
+---
+
+<Select
+	name="topic"
+	label="Topic"
+	placeholder="Choose a topic"
+	triggerClass="w-[180px]"
+	options={[
+		{ value: "sales", label: "Sales" },
+		{ value: "support", label: "Support" },
+		{ value: "press", label: "Press" },
+	]}
+/>

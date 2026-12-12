@@ -1,0 +1,62 @@
+---
+/**
+ * Select (Basecoat `.select`): a button opening a listbox, submitted with the form through a
+ * hidden input. For a plain native <select>, use NativeSelect.
+ * options: [{ value, label, disabled? }]; value: the selected one; placeholder: shown when
+ * nothing is selected; name: the form field; label: the trigger's accessible name.
+ * <Select name="topic" label="Topic" placeholder="Choose a topic" options={[{ value: "sales", label: "Sales" }, { value: "support", label: "Support" }]} />
+ * https://basecoatui.com/components/select/
+ */
+import type { HTMLAttributes } from "astro/types";
+import { uid } from "../utils";
+
+type Option = { value: string; label: string; disabled?: boolean };
+type Props = HTMLAttributes<"div"> & {
+	options: Option[];
+	value?: string;
+	name?: string;
+	placeholder?: string;
+	label?: string;
+	triggerClass?: string;
+};
+
+const { options = [], value, name, placeholder, label, triggerClass, id = uid("select"), class: className, ...attrs } = Astro.props;
+const selected = options.find((option) => option.value === value) ?? (placeholder ? undefined : options[0]);
+---
+
+<div id={id} class:list={["select", className]} data-placeholder={placeholder} {...attrs}>
+	<button
+		type="button"
+		class={triggerClass}
+		id={`${id}-trigger`}
+		aria-label={label}
+		aria-haspopup="listbox"
+		aria-expanded="false"
+		aria-controls={`${id}-listbox`}
+	>
+		<span>{selected?.label ?? placeholder}</span>
+		<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg>
+	</button>
+	<div id={`${id}-popover`} data-popover aria-hidden="true">
+		<div role="listbox" id={`${id}-listbox`} aria-orientation="vertical" aria-labelledby={`${id}-trigger`}>
+			{
+				options.map((option) => (
+					<div
+						role="option"
+						data-value={option.value}
+						aria-selected={option.value === selected?.value ? "true" : undefined}
+						aria-disabled={option.disabled ? "true" : undefined}
+					>
+						{option.label}
+					</div>
+				))
+			}
+		</div>
+	</div>
+	<input type="hidden" name={name} value={selected?.value ?? ""} />
+</div>
+
+<script>
+	import "basecoat-css/basecoat";
+	import "basecoat-css/select";
+</script>

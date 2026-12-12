@@ -1,0 +1,8 @@
+---
+import Slider from "./Slider.astro";
+---
+
+<div class="grid w-full max-w-sm gap-4">
+	<Slider aria-label="Volume" value="50" />
+	<Slider aria-label="Budget" min="0" max="1000" step="50" value="250" disabled />
+</div>

@@ -1,0 +1,20 @@
+---
+import NavigationMenu from "./NavigationMenu.astro";
+---
+
+<NavigationMenu
+	label="Demo"
+	current="/about/"
+	items={[
+		{ title: "Home", url: "/" },
+		{
+			title: "About",
+			url: "/about/",
+			children: [
+				{ title: "Team", url: "/about/team/", description: "The people behind the product." },
+				{ title: "Careers", url: "/about/careers/", description: "Open positions." },
+			],
+		},
+		{ title: "Contact", url: "/contact/" },
+	]}
+/>
