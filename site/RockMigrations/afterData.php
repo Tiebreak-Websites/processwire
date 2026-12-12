@@ -26,6 +26,10 @@ $rm->installModule('ProcessWebsiteSnapshots');
 // the page editor's Revisions tab
 $rm->installModule('WebsiteRevisions');
 
+// Passkeys, login links and two-factor authentication for the admin and the CMS app (with its
+// Tfa modules TfaAuthenticator and TfaEmailCode); Auth hands 2FA logins to it
+$rm->installModule('Login');
+
 // Containers added after websites were created (data-tables, globals and documents, 2026-12): every website gets
 // the ones it misses. New websites get them when they are saved (create-containers hook)
 foreach (wire()->pages->find('parent=1, template=website, include=all') as $website) {

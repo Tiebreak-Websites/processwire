@@ -60,6 +60,15 @@ export function NavUser() {
   /** One entry of src/data/user-menu.json; entries that don't apply render nothing */
   function renderItem(item: UserMenuItem, index: number) {
     switch (item.type) {
+      case "account": {
+        const ItemIcon = icons[item.icon]
+        return (
+          <DropdownMenuItem key={index} render={<Link to="/account" />}>
+            <ItemIcon />
+            {item.label}
+          </DropdownMenuItem>
+        )
+      }
       case "website-settings": {
         if (website?.role !== "admin") return null
         const ItemIcon = icons[item.icon]

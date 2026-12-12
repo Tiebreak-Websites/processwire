@@ -1,4 +1,4 @@
-import { IconApi, IconBook, IconLogout, IconServerCog, IconSettings, type Icon } from "@tabler/icons-react"
+import { IconApi, IconBook, IconLogout, IconServerCog, IconSettings, IconUser, type Icon } from "@tabler/icons-react"
 
 /**
  * Icons that data files (src/data/*.json) may name, by Tabler name (https://tabler.io/icons).
@@ -10,6 +10,7 @@ export const icons = {
   logout: IconLogout,
   "server-cog": IconServerCog,
   settings: IconSettings,
+  user: IconUser,
 } satisfies Record<string, Icon>
 
 export type IconName = keyof typeof icons

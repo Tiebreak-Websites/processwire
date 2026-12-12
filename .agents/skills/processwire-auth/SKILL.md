@@ -29,6 +29,10 @@ If this skill and the module docs disagree, the module docs win. Update this ski
   language" in `site/modules/Auth/AGENTS.md`; workflows in the `processwire-multilanguage` skill.
 - Auth endpoints: `/api/auth/{login,logout,me,session,csrf}/`. ApiRouter's `/api/*` hook
   skips `Auth::urlPath`.
+- Passkeys, login links and 2FA are the **Login** module (`site/modules/Login/AGENTS.md`,
+  `/api/login/…`), for the admin and the CMS app. A password login of a user with 2FA answers
+  `{ authenticated: false, twoFactor }` (not logged in); finish with `POST /api/login/two-factor/`.
+  Test users in the smoke test have no 2FA.
 - What a user may do is ProcessWire's own ACL: roles, permissions and template access.
   Never add access checks in endpoint code when a role, permission or template setting
   can express it.

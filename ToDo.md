@@ -1,5 +1,2 @@
-- Dashboard - masonry grid, widgets, widgets can eb anabled or disabled in dashboard settins, we can put a setting somewhere on dashboard
 - MCP
 - OAuth
-- Magic link login - only for existing users
-- Pass Keys login

@@ -31,6 +31,13 @@ Content-Type: application/json
 `email` is still accepted in place of `login` for older clients. Wrong credentials and
 unknown users both get `401 Invalid credentials`; ProcessWire's login throttle applies.
 
+**Two-factor authentication.** When `requiresTwoFactor($user)` (hookable; default
+`$user->hasTfa()`) is true, the password is checked without logging in and the response comes
+from the hookable `twoFactorLogin($user)`. The **Login** module provides it: `200` with
+`{ "success": true, "authenticated": false, "user": null, "access": null, "twoFactor": { "type": "authenticator"|"email", … } }`,
+and the client finishes with `POST /api/login/two-factor/` (see `site/modules/Login/AGENTS.md`).
+Without such a module the login is refused with `403`, so 2FA is never skipped.
+
 ### Login success response
 
 Same data as `/api/auth/me/` (below) plus `"success": true` and a fresh CSRF token, because
@@ -174,6 +181,7 @@ $auth->getRequestLanguage();          // Language|null|false: requested or defau
 
 $auth->hasValidCsrfToken(): bool;     // X-CSRF-Token header matches the session token
 $auth->getUserData($user): array;     // Data returned by /api/auth/me/ (hookable)
+$auth->loginResponse($user): array;   // /me/ data + success + new CSRF token: the response of every login (Passkeys, MagicLink use it too)
 $auth->requiresLogin('JsonApi'): bool; // Whether login is required for an API (from module config)
 $auth->sendCorsHeaders();       // Send Access-Control-* headers per module config
 $auth->validateApiKey(): bool;  // Bearer token: $config->apiKeys key, or a personal key (makes its user current)

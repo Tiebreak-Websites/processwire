@@ -60,7 +60,10 @@ export const meQueryOptions = queryOptions({
   staleTime: 5 * 60 * 1000,
 })
 
-/** `login` is an email address or a ProcessWire user name; Core decides which by the "@". */
+/**
+ * `login` is an email address or a ProcessWire user name; Core decides which by the "@".
+ * Logging in (password, passkey, login link, 2FA): `src/lib/login.ts`.
+ */
 export const loginSchema = z.object({
   login: z
     .string()
@@ -71,17 +74,6 @@ export const loginSchema = z.object({
 })
 
 export type LoginInput = z.infer<typeof loginSchema>
-
-const loginResponseSchema = meSchema.extend({
-  success: z.boolean(),
-  csrf: z.object({ tokenName: z.string(), tokenValue: z.string() }),
-})
-
-export async function login(input: LoginInput): Promise<Me> {
-  const data = await api.post("/api/auth/login/", input, loginResponseSchema)
-  setCsrfToken(data.csrf.tokenValue)
-  return meSchema.parse(data)
-}
 
 export async function logout() {
   await api.post("/api/auth/logout/", {})

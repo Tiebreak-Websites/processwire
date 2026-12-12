@@ -13,6 +13,8 @@ import userMenuJson from "./user-menu.json"
 const icon = z.enum(iconNames)
 
 const userMenuItemSchema = z.discriminatedUnion("type", [
+  /** The user's Account screen: passkeys and two-factor authentication (Core's Login module) */
+  z.object({ type: z.literal("account"), label: z.string(), icon }),
   /** The current website's settings page; only for website admins, only inside a website */
   z.object({ type: z.literal("website-settings"), label: z.string(), icon }),
   /** The ProcessWire admin, in a new tab; only for superusers (adminUrl from /api/me/websites/) */

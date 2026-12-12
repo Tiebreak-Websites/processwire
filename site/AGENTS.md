@@ -341,6 +341,10 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   widths per template; a field's own settings only while no other template uses it) or new
   fields of the block builder's kinds. Removing a field from a template deletes its values on
   the items; fields are never deleted.
+- **Logging in:** the Login module (`site/modules/Login/AGENTS.md`): passkeys, login links by
+  email (existing users only) and two-factor authentication (authenticator app with recovery
+  codes, or codes by email; ProcessWire's Tfa) for the admin and the CMS app alike,
+  `/api/login/…`. Auth's password login hands 2FA users to it.
 - Endpoints validate input with the Validation module (`processwire-validation` skill).
 - Configuration comes from environment variables, read only in `site/config.php`
   (`.env.example`).
@@ -370,5 +374,6 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Block builder | `site/modules/BlocksBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |
 | Website snapshots | `site/modules/WebsiteSnapshots` (`/api/website-snapshots/`, abilities, Setup → Website snapshots; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Revisions of pages and documents | `site/modules/WebsiteRevisions` (`/api/website-revisions/`, abilities, the page editor's Revisions tab; installed everywhere by `site/RockMigrations/afterData.php`) |
+| Passkeys, login links, 2FA | `site/modules/Login` (`/api/login/`, admin login form and Profile, CMS login and Account; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Blocks on pages (CMS app) | `site/modules/Blocks` (`/api/blocks/`; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Later: MCP, OAuth | `site/modules/Mcp`, `site/modules/Oauth` (not installed yet) |

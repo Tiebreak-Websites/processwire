@@ -29,6 +29,8 @@ namespace ProcessWire;
  * @method array getUserData(User $user) Data returned for the user by /api/auth/me/ and /api/auth/login/ (hookable)
  * @method User|false|null authenticateBearer(string $token) Other Bearer tokens (OAuth module): User, false (invalid), null (not ours) (hookable)
  * @method string wwwAuthenticate(string $error) WWW-Authenticate header value for 401 responses (hookable)
+ * @method bool requiresTwoFactor(User $user) Whether a password login must also give a 2FA code (hookable)
+ * @method array|null twoFactorLogin(User $user) The 2FA step of a password login; null: refused (Login module hooks it)
  */
 class Auth extends WireData implements Module, ConfigurableModule {
 
@@ -740,6 +742,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 			'paths' => [
 				"{$base}login/" => ['post' => [
 					'tags' => $tag, 'summary' => 'Log in', 'security' => [new \stdClass()],
+					'description' => 'With two-factor authentication on for the user, a right password answers 200 with authenticated false and twoFactor (not logged in yet): finish with POST /api/login/two-factor/ (Login module). Without a module that handles 2FA, 403.',
 					'requestBody' => ['required' => true] + $json([
 						'type' => 'object', 'required' => ['login', 'password'],
 						'properties' => [
@@ -757,6 +760,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 						]),
 						'400' => $error('Missing credentials'),
 						'401' => $error('Invalid credentials'),
+						'403' => $error('Two-factor authentication needed but not available'),
 						'415' => $error('Content-Type must be application/json'),
 					],
 				]],
@@ -863,6 +867,24 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		$session = $this->wire()->session;
 		$user    = $this->wire()->users->get('include=all, ' . ($byEmail ? 'email=' : 'name=') . $san->selectorValue($value));
 
+		// Two-factor authentication: check the password without logging in, then hand over
+		// to the module that asks for the code (Login). Without one, refuse: never skip 2FA.
+		if ($user->id && $this->requiresTwoFactor($user)) {
+			if (!$this->authenticateOnly($user, $password)) {
+				$this->json(['success' => false, 'message' => 'Invalid credentials'], 401);
+				return;
+			}
+			$response = $this->twoFactorLogin($user);
+			if ($response === null) {
+				$this->json(['success' => false, 'message' => 'This account uses two-factor authentication. Log in in the ProcessWire admin.'], 403);
+				return;
+			}
+			$status = (int) ($response['status'] ?? 200);
+			unset($response['status']);
+			$this->json($response, $status >= 200 && $status < 600 ? $status : 200);
+			return;
+		}
+
 		// $session->login() applies ProcessWire's login throttle and hooks.
 		if (!$user->id || !$session->login($user->name, $password)) {
 			$this->json(['success' => false, 'message' => 'Invalid credentials'], 401);
@@ -870,12 +892,62 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		}
 
 		$this->applyRequestLanguage();
+		$this->json($this->loginResponse($this->wire()->user));
+	}
 
-		// ProcessWire resets CSRF tokens on login, so return the new one.
-		$csrf = $session->CSRF();
-		$this->json(['success' => true, 'authenticated' => true] + $this->getUserData($this->wire()->user) + [
+	/**
+	 * Whether the user must enter a 2FA code after the password (hook after to change)
+	 *
+	 * Default: the user turned on a ProcessWire Tfa method ($user->hasTfa()). The Login module
+	 * also applies ProcessLogin's "Force two-factor authentication" for roles.
+	 */
+	public function ___requiresTwoFactor(User $user): bool {
+		return (bool) $user->hasTfa();
+	}
+
+	/**
+	 * The 2FA step of a password login, for a user whose password was right (hook to provide it)
+	 *
+	 * Return the response to send (e.g. `{ success: true, authenticated: false, twoFactor: {…} }`)
+	 * with the user not logged in yet, or null when no module handles 2FA: then the login is
+	 * refused (403), so 2FA is never skipped. A `status` key (removed from the response) sets
+	 * the HTTP status of an error. The Login module hooks it.
+	 *
+	 * @return array|null
+	 */
+	public function ___twoFactorLogin(User $user): ?array {
+		return null;
+	}
+
+	/**
+	 * Check a password without logging in: login allowed, throttle, password
+	 */
+	protected function authenticateOnly(User $user, string $password): bool {
+		$session = $this->wire()->session;
+		try {
+			return $session->allowLogin($user->name, $user)
+				&& $session->allowLoginAttempt($user->name)
+				&& $session->authenticate($user, $password);
+		} catch (WireException $e) {
+			return false; // login throttle
+		}
+	}
+
+	/**
+	 * Response of a successful login: the /me/ data plus the new CSRF token
+	 *
+	 * ProcessWire resets CSRF tokens on login, so the response carries the new one. Used by
+	 * POST /api/auth/login/ and by modules that log in another way (Passkeys, MagicLink), so
+	 * every login answers the same.
+	 *
+	 * @param User $user The user just logged in
+	 * @return array
+	 */
+	public function loginResponse(User $user): array {
+		$csrf = $this->wire()->session->CSRF();
+		return ['success' => true, 'authenticated' => true] + $this->getUserData($user) + [
 			'csrf' => ['tokenName' => $csrf->getTokenName(), 'tokenValue' => $csrf->getTokenValue()],
-		]);
+		];
 	}
 
 	/** POST /api/auth/logout/  header: X-CSRF-Token */

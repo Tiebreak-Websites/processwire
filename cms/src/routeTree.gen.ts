@@ -14,6 +14,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSiteRouteRouteImport } from './routes/_app/$site/route'
+import { Route as AppAccountRouteImport } from './routes/_app/account'
+import { Route as LoginLinkRouteImport } from './routes/login_.link'
 import { Route as AppSiteIndexRouteImport } from './routes/_app/$site/index'
 import { Route as AppSiteBlocksRouteRouteImport } from './routes/_app/$site/blocks/route'
 import { Route as AppSiteCollectionBuilderRouteRouteImport } from './routes/_app/$site/collection-builder/route'
@@ -67,6 +69,16 @@ const AppSiteRouteRoute = AppSiteRouteRouteImport.update({
   id: '/$site',
   path: '/$site',
   getParentRoute: () => AppRoute,
+} as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppRoute,
+} as any)
+const LoginLinkRoute = LoginLinkRouteImport.update({
+  id: '/login_/link',
+  path: '/login/link',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppSiteIndexRoute = AppSiteIndexRouteImport.update({
   id: '/',
@@ -226,6 +238,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/$site': typeof AppSiteRouteRouteWithChildren
+  '/account': typeof AppAccountRoute
+  '/login/link': typeof LoginLinkRoute
   '/$site/blocks': typeof AppSiteBlocksRouteRouteWithChildren
   '/$site/collection-builder': typeof AppSiteCollectionBuilderRouteRouteWithChildren
   '/$site/data-tables': typeof AppSiteDataTablesRouteRouteWithChildren
@@ -259,6 +273,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
+  '/account': typeof AppAccountRoute
+  '/login/link': typeof LoginLinkRoute
   '/': typeof AppIndexRoute
   '/$site/settings': typeof AppSiteSettingsRoute
   '/$site': typeof AppSiteIndexRoute
@@ -288,6 +304,8 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/_app/$site': typeof AppSiteRouteRouteWithChildren
+  '/_app/account': typeof AppAccountRoute
+  '/login_/link': typeof LoginLinkRoute
   '/_app/': typeof AppIndexRoute
   '/_app/$site/blocks': typeof AppSiteBlocksRouteRouteWithChildren
   '/_app/$site/collection-builder': typeof AppSiteCollectionBuilderRouteRouteWithChildren
@@ -326,6 +344,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/$site'
+    | '/account'
+    | '/login/link'
     | '/$site/blocks'
     | '/$site/collection-builder'
     | '/$site/data-tables'
@@ -359,6 +379,8 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/no-access'
+    | '/account'
+    | '/login/link'
     | '/'
     | '/$site/settings'
     | '/$site'
@@ -387,6 +409,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/_app/$site'
+    | '/_app/account'
+    | '/login_/link'
     | '/_app/'
     | '/_app/$site/blocks'
     | '/_app/$site/collection-builder'
@@ -423,6 +447,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   NoAccessRoute: typeof NoAccessRoute
+  LoginLinkRoute: typeof LoginLinkRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -461,6 +486,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$site'
       preLoaderRoute: typeof AppSiteRouteRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/account': {
+      id: '/_app/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/login_/link': {
+      id: '/login_/link'
+      path: '/login/link'
+      fullPath: '/login/link'
+      preLoaderRoute: typeof LoginLinkRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/$site/': {
       id: '/_app/$site/'
@@ -826,11 +865,13 @@ const AppSiteRouteRouteWithChildren = AppSiteRouteRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppSiteRouteRoute: typeof AppSiteRouteRouteWithChildren
+  AppAccountRoute: typeof AppAccountRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppSiteRouteRoute: AppSiteRouteRouteWithChildren,
+  AppAccountRoute: AppAccountRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
@@ -840,6 +881,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   NoAccessRoute: NoAccessRoute,
+  LoginLinkRoute: LoginLinkRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
