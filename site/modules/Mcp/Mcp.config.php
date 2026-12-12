@@ -27,14 +27,14 @@ class McpConfig extends ModuleConfig {
 		$f->label = $this->_('Connecting');
 		$f->icon = 'plug';
 		$f->value = '<p>' . sprintf($this->_('Server URL: %s'), "<code>$url</code>") . '</p><p>'
-			. $this->_('Users need the "mcp-use" permission (through a role) and a personal API key: edit the user and choose "Generate a key". Clients send it as "Authorization: Bearer pwk_…".') . '</p><p>'
+			. $this->_('Users get the role "ai-agent" (permission "mcp-use") to connect an AI app; it acts as them, on their websites. For an AI agent, make a separate user with "ai-agent", a website role and its websites. They connect with OAuth (the Oauth module: a sign-in window in the CMS app) or a personal API key ("Authorization: Bearer pwk_…"). The "AI & MCP" tab of each user explains the steps.') . '</p><p>'
 			. $this->_('Content tools come from templates with an "mcp" setting in their RockMigrations file, e.g. \'mcp\' => [\'find\', \'get\', \'create\', \'update\']. Other tools are abilities with \'mcp\' => true.') . '</p>';
 		$inputfields->add($f);
 
 		$f = $modules->get('InputfieldText');
 		$f->attr('name', 'serverTitle');
 		$f->label = $this->_('Server title');
-		$f->description = $this->_('Name shown in MCP clients. Default: the host name.');
+		$f->description = $this->_('Name shown in MCP clients (Claude, ChatGPT…). Default: the CMS app\'s name ($config->cmsName, VITE_CMS_NAME), else the host name.');
 		$inputfields->add($f);
 
 		$f = $modules->get('InputfieldTextarea');

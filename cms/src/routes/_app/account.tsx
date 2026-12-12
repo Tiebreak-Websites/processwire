@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, stripSearchParams, useNavigate } from "@tanstack/react-router"
 import { IconDots, IconKey, IconPencil, IconPlus, IconShieldCheck, IconTrash } from "@tabler/icons-react"
 import { useState, type ReactNode } from "react"
+import { z } from "zod"
 
+import { AiApps } from "@/components/account/ai-apps"
 import { PageHeader } from "@/components/page-header"
 import {
   AlertDialog,
@@ -26,6 +28,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { ApiError } from "@/lib/api"
 import { formatDate, formatDateTime } from "@/lib/format"
@@ -51,11 +54,16 @@ import {
 } from "@/lib/login"
 
 /**
- * The user's own sign-in settings: passkeys and two-factor authentication. The same as the
- * Passkeys section and the 2FA field of the ProcessWire admin's Profile (Core's Login module).
+ * The user's own account: how they log in (Sign-in: passkeys, two-factor authentication) and
+ * their AI apps (AI apps: connecting Claude, ChatGPT… to the MCP server, connected apps). The
+ * same as the admin's Profile (passkeys, 2FA) and the user editor's "AI & MCP" tab.
  */
+const searchSchema = z.object({ tab: z.enum(["sign-in", "ai"]).catch("sign-in").default("sign-in") })
+
 export const Route = createFileRoute("/_app/account")({
   staticData: { title: "Account" },
+  validateSearch: searchSchema,
+  search: { middlewares: [stripSearchParams({ tab: "sign-in" })] },
   component: AccountPage,
 })
 
@@ -63,13 +71,26 @@ const errorText = (error: unknown) => (error instanceof ApiError ? error.message
 
 function AccountPage() {
   const { data: methods } = useQuery(loginMethodsQueryOptions)
+  const { tab } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
   return (
     <>
-      <PageHeader title="Account" description="How you log in: passkeys and two-factor authentication." />
-      <div className="grid max-w-3xl gap-6">
-        {methods?.passkeys && <PasskeysCard />}
-        <TwoFactorCard />
-      </div>
+      <PageHeader title="Account" description="How you log in, and the AI apps that work on your websites." />
+      <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as "sign-in" | "ai" }, replace: true })} className="gap-6">
+        <TabsList>
+          <TabsTrigger value="sign-in">Sign-in</TabsTrigger>
+          <TabsTrigger value="ai">AI apps</TabsTrigger>
+        </TabsList>
+        <TabsContent value="sign-in">
+          <div className="grid max-w-3xl gap-6">
+            {methods?.passkeys && <PasskeysCard />}
+            <TwoFactorCard />
+          </div>
+        </TabsContent>
+        <TabsContent value="ai">
+          <AiApps />
+        </TabsContent>
+      </Tabs>
     </>
   )
 }

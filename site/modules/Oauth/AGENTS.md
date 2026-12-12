@@ -1,11 +1,12 @@
 # Oauth (title: OAuth)
 
-OAuth 2.1 authorization server for the **MCP servers** (`/api/mcp/`, a website's
-`/api/cms/mcp/{site}/`), following the MCP authorization spec. Lets clients that only speak
-OAuth (Claude.ai and ChatGPT connectors) connect as the person who approves it. **Optional:**
-without it, Auth works with API keys only. The class is `Oauth` so routes are `/api/oauth/…`.
-Workflows: the `processwire-oauth` skill (the module) and `processwire-ai-agents` (connecting
-AI apps and agent users).
+OAuth 2.1 authorization server for the network's **MCP server** (`/api/mcp/`), following the
+MCP authorization spec. Lets clients that only speak OAuth (Claude.ai and ChatGPT connectors)
+and those that prefer it (Claude Code, Cursor) connect as the person who approves it.
+**Optional:** without it, Auth works with API keys only. The class is `Oauth` so routes are
+`/api/oauth/…`. Installed everywhere by `site/RockMigrations/afterData.php`. Workflows: the
+`processwire-oauth` skill (the module) and `processwire-mcp` (connecting AI apps, agent
+accounts).
 
 ## How a client connects
 
@@ -13,19 +14,22 @@ AI apps and agent users).
    `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/{path}"`
    (Auth's header, extended by `hooks/www-authenticate.php`).
 2. It reads that **protected resource metadata** (RFC 9728) and the **authorization server
-   metadata** at `/.well-known/oauth-authorization-server` (RFC 8414).
+   metadata** at `/.well-known/oauth-authorization-server` (RFC 8414). Fallbacks for clients
+   that look elsewhere: `/.well-known/oauth-protected-resource` (no path: the `/api/mcp/`
+   server), `/.well-known/oauth-authorization-server/{path}` and
+   `/.well-known/openid-configuration` (the same server metadata).
 3. It **registers** (`POST /api/oauth/register/`, RFC 7591; public client, no secret).
 4. It sends the person to **`/api/oauth/authorize/`** (code flow, PKCE S256 required,
-   `resource` = the MCP server URL). Core keeps the request and redirects to the **consent
-   screen in the app of that server**: Office (`OFFICE_URL`) for `/api/mcp/`, the CMS
-   (`CMS_URL`) for a website. Core stays headless.
-5. The person logs in there, sees "Connect Claude? It wants to read and change the pages… as
-   you" and allows or denies (`GET`/`POST /api/oauth/requests/{id}/`). Only users with the
-   server's permission can allow; the app shows why otherwise:
-   - a **person** connecting their own AI app: role `cms-ai-user` (`cms-mcp-use`) or
-     `office-ai-user` (`mcp-use`), plus their usual roles;
-   - a **dedicated agent user** (`cms-ai-agent` / `office-ai-agent`): an admin logs in as it on
-     the consent screen.
+   `resource` = the MCP server URL; a client that leaves `resource` out gets `/api/mcp/`). Core
+   keeps the request and redirects to the **consent screen in the CMS app**
+   (`$config->cmsUrl` + `/oauth/consent?request=…`, `cms/src/routes/oauth.consent.tsx`). Core
+   stays headless.
+5. The person logs in there (password, passkey, login link, 2FA: the Login module), sees
+   "Connect Claude? … On these websites: …" and allows or denies (`GET`/`POST
+   /api/oauth/requests/{id}/`; the GET returns the client, the server, the user, the websites the
+   app will reach and whether the user may allow). Only users with the role `ai-agent`
+   (`mcp-use`) can allow. For an account made for an AI agent, an admin logs in as that user on
+   the consent screen (a private window, so the app doesn't act as the admin).
 6. The client exchanges the code at **`/api/oauth/token/`** (form data, PKCE verifier) for an
    access token (`pwo_…`, 1 hour) and a refresh token (`pwr_…`, 30 days, rotates on use).
 7. It calls the MCP server with `Authorization: Bearer pwo_…`; Auth's `authenticateBearer`
@@ -34,8 +38,8 @@ AI apps and agent users).
 ## Rules
 
 - **Tokens are bound to one MCP server** (resource indicator, RFC 8707): a token works only on
-  the exact path it was issued for. On another website, on `/api/mcp/` or on `/api/pw/` it is
-  `401 invalid_token`. This is the hard separation between application and website agents.
+  the exact path it was issued for (`/api/mcp/`). On `/api/pw/` or any other API it is
+  `401 invalid_token`. Which websites a token reaches is its user's (Websites field, role).
 - Only SHA-256 hashes of codes, requests and tokens are stored. Codes and requests live 10
   minutes and are single use; a wrong PKCE verifier burns the code.
 - Times are written and compared with PHP's clock only (`sqlTime()`), never SQL `NOW()`.
@@ -43,8 +47,8 @@ AI apps and agent users).
   `oauth:{client name}`.
 - Expired grants, dead tokens and clients nothing uses after 30 days are removed on authorize
   and token requests (`cleanup()`).
-- **Which servers exist** comes from `Mcp::serverAt($path)` (hookable; Cms adds
-  `hooks/mcp-server-at.php`). A new MCP server elsewhere becomes an OAuth resource by hooking it.
+- **Which servers exist** comes from `Mcp::serverAt($path)` (hookable). A new MCP server
+  elsewhere becomes an OAuth resource by hooking it.
 
 ## Endpoints
 
@@ -60,19 +64,20 @@ AI apps and agent users).
 | GET | `/api/oauth/connections/` | The user's connected apps (`?all=1` for superusers) |
 | DELETE | `/api/oauth/connections/{id}/` | Disconnect (UserAdmin disconnects another user's app with `Oauth::disconnect($id, $user)`, `/api/user-admin/users/{id}/connections/`) |
 
-Office and the CMS show these as **Connected apps** in the user menu (a dialog,
-`components/connected-apps-dialog.tsx`) for users who may connect apps there; superusers can
-switch to everyone's.
+The CMS app shows them under **Account → AI apps** (`components/account/ai-apps.tsx`); the
+admin's user editor on the user's **AI & MCP** tab (Mcp module), where an admin can
+disconnect them.
 
 `/api/oauth/` is added to Auth's **Public paths** on install (the endpoints check login
 themselves where needed).
 
 ## Requirements
 
-- **`.htaccess` exception for `/.well-known`** (section 5A, already in P3's `.htaccess`):
-  ProcessWire's default blocks paths starting with a dot. On nginx/Caddy allow
-  `/.well-known/oauth-*` to reach `index.php`.
-- `OFFICE_URL` / `CMS_URL` (Framework) for the consent screens; the apps' `routes/oauth/consent.tsx`.
+- **`.htaccess` exception for `/.well-known`**: section 5A's dotfile `FilesMatch` excludes
+  `.well-known` (Apache sees `.well-known` as the file name of a path that doesn't exist, and
+  denied it with 403), and the rewrite rule that blocks dot paths skips it. On nginx/Caddy allow
+  `/.well-known/oauth-*` and `/.well-known/openid-configuration` to reach `index.php`.
+- `CMS_URL` (`$config->cmsUrl`) for the consent screen, `cms/src/routes/oauth.consent.tsx`.
 - HTTPS in production (OAuth 2.1). Redirect URIs must be https or http on localhost.
 - AutoloadHooks passes handler return values on (path hooks answer with them).
 
@@ -84,4 +89,4 @@ themselves where needed).
 | `api/` | Endpoints above; `token.form.php` and `revoke.form.php` take form data |
 | `hooks/authenticate-bearer.php` | `Auth::authenticateBearer`: access tokens → user |
 | `hooks/www-authenticate.php` | `Auth::wwwAuthenticate`: `resource_metadata` on MCP paths |
-| `hooks/well-known-*.php` | Discovery documents (URL hooks) |
+| `hooks/well-known-*.php` | Discovery documents (URL hooks), with the fallbacks above |

@@ -22,8 +22,8 @@ reviewed and deployed like the rest of the schema.
 
 Safety rules:
 
-- New pages are saved as **unpublished drafts**, unless the assistant is asked to publish and
-  the user has publish permission.
+- New pages are saved **hidden**: published, but only front ends in development (`?env=dev`)
+  show them. They go public when the assistant is asked to unhide them.
 - **Trash** moves pages to the trash, where an editor can restore them. Nothing is deleted
   permanently.
 - Images and files can be added from public web addresses. Addresses inside your own network

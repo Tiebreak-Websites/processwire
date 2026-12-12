@@ -7,12 +7,12 @@ use Abilities\Ability;
 /**
  * One MCP server served by the Mcp module's JSON-RPC handler (Mcp::handleHttp())
  *
- * The system server (POST /api/mcp/) serves the application's tools; other modules serve
- * their own tool sets on their own endpoints (the Cms module: one server per website at
- * POST /api/cms/mcp/{site}/). Each server decides who may connect (a permission) and which
- * abilities are its tools, so agents of one server never see the tools of another.
+ * The system server (POST /api/mcp/) is the network's server: every website, scoped per user
+ * by their Websites field and website role. Another module could serve its own tool set on its
+ * own endpoint; each server decides who may connect (a permission) and which abilities are its
+ * tools, so agents of one server never see the tools of another.
  *
- * An ability belongs to a server through its "mcp" option: 'mcp' => ['server' => 'cms'].
+ * An ability belongs to a server through its "mcp" option: 'mcp' => ['server' => 'name'].
  * Without it, it belongs to the system server.
  *
  * Copyright 2026 by Ivan Milincic

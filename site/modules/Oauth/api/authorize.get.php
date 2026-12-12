@@ -6,8 +6,8 @@ namespace ProcessWire;
  * Start an authorization
  *
  * OAuth 2.1 authorization endpoint (code flow, PKCE S256 required, resource = the MCP server's
- * URL). Redirects the browser to the consent screen in the app that serves that server (Office
- * for /api/mcp/, the CMS app for a website), or back to the client with an error.
+ * URL; without it, /api/mcp/). Redirects the browser to the consent screen in the CMS app
+ * ($config->cmsUrl/oauth/consent), or back to the client with an error.
  */
 
 // site/modules/Oauth/api/authorize.get.php → GET /api/oauth/authorize/

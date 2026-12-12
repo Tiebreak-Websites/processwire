@@ -1,24 +1,22 @@
 # OAuth
 
-Lets AI apps that sign in with OAuth (Claude.ai and ChatGPT connectors, and others) connect to
-this site's MCP servers: the application's (`/api/mcp/`) and each website's
-(`/api/cms/mcp/{site}/`). Optional: without it, connections use personal API keys.
+OAuth 2.1 sign-in for the MCP server (`/api/mcp/`), so AI apps that only speak OAuth (Claude,
+ChatGPT connectors) and apps that prefer it (Claude Code, Cursor) connect as the person who
+allows them. Optional: without it, connections use personal API keys.
 
 ## Install
 
-Modules → Refresh → Install **OAuth**. It needs the Auth, ApiRouter, Mcp and Framework modules,
-`OFFICE_URL` and/or `CMS_URL` in `.env` (the consent screens live in those apps) and HTTPS.
+Installed everywhere by `site/RockMigrations/afterData.php`. It needs the Auth, ApiRouter,
+AutoloadHooks and Mcp modules, `CMS_URL` in `.env` (the consent screen is the CMS app's
+`/oauth/consent`) and HTTPS. `/.well-known/` must reach `index.php` (the `.htaccess` allows it;
+on nginx/Caddy allow `/.well-known/oauth-*` and `/.well-known/openid-configuration`).
 
-## Connecting an app
+## Use
 
-In the AI app, add a connector with the MCP server's URL, e.g.
-`https://core.example.com/api/cms/mcp/acme/`. The app opens a browser window: log in to the
-CMS (or Office), check what it asks for, and click **Allow**. Everything the app does is
-recorded as you.
+A user with the role `ai-agent` adds the MCP server's
+address (`https://core.example.com/api/mcp/`) to their AI app. The app opens a browser window:
+log in to the CMS, check which websites it will reach, and click **Allow**. Connected apps are
+under Account → AI apps in the CMS and on the user's "AI & MCP" tab in the admin, where they
+can be disconnected. Everything the app does is in Setup → Logs → mcp.
 
-Only accounts allowed to use that MCP server can allow a connection.
-
-## Disconnecting
-
-`GET /api/oauth/connections/` lists your connected apps; `DELETE /api/oauth/connections/{id}/`
-disconnects one. Removing the person's access (roles) also stops the app.
+Details: [AGENTS.md](AGENTS.md).

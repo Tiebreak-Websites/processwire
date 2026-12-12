@@ -34,13 +34,15 @@ export function useWebsiteLanguages(names?: string[]): Language[] {
 
 /** The language being edited on the current website, or null outside a website or with one language */
 export function useEditLanguage(): EditLanguage | null {
+  const website = useCurrentWebsite()
   const languages = useWebsiteLanguages()
   const { lang } = useSearch({ strict: false }) as { lang?: string }
   return useMemo(() => {
-    if (languages.length < 2) return null
+    // Screens of no website (Account) edit no content: no language to choose
+    if (!website || languages.length < 2) return null
     const language = languages.find((l) => l.name === lang) ?? languages[0]
     return { language, languages, isDefault: language === languages[0] }
-  }, [languages, lang])
+  }, [website, languages, lang])
 }
 
 /** Plain text of a value for hints and summaries: tags removed, spaces collapsed */

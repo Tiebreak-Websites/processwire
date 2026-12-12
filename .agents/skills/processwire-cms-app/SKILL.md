@@ -52,10 +52,14 @@ this skill.
    switch a view go above the content; several things of one kind get a tab each with its
    own URL (the Menus screen).
 5. **Sidebar** (`components/app-sidebar.tsx`) lists what Core lists in `/api/me/websites/`;
-   nothing is configured in the app. The **user menu** is `src/data/user-menu.json` (zod in
-   `src/data/index.ts`, icons in `src/lib/icons.ts`); `developer-link` entries (Core URLs
-   through `apiUrl()`) show only to developers (`isDeveloper()`: superuser + `developer` role);
-   `admin` and `docs` use `adminUrl` / `docsUrl` from `/api/me/websites/` (hidden when null).
+   nothing is configured in the app. Its **top menu** (`components/website-switcher.tsx`) is
+   where you go: **Account** and the **ProcessWire admin** (superusers: `adminUrl` from
+   `/api/me/websites/`, new tab) first, then the websites; on screens of no website (Account)
+   the header names the screen instead of a website. The **user menu** at the bottom is about
+   the user (Account again, settings, docs, theme, log out): `src/data/user-menu.json` (zod in `src/data/index.ts`, icons in `src/lib/icons.ts`);
+   `developer-link` entries (Core URLs through `apiUrl()`) show only to developers
+   (`isDeveloper()`: superuser + `developer` role); `docs` uses `docsUrl` from
+   `/api/me/websites/` (hidden when null).
    Developer-only screens (Blocks, Collections: the collection builder) show their sidebar item and content only
    when `isDeveloper(me)`; the layout route renders an `Empty` explanation otherwise. Core
    checks again (the builder modules answer 403).

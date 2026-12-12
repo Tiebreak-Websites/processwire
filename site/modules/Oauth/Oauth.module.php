@@ -5,10 +5,10 @@ namespace ProcessWire;
 /**
  * Oauth (title: OAuth)
  *
- * OAuth 2.1 authorization server for the MCP servers (MCP authorization spec): lets clients
- * that only speak OAuth (Claude.ai and ChatGPT connectors…) connect to /api/mcp/ and the
- * websites' /api/cms/mcp/{site}/ as the person who approves it. Optional: without it Auth
- * works with API keys only.
+ * OAuth 2.1 authorization server for the MCP server (MCP authorization spec): lets clients
+ * that only speak OAuth (Claude.ai and ChatGPT connectors, Claude Code, Cursor…) connect to
+ * /api/mcp/ as the person who approves it, on the CMS app's consent screen. Optional: without
+ * it Auth works with API keys only.
  *
  *   OAuth.module.php    module class (this file): clients, grants, tokens, metadata
  *   api/                ApiRouter endpoints → /api/oauth/…
@@ -29,12 +29,11 @@ namespace ProcessWire;
  *
  * - Authorization code flow with PKCE (S256 only), public clients (no secrets).
  * - Every token is bound to one MCP server (resource indicator, RFC 8707) and only works
- *   on that server's URL: a token for one website can't be used on another, on /api/mcp/ or
- *   on /api/pw/.
+ *   on that server's URL: it can't be used on /api/pw/ or any other API.
  * - Access tokens (pwo_…) live 1 hour, refresh tokens (pwr_…) 30 days and rotate on use.
  *   Only SHA-256 hashes are stored.
- * - The consent screen is in the front end (Office for the system server, the CMS app for a
- *   website), so Core stays headless.
+ * - The consent screen is in the CMS app ($config->cmsUrl, /oauth/consent), so Core stays
+ *   headless. A client that sends no `resource` gets the MCP server at /api/mcp/.
  *
  * Copyright 2026 by Ivan Milincic
  *
@@ -64,7 +63,7 @@ class Oauth extends WireData implements Module {
 			'icon' => 'key',
 			'singular' => true,
 			'autoload' => false,
-			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'Auth', 'ApiRouter', 'AutoloadHooks', 'Mcp', 'Framework'],
+			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'Auth', 'ApiRouter', 'AutoloadHooks', 'Mcp'],
 		];
 	}
 
@@ -115,6 +114,8 @@ class Oauth extends WireData implements Module {
 	 */
 	public function serverAt(string $pathOrUrl): ?array {
 		$path = $pathOrUrl;
+		// Some clients name the server without the trailing slash or with the site's origin only
+		if ($path === '' || rtrim($path, '/') === $this->issuer()) $path = rtrim($this->wire()->config->urls->root, '/') . '/api/mcp/';
 		if (preg_match('#^https?://#i', $pathOrUrl)) {
 			$parts = parse_url($pathOrUrl);
 			$issuer = parse_url($this->issuer());
@@ -130,7 +131,7 @@ class Oauth extends WireData implements Module {
 		return $server ? $server + ['path' => $path] : null;
 	}
 
-	/** Path of the current request ("/api/cms/mcp/acme/") */
+	/** Path of the current request ("/api/mcp/") */
 	public function requestPath(): string {
 		$path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 		return '/' . trim($path, '/') . '/';
@@ -214,15 +215,14 @@ class Oauth extends WireData implements Module {
 		if (($query['code_challenge_method'] ?? '') !== 'S256' || !preg_match('/^[A-Za-z0-9_-]{43,128}$/', $challenge)) {
 			return $back('invalid_request', 'PKCE with code_challenge_method=S256 is required');
 		}
+		// RFC 8707: clients should name the MCP server; without it, the network's server
 		$server = $this->serverAt((string) ($query['resource'] ?? ''));
 		if (!$server) return $back('invalid_target', 'resource must be the URL of an MCP server of this site');
 		$scope = trim((string) ($query['scope'] ?? '')) ?: self::scope;
 		if ($scope !== self::scope) return $back('invalid_scope', 'Only the "mcp" scope');
 
-		/** @var Framework $framework */
-		$framework = $this->wire()->modules->get('Framework');
-		$app = $server['app'] === 'cms' ? $framework->cmsUrl() : $framework->officeUrl();
-		if (!$app) return $back('server_error', 'The app that shows the consent screen has no URL (OFFICE_URL / CMS_URL)');
+		$app = $this->consentAppUrl($server['app']);
+		if (!$app) return $back('server_error', 'The app that shows the consent screen has no URL ($config->cmsUrl / CMS_URL)');
 
 		$id = bin2hex(random_bytes(24));
 		$this->exec(
@@ -232,6 +232,15 @@ class Oauth extends WireData implements Module {
 				':resource' => $server['path'], ':scope' => $scope, ':state' => $state]
 		);
 		return $app . 'oauth/consent?request=' . $id;
+	}
+
+	/**
+	 * Base URL (with a trailing slash) of the app that shows the consent screen: the CMS app
+	 * ($config->cmsUrl). Hook-free on purpose: one app per site.
+	 */
+	public function consentAppUrl(string $app = 'cms'): string {
+		$url = rtrim((string) $this->wire()->config->get('cmsUrl'), '/');
+		return $url !== '' ? "$url/" : '';
 	}
 
 	/**
@@ -245,10 +254,15 @@ class Oauth extends WireData implements Module {
 		$server = $this->serverAt($grant['resource']);
 		if (!$client || !$server) throw new OAuthException('invalid_request', 'This request is no longer valid', 404);
 		$user = $this->wire()->user;
+		/** @var Mcp $mcp */
+		$mcp = $this->wire()->modules->get('Mcp');
+		$info = $mcp->connectInfo($user);
 		return [
 			'client' => ['name' => $client['name'], 'uri' => $client['uri'] ?: null, 'redirectHost' => parse_url($grant['redirect_uri'], PHP_URL_HOST)],
 			'server' => ['id' => $server['id'], 'title' => $server['title'], 'app' => $server['app'], 'url' => $this->issuer() . $server['path']],
-			'user' => ['name' => $user->name],
+			'user' => ['name' => $user->name, 'email' => (string) $user->email],
+			// What the app will reach: the user's websites and role there
+			'websites' => $info['websites'],
 			'allowed' => $user->hasPermission($server['permission']),
 			'expires' => date('c', strtotime($grant['expires'])),
 		];

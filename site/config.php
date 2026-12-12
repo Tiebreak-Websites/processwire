@@ -51,6 +51,10 @@ $config->httpHosts = array_values(array_filter(array_map('trim', explode(',', (s
 // Origin of the CMS app (cms/), for modules that need it (CORS, links in emails)
 $config->cmsUrl = rtrim((string) env('CMS_URL', ''), '/');
 
+// Name of the CMS app (the same VITE_CMS_NAME the app shows): AI apps show it for the MCP
+// server, passkey providers next to the account
+$config->cmsName = trim((string) env('VITE_CMS_NAME', ''));
+
 // Origin of the documentation site (docs/), linked from the admin's and the CMS app's user menus
 $config->docsUrl = rtrim((string) env('DOCS_URL', ''), '/');
 

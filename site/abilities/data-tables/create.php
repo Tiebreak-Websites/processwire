@@ -9,8 +9,9 @@ $tables = require __DIR__ . '/_data-tables.php';
 $columns = require __DIR__ . '/_schema.php';
 return [
 	'label' => 'Create a data table',
-	'description' => 'Create a data table in a website (website admins): title, name (its API path, from the title when left out), optionally its columns and rows (the format of site/data-tables-get). It starts unpublished unless published is true. Returns the table.',
+	'description' => 'Create a data table in a website (website admins): title, name (its API path, from the title when left out), optionally its columns and rows (the format of site/data-tables-get). It starts hidden: published, but left out of the public website, so front ends in development (?env=dev) show it for review; set hidden false to make it public (ask the user first). Returns the table.',
 	'permission' => fn(User $user) => $user->isSuperuser() || Websites::instance()->isWebsiteAdmin($user),
+	'mcp' => ['name' => 'create_data_table', 'title' => 'Create a data table'],
 	'input' => [
 		'type' => 'object',
 		'required' => ['website', 'title'],
@@ -20,7 +21,8 @@ return [
 			'name' => ['type' => 'string', 'maxLength' => 128, 'description' => 'Page name, its API path data-tables/{name}/ (default: from the title)'],
 			'columns' => $columns['columns'],
 			'rows' => $columns['rows'],
-			'published' => ['type' => 'boolean', 'default' => false, 'description' => 'Publish it at once (default: unpublished)'],
+			'published' => ['type' => 'boolean', 'default' => true, 'description' => 'Published. Default true (with hidden, so it shows only in development); false: unpublished, nowhere'],
+			'hidden' => ['type' => 'boolean', 'default' => true, 'description' => 'Hidden: published but left out of the public website; front ends in development (?env=dev) show it. Default true: set false to make it public (ask the user first)'],
 		],
 		'additionalProperties' => false,
 	],
@@ -35,6 +37,7 @@ return [
 			'parent' => $container->id,
 			'name' => $input['name'] ?? null,
 			'published' => $input['published'],
+			'hidden' => $input['hidden'],
 			'fields' => ['title' => $input['title']] + ($json !== '' ? ['json_data' => $json] : []),
 		], fn($v) => $v !== null)));
 		return $tables->data(wire()->pages->getFresh($page->id));

@@ -10,6 +10,7 @@ return [
 	'label' => 'List documents',
 	'description' => 'The documents of a website of the CMS (terms, privacy policy, price lists: rich text with an optional PDF version), in their order: name, title, published, hidden and their PDF per language { language: { basename, url, filesize } or null } (null in a language: the PDF of the default language is used there). Read one with site/documents-get.',
 	'permission' => fn(User $user) => $user->isSuperuser() || Websites::instance()->isWebsiteUser($user),
+	'mcp' => ['name' => 'list_documents', 'title' => 'List documents'],
 	'annotations' => ['readOnly' => true, 'idempotent' => true],
 	'input' => [
 		'type' => 'object',

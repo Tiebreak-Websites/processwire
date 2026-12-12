@@ -61,6 +61,8 @@ export default defineConfig({
 					label: 'Using the CMS',
 					items: [
 						{ label: 'Getting around', slug: 'cms/getting-around' },
+						{ label: 'Logging in', slug: 'cms/logging-in' },
+						{ label: 'Your account', slug: 'cms/account' },
 						{ label: 'Pages', slug: 'cms/pages' },
 						{ label: 'Documents', slug: 'cms/documents' },
 						{ label: 'Blocks on a page', slug: 'cms/blocks-on-pages' },
@@ -73,6 +75,8 @@ export default defineConfig({
 						{ label: 'Globals', slug: 'cms/globals' },
 						{ label: 'Translating', slug: 'cms/translating' },
 						{ label: 'The API button', slug: 'cms/api-button' },
+						{ label: 'AI apps', slug: 'cms/ai-apps' },
+						{ label: 'Set up an AI agent', slug: 'cms/ai-agent' },
 					],
 				},
 				{

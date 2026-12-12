@@ -20,18 +20,18 @@ import { userMenu, type UserMenuItem } from "@/data"
 import { apiUrl } from "@/lib/api"
 import { displayName, initials, isDeveloper, logout, meQueryOptions } from "@/lib/auth"
 import { icons } from "@/lib/icons"
-import { adminUrlQueryOptions, docsUrlQueryOptions, useCurrentWebsite } from "@/lib/cms"
+import { docsUrlQueryOptions, useCurrentWebsite } from "@/lib/cms"
 
 /**
- * User menu at the bottom of the sidebar. Entries come from src/data/user-menu.json: Website
- * settings for admins of the current website, the ProcessWire admin for superusers, the docs
- * site (DOCS_URL) for everyone, API docs
- * and the OpenAPI spec for developers, theme and log out.
+ * User menu at the bottom of the sidebar, about the user. Entries come from
+ * src/data/user-menu.json: Account (also in the sidebar's top menu), Website settings for
+ * admins of the current website, the docs site (DOCS_URL) for everyone, API docs and the
+ * OpenAPI spec for developers, theme and log out. The ProcessWire admin link is in the top
+ * menu (website-switcher.tsx).
  */
 export function NavUser() {
   const { theme, setTheme } = useTheme()
   const { data: me } = useQuery(meQueryOptions)
-  const { data: adminUrl } = useQuery(adminUrlQueryOptions)
   const { data: docsUrl } = useQuery(docsUrlQueryOptions)
   const website = useCurrentWebsite()
   const queryClient = useQueryClient()
@@ -76,17 +76,6 @@ export function NavUser() {
           <DropdownMenuItem key={index} render={<Link to="/$site/settings" params={{ site: website.name }} />}>
             <ItemIcon />
             {item.label}
-          </DropdownMenuItem>
-        )
-      }
-      case "admin": {
-        if (!adminUrl) return null
-        const ItemIcon = icons[item.icon]
-        return (
-          <DropdownMenuItem key={index} render={<a href={adminUrl} target="_blank" rel="noopener" />}>
-            <ItemIcon />
-            {item.label}
-            <IconArrowUpRight className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
           </DropdownMenuItem>
         )
       }

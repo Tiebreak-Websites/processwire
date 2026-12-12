@@ -16,6 +16,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSiteRouteRouteImport } from './routes/_app/$site/route'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as LoginLinkRouteImport } from './routes/login_.link'
+import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as AppSiteIndexRouteImport } from './routes/_app/$site/index'
 import { Route as AppSiteBlocksRouteRouteImport } from './routes/_app/$site/blocks/route'
 import { Route as AppSiteCollectionBuilderRouteRouteImport } from './routes/_app/$site/collection-builder/route'
@@ -78,6 +79,11 @@ const AppAccountRoute = AppAccountRouteImport.update({
 const LoginLinkRoute = LoginLinkRouteImport.update({
   id: '/login_/link',
   path: '/login/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppSiteIndexRoute = AppSiteIndexRouteImport.update({
@@ -240,6 +246,7 @@ export interface FileRoutesByFullPath {
   '/$site': typeof AppSiteRouteRouteWithChildren
   '/account': typeof AppAccountRoute
   '/login/link': typeof LoginLinkRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/$site/blocks': typeof AppSiteBlocksRouteRouteWithChildren
   '/$site/collection-builder': typeof AppSiteCollectionBuilderRouteRouteWithChildren
   '/$site/data-tables': typeof AppSiteDataTablesRouteRouteWithChildren
@@ -275,6 +282,7 @@ export interface FileRoutesByTo {
   '/no-access': typeof NoAccessRoute
   '/account': typeof AppAccountRoute
   '/login/link': typeof LoginLinkRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/': typeof AppIndexRoute
   '/$site/settings': typeof AppSiteSettingsRoute
   '/$site': typeof AppSiteIndexRoute
@@ -306,6 +314,7 @@ export interface FileRoutesById {
   '/_app/$site': typeof AppSiteRouteRouteWithChildren
   '/_app/account': typeof AppAccountRoute
   '/login_/link': typeof LoginLinkRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/_app/': typeof AppIndexRoute
   '/_app/$site/blocks': typeof AppSiteBlocksRouteRouteWithChildren
   '/_app/$site/collection-builder': typeof AppSiteCollectionBuilderRouteRouteWithChildren
@@ -346,6 +355,7 @@ export interface FileRouteTypes {
     | '/$site'
     | '/account'
     | '/login/link'
+    | '/oauth/consent'
     | '/$site/blocks'
     | '/$site/collection-builder'
     | '/$site/data-tables'
@@ -381,6 +391,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/account'
     | '/login/link'
+    | '/oauth/consent'
     | '/'
     | '/$site/settings'
     | '/$site'
@@ -411,6 +422,7 @@ export interface FileRouteTypes {
     | '/_app/$site'
     | '/_app/account'
     | '/login_/link'
+    | '/oauth/consent'
     | '/_app/'
     | '/_app/$site/blocks'
     | '/_app/$site/collection-builder'
@@ -448,6 +460,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   NoAccessRoute: typeof NoAccessRoute
   LoginLinkRoute: typeof LoginLinkRoute
+  OauthConsentRoute: typeof OauthConsentRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -499,6 +512,13 @@ declare module '@tanstack/react-router' {
       path: '/login/link'
       fullPath: '/login/link'
       preLoaderRoute: typeof LoginLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/$site/': {
@@ -882,6 +902,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   NoAccessRoute: NoAccessRoute,
   LoginLinkRoute: LoginLinkRoute,
+  OauthConsentRoute: OauthConsentRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

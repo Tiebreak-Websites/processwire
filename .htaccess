@@ -112,9 +112,11 @@ ErrorDocument 404 /index.php
 # -----------------------------------------------------------------------------------------------
 
 # 5A. Block access to inc, info, info.json/php, module/php, sh, sql and composer files
+# Dotfiles too, except /.well-known/ (OAuth discovery for MCP clients: the Oauth module answers
+# /.well-known/oauth-* through index.php, and Apache sees ".well-known" as the file name)
 # -----------------------------------------------------------------------------------------------
 
-<FilesMatch "(?i)\.(inc|info|info\.(json|php)|module|module\.php|sh|sql)$|^\..*$|composer\.(json|lock)$">
+<FilesMatch "(?i)\.(inc|info|info\.(json|php)|module|module\.php|sh|sql)$|^\.(?!well-known$).*$|composer\.(json|lock)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>

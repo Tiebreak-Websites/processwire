@@ -1,0 +1,81 @@
+---
+title: "Set up an AI agent"
+description: "Step by step: give someone AI access, or make an account just for an AI agent, and connect it."
+---
+
+An AI agent is an AI app (Claude, ChatGPT, Claude Code, Cursor…) that works on your websites
+through the CMS. It always works **as one user**: only that user's websites, only what their
+role allows. See [AI apps](/cms/ai-apps/) for what it can do.
+
+There are two ways to set one up:
+
+| | For yourself | A separate account for the agent |
+|---|---|---|
+| Who | You use the AI to help with your own work | An assistant that isn't a person, such as a translation agent or one for a client |
+| Works on | Your websites, with your role | Only the websites you give it |
+| Changes show as | You | The agent's own name |
+| Set up by | A superuser gives you the role | A superuser creates the user |
+
+## 1. Give access
+
+### For yourself
+
+A superuser opens your user in the ProcessWire admin (**Access → Users**), checks the
+**ai-agent** role, and saves. Your website role and websites stay as they are.
+
+### A separate account for the agent
+
+A superuser creates a new user in the ProcessWire admin:
+
+1. **Access → Users → Add New**.
+2. **Name:** something clear, such as *agent-translations*.
+3. **Email:** an address you can read (for login links), and a strong **password**.
+4. **Roles:** **ai-agent** and **website-editor** (or **website-admin** if it should change
+   website settings or data table columns).
+5. **Websites:** only the websites the agent may work on.
+6. **Save**.
+
+:::tip
+Give the agent as little as it needs: an editor role and one website is often enough.
+:::
+
+## 2. Connect the AI app
+
+1. Copy the address: **Account → AI apps** in the CMS (while logged in as that user), or the
+   user's **AI & MCP** tab in the ProcessWire admin.
+2. Add it to the AI app. The steps for Claude, ChatGPT, Claude Code and Cursor are on
+   [AI apps](/cms/ai-apps/#connect-an-app) and on both of those tabs.
+3. A window of the CMS opens. Log in **as the user the agent should work as**, check the
+   websites listed, and click **Allow**.
+
+:::caution[Connecting a separate agent account?]
+Use a **private browser window**, or log out of your own account first. Otherwise you're
+already logged in as yourself, and the agent works as you.
+:::
+
+### Without a sign-in window
+
+Agents that run on a server, or apps without the sign-in window, use an **API key** instead:
+
+1. In the ProcessWire admin, open the user → **Content** tab → **API key** →
+   **Generate a key** → **Save**.
+2. Copy the key shown after saving. It's shown only once.
+3. Give the app the address and the key (as the header `Authorization: Bearer` followed by the
+   key).
+
+## 3. Check it
+
+Ask the agent: *"List my websites"*. It should list exactly the websites of that user. Then
+try a small change, such as fixing a typo, and look at it in the CMS.
+
+New pages it creates are [hidden](/concepts/published-and-hidden/): check them on the
+developer's test website, then ask the agent to make them public.
+
+## Stop an agent
+
+- **Disconnect** the app under **Account → AI apps**, or on the user's **AI & MCP** tab in the
+  ProcessWire admin (check it, then save).
+- Or remove the **ai-agent** role: every app of that user stops at once.
+- An API key: on the **Content** tab, **Revoke the key**.
+
+Everything an agent does is in the ProcessWire admin under **Setup → Logs → mcp**.

@@ -11,6 +11,7 @@ return [
 	'label' => 'Update a data table',
 	'description' => 'Change a data table of a website: its title, rows (replace all) or appendRows (add at the end), columns, name, published or hidden. Values use the format of site/data-tables-get; leave out what stays. Website editors change the title, rows and column labels; columns (names, types, order, translatable) and the name are for website admins. Returns the table.',
 	'permission' => fn(User $user) => $user->isSuperuser() || Websites::instance()->isWebsiteUser($user),
+	'mcp' => ['name' => 'update_data_table', 'title' => 'Update a data table'],
 	'annotations' => ['idempotent' => false],
 	'input' => [
 		'type' => 'object',

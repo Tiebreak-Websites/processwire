@@ -11,18 +11,19 @@ use Mcp\Server;
 /**
  * Mcp
  *
- * Remote MCP servers (Model Context Protocol, Streamable HTTP, stateless) for the people and
- * agents who use the finished site: they connect Claude, ChatGPT or another MCP client with a
- * personal API key and read and write content as that user. The module serves the **system**
- * server (POST /api/mcp/: abilities with 'mcp' => true, plus typed content tools for templates
- * that opt in with an "mcp" setting in their migration file) and runs other modules' servers
- * through the same handler (Mcp::handleHttp($message, $server), classes/Server.php): the Cms
- * module serves one per website. A server only lists its own tools.
+ * The network's MCP server (Model Context Protocol, Streamable HTTP, stateless) at
+ * POST /api/mcp/: people connect Claude, ChatGPT or another MCP client (OAuth through the Oauth
+ * module, or a personal API key) and work on the websites they are assigned to, as themselves.
+ * Users need the role ai-agent (people who use an AI agent, and users that are one). Tools are
+ * abilities with 'mcp' (site/abilities/: websites, pages, blocks, documents, globals, data
+ * tables; the WebsiteRevisions and WebsiteSnapshots modules), plus typed content tools for
+ * templates that opt in with an "mcp" setting. Other modules may serve their own servers
+ * through the same handler (Mcp::handleHttp($message, $server), classes/Server.php).
  *
- *   Mcp.module.php                JSON-RPC handling, tool list, content abilities hook
+ *   Mcp.module.php                JSON-RPC handling, tool list, content abilities hook, connectInfo()
  *   Mcp.config.php                settings (McpConfig)
- *   migrations/permissions/       mcp-use: needed to connect to the system server (MigrationHelper)
- *   migrations/roles/             office-ai-agent: marks agent users of the system server
+ *   migrations/permissions/       mcp-use: needed to connect (MigrationHelper)
+ *   migrations/roles/             ai-agent: may connect an AI app (mcp-use)
  *   classes/Server.php            one MCP server: id, permission, instructions, which tools
  *   api/index.post.php            POST /api/mcp/
  *   classes/ContentAbilities.php  typed content tools per template
@@ -50,8 +51,8 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 	/** Permission to connect to the system server, defined in migrations/permissions/ */
 	const permission_use = 'mcp-use';
 
-	/** Role marking agent users of the system server (migrations/roles/) */
-	const role_agent = 'office-ai-agent';
+	/** Role of users who work with an AI agent, or are one: may connect an AI app (migrations/roles/) */
+	const role = 'ai-agent';
 
 	/** The server of the current request */
 	protected ?Server $server = null;
@@ -128,9 +129,8 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 
 	/**
 	 * The MCP server at a URL path, for the OAuth module (protected resources, consent screen):
-	 * id, title, the permission to connect, and the app that shows the consent screen
-	 * ("office" or "cms"). Null when no server is there. Hook after to add servers (Cms:
-	 * hooks/mcp-server-at.php for /api/cms/mcp/{site}/).
+	 * id, title, the permission to connect, and the app that shows the consent screen ("cms":
+	 * the CMS app, $config->cmsUrl). Null when no server is there. Hook after to add servers.
 	 *
 	 * @return array{id: string, title: string, permission: string, app: string}|null
 	 */
@@ -139,7 +139,7 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 		$root = rtrim($this->wire()->config->urls->root, '/');
 		if ($path !== "$root/api/mcp/") return null;
 		$server = $this->systemServer();
-		return ['id' => $server->id, 'title' => $server->title, 'permission' => $server->permission, 'app' => 'office'];
+		return ['id' => $server->id, 'title' => $server->title, 'permission' => $server->permission, 'app' => 'cms'];
 	}
 
 	/**
@@ -151,7 +151,7 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 		return new Server(
 			'system',
 			self::permission_use,
-			trim((string) $this->get('serverTitle')) ?: $config->httpHost,
+			trim((string) $this->get('serverTitle')) ?: (trim((string) $config->get('cmsName')) ?: $config->httpHost),
 			fn() => $this->getInstructions(),
 			fn(Ability $ability) => Server::of($ability) === 'system',
 		);
@@ -249,17 +249,45 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 	 */
 	public function getInstructions(): string {
 		$user  = $this->wire()->user;
-		$lines = ["You are connected to the content of {$this->wire()->config->httpHost} as user \"$user->name\". Every tool runs with this user's permissions."];
+		$lines = ["You are connected to the websites of this CMS network ({$this->wire()->config->httpHost}) as user \"$user->name\". Every tool runs with this account's permissions: only its websites, only what its role allows."];
+		$websites = class_exists('ProcessWire\\Websites') ? Websites::instance()->cmsWebsites($user) : [];
+		if ($websites) {
+			$lines[] = "Websites:\n" . implode("\n", array_map(fn($w) => "- {$w['name']}: {$w['title']} (role {$w['role']}; languages " . implode(', ', $w['languages'] ?: ['default']) . ')', $websites));
+		} else {
+			$lines[] = 'This account has no websites yet: an administrator assigns them (the Websites field of the user).';
+		}
 		$types = [];
 		foreach ($this->content()->getTemplates() as $name => $ops) {
 			$template = $this->wire()->templates->get($name);
 			$types[] = '- ' . $template->getLabel() . ' (' . implode(', ', $ops) . ')' . (($d = trim((string) $template->get('mcpDescription'))) ? ": $d" : '');
 		}
 		if ($types) $lines[] = "Content types:\n" . implode("\n", $types);
-		$lines[] = 'Before changing a page, look it up with the matching find_ or get_ tool to get its ID and current values. New pages are saved as unpublished drafts unless you set "published": true. Ask the user before trashing pages or publishing.';
+		$lines[] = 'Start with list_websites. Tools take the website by name. Before changing a page, read it with get_page (its values are in the format update_page takes back; blocks list their block type, read block types with list_block_types). New pages, documents and data tables are hidden: published but left out of the public website, so front ends in development (?env=dev) show them for review; "hidden": false makes them public. Text in several languages is { "default": "…", "es": "…" }. Ask the user before making something public (unhiding or publishing), unpublishing, restoring or trashing.';
 		$extra = trim((string) $this->get('instructions'));
 		if ($extra !== '') $lines[] = $extra;
 		return implode("\n\n", $lines);
+	}
+
+	/**
+	 * How a user connects an AI app, for the user editor's "AI & MCP" tab and the CMS app's
+	 * Account screen (GET /api/mcp/connect/)
+	 *
+	 * @return array{url: string, title: string, oauth: bool, allowed: bool, apiKey: bool, websites: array, role: string}
+	 */
+	public function connectInfo(?User $user = null): array {
+		$user ??= $this->wire()->user;
+		$config = $this->wire()->config;
+		$origin = ($config->https ? 'https' : 'http') . '://' . $config->httpHost . rtrim($config->urls->root, '/');
+		$websites = class_exists('ProcessWire\\Websites') ? Websites::instance()->cmsWebsites($user) : [];
+		return [
+			'url' => "$origin/api/mcp/",
+			'title' => $this->systemServer()->title,
+			'oauth' => $this->wire()->modules->isInstalled('Oauth'),
+			'allowed' => $user->hasPermission(self::permission_use),
+			'apiKey' => $this->wire()->modules->get('Auth')->hasApiKey($user),
+			'websites' => array_map(fn($w) => ['name' => $w['name'], 'title' => $w['title'], 'role' => $w['role']], $websites),
+			'role' => self::role,
+		];
 	}
 
 	/**
@@ -347,7 +375,7 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 
 	/**
 	 * One line per tool call in the "mcp" log: server, tool, outcome and the page it names
-	 * (Setup → Logs → mcp; the log's user column is the user, agents carry an *-ai-agent role)
+	 * (Setup → Logs → mcp; the log's user column is the user)
 	 */
 	protected function logCall(string $tool, string $outcome, array $args): void {
 		$target = [];

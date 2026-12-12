@@ -1,6 +1,6 @@
 ---
 name: processwire-mcp
-description: Workflows for the Mcp module (site/modules/Mcp), the MCP server at /api/mcp/ that lets site users (editors, clients) read and write content from Claude, ChatGPT or other MCP clients with their personal API key. Also covers the module's servers (system /api/mcp/ and other modules' servers such as the Cms websites' /api/cms/mcp/{site}/); connecting AI apps and agent users is processwire-ai-agents. Use when exposing a content type (template) to MCP, choosing which operations and fields clients get, giving a user or role MCP access, connecting a client, adding a custom MCP tool, supporting a custom fieldtype in content tools, or when an MCP client can't connect, doesn't see a tool, or a tool call fails.
+description: Workflows for the Mcp module (site/modules/Mcp), the network's MCP server at /api/mcp/ that lets CMS users (editors, clients) and agent accounts work on their websites from Claude, ChatGPT, Claude Code, Cursor or other MCP clients, through OAuth (Oauth module) or a personal API key, scoped to the websites in the user's Websites field. Use when giving someone AI access (role ai-agent), setting up a user for an AI agent, connecting an AI app, adding or changing an MCP tool (site/abilities with 'mcp'), exposing a template's content tools, supporting a custom fieldtype in content tools, or when an MCP client can't connect, doesn't see a tool, reaches the wrong website or a tool call fails.
 ---
 
 # ProcessWire MCP workflows
@@ -10,25 +10,42 @@ description: Workflows for the Mcp module (site/modules/Mcp), the MCP server at 
 - `site/modules/Mcp/AGENTS.md`: protocol, access layers, content tools, field input schemas, file downloads.
 - `site/modules/Abilities/AGENTS.md`: abilities (custom tools are abilities with `'mcp' => true`).
 - `site/modules/Auth/AGENTS.md` → "API keys": personal keys (`pwk_…`).
-- Example: `site/modules/Blueprint/migrations/templates/blueprint_item.php` (template opt-in) and
-  `site/modules/Blueprint/abilities/find-items.php` (custom tool).
+- `site/modules/Oauth/AGENTS.md`: OAuth (connectors), the consent screen in the CMS app.
+- Website tools: `site/abilities/pages/` (`_pages.php`: website scope, blocks format),
+  `site/abilities/websites/`, `site/abilities/blocks/`, documents, globals, data tables.
 
 This skill covers workflows only. If it disagrees with those docs, the docs win; update this skill.
 
 The MCP server is for the **people who use the finished site**: content only. Never expose
 schema, code or settings through it. For developer tooling, use AgentTools (`--at-mcp`).
 
-## 0. Servers, people and agents
+## 0. One server, scoped by user
 
-The Mcp module serves several MCP servers through one handler; each lists only its own tools:
-the **system** server (`/api/mcp/`, `mcp-use`) and the Cms module's **website** servers
-(`/api/cms/mcp/{site}/`, `cms-mcp-use`). An ability joins a non-system server with
-`'mcp' => ['server' => 'cms', 'name' => '…']`.
+`/api/mcp/` serves the whole network. Scope comes from the **user** the request runs as: their
+**Websites** field and website role (website-admin / website-editor), checked by every tool
+(`Websites::hasWebsite()`, JsonApi and `site/hooks/access/`). Never scope by server or by a tool
+argument alone: a website name in the input is only a choice among the user's websites.
 
-Connecting people's AI apps and creating AI agent users (roles, API keys, OAuth, Connectors
-tab, the `mcp` log): the **`processwire-ai-agents`** skill. OAuth itself: **`processwire-oauth`**.
+AI access is one opt-in role, **`ai-agent`** (`site/modules/Mcp/migrations/roles/ai-agent.php`,
+`mcp-use`):
 
-## 1. Expose a content type
+| Who | Setup |
+|---|---|
+| A person using their own AI app | add `ai-agent` to their user (keep their website role and Websites) |
+| An AI agent that isn't a person | a new user (name like `agent-acme`, an email it can receive, a strong password) with `ai-agent` + `website-editor` (or `website-admin`), Websites = only what it may touch. Nothing else marks it: its changes show under its name |
+
+Give `ai-agent` in the admin (Access → Users), or in a site role migration for whole groups. The user's **AI & MCP**
+tab shows whether they can connect and the steps; the CMS app shows the same under Account →
+AI apps. OAuth itself: **`processwire-oauth`**.
+
+## 1. Expose a content type (content tools)
+
+**Not for website content.** Template content tools (`find_article`…) list every page of the
+template, across websites; website content goes through the website tools (`find_pages`,
+`get_page`, … in `site/abilities/`), which are scoped per website. `ContentAbilities` already
+skips `website*` templates; don't give `blocks-page`, `basic-page`, `document`, collection item
+templates or menu templates an `mcp` setting. Use this workflow only for content outside the
+websites.
 
 1. **Decide with the user**: which templates, which operations (`find`, `get`, `create`,
    `update`, `trash`), and which fields. Leave out internal fields (SEO JSON, import IDs,
@@ -57,9 +74,18 @@ tab, the `mcp` log): the **`processwire-ai-agents`** skill. OAuth itself: **`pro
    tool description lists the options.
 5. **Check access** (workflow 2), then **test** (workflow 4) with a user of the target role.
 
-## 2. Give a role MCP access
+## 2. Give someone AI access
 
-Use migration files only (`processwire-migrations`, workflow 3):
+- **A person:** add the role `ai-agent` to the user (keep their website role and Websites).
+  They follow Account → AI apps in the CMS, or you send them the steps from their AI & MCP tab.
+- **A user for an AI agent:** workflow 0's table. Connect it with OAuth (an admin logs in **as
+  that user** on the consent screen, in a private window) or an API key (workflow 3). Check its
+  reach: `list_websites` as that user must return only its websites.
+- **Take access away:** remove the role (connections stop working at once: `mcp-use` is checked
+  on every request), disconnect apps on the AI & MCP tab, or revoke the API key.
+
+For content tools (workflow 1) the template access below also applies. Use migration files only
+(`processwire-migrations`, workflow 3):
 
 ```php
 // site/RockMigrations/roles/editor.php
@@ -83,7 +109,14 @@ A permission only counts in a template's context when it comes from a role that 
 that template. Publishing (`"published": true`) also needs `page-publish`, if that permission is
 installed.
 
-## 3. Connect a user's client
+## 3. Connect a client
+
+**OAuth (normal):** paste `https://site/api/mcp/` into the app (Claude: Settings → Connectors →
+Add custom connector; ChatGPT: Developer mode → Create, OAuth; Claude Code: `claude mcp add
+--transport http name https://site/api/mcp/`, then `/mcp` → Authenticate). The app opens the
+CMS app's consent screen; the user logs in and clicks Allow.
+
+**API key** (scripts, agents on a server, clients without OAuth):
 
 1. Admin: **Access → Users → (user) → API key → Generate a key → Save**. Copy the `pwk_…` key from
    the notice; it is shown once. Or in PHP: `$modules->get('Auth')->generateApiKey($user)`.
@@ -96,7 +129,6 @@ installed.
 3. A lost or leaked key: **Replace** or **Revoke** it in the same place. The old key stops working
    immediately.
 
-Clients that only support OAuth can't connect yet (no OAuth in Auth).
 
 ## 4. Test
 
@@ -108,6 +140,12 @@ Automated, read-only, with a temporary user, role and key (cleaned up afterwards
 
 It checks auth failures, initialize, 202/405, tools/list, `isError` on bad input, and 403 without
 `mcp-use`. It also prints the tool names the role sees, so compare them with what you expect.
+
+Website scope and the OAuth flow: make two `zz-` users on different websites (one `ai-agent`,
+both `ai-agent`), and check that each one's `list_websites`, `find_pages` and `get_page` (by ID
+of the other website's page) only reach its own. For OAuth, run the flow by hand (register,
+authorize, approve as a logged-in user via `/api/oauth/requests/{id}/`, token with the PKCE
+verifier, MCP call with the token): see `processwire-oauth`.
 
 To test writes, call the tool by hand with a `zz-` test user's key and clean up the pages:
 
@@ -121,11 +159,16 @@ Also try the result in a real client (Claude Code: `/mcp` shows the server and i
 that tool descriptions and field labels make sense to a model; they come from template and field
 labels and descriptions, so improve those in the migration files.
 
-## 5. Add a custom tool
+## 5. Add a tool
 
-Write an ability with `'mcp' => true` (`processwire-abilities`, workflow 1). Use this for
-anything that isn't plain page CRUD, for example "Send newsletter draft to review" or "Order
-stats for a month". Name it for the task (`'mcp' => ['name' => 'monthly_order_stats']`).
+Write an ability with `'mcp' => ['name' => 'verb_noun', 'title' => '…']` (`processwire-abilities`,
+workflow 1). For website content, take a `website` input and resolve it with the shared helper
+(`$pages = require __DIR__ . '/../pages/_pages.php'; $pages->website($input['website'])`), which
+refuses websites the user doesn't have; reach pages through `$pages->page($website, $id)` and
+write through JsonApi (`$pages->write(fn(JsonApi $api) => …)`), so the access hooks apply. Say in
+the description when the model should ask the user first (publishing, restoring, trashing), and
+mark it `'annotations' => ['destructive' => true]` or `readOnly`. Then mention it in
+`Mcp::getInstructions()` if the model needs to know when to use it.
 
 ## 6. Support a custom fieldtype in content tools
 
@@ -149,11 +192,13 @@ Return `null` to leave a field out.
 |---|---|
 | 401 `Authentication required` | No `Authorization` header reached PHP. Behind Apache, see `.htaccess` in `Auth/README.md` |
 | 401 `Invalid API key` | Wrong, replaced or revoked key, or the user is unpublished |
-| 403 `may not use the MCP server` | No `mcp-use` on any of the user's roles |
+| 403 `may not use the MCP server` | No `ai-agent` role (no `mcp-use`) |
+| `list_websites` empty, or `forbidden` for a website | The user's Websites field, or no website role (website-editor / website-admin) |
+| OAuth app can't find the sign-in | `/.well-known/oauth-*` blocked (403 from Apache: `.htaccess` section 5A, nginx/Caddy rules): `processwire-oauth` |
 | Tool missing | Template has no `mcp` value (check the saved setting, workflow 1.3); operation not listed; the user lacks the permission in the template's context (workflow 2); tool name clash (`errors` log: `Mcp: skipped ability`) |
 | Field missing from create/update | Not in `mcpFields`; field access (`useRoles`) denies edit; read-only kind; custom kind (workflow 6) |
 | `isError` with `invalid_input` | Read `errors`: unknown property (typo), required field, enum, or a download error under `{field}.add.{i}.url` |
 | `isError` with `forbidden` | Page/field access, or publishing without `page-publish` |
 | `Choose a parent` | Several or no possible parents: pass `parent`, or fix `parentTemplates`/access |
 | Image URL refused | Private/local address, non-standard port, wrong extension, too large (`maxDownloadMb`) |
-| What happened? | Setup → Logs → `abilities` (every call: tool, user, outcome) and `auth-api-keys` |
+| What happened? | Setup → Logs → `mcp` (every call: user, tool, outcome, website/page, OAuth app), `abilities` and `auth-api-keys` |

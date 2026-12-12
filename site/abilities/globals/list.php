@@ -10,6 +10,7 @@ return [
 	'label' => 'List globals',
 	'description' => 'The globals of a website of the CMS (content the whole website shares: header, footer, contact details): name, title, published, hidden and their field names. Read one with site/globals-get.',
 	'permission' => fn(User $user) => $user->isSuperuser() || Websites::instance()->isWebsiteUser($user),
+	'mcp' => ['name' => 'list_globals', 'title' => 'List globals'],
 	'annotations' => ['readOnly' => true, 'idempotent' => true],
 	'input' => [
 		'type' => 'object',

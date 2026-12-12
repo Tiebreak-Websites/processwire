@@ -30,6 +30,11 @@ $rm->installModule('WebsiteRevisions');
 // Tfa modules TfaAuthenticator and TfaEmailCode); Auth hands 2FA logins to it
 $rm->installModule('Login');
 
+// AI apps and agents: the network's MCP server (/api/mcp/, role ai-agent) and OAuth for
+// connectors (Claude, ChatGPT…; consent screen in the CMS app)
+$rm->installModule('Mcp');
+$rm->installModule('Oauth');
+
 // Containers added after websites were created (data-tables, globals and documents, 2026-12): every website gets
 // the ones it misses. New websites get them when they are saved (create-containers hook)
 foreach (wire()->pages->find('parent=1, template=website, include=all') as $website) {

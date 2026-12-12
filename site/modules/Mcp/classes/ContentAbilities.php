@@ -60,7 +60,7 @@ class ContentAbilities extends Wire {
 		foreach ($this->wire()->templates as $template) {
 			/** @var Template $template */
 			if ($template->flags & Template::flagSystem) continue;
-			// Website templates (Cms module) belong to the websites' own MCP servers, never here
+			// Website structure templates: website content goes through the website tools (site/abilities/pages/), scoped per website
 			if ($template->name === 'website' || str_starts_with($template->name, 'website_')) continue;
 			$ops = $template->get('mcp');
 			if (!is_array($ops) || !$ops) continue;
@@ -301,7 +301,7 @@ class ContentAbilities extends Wire {
 		$parents = $this->parentHint($template);
 		return [
 			'label' => "Create $label",
-			'description' => trim($this->about($template) . " Create a new \"$label\" page. It is saved unpublished (a draft) unless "
+			'description' => trim($this->about($template) . " Create a new \"$label\" page. It is saved unpublished unless "
 				. '"published" is true. Returns the new page.'),
 			'permission' => fn(User $user) => $this->allows('create', $user, $template),
 			'annotations' => ['readOnly' => false, 'destructive' => false, 'idempotent' => false],
@@ -434,7 +434,7 @@ class ContentAbilities extends Wire {
 			$properties['parent'] = ['type' => ['integer', 'string'], 'description' => 'Parent page (ID or path). ' . $parentHint];
 		}
 		$properties['published'] = ['type' => 'boolean', 'description' => $create
-			? 'Publish right away (needs publish permission). Default: false, saved as a draft'
+			? 'Publish right away (needs publish permission). Default: false, saved unpublished'
 			: 'true publishes, false unpublishes (needs publish permission)'];
 		$properties['name'] = ['type' => 'string', 'pattern' => '^[a-z0-9][a-z0-9_.-]*$', 'maxLength' => 128,
 			'description' => 'URL name of the page. Default: generated from the title'];

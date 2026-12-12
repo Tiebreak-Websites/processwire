@@ -5,10 +5,12 @@ namespace ProcessWire;
 /**
  * Hook: mcp/user-connectors-tab
  *
- * A "Connectors" tab in the user editor (Access → Users), for admins (user-admin): how this
- * user connects an AI app (Claude, ChatGPT) in plain words, with the addresses of the MCP
- * servers they may use (the application's, each website's), and the apps already connected
- * (Oauth module). The same guide as the apps' "Connected apps" drawer. Read-only.
+ * An "AI & MCP" tab in the user editor (Access → Users), for admins (user-admin): whether this
+ * user may connect an AI app and how, in plain words: the MCP server's address, the websites the
+ * AI reaches, steps for Claude, ChatGPT, Claude Code and Cursor, accounts for AI agents, and the apps
+ * already connected (Oauth module), which an admin can disconnect here
+ * (mcp/user-connectors-disconnect). The CMS app's Account → AI apps tab shows the same guide to
+ * the user.
  */
 
 return [
@@ -18,34 +20,21 @@ return [
 		$process = $event->object;
 		$user = $process->getPage();
 		$wire = $event->wire();
-		if (!$user instanceof User || !$user->id || !$wire->user->hasPermission('user-admin')) return;
+		if (!$user instanceof User || !$user->id || $user->isGuest() || !$wire->user->hasPermission('user-admin')) return;
 
 		$modules = $wire->modules;
-		$config = $wire->config;
+		/** @var Mcp $mcp */
+		$mcp = $modules->get('Mcp');
+		$info = $mcp->connectInfo($user);
 		$e = fn(string $s) => $wire->sanitizer->entities($s);
 		// __() returns entity-encoded text: "**word**" in a translation becomes bold after encoding
 		$bold = fn(string $html) => preg_replace('/\*\*(.+?)\*\*/', '<b>$1</b>', $html);
-		$origin = ($config->https ? 'https' : 'http') . '://' . $config->httpHost . rtrim($config->urls->root, '/');
-		$oauth = $modules->isInstalled('Oauth');
-		$isAgent = $user->hasRole('cms-ai-agent') || $user->hasRole(Mcp::role_agent);
-
-		// Where this user may connect AI apps
-		$servers = [];
-		if ($user->hasPermission(Mcp::permission_use)) {
-			$servers[] = ['label' => __('The application (Office)'), 'url' => "$origin/api/mcp/"];
-		}
-		if ($modules->isInstalled('Cms') && $user->hasPermission('cms-mcp-use')) {
-			/** @var Cms $cms */
-			$cms = $modules->get('Cms');
-			foreach ($cms->websitesFor($user) as $website) {
-				$servers[] = ['label' => sprintf(__('Website: %s'), (string) $website->getUnformatted('title')), 'url' => "$origin/api/cms/mcp/$website->name/"];
-			}
-		}
+		$code = fn(string $s) => '<code style="user-select:all">' . $e($s) . '</code>';
 
 		/** @var InputfieldWrapper $tab */
 		$tab = $wire->wire(new InputfieldWrapper());
-		$tab->attr('id', 'ProcessPageEditConnectors');
-		$tab->attr('title', __('Connectors'));
+		$tab->attr('id', 'ProcessPageEditMcp');
+		$tab->attr('title', __('AI & MCP'));
 		$tab->addClass('WireTab');
 
 		$add = function (string $label, string $icon, string $html, bool $collapsed = false) use ($modules, $tab, $bold) {
@@ -59,65 +48,76 @@ return [
 			return $f;
 		};
 
-		if (!$servers) {
-			$add(__('Connect Claude or ChatGPT'), 'plug', '<p>' . __('This user can\'t connect AI apps yet.') . '</p><p>'
-				. __('To let a **person** connect their own Claude or ChatGPT, give them **cms-ai-user** (websites) or **office-ai-user** (the application). For a separate **AI agent user**, see the guide on the Apps and AI tab.') . '</p>');
+		// What MCP is, and who may use it
+		$add(__('AI apps and agents (MCP)'), 'plug', '<p>'
+			. __('AI apps such as **Claude**, **ChatGPT**, **Claude Code** or **Cursor** can work on the websites through this site\'s **MCP server**: list pages, read and change content, blocks, documents, globals and data tables, much like an editor in the CMS.') . '</p><p>'
+			. __('The AI always acts as **one user**: it reaches only the websites in that user\'s **Websites** field and does only what their website role (website-admin, website-editor) allows. New pages it creates are **hidden**: published, but only front ends in development show them, until it is told to make them public. Every call is written to **Setup → Logs → mcp**.') . '</p><p>'
+			. sprintf(__('Users need the role %s, whether a person uses an AI agent or the user **is** an AI agent. For an agent that isn\'t a person (a translation agent, an assistant for a client), make a separate user with %s, a website role and only the websites it may touch: its changes then show under its own name.'), $code(Mcp::role), $code(Mcp::role)) . '</p>');
+
+		if (!$info['allowed']) {
+			$add(__('This user can\'t connect AI apps'), 'ban', '<p>'
+				. sprintf(__('Give this user the role %s (and keep their website role and Websites).'), $code(Mcp::role)) . '</p>');
 		} else {
-			// 1. The address
-			$fields = '';
-			foreach ($servers as $server) {
-				$fields .= '<p style="margin:0 0 .75em"><span style="display:block;opacity:.75;font-size:.9em">' . $e($server['label']) . '</span>'
-					. '<input type="text" readonly value="' . $e($server['url']) . '" onclick="this.select()" style="width:100%;font-family:monospace" aria-label="' . $e($server['label']) . '"></p>';
-			}
-			$add(__('1. Copy the address'), 'link', $fields . '<p class="notes">' . __('Click the address to select it, then copy it.') . '</p>');
+			// 1. Address and reach
+			$websites = $info['websites']
+				? '<ul>' . implode('', array_map(fn($w) => '<li>' . $e($w['title']) . ' <span class="detail">(' . $e($w['name']) . ', ' . $e($w['role']) . ')</span></li>', $info['websites'])) . '</ul>'
+				: '<p>' . __('**No websites yet**: set the Websites field and a website role, or the AI can\'t reach any content.') . '</p>';
+			$add(__('1. The address of the MCP server'), 'link', '<p><input type="text" readonly value="' . $e($info['url']) . '" onclick="this.select()" style="width:100%;font-family:monospace" aria-label="' . $e(__('MCP server address')) . '"></p>'
+				. '<p>' . __('The AI works as this user, on these websites:') . '</p>' . $websites);
 
-			// 2. The steps
-			if ($oauth) {
-				$who = $isAgent
-					? __('A window of this site opens. Log in **as this user** (not as yourself) and click **Allow**.') . '</p><p>'
-						. __('**Tip:** if the window says it will connect **as you**, you are still logged in as yourself in that browser. Log out there first (or use a private window), then log in as this user. Otherwise the AI acts as you.')
-					: __('A window of this site opens. The user logs in and clicks **Allow**.');
-				$steps = '<p><b>Claude</b> (claude.ai or the Claude app)</p><ol>'
-					. '<li>' . __('Go to **Settings** → **Connectors**.') . '</li>'
-					. '<li>' . __('Click **Add custom connector**, give it a name and paste the address. Click **Add**.') . '</li>'
-					. '<li>' . __('Click **Connect** next to it.') . '</li></ol>'
-					. '<p><b>ChatGPT</b> (chatgpt.com, paid plans)</p><ol>'
-					. '<li>' . __('Go to **Settings** → **Apps & Connectors**.') . '</li>'
-					. '<li>' . __('Under **Advanced settings**, turn on **Developer mode**, then click **Create**.') . '</li>'
-					. '<li>' . __('Give it a name, paste the address, choose **OAuth** and confirm.') . '</li></ol>';
-				$add(__('2. Add it to Claude or ChatGPT'), 'plus', $steps);
-				$add(__('3. Allow it'), 'check', '<p>' . $who . '</p><p>' . __('Done. The app now works as this user: it can do what this user can do, and nothing more. Everything it does is in Setup → Logs → mcp.') . '</p>');
+			// 2. Steps per app
+			$who = __('A window of this site opens: log in to the CMS **as this user** and click **Allow**.') . '</p><p>'
+				. __('Connecting an AI agent\'s account for someone else? Use a private window, or log out of your own account there first: the app acts as whoever is logged in.');
+			if ($info['oauth']) {
+				$steps = '<p><b>Claude</b> (claude.ai, the desktop and mobile apps)</p><ol>'
+					. '<li>' . __('**Settings** → **Connectors** → **Add custom connector**.') . '</li>'
+					. '<li>' . __('Give it a name (the site\'s name), paste the address, click **Add**, then **Connect**.') . '</li></ol>'
+					. '<p><b>ChatGPT</b> (paid plans)</p><ol>'
+					. '<li>' . __('**Settings** → **Apps & Connectors** → **Advanced settings**: turn on **Developer mode**.') . '</li>'
+					. '<li>' . __('Click **Create**, give it a name, paste the address, choose **OAuth** and confirm.') . '</li></ol>'
+					. '<p><b>Claude Code</b></p><pre style="white-space:pre-wrap">' . $e('claude mcp add --transport http ' . preg_replace('/[^a-z0-9]+/', '-', strtolower($info['title'])) . ' ' . $info['url']) . '</pre><p>' . __('Then run **/mcp** in Claude Code and choose **Authenticate**.') . '</p>'
+					. '<p><b>Cursor, VS Code and other MCP clients</b></p><pre style="white-space:pre-wrap">' . $e(json_encode(['mcpServers' => ['cms' => ['url' => $info['url']]]], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) . '</pre>'
+					. '<p class="notes">' . __('Clients that support OAuth open the sign-in window on their own.') . '</p>';
+				$add(__('2. Add it to the AI app'), 'plus', $steps);
+				$add(__('3. Allow it'), 'check', '<p>' . $who . '</p><p>' . __('Done: the app now works as this user. Connections last 30 days after the last use and can be disconnected below at any time.') . '</p>');
 			} else {
-				$add(__('2. Give the address and a key'), 'key', '<p>' . __('This site connects AI apps with an **API key** (not a sign-in window):') . '</p><ol>'
+				$add(__('2. Give the address and an API key'), 'key', '<p>' . __('This site connects AI apps with an **API key** (the OAuth module, for sign-in windows, is not installed):') . '</p><ol>'
 					. '<li>' . __('On the Content tab, under **API key**, choose **Generate a key** and save. Copy the key shown after saving: it is shown once.') . '</li>'
-					. '<li>' . __('Give the address and the key to whoever sets up the AI app. The app then works as this user.') . '</li></ol>');
+					. '<li>' . __('In the AI app, add the address with the header **Authorization: Bearer** followed by the key. Claude.ai and ChatGPT need OAuth; Claude Code, Cursor and most other clients accept the header.') . '</li></ol>');
 			}
 
-			// Connected apps
-			if ($oauth) {
-				/** @var Oauth $oauthModule */
-				$oauthModule = $modules->get('Oauth');
-				$items = $oauthModule->connections(false, $user);
-				$list = $items
-					? '<ul>' . implode('', array_map(fn($c) => '<li><b>' . $e($c['app']) . '</b> → ' . $e($c['server'])
-						. ' <span style="opacity:.7">(' . sprintf(__('connected %s'), $e(date('j M Y', strtotime($c['connected']))))
-						. ($c['lastUsed'] ? ', ' . sprintf(__('last used %s'), $e(date('j M Y H:i', strtotime($c['lastUsed'])))) : '') . ')</span></li>', $items)) . '</ul>'
-					: '<p>' . __('No apps connected yet.') . '</p>';
-				$add(__('Connected apps'), 'plug', $list . '<p class="notes">' . __('The user disconnects them under Connected apps in the CMS or Office user menu. Removing their roles also stops the apps.') . '</p>');
-			}
+			// API key route (clients without OAuth, scripts)
+			$add(__('Without a sign-in window: an API key'), 'key', '<p>'
+				. ($info['apiKey'] ? __('This user **has an API key**.') : __('This user has no API key.'))
+				. ' ' . __('An API key works where OAuth isn\'t possible (scripts, agents running on a server). Generate it on the Content tab under **API key**; send it as the header **Authorization: Bearer** followed by the key.') . '</p>'
+				. '<pre style="white-space:pre-wrap">' . $e('claude mcp add --transport http cms ' . $info['url'] . ' --header "Authorization: Bearer YOUR_API_KEY"') . '</pre>', true);
 
-			// For developers
-			$name = preg_replace('/[^a-z0-9]+/', '-', strtolower($user->name));
-			$command = 'claude mcp add --transport http ' . $name . ' ' . $servers[0]['url'] . ($oauth ? '' : ' --header "Authorization: Bearer YOUR_API_KEY"');
-			$add(__('For developers'), 'code', '<p>' . __('Claude Code:') . '</p><pre style="white-space:pre-wrap">' . $e($command) . '</pre>'
-				. ($oauth ? '<p class="notes">' . __('Then run /mcp in Claude Code to sign in.') . '</p>' : '<p class="notes">' . __('Other MCP clients: send the header Authorization: Bearer YOUR_API_KEY.') . '</p>'), true);
+			// Connected apps (Oauth)
+			if ($info['oauth']) {
+				/** @var Oauth $oauth */
+				$oauth = $modules->get('Oauth');
+				$items = $oauth->connections(false, $user);
+				if ($items) {
+					/** @var InputfieldCheckboxes $f */
+					$f = $modules->get('InputfieldCheckboxes');
+					$f->attr('name', '_mcp_disconnect');
+					$f->label = __('Connected apps');
+					$f->icon = 'plug';
+					$f->description = __('Apps this user allowed. Check one to disconnect it when saving: it stops working at once.');
+					foreach ($items as $c) {
+						$used = $c['lastUsed'] ? sprintf(__('last used %s'), wireRelativeTimeStr($c['lastUsed'])) : __('not used yet');
+						$f->addOption($c['id'], sprintf('%s (%s, %s)', $c['app'], sprintf(__('connected %s'), wireDate('j M Y', $c['connected'])), $used));
+					}
+					$tab->add($f);
+				} else {
+					$add(__('Connected apps'), 'plug', '<p>' . __('No apps connected yet.') . '</p>');
+				}
+			}
 		}
 
 		/** @var InputfieldForm $form */
 		$form = $event->return;
-		// After the Apps and AI tab (Framework) or the Content tab: above the Save button
-		$after = $form->find('id=ProcessPageEditAppsAi')->first();
-		if (!$after || !$after->id) $after = $form->find('id=' . $process->className() . 'Content')->first();
+		$after = $form->find('id=' . $process->className() . 'Content')->first();
 		if ($after && $after->id) $form->insertAfter($tab, $after);
 		else $form->prepend($tab);
 	},

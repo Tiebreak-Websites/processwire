@@ -10,6 +10,7 @@ tree, blocks, access, APIs).
 |---|---|---|
 | Session, CSRF, current user | `src/lib/auth.ts`, `src/lib/api.ts` | `/api/auth/…` (Auth module) |
 | Logging in (password, passkeys, login links, 2FA step) and the Account screen (passkeys, 2FA) | `src/lib/login.ts` | `/api/auth/login/`, `/api/login/…` (Login module) |
+| AI apps: Account → AI apps (MCP address, steps, connected apps) and the OAuth consent screen (`routes/oauth.consent.tsx`) | `src/lib/mcp.ts` | `/api/mcp/connect/` (Mcp), `/api/oauth/…` (Oauth) |
 | Websites of the user, role, containers, documents, collections, menus, data tables, globals, block types | `src/lib/cms.ts` | `GET /api/me/websites/` (`site/api/me/`) |
 | Dashboard: widgets hidden per website (`dashboardHidden`) | `src/features/dashboard/api.ts` | `GET /api/me/websites/`; `dashboard_hidden` through JsonApi |
 | Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/classes/DataTablePage.php` is the format) |

@@ -95,18 +95,6 @@ export function AppSidebar() {
                         fuzzy: true,
                       }),
                     )}
-                  {website.documentsId !== null &&
-                    item(
-                      "documents",
-                      "Documents",
-                      <IconFiles />,
-                      <Link to="/$site/documents" params={{ site: website.name }} />,
-                      !!matchRoute({
-                        to: "/$site/documents",
-                        params: { site: website.name },
-                        fuzzy: true,
-                      }),
-                    )}
                   {website.menus.length > 0 &&
                     item(
                       "menus",
@@ -128,6 +116,18 @@ export function AppSidebar() {
                       <Link to="/$site/globals" params={{ site: website.name }} />,
                       !!matchRoute({
                         to: "/$site/globals",
+                        params: { site: website.name },
+                        fuzzy: true,
+                      }),
+                    )}
+                  {website.documentsId !== null &&
+                    item(
+                      "documents",
+                      "Documents",
+                      <IconFiles />,
+                      <Link to="/$site/documents" params={{ site: website.name }} />,
+                      !!matchRoute({
+                        to: "/$site/documents",
                         params: { site: website.name },
                         fuzzy: true,
                       }),

@@ -6,7 +6,7 @@ namespace ProcessWire;
  * Hook: oauth/well-known-protected-resource
  *
  * GET /.well-known/oauth-protected-resource/{MCP server path}: protected resource metadata
- * (RFC 9728) of /api/mcp/ or a website's /api/cms/mcp/{site}/. Other paths: 404.
+ * (RFC 9728) of the MCP server at that path (/api/mcp/). Other paths: 404.
  */
 
 return [

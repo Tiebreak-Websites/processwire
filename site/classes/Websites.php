@@ -217,7 +217,9 @@ class Websites extends Wire {
 	 */
 	public function isWebsiteUser(?User $user = null): bool {
 		$user = $user ?: $this->wire()->user;
-		if(!$user->isLoggedin() || $user->isSuperuser()) return false;
+		// isGuest(), not isLoggedin(): isLoggedin() is true only for the user of the current
+		// request, so asking about another user (an admin's user editor) always said no
+		if($user->isGuest() || $user->isSuperuser()) return false;
 		return $user->hasRole(self::roleAdmin) || $user->hasRole(self::roleEditor);
 	}
 

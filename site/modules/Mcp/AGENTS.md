@@ -1,35 +1,43 @@
 # Mcp
 
-MCP server for the **people who use the finished site** (editors, clients). They connect Claude,
-ChatGPT or another MCP client with their personal API key and read and write content as
-themselves. It is not a developer tool: templates, fields and code are never exposed (for
-that, use AgentTools' local stdio server, `php index.php --at-mcp`).
+The network's **MCP server** for the people who use the CMS (editors, clients) and for **agent
+accounts**. They connect Claude, ChatGPT, Claude Code, Cursor or another MCP client and work on
+the websites they are assigned to, as themselves. It is not a developer tool: templates, fields
+and code are never exposed (for that, use AgentTools' local stdio server, `php index.php --at-mcp`).
+Installed everywhere by `site/RockMigrations/afterData.php`.
 
-Workflows (exposing a template, giving a user access, testing): `processwire-mcp` skill.
+Workflows (giving someone AI access, agent accounts, adding a tool, testing): `processwire-mcp` skill.
 
-## Servers
+## One server for the whole network
 
-The module runs **MCP servers** through one JSON-RPC handler (`Mcp::handleHttp($message,
-$server)`, `classes/Server.php`). A server has an id, a permission to connect, a title,
-instructions and the abilities that are its tools. A server lists **only its own tools**, so
-agents of one never reach another's:
+`POST /api/mcp/` serves every website. **Scope comes from the user, not the server**: every tool
+takes a `website` name and goes through `Websites::hasWebsite()` and JsonApi (the access hooks in
+`site/hooks/access/`), so a user reaches only the websites in their **Websites** field and does
+only what their website role (website-admin, website-editor) allows. Superusers reach every
+website. `list_websites` returns the user's websites; the `initialize` instructions list them too.
 
-| Server | Endpoint | Connect with | Tools |
-|---|---|---|---|
-| `system` | `POST /api/mcp/` | `mcp-use` (role `office-ai-agent` for agents) | abilities with `'mcp'` and no `server`, content tools (never for `website*` templates) |
-| `cms:{site}` (Cms module) | `POST /api/cms/mcp/{site}/` | `cms-mcp-use` (role `cms-ai-agent`) | abilities with `'mcp' => ['server' => 'cms']`: one website's pages, items, menus |
+**AI access is one opt-in role, `ai-agent`** (`migrations/roles/ai-agent.php`, permission
+`mcp-use`), given by a superuser. Website users without it get 403. The app acts as the user who
+allowed it (OAuth, on the CMS app's consent screen) or whose API key it sends.
 
-An ability joins a server with `'mcp' => ['server' => 'name', …]`; without `server` it is a
-system tool. Another module serves its own tools by building a `new \Mcp\Server(…)` and
-calling `handleHttp()` from its endpoint (see `site/modules/Cms/api/mcp/[site].post.php`).
+**AI agents** that aren't a person (a translation agent, an assistant for a client) get their own
+user: `ai-agent` + a website role + only the websites it may touch. Nothing else marks it: it is a
+user like any other, and its changes show under its own name. To connect it with OAuth, an admin
+logs in **as that user** on the consent screen (in a private window, or the app acts as the admin).
 
-**People's own AI apps** (OAuth, Oauth module): role `office-ai-user` (system server) or
-`cms-ai-user` (websites) grants the permission to connect; the app acts as the person.
+Every tool call is
+in the **`mcp`** log (Setup → Logs): user, tool, outcome, the page/website it named and the OAuth
+app (`via=Claude`).
 
-**Agent users:** give each agent its own user, never a person's, with a marker role
-(`office-ai-agent` or `cms-ai-agent`, which also grants the server's permission) plus the
-roles for what it may do. Every tool call is logged in the **`mcp`** log (Setup → Logs):
-user, server, tool, outcome and the page/item/menu it named.
+**Where people see how to connect:** the **AI & MCP** tab of the user editor
+(`hooks/user-connectors-tab.php`, for user admins: address, websites reached, steps for Claude,
+ChatGPT, Claude Code and Cursor, API keys, connected apps with Disconnect on save) and the CMS
+app's **Account → AI apps** tab (`cms/src/components/account/ai-apps.tsx`, the same guide for the
+user, from `GET /api/mcp/connect/`, `Mcp::connectInfo()`).
+
+The handler can also serve other modules' servers (`Mcp::handleHttp($message, $server)`,
+`classes/Server.php`): an ability joins one with `'mcp' => ['server' => 'name', …]`; without
+`server` it is a tool of `/api/mcp/`.
 
 `ContentAbilities::savePage($template, $page, $input)` and `fieldInputSchemas($template)` are
 public so other servers write pages like the content tools do (typed values, files by URL).
@@ -53,12 +61,11 @@ GET returns 405 (no SSE stream). An unsupported `MCP-Protocol-Version` header re
 
 ## Access
 
-1. **Authentication**: personal API key, `Authorization: Bearer pwk_…` (Auth module, field
-   `api_key` on the user template; generate it in the admin user editor). The request runs
-   as that user, with no session and no CSRF. Without a key or session: 401 with
-   `WWW-Authenticate: Bearer`. An invalid `pwk_` key: 401.
-2. **Permission `mcp-use`** (this module's `migrations/permissions/mcp-use.php`): needed to
-   connect at all (403). Give it to the user's roles in a role migration file.
+1. **Authentication**: an OAuth access token (`pwo_…`, Oauth module) or a personal API key
+   (`Authorization: Bearer pwk_…`, Auth module, field `api_key`; generate it in the admin user
+   editor). The request runs as that user, with no session and no CSRF. Without a token:
+   401 with `WWW-Authenticate: Bearer resource_metadata="…"`, so OAuth clients find the sign-in.
+2. **Permission `mcp-use`** (role `ai-agent`): needed to connect at all (403).
 3. **Per tool**: each ability's permission. Content tools check template access:
    find/get need `page-view`, create needs `page-edit` + the template's create role, update
    needs `page-edit`, trash needs `page-delete`, all in the template's context (a permission only
@@ -67,6 +74,21 @@ GET returns 405 (no SSE stream). An unsupported `MCP-Protocol-Version` header re
    access, field access (`useRoles`), publish permission and validation apply like on `/api/pw/`.
 
 ## Tools
+
+| Tool | Ability | What |
+|---|---|---|
+| `list_websites` | `site/websites-list` | The user's websites: role, languages, page templates, collections, menus, globals, data tables, documents, block types |
+| `find_pages`, `get_page`, `create_page`, `update_page`, `trash_page` | `site/pages-*` | Pages, collection items and menu items of a website (JsonApi): values in every language, blocks with `json_data` as objects and the block type by name, field schema, child templates. New pages are **hidden** (published, left out of the public website, shown by front ends in development with `?env=dev`) unless `hidden: false` |
+| `list_block_types` | `site/blocks-types` | Block types with their schemas (`BlockSchema`) |
+| `list_documents`, `get_document`, `create_document`, `update_document` | `site/documents-*` | Documents |
+| `list_globals`, `get_global`, `update_global` | `site/globals-*` | Globals (header, footer…) |
+| `list_data_tables`, `get_data_table`, `create_data_table`, `update_data_table` | `site/data-tables-*` | Data tables |
+| `list_page_revisions`, `compare_page_revision`, `restore_page_revision` | WebsiteRevisions | Revisions |
+| `list_website_snapshots`, `take_website_snapshot`, `restore_website_snapshot` | WebsiteSnapshots | Superusers only |
+
+Files and images can't be uploaded through these tools (`fields` leave them out; change them in
+the CMS). Trashing never deletes. The tools' descriptions tell the model to ask before
+publishing, restoring or trashing.
 
 1. **Abilities** with `'mcp' => true` (see `site/modules/Abilities/AGENTS.md`). Tool name:
    `mcp['name']`, or the ability name with `/` → `_` (`blueprint/find-items` → `blueprint_find-items`).
@@ -141,7 +163,7 @@ A field with `maxFiles = 1` replaces its file.
 
 | Key | Default | Description |
 |---|---|---|
-| `serverTitle` | host name | Shown in clients (`serverInfo.title`) |
+| `serverTitle` | `$config->cmsName` (`VITE_CMS_NAME`), else the host name | Shown in clients (`serverInfo.title`) |
 | `instructions` | empty | Appended to the generated `initialize` instructions |
 | `maxDownloadMb` | `10` | Max size of a file added by URL |
 
@@ -152,10 +174,11 @@ A field with `maxFiles = 1` replaces its file.
 | `Mcp.module.php` | JSON-RPC, tool list, hook after `Abilities::discover` that adds content abilities |
 | `classes/ContentAbilities.php` | Content tool definitions, input schemas, file handling |
 | `classes/RemoteFile.php` | Safe downloads |
-| `hooks/user-connectors-tab.php` | **Connectors** tab in the user editor (admins): the MCP server addresses this user may connect to, plain-language steps for Claude and ChatGPT (or the API key route without OAuth), the user's connected apps, a folded developer section |
+| `hooks/user-connectors-tab.php` | **AI & MCP** tab in the user editor (user admins): what MCP is, whether this user may connect, the address, the websites the AI reaches, steps for Claude, ChatGPT, Claude Code and Cursor, the API key route, connected apps (checkboxes to disconnect) |
+| `hooks/user-connectors-disconnect.php` | Disconnects the apps checked on that tab when the user is saved |
+| `api/connect.get.php` | `GET /api/mcp/connect/`: `connectInfo()` for the CMS app's Account → AI apps tab |
 | `classes/Server.php` | One MCP server: id, permission, title, instructions, which abilities |
-| `migrations/roles/office-ai-agent.php` | Marker role for agent users of the system server (`mcp-use`) |
-| `migrations/roles/office-ai-user.php` | For people who connect their own AI app (OAuth) to the system server (`mcp-use`) |
+| `migrations/roles/ai-agent.php` | May connect an AI app (`mcp-use`): people and accounts made for an AI agent |
 | `classes/TemplateTab.php` | Read-only MCP tab in the template editor |
 | `hooks/template-editor-tab.php` | `ProcessTemplate::buildEditForm`: adds the tab (AutoloadHooks) |
 | `api/index.post.php` | `POST /api/mcp/` (thin: calls `handleHttp()`) |
@@ -166,8 +189,8 @@ RockMigrations. `autoload: true` (one hook in `init()`).
 
 ## Not supported (yet)
 
-Resources, prompts, SSE streams, sessions. OAuth 2.1 comes from the optional **Oauth** module
-(`site/modules/Oauth/AGENTS.md`): with it, clients that only support OAuth (Claude.ai, ChatGPT
+Resources, prompts, SSE streams, sessions, file uploads. OAuth 2.1 comes from the **Oauth**
+module (`site/modules/Oauth/AGENTS.md`): clients that only support OAuth (Claude.ai, ChatGPT
 connectors) connect as the approving person; without it, clients send an API key in the
 `Authorization` header (Claude Code, Cursor, most MCP SDKs). `Mcp::serverAt($path)` (hookable)
 tells OAuth which MCP server is at a path.

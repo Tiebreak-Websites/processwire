@@ -3,13 +3,16 @@
 namespace ProcessWire;
 
 /**
- * Role office-ai-agent
+ * Role ai-agent
  *
- * Marks a user as an AI agent of the application (the system MCP server, POST /api/mcp/) and
- * lets it connect (mcp-use). What the agent may do comes from the project's other roles on
- * the same user (sales, accounting…). Give agents their own users, never a person's. Its
- * calls are in the "mcp" log.
+ * Lets a user work with an AI agent: connect an AI app (Claude, ChatGPT, Cursor…) to the MCP
+ * server (/api/mcp/, permission mcp-use). The agent acts as that user: the websites in their
+ * Websites field and what their website role (website-admin, website-editor) allows. Opt-in: a
+ * superuser gives it. The same for a person who uses an AI agent and for a user that *is* an AI
+ * agent (a separate user with a narrow website role and Websites, whose changes then show under
+ * its own name in the logs).
  */
 return [
 	'mcp-use',
+	'renamedFrom' => 'ai-user',
 ];

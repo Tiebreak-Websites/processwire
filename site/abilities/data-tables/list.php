@@ -10,6 +10,7 @@ return [
 	'label' => 'List data tables',
 	'description' => 'The data tables of a website of the CMS (tables of rows and columns the website shows, e.g. prices or specifications): name, title, published, hidden and their number of columns and rows. Read one with site/data-tables-get.',
 	'permission' => fn(User $user) => $user->isSuperuser() || Websites::instance()->isWebsiteUser($user),
+	'mcp' => ['name' => 'list_data_tables', 'title' => 'List data tables'],
 	'annotations' => ['readOnly' => true, 'idempotent' => true],
 	'input' => [
 		'type' => 'object',

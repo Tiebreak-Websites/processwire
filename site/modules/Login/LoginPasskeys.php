@@ -122,8 +122,8 @@ class LoginPasskeys extends Wire {
 	/** Name the passkey provider shows next to the account */
 	public function rpName(): string {
 		$name = trim((string) $this->login->get('rpName'));
-		if ($name === '') $name = trim((string) $this->wire()->pages->get('/')->getUnformatted('title'));
-		return $name !== '' ? $name : 'ProcessWire';
+		if ($name === '') $name = trim((string) $this->wire()->config->get('cmsName'));
+		return $name !== '' ? $name : (string) $this->wire()->config->httpHost;
 	}
 
 	protected function webAuthn(): WebAuthn {

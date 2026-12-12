@@ -345,6 +345,12 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   email (existing users only) and two-factor authentication (authenticator app with recovery
   codes, or codes by email; ProcessWire's Tfa) for the admin and the CMS app alike,
   `/api/login/…`. Auth's password login hands 2FA users to it.
+- **AI apps and agents:** the Mcp module's MCP server at `/api/mcp/` (`site/modules/Mcp/AGENTS.md`)
+  for the whole network: tools for websites, pages (with blocks), block types, documents, globals,
+  data tables, revisions (`site/abilities/` and the modules). Each request acts as one user and
+  reaches only their websites. AI access is the opt-in role `ai-agent`, for people and for
+  separate users made for an AI agent (a website role and their Websites). Connectors (Claude, ChatGPT) sign in with
+  OAuth (`site/modules/Oauth`), approved on the CMS app's `/oauth/consent`.
 - Endpoints validate input with the Validation module (`processwire-validation` skill).
 - Configuration comes from environment variables, read only in `site/config.php`
   (`.env.example`).
@@ -376,4 +382,4 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Revisions of pages and documents | `site/modules/WebsiteRevisions` (`/api/website-revisions/`, abilities, the page editor's Revisions tab; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Passkeys, login links, 2FA | `site/modules/Login` (`/api/login/`, admin login form and Profile, CMS login and Account; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Blocks on pages (CMS app) | `site/modules/Blocks` (`/api/blocks/`; installed everywhere by `site/RockMigrations/afterData.php`) |
-| Later: MCP, OAuth | `site/modules/Mcp`, `site/modules/Oauth` (not installed yet) |
+| AI apps and agents (MCP, OAuth) | `site/modules/Mcp` (`/api/mcp/`, the network's MCP server, scoped by the user's Websites; tools in `site/abilities/`; role `ai-agent`; the user editor's AI & MCP tab) and `site/modules/Oauth` (connectors, consent screen in the CMS app); installed everywhere by `site/RockMigrations/afterData.php` |

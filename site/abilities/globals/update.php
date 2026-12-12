@@ -10,6 +10,7 @@ return [
 	'label' => 'Update a global',
 	'description' => 'Change the values of a global of a website (content the whole website shares: header, footer, contact details), its title, published or hidden. `values` are merged by field name into the stored ones (null removes a value); they use the format of site/globals-get and are checked against the global\'s schema (422 with errors keyed "json_data.{field}"). Images and files are referenced by the names of files already uploaded to the global. Its fields (schema) and name are built by developers in the CMS, not here. Returns the global.',
 	'permission' => fn(User $user) => $user->isSuperuser() || Websites::instance()->isWebsiteUser($user),
+	'mcp' => ['name' => 'update_global', 'title' => 'Update a global'],
 	'annotations' => ['idempotent' => true],
 	'input' => [
 		'type' => 'object',

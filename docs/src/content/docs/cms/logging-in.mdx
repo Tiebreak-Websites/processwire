@@ -1,0 +1,91 @@
+---
+title: "Logging in"
+description: "Log in with a password, a passkey or a link by email, and with a 2FA code."
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+
+There are three ways to log in. They work the same in the CMS and in the ProcessWire admin
+(superusers only).
+
+<Screenshot caption="The login screen: password, Log in with a passkey, Email me a login link" />
+
+## With your password
+
+Enter your email (or user name) and password, and click **Log in**.
+
+Forgot your password? Log in with a [login link](#with-a-link-by-email) and add a
+[passkey](#create-a-passkey), so you don't need it. A superuser can set a new password for you.
+
+## With a passkey
+
+A passkey logs you in with your fingerprint, face or device PIN. No password to type or
+remember, and nobody can trick you into giving it away on a fake website. You don't need a
+2FA code with it.
+
+### Create a passkey
+
+You create it once, while you're logged in:
+
+1. Log in with your password (or a login link).
+2. Open **Account** (top left menu, or your name at the bottom) → **Sign-in**.
+3. Click **Add a passkey**.
+4. Your device asks how to save it. For example:
+   - **Mac or iPhone:** Touch ID or Face ID; it's saved in your iCloud Keychain and works on
+     your other Apple devices too.
+   - **Windows:** Windows Hello (face, fingerprint or PIN).
+   - **Android or Chrome:** your fingerprint or screen lock; it's saved in Google Password
+     Manager.
+   - **Password manager** (1Password, Bitwarden…): it offers to save it.
+   - **Another device:** choose *Use a phone or tablet* and scan the QR code with your phone.
+5. Done. The passkey shows in the list, for example *iCloud Keychain*.
+
+Superusers can also add one in the ProcessWire admin under **Profile → Passkeys**. Either way,
+it works in both.
+
+:::tip
+Add a passkey on each device you log in from, unless it syncs (iCloud Keychain, Google
+Password Manager and password managers do).
+:::
+
+### Log in with it
+
+On the login screen, click **Log in with a passkey** and confirm on your device. Or click the
+**Email or user name** field: your browser may offer the passkey right there.
+
+### Lost a device?
+
+Remove its passkey under **Account → Sign-in** (**⋯** → **Remove**), or ask a superuser to
+remove it for you. Then log in another way and add a new one.
+
+## With a link by email
+
+No password at hand? Get a link by email:
+
+1. On the login screen, click **Email me a login link**.
+2. Enter your email address and click **Email me a login link**.
+3. Open the email and click **Log in**.
+4. A page of the CMS opens: click **Log in**.
+
+Good to know:
+
+- The link only goes to an email address that already has an account. If you don't get one,
+  check the address, or ask a superuser whether you have an account.
+- It works **once**, for **15 minutes**. Ask for a new one if it expired.
+- It opens where you asked for it: the CMS or the ProcessWire admin.
+- You can ask for 3 links in 15 minutes.
+- Clicking the link alone doesn't log you in: you also click **Log in** on the page that
+  opens. So email programs that check links can't use it up.
+- If you use 2FA, you still enter your code.
+
+## With a 2FA code
+
+If you turned on [two-factor authentication](/cms/account/#two-factor-authentication), you
+enter a code after your password or login link:
+
+- **Authenticator app:** the 6-digit code it shows now. Lost your phone? Enter one of your
+  **recovery codes** instead.
+- **Code by email:** the code we just emailed you. Click **Send a new code** if it doesn't
+  come.
+
+With a passkey you skip this step.
