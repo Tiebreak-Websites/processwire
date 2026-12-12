@@ -11,13 +11,10 @@
 @import "tailwindcss";
 
 /*
- * Basecoat: one style pack (vega is the default `basecoat-css`; or basecoat-css/nova, /maia,
- * /lyra, /mira, /luma, /sera, /rhea). Never two. Component scripts are imported by the
- * components that need them, so only what a page uses is loaded.
+ * Basecoat UI: which components' CSS is included, one line each (basecoatui.css). Their
+ * scripts are imported by the components that need them, so only what a page uses is loaded.
  */
-@import "basecoat-css";
-/* Typeset: CMS rich text (.typeset, src/components/ui/RichText.astro) */
-@import "basecoat-css/typeset.css";
+@import "./basecoatui.css";
 
 @theme {
   /* Fonts from astro.config.mjs (fonts): --font-sans → font-sans… */

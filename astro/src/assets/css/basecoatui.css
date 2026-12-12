@@ -1,0 +1,78 @@
+/*
+ * Basecoat UI CSS for this site (https://basecoatui.com), imported by tailwind.css, all from
+ * node_modules/basecoat-css.
+ *
+ * 1. Base: tokens, dark mode, base rules. Always.
+ * 2. Components' structure (layout, behavior), one line each: comment out what the site
+ *    doesn't use. This trims only the structure CSS; the style pack below still styles every
+ *    component.
+ * 3. Style pack: the look of all components. One, never two: vega (default), nova, maia, lyra,
+ *    mira, luma, sera, rhea. Theme tokens and overrides go in tailwind.css.
+ * 4. Typeset: rich text (.typeset, RichText / Typography).
+ *
+ * Order matters (structure, then the style pack), as in Basecoat's own bundle.
+ * A component's JS is imported by its Astro component (src/components/basecoatui/), not here.
+ */
+
+@import "basecoat-css/base/base.css";
+
+@import "basecoat-css/components/accordion.css";
+@import "basecoat-css/components/alert.css";
+@import "basecoat-css/components/attachment.css";
+@import "basecoat-css/components/avatar.css";
+@import "basecoat-css/components/badge.css";
+@import "basecoat-css/components/breadcrumb.css";
+@import "basecoat-css/components/bubble.css";
+@import "basecoat-css/components/button.css";  /* also used by Dialog, Alert Dialog, Toggle, Theme Switcher, Pagination, Carousel… */
+@import "basecoat-css/components/button-group.css";
+/* @import "basecoat-css/components/calendar.css"; */  /* Calendar / Date Picker: need Flatpickr, no Astro component */
+@import "basecoat-css/components/card.css";
+@import "basecoat-css/components/carousel.css";
+/* @import "basecoat-css/components/chart.css"; */  /* Chart: needs Chart.js, no Astro component */
+@import "basecoat-css/components/checkbox.css";
+@import "basecoat-css/components/code-block.css";
+@import "basecoat-css/components/collapsible.css";
+@import "basecoat-css/components/combobox.css";
+@import "basecoat-css/components/command.css";
+@import "basecoat-css/components/context-menu.css";
+@import "basecoat-css/components/dialog.css";
+@import "basecoat-css/components/drawer.css";
+@import "basecoat-css/components/dropdown-menu.css";
+@import "basecoat-css/components/empty.css";
+@import "basecoat-css/components/field.css";
+/* @import "basecoat-css/components/form.css"; */  /* all form controls at once (imports checkbox, input, label, native-select, radio, range, select, switch, textarea) */
+@import "basecoat-css/components/hover-card.css";
+@import "basecoat-css/components/input.css";
+@import "basecoat-css/components/input-group.css";
+@import "basecoat-css/components/input-otp.css";
+@import "basecoat-css/components/item.css";
+@import "basecoat-css/components/kbd.css";
+@import "basecoat-css/components/label.css";  /* also used by Field */
+@import "basecoat-css/components/marker.css";
+@import "basecoat-css/components/menubar.css";
+@import "basecoat-css/components/message.css";
+@import "basecoat-css/components/native-select.css";
+@import "basecoat-css/components/navigation-menu.css";
+@import "basecoat-css/components/popover.css";
+@import "basecoat-css/components/progress.css";
+@import "basecoat-css/components/questionnaire.css";
+@import "basecoat-css/components/radio.css";  /* Radio Group */
+@import "basecoat-css/components/range.css";  /* Slider */
+@import "basecoat-css/components/resizable.css";
+@import "basecoat-css/components/scrollbar.css";  /* .scrollbar utility (Scroll Area, Sidebar, Dialog) */
+@import "basecoat-css/components/select.css";
+@import "basecoat-css/components/sheet.css";  /* Sheet (script: drawer) */
+@import "basecoat-css/components/shimmer.css";  /* .shimmer utility */
+@import "basecoat-css/components/sidebar.css";
+@import "basecoat-css/components/skeleton.css";
+@import "basecoat-css/components/switch.css";
+@import "basecoat-css/components/table.css";
+@import "basecoat-css/components/tabs.css";
+@import "basecoat-css/components/textarea.css";
+@import "basecoat-css/components/toast.css";
+@import "basecoat-css/components/tooltip.css";  /* also used by Theme Switcher */
+@import "basecoat-css/components/trace.css";
+
+@import "basecoat-css/styles/vega.css";
+
+@import "basecoat-css/typeset.css";

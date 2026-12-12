@@ -7,10 +7,10 @@ description: UI workflows of the Astro starter - Tailwind 4 + Basecoat UI (shadc
 
 ## Source of truth
 
-- `src/assets/css/tailwind.css`: the only global CSS (Tailwind, Basecoat + Typeset, theme, base).
+- `src/assets/css/tailwind.css`: the only global CSS (Tailwind, `basecoatui.css`, theme, base).
 - `src/components/basecoatui/`: Basecoat UI components (Button, Card, Dialog, Tabs, Accordion…),
-  one folder each; their README lists them and the rules. Demos on `/guidelines/ui/`;
-  `npm run ui` lists the used ones, `npm run ui -- prune` deletes the rest.
+  one folder each; their README lists them and the rules (`astro-basecoatui`). Which
+  components' CSS is included: `src/assets/css/basecoatui.css`.
 - `src/components/ui/` (Container, Dropdown, RichText, image/), `src/components/global/`
   (header: Header, Logo, Menu, Cta; footer: Footer), `src/layouts/Layout.astro`.
 - `astro.config.mjs` (`fonts`) + `src/components/base/BaseHead.astro` (`<Font>`): the fonts.

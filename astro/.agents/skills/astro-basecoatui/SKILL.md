@@ -1,6 +1,6 @@
 ---
 name: astro-basecoatui
-description: Basecoat UI in the Astro starter - shadcn/ui components as semantic HTML + Tailwind 4 + small vanilla scripts (basecoat-css), as Astro components in src/components/basecoatui/<name>/ (Button, Card, Dialog, Tabs, Accordion, Select, Combobox, Navigation Menu, Toast, Sidebar, Field and form controls, Theme Switcher, Typography…), their per-component script imports, the shadcn theme tokens and style pack in src/assets/css/tailwind.css, dark mode, the /guidelines/ui/ UI kit page and npm run ui (list, prune, remove). Use when building UI for a website made from scratch, using or adding a Basecoat component, changing the theme, style pack or dark mode, removing unused components, or debugging a component that doesn't open, switch or look right. Not for websites rebuilt from provided HTML/CSS/JS (they keep their own code).
+description: Basecoat UI in the Astro starter - shadcn/ui components as semantic HTML + Tailwind 4 + small vanilla scripts (basecoat-css), as Astro components in src/components/basecoatui/<name>/ (Button, Card, Dialog, Tabs, Accordion, Select, Combobox, Navigation Menu, Toast, Sidebar, Field and form controls, Theme Switcher, Typography…), their per-component script imports, the shadcn theme tokens and style pack in src/assets/css/tailwind.css, dark mode. Use when building UI for a website made from scratch, using or adding a Basecoat component, changing the theme, style pack or dark mode, choosing which components' CSS a site includes (src/assets/css/basecoatui.css), or debugging a component that doesn't open, switch or look right. Not for websites rebuilt from provided HTML/CSS/JS (they keep their own code).
 ---
 
 # Basecoat UI
@@ -17,8 +17,9 @@ description: Basecoat UI in the Astro starter - shadcn/ui components as semantic
 
 - `src/components/basecoatui/README.md`: conventions and the list of components (folder,
   parts, script).
-- Each component's docblock (props, slots, example) and its `Demo.astro`.
-- `src/assets/css/tailwind.css`: `@import "basecoat-css"` (one style pack), Typeset, tokens.
+- Each component's docblock (props, slots, usage example).
+- `src/assets/css/basecoatui.css`: Basecoat's CSS from node_modules (base, one line per
+  component, the style pack, Typeset). `src/assets/css/tailwind.css`: imports it; theme tokens.
 - Basecoat docs: https://basecoatui.com/llms.txt (index; fetch a component's `.md` page),
   and the installed package `node_modules/basecoat-css/` (dist/js, dist/components, templates/).
 
@@ -50,7 +51,7 @@ If this skill disagrees with those files, the files win; update this skill.
 - **Style through tokens, not overrides.** The site's look is the shadcn tokens in `:root`
   and `.dark` (`--primary`, `--background`, `--muted-foreground`, `--radius`, `--border`…) and
   `--font-sans` / `--font-heading`; every token set in `:root` is also set in `.dark`. A whole
-  different feel: another style pack (`basecoat-css/nova`, `maia`, `lyra`, `mira`, `luma`,
+  different feel: another style pack (swap `styles/vega.css` in `basecoatui.css` for `styles/nova.css`, `maia`, `lyra`, `mira`, `luma`,
   `sera`, `rhea`; never two). One-off adjustments: Tailwind classes on the element
   (`class="btn rounded-full"`).
 - **Tokens in classes:** `bg-background`, `text-foreground`, `bg-muted`,
@@ -63,37 +64,33 @@ If this skill disagrees with those files, the files win; update this skill.
 
 ## 1. Use a component
 
-1. Find it in the README table; read its docblock and `Demo.astro`.
+1. Find it in the README table; read its docblock.
 2. Import it: `import Tabs from "@src/components/basecoatui/tabs/Tabs.astro";`.
 3. Pass data as props (items, options, tabs), free content in slots, unique `id`s when
    something references them (Dialog + DialogTrigger, Sidebar + SidebarTrigger, Field `for`).
-4. Check it on `/guidelines/ui/` patterns and on the page, with the keyboard.
+4. Check it on the page, with the mouse and the keyboard.
 
 ## 2. Add a Basecoat component that isn't there
 
 Follow the README's conventions: folder `kebab-case/`, `PascalCase.astro`, parts beside it,
 docblock with an example, markup from the component's docs page (`/components/<name>.md`),
 props typed with `HTMLAttributes`, `class` merged, the rest spread on the root, `<script>`
-imports if it needs JS, a `Demo.astro`. Add its row to the README table.
+imports if it needs JS. Add its row to the README table.
 
 ## 3. Include / exclude
 
-```sh
-npm run ui                    # used / unused
-npm run ui -- prune           # delete unused components (before handing over a site)
-npm run ui -- remove toast    # delete named ones (refused while used)
-```
-
-Unused components cost nothing in the build; pruning is tidying. Delete
-`src/pages/guidelines/ui.astro` if the site shouldn't have the UI kit page (it's noindex and
-out of the sitemap).
+- **CSS:** comment out unused components in `src/assets/css/basecoatui.css` (keep shared
+  ones: `button`, `label`, `tooltip`, `scrollbar`). Only their structure CSS goes; the style
+  pack still styles all components.
+- **JS:** automatic, only what a page's components import.
+- **Files:** delete an unused component's folder to tidy a site; nothing else to change.
 
 ## Debugging
 
 | Symptom | Check |
 |---|---|
 | Dropdown, select, tabs… don't react | The component's `<script>` imports (runtime first); hand-written markup without them; ids / `aria-controls` that don't match |
-| Component unstyled | Markup differs from Basecoat's (classes, element order, `data-*`); old `btn-*` classes |
+| Component unstyled or broken layout | Its line is commented out in `basecoatui.css`; markup differs from Basecoat's (classes, element order, `data-*`); old `btn-*` classes |
 | Colors wrong in dark mode | A token set in `:root` but not in `.dark` |
 | Rich text styles a component | Add `not-typeset` to the component |
 | Class has no effect on a component | Basecoat sets it in `@layer components`: utilities win, so check the class name; a component `<style>` (unlayered) wins over both |

@@ -1,9 +1,0 @@
----
-import ScrollArea from "./ScrollArea.astro";
----
-
-<ScrollArea label="Releases" class="h-48 w-48 rounded-md border">
-	<ul class="space-y-2 p-4 text-sm [&>li]:border-b [&>li]:pb-2">
-		{Array.from({ length: 20 }, (_, i) => <li>v1.{20 - i}.0</li>)}
-	</ul>
-</ScrollArea>

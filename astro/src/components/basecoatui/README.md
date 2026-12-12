@@ -3,30 +3,24 @@
 Astro components for [Basecoat](https://basecoatui.com) (`basecoat-css`): shadcn/ui as
 semantic HTML, Tailwind classes and small vanilla scripts. One folder per component.
 
-- **CSS** is global: `src/assets/css/tailwind.css` imports `basecoat-css` (one style pack) and
-  `basecoat-css/typeset.css`. Every Basecoat class (`btn`, `card`, `input`…) works in any
+- **CSS** is global: `src/assets/css/basecoatui.css` (imported by `tailwind.css`) imports the
+  components' CSS, the style pack and Typeset from node_modules. Every included Basecoat class (`btn`, `card`, `input`…) works in any
   markup, with or without these components.
 - **JavaScript** is per component: a component that needs it has a `<script>` importing the
   Basecoat runtime and its own script (`import "basecoat-css/basecoat"; import
   "basecoat-css/tabs";`). Astro bundles a component's script only on pages that use it, and
   the runtime once. Nothing is loaded globally.
-- **Demo**: each folder's `Demo.astro` is shown on `/guidelines/ui/`
-  (`src/pages/guidelines/ui.astro`), the UI kit page. It also serves as a usage reference.
 
 ## Include / exclude
 
-Every folder stands alone (it may import another component's folder, e.g. `dialog` uses
-`button`). An unused component costs nothing in the build, so excluding one is only tidying:
-
-```sh
-npm run ui              # list components: used by the site or not
-npm run ui -- prune     # delete every component the site doesn't import (and its demo)
-npm run ui -- remove carousel toast   # delete these (refused while something imports them)
-```
-
-"Used" means imported from outside `src/components/basecoatui/` (demos and the UI kit page
-don't count), directly or through another used component. To get a removed component back,
-copy its folder from the starter.
+- **CSS:** `src/assets/css/basecoatui.css` imports Basecoat from node_modules: the base, one line
+  per component's structure, the style pack (`basecoat-css/styles/vega.css`), Typeset. Comment
+  out the components a site doesn't use. That trims their structure CSS only: the style pack
+  styles every component (it can't be split). Mind shared ones: `button` is used by Dialog,
+  Toggle, Pagination…, `label` by Field, `tooltip` by the Theme Switcher.
+- **JS:** nothing to choose. Only the scripts of components a page uses are bundled.
+- **Component files:** an unused component costs nothing in the build. Delete its folder to
+  tidy a site (check nothing imports it: `grep -r "basecoatui/<name>/" src`).
 
 Markup written by hand with Basecoat classes needs the component's script too: import it in
 that component's `<script>` the same way.
