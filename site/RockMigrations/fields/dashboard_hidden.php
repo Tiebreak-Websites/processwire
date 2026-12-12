@@ -14,8 +14,6 @@ return [
 	'description' => 'Widgets not shown on the dashboard of this website in the CMS.',
 	'inputfieldClass' => 'InputfieldCheckboxes',
 	'options' => [
-		1 => 'overview|Content overview',
-		2 => 'quick-actions|Quick actions',
 		3 => 'website|Website info',
 	],
 	'collapsed' => Inputfield::collapsedBlank,

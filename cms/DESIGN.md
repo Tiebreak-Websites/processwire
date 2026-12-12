@@ -212,10 +212,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 ## Dashboard
 
 - A website opens on its **Dashboard** (`/$site/`), the first sidebar item, above Content.
-- Widgets are cards in a **masonry grid** (CSS columns: one, two from `lg`, three from `2xl`):
-  Content overview (counts per part of the website, linking to it, with an "N unpublished"
-  badge), Quick actions (New page, New document, New item per collection; outline buttons) and
-  Website info (address, languages, status, role; Website settings for admins).
+- Widgets are cards in a **masonry grid** (CSS columns: one, two from `lg`, three from `2xl`).
+  For now one widget: Website info (address, languages, status, role; Website settings for
+  admins).
 - Which widgets show is the website's **Hidden dashboard widgets** (`dashboard_hidden` options
   on the website template), in ProcessWire and in Website settings. Website admins also change
   it from the settings menu next to the title (gear icon, outline button): a checkbox per

@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { DASHBOARD_WIDGETS, useSetWidgetHidden, websiteStatsQueryOptions } from "@/features/dashboard/api"
+import { DASHBOARD_WIDGETS, useSetWidgetHidden } from "@/features/dashboard/api"
 import { DashboardWidget } from "@/features/dashboard/widgets"
 import { useWebsite, type Website } from "@/lib/cms"
 
@@ -23,10 +23,6 @@ import { useWebsite, type Website } from "@/lib/cms"
  */
 export const Route = createFileRoute("/_app/$site/")({
   staticData: { title: "Dashboard" },
-  loader: ({ context, params }) => {
-    // Counts load in the background: the other widgets don't wait for them
-    void context.queryClient.prefetchQuery(websiteStatsQueryOptions(params.site))
-  },
   component: DashboardPage,
 })
 
