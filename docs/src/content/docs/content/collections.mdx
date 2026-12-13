@@ -1,0 +1,60 @@
+---
+title: "Collections"
+description: "Lists of items with the same fields: team, FAQ, testimonials, products."
+---
+
+A collection is a list of items that share one template: team members with a name, role and
+photo; FAQ entries with a question and an answer. Editors manage them as a table in the CMS.
+Items have no address on the site: the front end shows them inside pages.
+
+**Collection or page?** If each item needs its own URL (a blog post, a product page), make
+them pages with their own [page template](/content/pages/#adding-a-page-template) instead.
+
+## Creating a collection
+
+- **In the CMS:** Collections (in the Website group) → **New collection** (developers only):
+  a title (its API name follows, e.g. `team`), an item label (*Team member*), and a new item
+  template name (`team_member`).
+- **In local content:** `src/content/collections/{lang}/{name}.json`, pushed with
+  `npm run sync-up`. A missing item template is created from existing fields.
+
+Then add fields:
+
+- **Existing fields first.** Fields are shared by all websites in ProcessWire: reuse `body`,
+  `image`, `summary` when they fit. Label, help text and width can differ per collection.
+- **New fields** take the same [kinds as block fields](/content/blocks/#field-kinds). Name them
+  for what they hold (`price`), never for a website (`acme_price`).
+- **Data table:** add `data_table` to let each item hold a [data table](/content/data-tables/).
+
+Every item has a **title**, always first; relabel it (e.g. *Name*) if needed. **Settings →
+Table columns** chooses the columns editors see in the CMS.
+
+## What the API returns
+
+`GET /api/{website}/collections/{name}/?start=0&limit=50` (limit 1–500): published items in the
+collection's order.
+
+```json
+{
+  "collection": { "name": "team", "title": "Team", "itemTemplate": "team_member" },
+  "total": 12, "start": 0, "limit": 50,
+  "items": [
+    { "id": 1201, "name": "jane-doe", "template": "team_member", "title": "Jane Doe",
+      "modified": "2026-12-11T16:08:46+02:00",
+      "fields": { "role": "CEO", "image": { "url": "…", "width": 800, "height": 800 } } }
+  ]
+}
+```
+
+One item by name: `GET /api/{website}/collections/{name}/{item}/`. In the starter:
+
+```js
+const faq = await getCollection("faq", Astro);                // all items
+const latest = await getCollection("news", Astro, { limit: 3 });
+```
+
+## Changing a collection
+
+- Removing a field deletes its content from every item (the CMS asks first). The field stays
+  in ProcessWire.
+- A collection can only be deleted when it has no items. Its item template goes with it.

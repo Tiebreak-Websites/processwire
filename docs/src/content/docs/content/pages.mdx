@@ -1,0 +1,63 @@
+---
+title: "Pages and page templates"
+description: "The page tree, paths, SEO and the page templates a front end renders."
+---
+
+Pages are the website's tree. Their nesting makes their path:
+
+```
+home        /
+about       /about/
+  team      /about/team/
+contact     /contact/
+```
+
+- The page named **home** is `/`. A website without one answers 404 on `/`.
+- Moving or renaming a page changes its path. Menus that link to it follow.
+- Every page has a **title**, a **name** (its path segment) per language and an **SEO** tab
+  (`seo`: title, description, image).
+
+## Page templates
+
+A page template decides which fields a page has. Two come with the CMS:
+
+| Template | Has | Use |
+|---|---|---|
+| `blocks-page` | Title, blocks, SEO | Almost every page |
+| `basic-page` | Title, `body` (rich text), SEO | Simple text pages |
+
+A website only offers the templates in its **Page templates** setting (empty = `blocks-page`).
+
+### Adding a page template
+
+**Prefer a new block type.** Add a page template only when the page's data must be real
+fields, for example an article with a date and an author that other pages list.
+
+1. ProcessWire admin → Setup → Templates: a new template with `title`, its fields (reuse
+   existing ones), then `tab_seo` and `seo` last.
+2. Add it to the website's **Page templates**.
+3. The CMS renders its fields; the API returns them in the page's `fields`. Give it an Astro
+   template ([Routing and templates](/frontend/routing/#adding-a-template)).
+
+No code or deploy is needed in the CMS: page templates, block types and collections are data,
+made in the admin or the CMS.
+
+## What the API returns for a page
+
+`GET /api/{website}/pages/{id}/`:
+
+```json
+{
+  "id": 1054, "name": "about", "template": "blocks-page", "title": "About",
+  "path": "/about/", "paths": { "default": "/about/", "es": "/sobre/" },
+  "parentId": null, "depth": 0, "modified": "2026-12-12T08:03:36+02:00",
+  "link": "https://example.com/about/", "api": "https://cms.example.com/api/acme/pages/1054/",
+  "seo": { "title": "About", "description": "", "image": null },
+  "fields": { },
+  "blocks": [ { "id": 1181, "type": "hero", "data": { "headline": "…" } } ]
+}
+```
+
+`fields` holds the template's fields except title and blocks; `blocks` the page's
+[blocks](/content/blocks/) in order. Pages that aren't public don't exist in the API
+([Published and hidden](/content/status/)).

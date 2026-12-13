@@ -1,0 +1,51 @@
+---
+title: "UI and styling"
+description: "Tailwind 4 tokens, Basecoat UI components, and where components go."
+---
+
+The starter uses **Tailwind 4** with shadcn-style design tokens, and **Basecoat UI**
+components for interface pieces (dialogs, dropdowns, tabs, accordions…).
+
+## Design tokens
+
+A website's look starts in `src/assets/css/tailwind.css`: colors, fonts and radii as tokens
+(`--background`, `--foreground`, `--primary`, `--muted-foreground`, `--border`…). Each token is
+a Tailwind color too: `--primary` → `bg-primary`, `text-primary`.
+
+```css title="src/assets/css/tailwind.css"
+@theme {
+  --primary: #2550d9;
+  --primary-foreground: #ffffff;
+}
+```
+
+Change the tokens before changing components: most of a restyle is here.
+
+## Basecoat UI
+
+`src/components/basecoatui/` holds Basecoat's components as Astro components, with their CSS in
+`src/assets/css/basecoatui.css`. They read the same tokens, including dark mode. Use them for
+interface pieces instead of building your own; style them with Tailwind classes.
+
+## Where components go
+
+| Scope | Folder |
+|---|---|
+| Generic (Container, RichText, DataTable, images) | `src/components/ui/` |
+| On every page (header, footer) | `src/components/global/` |
+| One page only | `src/components/<page>/` |
+| A CMS block type | `src/components/blocks/<type>/` |
+
+A component with parts gets its own folder: `header/Header.astro` + `header/Menu.astro`.
+
+## Building from an existing design
+
+Given HTML, CSS and JS files (from a designer or an old site): convert them to Astro
+components and keep their CSS and JS. Don't rebuild them with Basecoat. Their sections still
+become block types, their navigation menus.
+
+## Header and footer
+
+`src/components/global/header/` and `footer/` read the `main` and `footer`
+[menus](/content/menus/), and site-wide texts from [globals](/content/globals/). Restyle them
+freely; keep reading their content from the CMS.

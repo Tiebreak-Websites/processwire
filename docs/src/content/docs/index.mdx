@@ -1,32 +1,57 @@
 ---
 title: "Introduction"
-description: "What the CMS is and how it works."
+description: "Build websites on the multisite CMS: how the pieces fit and where to start."
 ---
 
-The CMS is where you write and manage the content of your websites: pages, menus, lists and
-images. One CMS holds many websites.
+These docs are for developers who build websites on the CMS. One CMS holds many websites;
+each website gets its own front end, built with the Astro starter, that reads its content from
+the CMS's public API.
 
-## How it works
+## How it fits together
 
 ```
-You edit in the CMS  →  the CMS stores it  →  the website shows it
+┌──────────── CMS (ProcessWire) ────────────┐
+│  website "acme"   website "globex"   …    │   editors work here (CMS app)
+│  pages · blocks · collections · menus     │
+│  globals · data tables · documents        │
+└────────────────────┬──────────────────────┘
+                     │  public, read-only API: /api/{website}/
+          ┌──────────┴──────────┐
+          ▼                     ▼
+   acme front end        globex front end      you build these (Astro starter)
+   (static or SSR)       (static or SSR)
 ```
 
-1. You change something in the CMS and save it.
-2. If it's published, the website can get it right away.
-3. Depending on how the website is built, the change is live at once, or after the developer
-   rebuilds the website.
+- **The CMS stores content, not design.** Each website has its own pages, block types, menus,
+  collections, globals, data tables and documents. Nothing is shared between websites.
+- **The front end owns the design.** It renders every page from one route, every block type
+  with one component, and the header and footer from menus.
+- **The API is the contract.** Front ends never touch the database. They read
+  `/api/{website}/`, which only returns public content. Every endpoint is documented in
+  OpenAPI at `/api/openapi/ui/` ([Fetching content](/frontend/fetching/#every-endpoint)).
 
-The CMS doesn't decide how the website looks. That's the developer's job. The CMS holds the
-content.
+## The workflow at a glance
 
-## Where to start
+1. **Start a front end** from the starter. [Quick start](/start/quick-start/)
+2. **Model the content**: block types for page sections, collections for lists, globals for
+   site-wide content, menus for navigation. [Content model](/content/overview/)
+3. **Build the design** with local JSON content, so you don't depend on the CMS while you
+   work. [Workflow](/start/workflow/)
+4. **Push it into the CMS** with `npm run sync-up`, switch to the API, and hand the website
+   to its editors. [Seeding a website](/ship/seeding/)
+5. **Deploy** the front end as a static site or a Node server. [Builds and deploys](/ship/builds/)
 
-- **New here?** Read the [Concepts](/concepts/websites/): short pages on what everything is.
-- **Editing content?** See [Using the CMS](/cms/getting-around/).
-- **Building a website?** See [Astro website](/astro/overview/).
+## What you need
 
-:::tip
-Most screens have an **API** button. It shows a developer how the website gets what you are
-looking at. See [The API button](/cms/api-button/).
+| | |
+|---|---|
+| Node 24+ | For the starter |
+| Access to the CMS repository | The starter is downloaded from it |
+| A website in the CMS | Created by a superuser ([Websites](/content/websites/)) |
+| A developer account | Superuser with the *developer* role: builds block types and collections, runs `sync-up` |
+| DDEV (optional) | To run the whole CMS locally ([Quick start](/start/quick-start/#run-the-cms-locally)) |
+
+:::tip[For AI agents]
+The starter is made to be built on by agents: `AGENTS.md` and the skills in `.agents/skills/`
+hold the detailed rules. See [Building with AI agents](/frontend/ai-agents/).
 :::

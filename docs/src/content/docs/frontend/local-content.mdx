@@ -1,0 +1,65 @@
+---
+title: "Local content and sync"
+description: "Build with content as JSON files, copy a website down, push it up."
+---
+
+With `CONTENT_SOURCE=local` the starter reads `src/content/` instead of the API. The files have
+the API's exact shapes, so components work the same in both modes.
+
+## The files
+
+```
+src/content/
+  global/{lang}/common.json       the website: as GET /api/{website}/common/
+  global/{lang}/blocks.json       block types: as GET /api/{website}/blocks/
+  pages/{lang}/index.json         the home page (/)
+  pages/{lang}/about.json         /about/
+  pages/{lang}/about/team.json    /about/team/
+  menus/{lang}/{name}.json
+  collections/{lang}/{name}.json
+  globals/{lang}/{name}.json      schema (fields) + data (values)
+  data-tables/{lang}/{name}.json
+  documents/{lang}/{name}.json    text, SEO and the PDF (public/files/cms/…)
+```
+
+`{lang}` is a code from `src/data/languages.json`.
+
+A hand-written page needs `title`, `template` and its `blocks` or `fields`. Keep the same pages,
+blocks and items, in the same order, in every language: only the text differs.
+
+Images: `{ "url": "/images/home/hero.jpg", "description": "…" }` points at
+`src/assets/images/home/hero.jpg`; other local paths are files in `public/`. A full URL is
+downloaded by the CMS on `sync-up`.
+
+## Copy a website down: `npm run sync`
+
+```bash
+npm run sync          # every language
+npm run sync -- es    # one language
+```
+
+Writes the website at `API_URL` into `src/content/`, and downloads its images
+(`src/assets/images/cms/`) and files (`public/files/cms/`). Use it to work without a running
+CMS, to reproduce a bug with real content, or to start a new website from an existing one.
+
+## Push it up: `npm run sync-up`
+
+```bash
+npm run sync-up                            # dry run: report what would happen
+npm run sync-up -- --apply                 # save into API_URL's website
+npm run sync-up -- --website=acme --apply  # into another website (created if new)
+npm run sync-up -- --out=bundle.json       # only write the request
+```
+
+Creates or completes the website from `src/content/`, in every language of `languages.json`:
+the website, block types, data tables, collections (and missing item templates, from existing
+fields), pages with fields, SEO and blocks, globals, documents with their PDFs, menus, images
+and files.
+
+- **Never deletes**, and saves nothing if anything fails: the CMS checks everything and rolls
+  back.
+- Needs a developer's `PW_API_KEY`.
+- Meant for seeding. Once editors work in the CMS, it's the source of content: running
+  `sync-up` again overwrites what they changed in the same pages and globals.
+
+On production: [Seeding a website](/ship/seeding/).

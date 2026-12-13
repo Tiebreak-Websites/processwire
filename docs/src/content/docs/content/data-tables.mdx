@@ -1,0 +1,60 @@
+---
+title: "Data tables"
+description: "Rows and columns editors edit like a spreadsheet: prices, specs, opening hours."
+---
+
+A data table is rows and columns: a price list, technical specifications, opening hours.
+Editors edit it like a spreadsheet in the CMS, paste from Excel and import or export CSV.
+
+**Data table or collection?** Simple rows of text and numbers shown as a table, up to a few
+hundred rows: a data table. Items with images or rich text, or that are published one by one:
+a [collection](/content/collections/).
+
+## Columns
+
+| Type | Value in the API |
+|---|---|
+| `text`, `textarea` | String, in the request's language (unless the column is for all languages) |
+| `number` | Number or `null` |
+| `checkbox` | `true` / `false` |
+| `url` | String |
+
+Each column has a **name** (how the front end finds its values: change it only together with
+the code), a **label** (translated, shown as the header) and a type. Admins create tables and
+change columns; editors edit rows, titles and labels.
+
+Tables come from the CMS (Data tables → **New table**) or from
+`src/content/data-tables/{lang}/{name}.json` with `npm run sync-up`.
+
+## What the API returns
+
+`GET /api/{website}/data-tables/{name}/`:
+
+```json
+{
+  "name": "prices",
+  "title": "Prices",
+  "columns": [
+    { "name": "plan", "label": "Plan", "type": "text" },
+    { "name": "price", "label": "Price", "type": "number" },
+    { "name": "support", "label": "Support", "type": "checkbox" }
+  ],
+  "rows": [
+    { "plan": "Basic", "price": 9, "support": false },
+    { "plan": "Pro", "price": 29, "support": true }
+  ]
+}
+```
+
+Every row has every column. A block's or collection item's *Data table* field holds the whole
+table in this shape, so nothing extra is fetched.
+
+```astro
+---
+const prices = await getDataTable("prices", Astro);
+---
+<DataTable table={prices} />                <!-- src/components/ui/DataTable.astro -->
+<DataTable table={data.table} />            <!-- from a block's datatable field -->
+```
+
+Data tables can be turned off per website ([Websites](/content/websites/#turning-features-off)).

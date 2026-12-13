@@ -1,0 +1,66 @@
+---
+title: "Workflow"
+description: "Build a new website local-first, push it into the CMS, then let editors take over."
+---
+
+A new website is built **local-first**: content as JSON files in the front end while you
+design, then pushed into the CMS once. After that, the CMS is the source of content.
+
+```
+1. design             2. seed                 3. live
+CONTENT_SOURCE=local  npm run sync-up         CONTENT_SOURCE=api
+src/content/*.json ─────────────────────────▶ CMS ──▶ editors
+```
+
+## 1. Build with local content
+
+Set `CONTENT_SOURCE=local`. The starter then reads `src/content/` instead of the API, in the
+exact shapes the API returns, so components don't change when you switch.
+
+- **Every page section is a block.** Define its block type in
+  `src/content/global/{lang}/blocks.json` and render it with
+  `src/components/blocks/<type>/Block.astro`. [Blocks](/content/blocks/)
+- **Navigation is menus, repeated lists are collections, site-wide content is globals.**
+  [Content model](/content/overview/)
+- **No content in components.** Texts editors should change go into `src/content/`;
+  interface strings ("Menu", aria-labels) go into `src/data/i18n.json`.
+  [Languages](/frontend/languages/)
+
+Starting from an existing website or a design? Copy an existing CMS website's content with
+`npm run sync` and change it, or let an agent build it ([AI agents](/frontend/ai-agents/)).
+
+## 2. Seed the CMS
+
+```bash
+npm run sync-up              # dry run: what would be created
+npm run sync-up -- --apply   # save
+```
+
+It creates or completes the website: block types, collections (and their item templates),
+data tables, pages with their blocks and SEO, globals, documents, menus, images and files. It
+never deletes, and saves nothing if anything fails. [Seeding a website](/ship/seeding/)
+
+## 3. Switch to the API
+
+Set `CONTENT_SOURCE=api`. The site now shows the CMS's content, and editors take over.
+[Handing over](/ship/handover/)
+
+From now on:
+
+- **Content changes happen in the CMS**, not in `src/content/`. To get a fresh local copy
+  (to work offline or reproduce a bug), run `npm run sync`.
+- **New block types** are made in the CMS's block builder (or `sync-up` again with the new
+  type in `blocks.json`), then given a component.
+- **Static sites** show CMS changes after the next build. [Builds and deploys](/ship/builds/)
+
+## Changing a live website
+
+| Change | Do |
+|---|---|
+| New section type | Block type in the CMS + `Block.astro`; deploy the front end first if editors will use it at once |
+| New field on a block type | Add it in the CMS, read it with `data.field ?? fallback`: old blocks don't have it |
+| Remove or rename a field | Change the component first, then the block type. Names can't change once a field has content |
+| New list (team, FAQ…) | Collection in the CMS ([Collections](/content/collections/)) + `getCollection()` |
+| New language | [Languages](/content/languages/) in the CMS + `languages.json` and `i18n.json` |
+
+Take a [snapshot](/ship/handover/#snapshots) of the website before big content changes.

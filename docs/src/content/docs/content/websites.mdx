@@ -1,0 +1,54 @@
+---
+title: "Websites"
+description: "What a website is in the CMS, how one is created and what it holds."
+---
+
+A website is the top level of the CMS. Its **name** is its API path: the website `acme` is at
+`/api/acme/`. Everything inside it (pages, blocks, menus…) belongs to it alone.
+
+## Creating a website
+
+Two ways:
+
+- **From the front end:** `npm run sync-up -- --website=acme --apply` creates it from your
+  local content, if it doesn't exist. [Seeding a website](/ship/seeding/)
+- **In the ProcessWire admin** (superuser): a new page under the root with the template
+  **website**.
+
+Its settings:
+
+| Setting | Is | Who |
+|---|---|---|
+| Name | The API path, `/api/{name}/`. Can't be a reserved name (`auth`, `pw`, `openapi`, `mcp`, `oauth`, `me`…) | Superuser |
+| Title | Shown in the CMS and returned by the API | Admins |
+| Website URL | The front end's address; the API returns page links with it | Admins |
+| Languages | The languages the website is in, default first | Superuser |
+| Page templates | Which [page templates](/content/pages/#page-templates) pages can use (empty = blocks pages only) | Superuser |
+| Accent color | Tells websites apart in the CMS | Admins |
+
+Saving a new website creates its containers: `pages`, `documents`, `menus`, `data-tables`,
+`collections`, `globals` and `blocks`. Then add a page named **home** under `pages`: it is
+the start page (`/`).
+
+## What the front end gets
+
+`GET /api/{website}/` returns the website (title, URL, languages, settings) and the URLs of
+its endpoints. The starter reads it with `getCommon()`:
+
+```js
+const { website } = await getCommon(Astro);   // { name, title, url, languages, settings, … }
+```
+
+`settings` holds any fields a superuser added to the website template in the admin, for
+website-wide options that aren't content.
+
+## Turning features off
+
+A website that doesn't need **documents** or **data tables** can turn them off: a superuser
+unpublishes its `documents` or `data-tables` page in the admin. The CMS then hides them and
+the API returns empty lists.
+
+## Access
+
+People only see the websites in their *Websites* field. See [Handing over](/ship/handover/)
+for roles.

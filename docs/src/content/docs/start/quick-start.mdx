@@ -1,0 +1,82 @@
+---
+title: "Quick start"
+description: "Create a website front end from the Astro starter and run it against the CMS."
+---
+
+## 1. Create the front end
+
+From a clone of the CMS repository:
+
+```bash
+node packages/create-tiebreak-astro-website/index.mjs my-website \
+  --api-url https://cms.example.com/api/my-website/
+```
+
+It downloads the starter (`astro/`) with your own git access, copies it into `my-website/`,
+writes `API_URL` to `.env`, and offers to install dependencies and create a git repository.
+`--help` lists the options (`--branch`, `--no-install`, `--no-git`, `-y`…).
+
+:::note
+Once the package is published, `npx create-tiebreak-astro-website my-website` does the same
+without a clone.
+:::
+
+## 2. Point it at a website
+
+`API_URL` in `.env` is the website's API: `https://{cms}/api/{website}/`, where `{website}` is
+the website's name in the CMS. Open it in a browser: you should see the website's title,
+languages and the links to its endpoints.
+
+No website yet? Ask a superuser to create one ([Websites](/content/websites/)), or build
+with local content first and let `sync-up` create it ([Workflow](/start/workflow/)).
+
+## 3. Run it
+
+```bash
+cd my-website
+npm install     # if you skipped it
+npm run dev     # http://localhost:4321
+```
+
+The starter renders the website's pages, blocks and menus as they are. From here, build the
+design: [Project structure](/start/project-structure/).
+
+## Settings
+
+Everything is in `.env` (copied from `.env.example`). Restart the dev server after changing it.
+
+| Variable | Is |
+|---|---|
+| `API_URL` | The website's API, e.g. `https://cms.example.com/api/my-website/` |
+| `CONTENT_SOURCE` | `api` (default) reads the API; `local` reads the JSON in `src/content/` |
+| `ASTRO_SSR` | `0` static build, `1` Node server ([Builds](/ship/builds/)) |
+| `SITE_LANG` | Language of a static build; default language of a server |
+| `SITE_DOMAIN`, `SITE_SUBDOMAIN` | The site's address, for the sitemap |
+| `BRAND` | The site's name (also used by [Plexop](/frontend/plexop/)) |
+| `PW_ENV` | `dev` to include hidden content; only works against a CMS in development |
+| `PW_API_KEY` | A developer's API key, only for `npm run sync-up` ([Seeding](/ship/seeding/)) |
+| `IMAGE_DOMAINS` | Extra image hosts to optimize, besides `API_URL`'s (comma separated) |
+| `RESOURCE_URL`, `GTM` | [Plexop](/frontend/plexop/) resource server, Google Tag Manager ID |
+
+## Run the CMS locally
+
+To work against your own CMS (and its admin, block builder and API), run the whole stack with
+DDEV. From a fresh clone of the CMS repository:
+
+```bash
+./setup.sh
+```
+
+It checks Docker and DDEV, asks for a project name, imports the base database with an
+*Example* website, asks for the admin password, and starts everything:
+
+| | |
+|---|---|
+| ProcessWire admin | `https://processwire.ddev.site/admin/` |
+| CMS app | `https://cms.ddev.site` |
+| Astro starter | `https://astro.ddev.site` (the repository's own copy) |
+| These docs | `https://docs.ddev.site` |
+| Example website API | `https://cms.ddev.site/api/example/` |
+
+The test users `example-admin` and `example-editor` (password `example-password-1`) only see
+the Example website: handy to check what editors see.

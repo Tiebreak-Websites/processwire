@@ -1,0 +1,62 @@
+---
+title: "Languages"
+description: "languages.json, one address per language, and interface strings in i18n.json."
+---
+
+Content is translated in the CMS ([Languages](/content/languages/)). The front end picks the
+language and shows its interface strings in it.
+
+## languages.json
+
+`src/data/languages.json` lists the site's languages, default first:
+
+```json title="src/data/languages.json"
+[
+  { "code": "en", "apiLang": "default", "name": "EN", "href": "https://example.com/",
+    "apiUrl": "https://cms.example.com/api/acme/", "hidden": false },
+  { "code": "es", "apiLang": "es", "name": "ES", "href": "https://es.example.com/",
+    "apiUrl": "https://cms.example.com/api/acme/", "hidden": false }
+]
+```
+
+| Key | Is |
+|---|---|
+| `code` | The site's code: `SITE_LANG`, `i18n.json` keys, `src/content/{lang}/` |
+| `apiLang` | The language's name in the CMS (`default` for the CMS's default language) |
+| `href` | The site's address in this language (language switcher, hreflang) |
+| `apiUrl` | The API to read in this language (server mode) |
+| `name`, `hidden` | Label in the language switcher; `hidden` leaves it out |
+
+A wrong `apiLang` answers **400 Unknown language**.
+
+## One address per language
+
+Each language has its own domain or subdomain (`es.example.com`), with the same paths:
+
+- **Static:** one build per language, chosen with `SITE_LANG`.
+- **Server:** one server for all languages. `src/middleware.ts` picks the language from the
+  subdomain (`es.` → `es`), else `SITE_LANG`.
+
+## Interface strings: i18n.json
+
+Strings that belong to the design, not the content ("Menu", "Skip to content", "Download
+PDF", aria-labels), live in `src/data/i18n.json`, one object per language:
+
+```astro
+---
+import { getLang, i18n } from "@src/api/utility/util";
+const lang = getLang(Astro);
+---
+<button aria-label={i18n("close_dialog", lang)}>…</button>
+```
+
+- Add every key to every language. A missing key shows as the key itself.
+- No hardcoded text in components, aria-labels included.
+- Anything editors should change belongs in the CMS (a block field or a global), not here.
+
+## Adding a language
+
+1. In the CMS: add it to the website's languages; editors translate.
+2. Add it to `languages.json` and every object in `i18n.json`.
+3. With local content: add `src/content/*/{lang}/` (or `npm run sync -- {lang}`).
+4. Deploy its build (static) or point its subdomain at the server.

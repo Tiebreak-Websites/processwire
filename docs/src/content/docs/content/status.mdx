@@ -1,0 +1,40 @@
+---
+title: "Published and hidden"
+description: "What the public API returns, and how to preview hidden content while developing."
+---
+
+| Status | Public API | With `env=dev` (development CMS) |
+|---|---|---|
+| Published | ✓ | ✓ |
+| Hidden | ✗ | ✓ |
+| Unpublished | ✗ | ✗ |
+
+- **Published:** live.
+- **Hidden:** ready, not live yet. Editors use it to check something on a dev front end before
+  it goes live. Pages created by AI apps start hidden.
+- **Unpublished:** a draft. Never returned.
+
+Pages, collection items, menu items, globals and data tables can be all three. Blocks are only
+published or unpublished.
+
+## Rules
+
+- A page that isn't public hides the pages under it.
+- A page turned off in a language doesn't exist in that language ([Languages](/content/languages/)).
+- Menu items linking to pages that aren't public are left out.
+- A *page* field pointing at a page that isn't public is `null`.
+- Pages that aren't public get no static path and answer 404.
+
+## Previewing hidden content
+
+Set `PW_ENV=dev` in the front end's `.env`. The SDK then sends `Env: dev` (or `?env=dev`), and
+the API includes hidden content.
+
+It only works when the CMS itself runs in development (`APP_ENV=development`), never in
+production, so a dev build pointed at production simply shows public content. Leave `PW_ENV`
+empty in production builds.
+
+## Caching
+
+The CMS caches the API's answers per website. Any change in the CMS clears that website's
+cache, so the API shows it at once. A static front end shows it after its next build.

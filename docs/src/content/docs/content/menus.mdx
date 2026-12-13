@@ -1,0 +1,46 @@
+---
+title: "Menus"
+description: "Navigation as nested links, read by the header and footer."
+---
+
+A menu is a list of nested links. Each item links to a page of the website (and follows it
+when it moves) or to any address. Items with children make dropdowns.
+
+The starter builds its header from the **`main`** menu and its footer from **`footer`**.
+Other menus (`legal`, `social`) are read where you need them.
+
+## Creating a menu
+
+- **In the CMS / admin:** a superuser or website admin adds a *menu* page under the website's
+  `menus`. Its name is its API path. Editors fill it in under **Menus**.
+- **In local content:** `src/content/menus/{lang}/{name}.json`, pushed with `npm run sync-up`.
+
+## What the API returns
+
+`GET /api/{website}/menus/{name}/`:
+
+```json
+{
+  "name": "main",
+  "items": [
+    { "id": 1068, "title": "About", "url": "/about/", "external": false, "newTab": false,
+      "page": { "id": 1054, "name": "about", "template": "blocks-page", "title": "About", "path": "/about/" },
+      "children": [
+        { "id": 1069, "title": "Team", "url": "/about/team/", "external": false, "newTab": false,
+          "page": { "id": 1056, "name": "team", "template": "blocks-page", "title": "Team", "path": "/about/team/" },
+          "children": [] }
+      ] },
+    { "id": 1303, "title": "Shop", "url": "https://shop.example.com", "page": null,
+      "external": true, "newTab": true, "children": [] }
+  ]
+}
+```
+
+- `url` is the page's path in the request's language, or the address. `page` is the linked
+  page (`null` for an address).
+- Items that link to pages the public can't see (unpublished, hidden, not in this language)
+  are left out, with their children.
+
+```js
+const menu = await getMenu("main", Astro);   // the items; [] when the menu doesn't exist
+```

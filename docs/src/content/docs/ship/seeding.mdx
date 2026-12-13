@@ -1,0 +1,54 @@
+---
+title: "Seeding a website"
+description: "Push a front end's local content into the CMS with npm run sync-up, locally or on production."
+---
+
+`npm run sync-up` creates or completes a website in the CMS from the front end's
+`src/content/`. Use it once per website, to hand over a site built with local content
+([Local content and sync](/frontend/local-content/)).
+
+## What you need
+
+1. **A developer's API key.** The user needs the *superuser* and *developer* roles. In the
+   ProcessWire admin: Access → Users → the user → **API key** → Generate a key → Save. The key
+   (`pwk_…`) is shown once.
+2. **`PW_API_KEY=pwk_…`** in the front end's `.env`. Never commit it.
+3. **`API_URL`** pointing at the website to fill (or pass `--website=name`).
+4. **The WebsiteImport module** installed in the CMS. Check: the endpoint answers 403, not 404:
+
+   ```bash
+   curl -X POST https://cms.example.com/api/website-import/import/ \
+     -H 'Content-Type: application/json' -d '{}'
+   # {"success":false,"message":"Only developers can import websites"}
+   ```
+
+## Run it
+
+```bash
+npm run sync-up              # dry run: everything is checked, nothing saved
+npm run sync-up -- --apply   # save
+```
+
+The dry run prints a report: what would be created and updated, warnings, and errors by place
+(`page /about/.fields.body`). Fix the errors, run it again, then `--apply`. Nothing is saved if
+anything fails.
+
+Then set `CONTENT_SOURCE=api` and check every page against the CMS.
+
+## On production
+
+1. **Back up the database.** The import is all or nothing, but it writes to the live site.
+2. **Install WebsiteImport** if it isn't: Modules → Refresh → Site → WebsiteImport → Install,
+   then **Modules → Refresh** again (the API caches its routes in production).
+3. **Check the request size.** Everything, images included (base64), is one request.
+   `sync-up` prints its size first. The server must accept it: PHP `post_max_size` and
+   `memory_limit`, the proxy's body limit (nginx `client_max_body_size`), and enough
+   `max_execution_time`.
+4. Run the dry run, then `--apply`.
+5. Take a [snapshot](/ship/handover/#snapshots) of the seeded website, then hand it over.
+
+## After seeding
+
+The CMS is now the source of content. Don't `sync-up` again over a website editors work on: it
+replaces the pages, blocks and globals it contains. To add a new block type later, create it
+in the CMS's block builder instead.

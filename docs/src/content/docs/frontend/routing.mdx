@@ -1,0 +1,80 @@
+---
+title: "Routing and templates"
+description: "One route renders every CMS page with the Astro template of its page template."
+---
+
+Pages live in the CMS, so the starter has no page files of its own. One route renders them
+all, at any depth:
+
+```astro title="src/pages/[...slug].astro"
+---
+import { getPaths } from "@src/api/pw/static-paths";
+import { getPage, getParent } from "@src/api/pw/pages";
+import { getTemplate } from "@src/templates";
+
+export const getStaticPaths = getPaths;
+
+const page = Astro.props.id
+  ? await getPage(Astro.props.id, Astro)                // static: by id
+  : await getPage(Astro.params.slug ?? "/", Astro);     // server: by path
+
+if (!page) return new Response(null, { status: 404 });
+
+const parent = await getParent(page, Astro);
+const Template = getTemplate(page);
+---
+
+<Template page={page} parent={parent} />
+```
+
+- **Static builds:** `getPaths()` returns one path per public page from the API's
+  `static-paths/` endpoint, in the build's language.
+- **Server mode:** the page is looked up by the request's path (`pages/?path=`).
+- Pages that aren't public get no path and answer 404.
+
+Don't add route files per level (`[slug]/[sub].astro`). Pages that don't come from the CMS
+(`thank-you.astro`, an API route) can go in `src/pages/`, but they win over a CMS page with
+the same path.
+
+## Templates
+
+Each CMS [page template](/content/pages/#page-templates) maps to an Astro template:
+
+```ts title="src/templates/index.ts"
+export const templates = {
+  "basic-page": Default,     // title + body rich text
+  "blocks-page": Blocks,     // title + the page's blocks
+};
+```
+
+Templates get `page` (as `pages/{id}/` returns it) and `parent` (`null` at the top level).
+Unmapped templates use `Default`. `Blocks` leaves out the page title when the first block is a
+`hero`, which has the page's heading.
+
+### Adding a template
+
+When a website gets a new page template (e.g. `article`):
+
+1. Create `src/templates/Article.astro`. Read the template's fields from `page.fields`, and
+   wrap it in `Layout` with the page's SEO:
+
+   ```astro title="src/templates/Article.astro"
+   ---
+   import Layout from "@src/layouts/Layout.astro";
+   const { page } = Astro.props;
+   ---
+   <Layout title={page.seo?.title || page.title} description={page.seo?.description} image={page.seo?.image}>
+     <article>
+       <h1>{page.title}</h1>
+       <time>{page.fields.date}</time>
+     </article>
+   </Layout>
+   ```
+
+2. Map it: `"article": Article` in `src/templates/index.ts`.
+
+## Layout and SEO
+
+`src/layouts/Layout.astro` renders the document: meta tags from `title`, `description` and
+`image` (the page's `seo`), the header and footer, and Plexop. `RegisterLayout.astro` has no
+header and footer, for sign-up pages ([Plexop](/frontend/plexop/)).

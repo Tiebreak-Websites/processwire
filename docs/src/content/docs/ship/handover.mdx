@@ -1,0 +1,52 @@
+---
+title: "Handing over"
+description: "Giving editors access, what each role can do, and snapshots."
+---
+
+Once a website is seeded and the front end reads the API, editors take over in the CMS app.
+
+## Give people access
+
+A superuser creates each user in the ProcessWire admin (Access → Users), with:
+
+- a **role**: *website-admin* or *website-editor*, and
+- their **Websites**: the websites they work on. They see nothing else.
+
+| | Editor | Admin | Superuser | Developer |
+|---|:---:|:---:|:---:|:---:|
+| Edit and publish pages, blocks, collection items, menus, globals | ✓ | ✓ | ✓ | ✓ |
+| Edit data table rows, titles and labels | ✓ | ✓ | ✓ | ✓ |
+| Create data tables and change their columns | | ✓ | ✓ | ✓ |
+| Change website settings, add menus | | ✓ | ✓ | ✓ |
+| Languages, page templates, create websites, manage users | | | ✓ | ✓ |
+| Take and restore snapshots | | | ✓ | ✓ |
+| Create and change block types, collections and globals' fields | | | | ✓ |
+
+A **developer** is a superuser with the *developer* role: the people who build websites.
+Block types, collection fields and global fields decide what content can be entered, so only
+developers change them.
+
+## What to tell editors
+
+- **Which block types to use for what**, and what each field does. Labels, descriptions and
+  notes on the fields help most: write them in the block builder.
+- **Published, hidden, unpublished:** hidden lets them check something on the dev front end
+  before it goes live ([Published and hidden](/content/status/)).
+- **Static sites need a rebuild** to show changes: tell them how it's triggered.
+- **The API button** on most screens shows the endpoint of what they look at: they can send
+  it to you when something looks wrong on the site.
+
+## Snapshots
+
+A snapshot saves one website as it is now: its pages, blocks, collections, menus, data tables,
+globals and files. Restoring it brings that website back; other websites don't change.
+
+Superusers take them in the CMS app (**Snapshots**). Nothing is saved automatically: take one
+after seeding, and before a redesign, an import or a big content change.
+
+## AI access for editors
+
+Editors can work on their websites from Claude, ChatGPT or other AI apps through the CMS's MCP
+server, if a superuser gives them the *ai-agent* role. The AI works as that person, on their
+websites and with their role. Pages it creates start hidden, so check them on the dev front end
+before publishing.

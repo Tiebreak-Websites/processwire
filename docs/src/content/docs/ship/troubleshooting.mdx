@@ -1,0 +1,58 @@
+---
+title: "Troubleshooting"
+description: "Common problems when building a website front end, and what to check."
+---
+
+## Content
+
+| Problem | Check |
+|---|---|
+| A page, block or item is missing | Unpublished, hidden, or not in this language ([Published and hidden](/content/status/)) |
+| Hidden content doesn't show with `PW_ENV=dev` | The CMS isn't running in development; it never works against production |
+| 404 on `/` | The website has no page named `home` under `pages` |
+| A static site shows old content | Build and deploy again |
+| Local content is old | `npm run sync` |
+| A *page* field is `null` | The linked page isn't public |
+| A menu item is missing | It links to a page that isn't public, or isn't in this language |
+| Every list is empty for documents or data tables | They're turned off for the website ([Websites](/content/websites/#turning-features-off)) |
+
+## Blocks and templates
+
+| Problem | Check |
+|---|---|
+| "Missing block component" | No `src/components/blocks/{type}/Block.astro`, or the folder name differs from the block type's name |
+| A block field is always empty | The field name differs from the block type's (`GET …/blocks/`), the text isn't translated, or the block was created before the field existed |
+| A page uses the wrong template | Its page template isn't mapped in `src/templates/index.ts` |
+
+## Languages
+
+| Problem | Check |
+|---|---|
+| 400 Unknown language | `apiLang` in `languages.json` doesn't match the CMS (the default is `default`) |
+| Every page in the default language | Wrong `SITE_LANG`, or (server) no language subdomain, or the proxy drops the `Host` header |
+| A key like `read_more` shows | The key is missing in `i18n.json` for this language |
+
+## Images and builds
+
+| Problem | Check |
+|---|---|
+| A remote image isn't optimized | Add its host to `IMAGE_DOMAINS` |
+| A static build links to the CMS for a file | It couldn't be downloaded at build time: see the build's warnings |
+| `npm start` ignores `.env` | It does: set the variables in the server's environment |
+
+## Seeding
+
+| Problem | Check |
+|---|---|
+| `sync-up` answers 404 | WebsiteImport isn't installed, or (production) Modules → Refresh wasn't run after installing it |
+| `sync-up` answers 403 | `PW_API_KEY` missing, or its user isn't a superuser with the *developer* role |
+| `sync-up` fails on a large site | The server's request size or time limits ([Seeding](/ship/seeding/#on-production)) |
+| `sync-up` reports errors | Each is keyed by place, e.g. `page /about/.fields.body`: fix that JSON and run the dry run again |
+
+## DDEV
+
+| Problem | Check |
+|---|---|
+| 502 from `astro.ddev.site` or `docs.ddev.site` | The dev server stopped: `ddev exec supervisorctl restart webextradaemons:astro` (or `:docs`) |
+| Changes to `.env` or `astro.config.mjs` don't apply | Restart the dev server (same command) |
+| A site isn't up after `ddev start` | First start installs npm packages: `ddev logs -s web -f` |

@@ -1,0 +1,46 @@
+---
+title: "Documents"
+description: "Texts with an optional PDF version: terms, privacy policy, price lists."
+---
+
+A document is a text the website offers on its own: terms and conditions, a privacy policy, a
+code of conduct. Each has a title, a summary, a rich text body, an SEO tab and, optionally, a
+PDF version per language (a language without its own PDF offers the default language's).
+
+Documents aren't in the page tree. The starter shows them in their own section:
+
+- `src/pages/documents/index.astro`: all documents, with a PDF icon where there is one.
+- `src/pages/documents/[document].astro`: one document, a **Download PDF** button, the other
+  documents in a sidebar.
+
+Rename the folder for another address (`src/pages/legal/`): links follow the current URL.
+
+## Order and turning off
+
+- **Order:** set on the website's `documents` page in the admin: by hand (editors drag and
+  drop), by title or by date. The API returns them in that order.
+- **Off:** unpublish the website's `documents` page. The CMS hides documents and the API
+  returns none.
+
+## What the API returns
+
+`GET /api/{website}/documents/` lists them; `GET /api/{website}/documents/{name}/` returns one
+with its text:
+
+```json
+{
+  "id": 1401, "name": "terms", "title": "Terms and conditions",
+  "summary": "…", "body": "<p>…</p>",
+  "pdf": { "url": "…/terms.pdf", "basename": "terms.pdf", "filesize": 182044 },
+  "seo": { "title": "Terms and conditions", "description": "", "image": null },
+  "modified": "2026-12-11T16:08:46+02:00"
+}
+```
+
+```js
+const documents = await getDocuments(Astro);       // [{ name, title, summary, pdf, … }]
+const terms = await getDocument("terms", Astro);   // with body and seo, or null
+formatFileSize(terms.pdf.filesize, "en");          // "182 kB"
+```
+
+Static builds copy PDFs into the site, so downloads don't link to the CMS.

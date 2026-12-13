@@ -1,0 +1,52 @@
+---
+title: "Builds and deploys"
+description: "Static builds per language, or one Node server for all languages."
+---
+
+`ASTRO_SSR` chooses how the front end is built:
+
+| | Static (`ASTRO_SSR=0`) | Server (`ASTRO_SSR=1`) |
+|---|---|---|
+| Output | HTML files in `dist/` | A Node server |
+| CMS changes go live | After the next build | On the next page view |
+| Languages | One build per language | All languages, by subdomain |
+| CMS offline | Site keeps working | Site is down |
+| Host | Any static host, CDN | Node 24+ behind a proxy |
+
+## Static
+
+```bash
+SITE_LANG=en npm run build    # → dist/
+SITE_LANG=es npm run build
+```
+
+Upload each build to its language's address. Every CMS file the pages link to is copied into
+the build ([Images and files](/frontend/images/#static-builds-dont-depend-on-the-cms)).
+
+**Rebuild when content changes.** Editors don't see their changes live until the next build.
+Common setups: a deploy hook the team triggers after publishing, or a scheduled build.
+
+## Server
+
+```bash
+npm run build
+npm start          # Node server on port 4321
+```
+
+- Run it behind a proxy that passes the original `Host` (or `X-Forwarded-Host`): the language
+  comes from the subdomain.
+- `npm start` doesn't read `.env`: set `ASTRO_SSR`, `SITE_LANG` and `API_URL` in the server's
+  environment.
+- Each language's `apiUrl` in `languages.json` is used per request.
+
+## Before going live
+
+- `PW_ENV` empty, `CONTENT_SOURCE=api`.
+- `API_URL` and every `apiUrl` in `languages.json` point at the production CMS.
+- `SITE_DOMAIN` (and `SITE_SUBDOMAIN`) set, for the sitemap; every `href` in `languages.json`
+  is the real address.
+- The website's **Website URL** in the CMS is the front end's address, so the API's `link`s
+  are right.
+- Every page has an SEO title and description; the favicon and social image are the site's
+  own.
+- `npm run build` runs without "No component for block type" warnings.

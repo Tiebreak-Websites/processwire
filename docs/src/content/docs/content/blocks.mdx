@@ -1,0 +1,98 @@
+---
+title: "Blocks"
+description: "Block types, their schema and field kinds, and blocks on pages."
+---
+
+A **block type** is a kind of page section (*Hero*, *Cards*, *FAQ*) with its fields. A
+**block** is one use of it on a page, with its own values. Each website has its own block
+types, and each block type renders with one front end component.
+
+## Defining a block type
+
+Two ways, same result:
+
+- **In the CMS:** Blocks → **New block type** (developers only). Add fields, tabs and field
+  groups; the **Preview** tab shows the editors' form.
+- **In local content:** `src/content/global/{lang}/blocks.json`, pushed with
+  `npm run sync-up`.
+
+A block type is a name, a title and a schema:
+
+```json title="src/content/global/en/blocks.json"
+{
+  "items": [
+    {
+      "name": "hero",
+      "title": "Hero",
+      "schema": {
+        "fields": [
+          { "name": "headline", "kind": "text", "label": "Headline", "required": true },
+          { "name": "text", "kind": "textarea", "label": "Text" },
+          { "name": "tab_media", "kind": "tab", "label": "Media" },
+          { "name": "image", "kind": "image", "label": "Image", "maxFiles": 1 },
+          { "name": "button", "kind": "group", "label": "Button", "field": "button" }
+        ]
+      }
+    }
+  ]
+}
+```
+
+`GET /api/{website}/blocks/` returns the same list for a website: use it to check field names
+or to generate types.
+
+## Field kinds
+
+| Kind | Options | Value in the API |
+|---|---|---|
+| `text`, `textarea`, `email`, `url` | `maxlength`, `multilanguage` | String, `""` when empty |
+| `richtext` | `multilanguage` | HTML string |
+| `integer`, `decimal` | `min`, `max` | Number or `null` |
+| `checkbox`, `toggle` | | `true` / `false` |
+| `options` | `options: [{ value, title }]`, `multiple` | The value, or a list with `multiple` |
+| `datetime` | | ISO 8601 string or `null` |
+| `page` | `templates`, `multiple` | `{ id, name, template, title, path }` or `null` (a list with `multiple`) |
+| `image`, `file` | `maxFiles` (1 = single, 0 = any number) | `{ url, basename, description, ext, filesize, … }` (images also `width`, `height`, `focus`) or `null`; a list unless `maxFiles: 1` |
+| `datatable` | | The whole [data table](/content/data-tables/) `{ name, title, columns, rows }` or `null` |
+| `repeater` | `fields` (one level), `maxItems` | A list of objects |
+| `group` | `field`: a field group's name | An object of the group's fields |
+| `tab` | | Layout only: no value |
+
+Every field also takes `name`, `label`, `description`, `notes`, `columnWidth` (10–100) and
+`required`. Text kinds are translated unless `"multilanguage": false`; the API returns them in
+the request's language.
+
+- **`name`:** `[a-z][a-z0-9_]*`, unique in the block type. It can't change once a block has
+  content in it.
+- **`required`:** enforced once the block has any content. An empty block is a placeholder and
+  isn't shown.
+- **`tab`:** the fields after it, until the next tab, go on that tab in the form. Fields
+  before the first tab are on *Content*.
+- **`group`:** a field group (a FieldsetPage field in ProcessWire, like `button`: label, page
+  link, URL, new tab) is defined once and reused by block types, globals and page templates.
+
+## Blocks on a page
+
+A page's blocks come in order, each with its type and values:
+
+```json
+"blocks": [
+  { "id": 1181, "type": "hero", "data": { "headline": "Welcome", "image": null } },
+  { "id": 1182, "type": "faq", "data": { "title": "Questions" } }
+]
+```
+
+The API leaves out blocks that are unpublished, empty, or not shown in the request's language
+(a block can be limited to some languages). Values are filtered through the block type's
+schema: removed fields disappear, new fields are missing on old blocks until edited.
+
+## Changing a block type in use
+
+| Change | Effect | Do |
+|---|---|---|
+| Add a field | Old blocks don't have it | Read it with a fallback: `data.subtitle ?? ""` |
+| Remove a field | Its values disappear from the API | Update the component first |
+| Rename a field | Not possible once it has content | Add a new field, move the content, remove the old one |
+| Delete a block type | Only when no page uses it | |
+
+Front end side: [Block components](/frontend/blocks/).

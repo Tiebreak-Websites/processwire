@@ -1,0 +1,44 @@
+---
+title: "Building with AI agents"
+description: "The starter's rules and skills for Claude Code, Cursor and other coding agents."
+---
+
+The starter is made to be built on by coding agents: rebuild a website 1:1 from its URL, turn
+provided HTML files into a website, or build one from scratch.
+
+## What the agent reads
+
+- **`AGENTS.md`**: the rules (local content first, sections are blocks, no hardcoded strings,
+  components by scope) and a map of the starter.
+- **`.agents/skills/astro-*/SKILL.md`**, linked in `.claude/skills/`: one skill per area.
+
+| Skill | Covers |
+|---|---|
+| `astro-site-build` | Building a whole website: from a URL, HTML files or scratch |
+| `astro-content` | SDK, local content, `sync` / `sync-up`, languages |
+| `astro-pages` | `[...slug].astro`, templates, static or server output |
+| `astro-blocks` | Block types and their components |
+| `astro-collections`, `astro-menus`, `astro-globals`, `astro-data-tables`, `astro-documents` | Each content type |
+| `astro-ui`, `astro-basecoatui` | Components, Tailwind tokens, Basecoat UI |
+| `astro-images`, `astro-i18n` | Images and files, interface strings |
+| `modern-web-guidance` | HTML, CSS and client-side JS best practices |
+| `frontend-design` | Visual design: a new look, restyling |
+
+## A good first prompt
+
+```text
+Build the website at https://example.com in this starter, 1:1.
+Use the astro-site-build skill. Local content only (CONTENT_SOURCE=local).
+```
+
+The agent then models sections as block types, navigation as menus and lists as collections,
+writes the content into `src/content/`, and checks `npm run sync-up` in a dry run.
+
+## Review before seeding
+
+- Every section is a block type with a component; no texts in components.
+- `blocks.json` field names match what the components read.
+- Every language has the same pages, blocks and items, and every `i18n.json` key.
+- `npm run sync-up` (dry run) reports no errors.
+
+Then [seed the website](/ship/seeding/).

@@ -1,0 +1,40 @@
+---
+title: "Overview"
+description: "The building blocks of a website in the CMS, and which one to use for what."
+---
+
+Every website in the CMS is made of the same kinds of content. Picking the right one decides
+what editors can do and how the front end reads it.
+
+| | Is | Front end reads it with | Address on the site |
+|---|---|---|---|
+| [Page](/content/pages/) | A page in the tree, built from blocks | `[...slug].astro` | Its own path |
+| [Block type](/content/blocks/) | A kind of page section, with its fields | `blocks/<type>/Block.astro` | Inside pages |
+| [Collection](/content/collections/) | A list of items with the same fields | `getCollection()` | None (shown inside pages) |
+| [Menu](/content/menus/) | Nested navigation links | `getMenu()` | None |
+| [Global](/content/globals/) | Site-wide content: contact details, footer texts | `getGlobal()` | None |
+| [Data table](/content/data-tables/) | Rows and columns: prices, specs, hours | `getDataTable()` | None |
+| [Document](/content/documents/) | A text with an optional PDF: terms, privacy | `getDocument()` | `/documents/{name}/` |
+
+## Which one?
+
+- **Needs its own address?** A page. Everything else is shown inside pages.
+- **A section of a page?** A block. Most of a website is pages made of blocks.
+- **Many items of the same shape** (team, FAQ, testimonials, products)? A collection.
+- **Simple rows of text and numbers shown as a table?** A data table.
+- **The same on every page** (phone number, social links, a cookie text)? A global.
+- **Links in the header or footer?** A menu.
+- **A legal or reference text, maybe with a PDF?** A document.
+
+:::caution[Never hardcode content]
+Anything an editor might want to change belongs in the CMS. Only interface strings ("Menu",
+"Read more", aria-labels) live in the front end, in `src/data/i18n.json`.
+:::
+
+## Shared across all content
+
+- **[Published and hidden](/content/status/):** what the public API returns.
+- **[Languages](/content/languages/):** text is translated per language; images, numbers and
+  links are the same in every language.
+- **Fields** share one set of kinds everywhere: block types, globals and collection items use
+  the same field kinds ([Field kinds](/content/blocks/#field-kinds)).

@@ -1,0 +1,43 @@
+---
+title: "Languages"
+description: "Translated content in the CMS and the ?lang parameter of the API."
+---
+
+A website has one or more languages, set by a superuser; the first is its default. Languages
+are installed once for the whole CMS (the CMS's own default is named `default`), and each
+website picks the ones it uses.
+
+## What's translated
+
+- **Text** (titles, text, rich text, labels, page names) has a value per language. Fields can
+  opt out with `"multilanguage": false` (a phone number, a product code).
+- **Everything else** (images, numbers, options, links, checkboxes) is the same in every
+  language.
+- **Missing translations** fall back to the default language's text, so a page is never
+  empty.
+
+## Only in some languages
+
+- **A page** can be turned off in a language: it then doesn't exist there (no path, 404, left
+  out of menus).
+- **A block** can be limited to some languages, e.g. an offer for one country. The API leaves
+  it out elsewhere.
+- **Page names** are translated, so paths differ per language: `paths` on a page lists all of
+  them.
+
+## The `?lang` parameter
+
+Every endpoint takes `?lang={language}`: one of the website's languages, by its CMS name
+(`default`, `es`, `de`…). Without it, the website's default language. Anything else answers
+**400 Unknown language**.
+
+The starter adds it for you from `apiLang` in `src/data/languages.json`
+([Languages in the front end](/frontend/languages/)).
+
+## Adding a language
+
+1. A superuser installs it in ProcessWire (if needed) and adds it to the website's
+   **Languages**.
+2. Editors translate the content.
+3. In the front end: add it to `languages.json` and `i18n.json`, then deploy its build or
+   subdomain.

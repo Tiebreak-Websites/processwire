@@ -1,0 +1,69 @@
+---
+title: "Block components"
+description: "Each block type renders with one component, found by its folder name."
+---
+
+A block type named `hero` renders with `src/components/blocks/hero/Block.astro`. Nothing is
+registered: the folder name is the block type's name, and `<Blocks>` finds it.
+
+A block type without a component shows a "Missing block component" notice in dev, and is
+skipped (with a build warning) in builds.
+
+## Props
+
+| Prop | Is |
+|---|---|
+| `data` | The block's values by field name, in the current language ([field kinds](/content/blocks/#field-kinds)) |
+| `block` | `{ id, type, data }` |
+| `page` | The page it's on |
+
+```astro title="src/components/blocks/hero/Block.astro"
+---
+/**
+ * Hero block: { headline, text, button: { title, link_page, link_url, new_tab }, image }
+ */
+import Container from "@src/components/ui/Container.astro";
+import AstroImage from "@src/components/ui/image/AstroImage.astro";
+
+const { data } = Astro.props;
+const image = Array.isArray(data.image) ? data.image[0] : data.image;
+const button = data.button ?? {};
+const buttonUrl = button.link_page?.path ?? button.link_url;
+---
+
+<section class="bg-muted py-16 md:py-24">
+  <Container class="grid items-center gap-10 md:grid-cols-2">
+    <div class="space-y-6">
+      <h1 class="text-4xl font-bold md:text-6xl">{data.headline}</h1>
+      {data.text && <p class="text-lg text-muted-foreground">{data.text}</p>}
+      {button.title && buttonUrl && <a href={buttonUrl}>{button.title}</a>}
+    </div>
+    <AstroImage image={image} sizes="(min-width: 48rem) 50vw, 100vw" priority />
+  </Container>
+</section>
+```
+
+## Rules
+
+- **Handle empty values.** Optional fields come as `""`, `null` or `[]`, and fields added
+  later are missing on old blocks: `data.subtitle ?? ""`, `data.items ?? []`.
+- **Rich text** goes through `<RichText html={data.body} />`, never `set:html` on your own.
+- **Images** go through `<AstroImage image={…} />` ([Images and files](/frontend/images/)).
+- **Links** to pages use `link_page?.path`: it's already in the current language.
+- **Lists and tables** a block shows: a *page* field pointing at a collection (then
+  `getCollection()`, see [Fetching content](/frontend/fetching/#a-collection-chosen-in-a-block)),
+  or a *datatable* field (the whole table is in `data`).
+- **No content in the component.** Headings, texts and button labels are fields. Only
+  interface strings come from `i18n.json` ([Languages](/frontend/languages/)).
+- **One block, one folder.** Split big blocks into parts inside the folder
+  (`blocks/pricing/Block.astro`, `blocks/pricing/PlanCard.astro`).
+
+## Adding a block
+
+1. Define the block type in the CMS's block builder, or in
+   `src/content/global/{lang}/blocks.json` for local content ([Blocks](/content/blocks/)).
+2. Create `src/components/blocks/{type}/Block.astro`, with a comment listing its fields.
+3. Add the block to a page (CMS or local JSON) and check it in the dev server, in every
+   language.
+
+The starter includes `hero`, `text`, `cards` and `faq` as examples.

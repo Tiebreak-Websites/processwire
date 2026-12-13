@@ -21,7 +21,8 @@
 
 	--sl-nav-height: 3.5rem;
 	--sl-sidebar-width: 16rem;
-	--sl-content-width: 44rem;
+	/* Full width: content fills the space between the sidebars */
+	--sl-content-width: 100%;
 	--sl-content-gap-y: 0.875rem;
 
 	--radius: 0.75rem;
@@ -92,28 +93,7 @@
 	--hover-bg: color-mix(in oklab, var(--sl-color-white) 4%, transparent);
 }
 
-/* ── Centered, max-width layout ─────────────────────────── */
-
-:root {
-	--layout-max: 80rem;
-	/* Empty space left and right of the layout on wide screens */
-	--gutter: max(0px, (100vw - var(--layout-max)) / 2);
-}
-
-@media (min-width: 50rem) {
-	.page > .header {
-		padding-inline: calc(var(--sl-nav-pad-x) + var(--gutter));
-	}
-
-	.sidebar-pane {
-		inset-inline-start: var(--gutter);
-	}
-
-	.main-frame {
-		padding-inline-start: calc(var(--sl-content-inline-start, 0rem) + var(--gutter));
-		padding-inline-end: var(--gutter);
-	}
-}
+/* ── Full-width layout ──────────────────────────────────── */
 
 @media (min-width: 72rem) {
 	:root {

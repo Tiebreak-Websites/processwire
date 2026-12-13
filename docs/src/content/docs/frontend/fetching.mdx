@@ -1,0 +1,87 @@
+---
+title: "Fetching content"
+description: "The starter's SDK for pages, collections, menus, globals, data tables and documents."
+---
+
+Never `fetch()` the API directly. Use the SDK in `src/api/pw/`: it adds the language, caches
+responses during static builds, sends `Env: dev` when `PW_ENV=dev`, and reads `src/content/`
+when `CONTENT_SOURCE=local`.
+
+```js
+import { getPage, getPages } from "@src/api/pw/pages";
+import { getCollection, getCollections } from "@src/api/pw/collections";
+import { getMenu } from "@src/api/pw/menus";
+import { getGlobal, getGlobals } from "@src/api/pw/globals";
+import { getDataTable } from "@src/api/pw/data-tables";
+import { getDocument, getDocuments, formatFileSize } from "@src/api/pw/documents";
+import { getCommon } from "@src/api/pw/global";
+```
+
+| Call | Returns | Not found |
+|---|---|---|
+| `getPage("/about/team/", Astro)` or `getPage(1054, Astro)` | The page with `fields` and `blocks` | `null` |
+| `getPages(Astro)` | `{ total, items }`: every public page in tree order, without fields or blocks | |
+| `getParent(page, Astro)` | The parent page | `null` |
+| `getCollection("faq", Astro, { start, limit })` | `{ collection, total, items }`; without `limit`, every item | `null` |
+| `getMenu("main", Astro)` | The menu's items, nested | `[]` |
+| `getGlobal("company-info", Astro)` | Its values (`data`) | `null` |
+| `getGlobals(Astro)` | Every global: `{ name, title, schema, data }` | |
+| `getDataTable("prices", Astro)` | `{ name, title, columns, rows }` | `null` |
+| `getDocuments(Astro)` | Every document, without its body | `[]` |
+| `getDocument("terms", Astro)` | The document with `body` and `seo` | `null` |
+| `getCommon(Astro)` | `{ website, … }`: title, URL, languages, settings | |
+
+**Always pass `Astro`:** it carries the request's language (and, in server mode, the API URL
+of that language).
+
+## Examples
+
+```astro
+---
+const faq = await getCollection("faq", Astro);
+const company = await getGlobal("company-info", Astro);
+---
+{faq?.items.map((item) => (
+  <details>
+    <summary>{item.title}</summary>
+    <RichText html={item.fields.body} />
+  </details>
+))}
+
+{company?.phone && <a href={`tel:${company.phone}`}>{company.phone}</a>}
+```
+
+### A collection chosen in a block
+
+Let editors pick which collection a block shows with a *page* field limited to collections
+(`"templates": ["collection"]`). Its value carries the collection's name:
+
+```astro title="src/components/blocks/faq/Block.astro"
+---
+const { data } = Astro.props;   // { heading, collection: { id, title, collection: "faq" } }
+const faq = data.collection?.collection
+  ? await getCollection(data.collection.collection, Astro)
+  : null;
+---
+{(faq?.items ?? []).map((item) => <RichText html={item.fields.body} />)}
+```
+
+## Anything else
+
+For an endpoint the SDK doesn't wrap, use `pwGet()` from `src/api/pw/processwire.js`. It does
+the same language, cache and local handling:
+
+```js
+import { pwGet } from "@src/api/pw/processwire";
+const blocks = await pwGet({ path: "blocks/", astro: Astro });
+```
+
+## Every endpoint
+
+The CMS documents the whole API in OpenAPI: browse it at `https://{cms}/api/openapi/ui/` (in
+DDEV, [processwire.ddev.site/api/openapi/ui/](https://processwire.ddev.site/api/openapi/ui/)), or
+generate TypeScript types from the spec at `/api/openapi/`. Website endpoints are under
+`/api/{website}/`.
+
+In the CMS app, most screens have an **API** button: it shows the endpoint of what you're
+looking at, with a fetch example.

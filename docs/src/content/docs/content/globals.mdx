@@ -1,0 +1,46 @@
+---
+title: "Globals"
+description: "Site-wide content with its own fields: contact details, footer texts, social links."
+---
+
+A global is content the whole website uses: company contact details, social links, a footer
+text, a cookie banner. Editors change it once; every page shows it. A global has no address of
+its own.
+
+Each global has its own fields, defined like a block type's (same
+[field kinds](/content/blocks/#field-kinds), tabs and groups).
+
+## Creating a global
+
+- **In the CMS:** Globals → **New global** (developers only): a title (the API name follows),
+  then fields on the **Fields** tab. Editors fill in the **Content** tab.
+- **In local content:** `src/content/globals/{lang}/{name}.json` with its `schema` and
+  `data`, pushed with `npm run sync-up`. Each `sync-up` replaces the global's values.
+
+Once a field has content, its name and type can't change.
+
+## What the API returns
+
+`GET /api/{website}/globals/{name}/`:
+
+```json
+{
+  "name": "company-info",
+  "title": "Company info",
+  "schema": { "fields": [ { "name": "phone", "kind": "text", "multilanguage": false } ] },
+  "data": { "phone": "+1 555 0100", "email": "hello@example.com" }
+}
+```
+
+`data` is shaped like a block's (text in the request's language, page references, images).
+`GET /api/{website}/globals/` returns all of them. Unpublished globals aren't returned;
+hidden ones only with `env=dev` ([Published and hidden](/content/status/)).
+
+```astro
+---
+const company = await getGlobal("company-info", Astro);   // its data, or null
+---
+{company?.phone && <a href={`tel:${company.phone}`}>{company.phone}</a>}
+```
+
+Editors may leave fields empty, so read values with `?.` and fallbacks.
