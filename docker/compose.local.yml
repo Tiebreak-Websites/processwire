@@ -1,0 +1,25 @@
+# Run the production stack on your machine, without a proxy or TLS:
+#
+#   docker compose --env-file docker/local.env -f docker-compose.yml -f docker/compose.local.yml up --build
+#
+#   ProcessWire  http://localhost:8080/admin/
+#   CMS app      http://localhost:8081
+#   Docs         http://localhost:8082
+#
+# Stop DDEV first if its ports clash. Remove everything: add `down -v`.
+
+name: processwire-local
+
+services:
+  processwire:
+    ports: ["8080:80"]
+    environment:
+      CMS_URL: http://localhost:8081
+      DOCS_URL: http://localhost:8082
+  cms:
+    ports: ["8081:80"]
+    build:
+      args:
+        CORE_URL: http://localhost:8080
+  docs:
+    ports: ["8082:80"]

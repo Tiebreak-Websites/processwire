@@ -1,0 +1,92 @@
+# Production stack: ProcessWire (processwire), CMS app (cms), docs (docs), MariaDB (db).
+# Works on Dokploy, Coolify or any Docker host behind a TLS-terminating proxy.
+#
+# 1. Set the variables (see docker/deploy.env.example) in the platform's environment editor
+#    or in a .env file next to this file.
+# 2. Point a domain at each public service, all on port 80:
+#      processwire → PW_HOST    (admin at /admin/, APIs at /api/, MCP at /api/mcp/)
+#      cms         → CMS_HOST
+#      docs        → DOCS_HOST
+# 3. Deploy. The first start imports the seed (docker/seed/) into the empty database;
+#    every start runs schema migrations.
+#
+# Local test without a proxy: docker compose --env-file docker/local.env -f docker-compose.yml -f docker/compose.local.yml up --build
+# More: docker/README.md
+
+services:
+  processwire:
+    build:
+      context: .
+      target: processwire
+    restart: unless-stopped
+    expose:
+      - "80"
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DEBUG: ${DEBUG:-false}
+      HTTP_HOSTS: ${PW_HOST:?Set PW_HOST, e.g. api.example.com}
+      TIMEZONE: ${TIMEZONE:-UTC}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-processwire}
+      DB_USER: ${DB_USER:-processwire}
+      DB_PASS: ${DB_PASSWORD:?Set DB_PASSWORD}
+      # Empty: the seed's salts (docker/seed/seed.env), which its passwords depend on
+      USER_AUTH_SALT: ${USER_AUTH_SALT:-}
+      TABLE_SALT: ${TABLE_SALT:-}
+      SESSION_NAME: ${SESSION_NAME:-pw}
+      CMS_URL: https://${CMS_HOST:?Set CMS_HOST, e.g. cms.example.com}
+      DOCS_URL: https://${DOCS_HOST:?Set DOCS_HOST, e.g. docs.example.com}
+      VITE_CMS_NAME: ${CMS_NAME:-CMS}
+      # First start only: new password for this superuser of the seed
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-1}
+    volumes:
+      - assets:/var/www/html/site/assets
+    depends_on:
+      db:
+        condition: service_healthy
+
+  cms:
+    build:
+      context: .
+      target: cms
+      args:
+        VITE_CMS_NAME: ${CMS_NAME:-CMS}
+        VITE_CMS_THEME: ${CMS_THEME:-tiebreak}
+        CORE_URL: https://${PW_HOST}
+    restart: unless-stopped
+    expose:
+      - "80"
+    depends_on:
+      - processwire
+
+  docs:
+    build:
+      context: .
+      target: docs
+    restart: unless-stopped
+    expose:
+      - "80"
+
+  db:
+    image: mariadb:11.8
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-processwire}
+      MARIADB_USER: ${DB_USER:-processwire}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+volumes:
+  assets:
+  db:
