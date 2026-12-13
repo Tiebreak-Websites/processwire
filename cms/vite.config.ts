@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
   // Theme: src/themes/{VITE_CMS_THEME}.css, bundled as @cms-theme (imported in main.tsx).
   // Only the chosen theme ships; an unknown name stops the build.
   const themesDir = resolve(import.meta.dirname, "src/themes")
-  const theme = env.VITE_CMS_THEME || "default"
+  const theme = env.VITE_CMS_THEME || "tiebreak"
   const themeFile = resolve(themesDir, `${theme}.css`)
   if (!/^[a-z0-9-]+$/.test(theme) || !existsSync(themeFile)) {
     const themes = readdirSync(themesDir)

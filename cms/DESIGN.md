@@ -21,7 +21,8 @@ descriptions, required, column widths), so both editors stay in sync:
 ## Theme and style
 
 - **Colors, radius and font come from a theme** (`src/themes/`, chosen with
-  `VITE_CMS_THEME`; `default` is the green "ledger" look with the dark ink sidebar). Use
+  `VITE_CMS_THEME`; the default, `tiebreak`, is the look of tiebreak.dev: dark teal sidebar,
+  cyan accent, Inter). Use
   the shadcn tokens (`bg-primary`, `text-muted-foreground`, `border`, `bg-sidebar`…), never
   palette colors (`bg-green-600`) or color values in components, so every theme applies.
 - A website may have its own **accent color** (its Accent color setting): it replaces the
