@@ -80,6 +80,12 @@ website**: a select in the top bar (language icon, before the API button), kept 
 `?lang=es` (none: the default language) while moving between screens. Not a language tab on
 every field.
 
+- **Another language than the default stands out on every screen** (the default language
+  looks as usual), in the warning badge's style but the primary colour (light fill, primary
+  text): the top bar's language switch, with a border and the language's code ("ES Español"),
+  and a strip under the top bar without a border, sticky with it (`LanguageBar`), that says
+  "Editing Spanish · changes are saved to the Spanish content" with a "Switch to default"
+  button (`components/language-switcher.tsx`).
 - **The language being edited is always visible** where content is edited: a badge with the
   language icon and name next to the title of edit screens (a page, a collection item, a new
   item, website settings, menus; `PageHeader language`) and of dialogs that edit content (a
