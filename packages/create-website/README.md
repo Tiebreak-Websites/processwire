@@ -1,10 +1,10 @@
-# create-tiebreak-website
+# @tiebreak-websites/create-website
 
 Creates a website front end from the Tiebreak Astro starter. The website reads its pages,
 blocks, menus and collections from the public API of the headless ProcessWire CMS.
 
 ```sh
-npx create-tiebreak-website my-website
+npx @tiebreak-websites/create-website my-website
 ```
 
 The package holds only this command. It downloads the starter (the `astro/` folder of the CMS
@@ -14,8 +14,8 @@ Git is needed.
 
 The command asks for anything you leave out: the folder, the website's CMS API URL and whether
 to install dependencies. It also works with
-`pnpm create tiebreak-website`, `yarn create tiebreak-website` and
-`bun create tiebreak-website`.
+`pnpm create @tiebreak-websites/website`, `yarn create @tiebreak-websites/website`
+and `bun create @tiebreak-websites/website`.
 
 | Option | Does |
 |---|---|
@@ -34,10 +34,10 @@ New websites always get the starter as it is on the repository's default branch,
 starter needs no new release. Publish only when this command changes:
 
 ```sh
-cd packages/create-tiebreak-website
+cd packages/create-website
 npm version patch      # or minor / major
 npm publish
 ```
 
 To try it before publishing: `npm pack`, then
-`npx --package=./create-tiebreak-website-x.y.z.tgz create-tiebreak-website`.
+`npx --package=./tiebreak-websites-create-website-x.y.z.tgz create-website`.

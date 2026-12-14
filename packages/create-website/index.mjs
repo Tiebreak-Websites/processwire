@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * npx create-tiebreak-website [directory] [options]
+ * npx @tiebreak-websites/create-website [directory] [options]
  *
  * Creates a website front end from the Tiebreak Astro starter.
  */
@@ -22,7 +22,7 @@ The starter is downloaded from GitHub with your own git access (SSH key or
 saved HTTPS credentials), so you need access to the repository.
 
 Usage
-  npx create-tiebreak-website [directory] [options]
+  npx @tiebreak-websites/create-website [directory] [options]
 
 Options
   --api-url <url>   The website's CMS API, e.g. https://cms.example.com/api/my-site/
@@ -131,7 +131,7 @@ function downloadStarter(dest, { repo, branch }) {
 		throw new Error('git is needed to download the starter. Install git and try again.');
 	}
 
-	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'create-tiebreak-'));
+	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'create-website-'));
 	try {
 		const urls = repo ? [repo] : REPO_URLS;
 		const errors = [];

@@ -12,7 +12,7 @@ type with one component.
 From a clone of the CMS repository:
 
 ```bash
-node packages/create-tiebreak-website/index.mjs my-website \
+node packages/create-website/index.mjs my-website \
   --api-url https://cms.example.com/api/my-website/
 cd my-website
 npm run dev     # http://localhost:4321
@@ -21,8 +21,8 @@ npm run dev     # http://localhost:4321
 It downloads the starter with your own git access, writes `API_URL` to `.env`, and offers to
 install dependencies (`--help` lists the options). The new folder has no git repository: run
 `git init` in it when you want one. Once the
-package is published, `npx create-tiebreak-website my-website` does the same without a
-clone.
+package is published, `npx @tiebreak-websites/create-website my-website` does the
+same without a clone.
 
 `API_URL` is the website's API, `https://{cms}/api/{website}/`. Open it in a browser: you
 should see the website's title, languages and endpoints. No website yet? Build with local
