@@ -37,8 +37,10 @@ this skill.
   page and its parents, and core `find()`/`children()` leave them out of lists.
 - **Cached per website:** endpoints return through `$api->cached(fn(WebsiteApi $api) => …)`
   (WireCache, keyed by URL, query and language). Any save, sort or delete of a page in a
-  website clears that website's cache; a field, template or language change clears all
-  (`site/hooks/websites/clear-api-cache.php`). Not cached with `?env=dev` (hidden content) or
+  website clears that website's cache; a field, template or language change clears only the
+  websites it affects (`site/hooks/websites/clear-api-cache.php`, `Websites::websitesUsingField()`,
+  `websitesUsingTemplate()`, `websitesUsingLanguage()`; `WebsiteApi::clearCacheOf($ids)`), so
+  server-rendered front ends don't all rebuild at once. Not cached with `?env=dev` (hidden content) or
   for errors. Output that depends on anything else (time, the user, outside data) must
   not go through `cached()`, or must clear it itself (`WebsiteApi::clearCache()`).
 - **Unpublished blocks**, empty placeholder blocks and blocks whose `languages` ("Show in")

@@ -28,7 +28,8 @@ $builder->update($collection, ['fields' => [
 | `getCollection(int $id)` | `CollectionPage` | A collection by ID; `Wire404Exception` if unknown |
 | `collections(WebsitePage $website)` | `array` | `[{ id, name, title, published, itemTemplate, items, fields }]` (counts) |
 | `collection(CollectionPage $c)` | `array` | `{ id, name, title, published, website, itemTemplate, itemLabel, items, columns, sharedTemplate, fields }` |
-| `create(WebsitePage $w, string $title, string $name, string $itemTemplate, string $itemLabel = '')` | `CollectionPage` | New collection and new item template (`title` only; `parentTemplates` = `collection`, no children, label `itemLabel` or "{title} item") |
+| `templates()` | `array` | Item templates a new collection can use (tagged `collections`, `Websites::itemTemplateTag`): `[{ name, label, fields, usedBy: ["website/collection"] }]` |
+| `create(WebsitePage $w, string $title, string $name, string $itemTemplate, string $itemLabel = '', bool $existing = false)` | `CollectionPage` | New collection and new item template (`title` only; `parentTemplates` = `collection`, no children, tagged `collections`, label `itemLabel` or "{title} item"). `$existing`: use the existing item template `$itemTemplate` (one of `templates()`), shared with the collections using it |
 | `update(CollectionPage $c, array $data)` | `void` | `{ title?, itemLabel?, columns?, fields? }` |
 | `delete(CollectionPage $c)` | `void` | Only when it has no items. Its item template is deleted when nothing else uses it; fields stay |
 | `fields()` | `CollectionFields` | Fields ↔ definitions: `read(Template)`, `available()`, `check()`, `apply()` |
@@ -73,8 +74,9 @@ These use the block schema's format (`site/classes/BlockSchema.php`): `name`, `k
 | Method and path | Body / query | Returns |
 |---|---|---|
 | `GET /api/collection-builder/fields/` | | `{ items: [definitions] }`: the field library |
+| `GET /api/collection-builder/templates/` | | `{ items: [{ name, label, fields, usedBy }] }`: item templates to share |
 | `GET /api/collection-builder/collections/` | `?website=` | `{ items: [summaries] }` |
-| `POST /api/collection-builder/collections/` | `{ website, title, name?, itemTemplate, itemLabel? }` | 201, the collection |
+| `POST /api/collection-builder/collections/` | `{ website, title, name?, itemTemplate, itemLabel?, existing? }` | 201, the collection (`existing: true`: share the item template `itemTemplate`) |
 | `GET /api/collection-builder/collections/{id}/` | | the collection |
 | `PATCH /api/collection-builder/collections/{id}/` | `{ title?, itemLabel?, columns?, fields? }` | the collection |
 | `DELETE /api/collection-builder/collections/{id}/` | | `{ deleted: true }`, 422 when it has items |

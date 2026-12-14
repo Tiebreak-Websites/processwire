@@ -146,18 +146,61 @@ class CollectionBuilder extends WireData implements Module {
 	}
 
 	/**
-	 * Create a collection with its own, new item template (title only; fields come next)
+	 * Item templates a new collection can use: templates tagged "collections"
+	 * (Websites::itemTemplateTag), in the admin or by this builder
+	 *
+	 * Reusing one keeps the shared schema small: with hundreds of websites, a template per
+	 * collection would make every request slower (ProcessWire loads all templates).
+	 *
+	 * @return array[] { name, label, fields: number of fields, usedBy: ["website/collection"] }
+	 *
+	 */
+	public function templates(): array {
+		$pages = $this->wire()->pages;
+		// Collections by item template, with their website's name: three queries, however many
+		$collections = $pages->findRaw('template=collection, templates!=, include=all', ['name', 'templates', 'parent_id']);
+		$containers = [];
+		$parentIds = array_unique(array_map(fn($c) => (int) $c['parent_id'], $collections));
+		if(count($parentIds)) $containers = $pages->findRaw('id=' . implode('|', $parentIds) . ', include=all', ['parent_id']);
+		$websites = [];
+		$websiteIds = array_unique(array_map(fn($c) => (int) $c['parent_id'], $containers));
+		if(count($websiteIds)) $websites = $pages->findRaw('id=' . implode('|', $websiteIds) . ', include=all', 'name');
+		$usedBy = [];
+		foreach($collections as $c) {
+			$website = $websites[$containers[(int) $c['parent_id']]['parent_id'] ?? 0] ?? '?';
+			$names = Websites::splitNames((string) $c['templates']);
+			if(count($names)) $usedBy[$names[0]][] = "$website/{$c['name']}";
+		}
+
+		$out = [];
+		foreach(Websites::instance()->itemTemplates() as $name => $label) {
+			$template = $this->wire()->templates->get($name);
+			$fields = 0;
+			foreach($template->fieldgroup as $field) {
+				if(!$field->type instanceof FieldtypeFieldsetClose) $fields++;
+			}
+			$used = $usedBy[$name] ?? [];
+			sort($used);
+			$out[] = ['name' => $name, 'label' => $label, 'fields' => $fields, 'usedBy' => $used];
+		}
+		return $out;
+	}
+
+	/**
+	 * Create a collection (title only; fields come next) with its own, new item template, or
+	 * with an existing item template (shared with the collections using it)
 	 *
 	 * @param WebsitePage $website
 	 * @param string $title
 	 * @param string $name Page name: its API path /api/{website}/collections/{name}/
-	 * @param string $itemTemplate Name of the new item template
-	 * @param string $itemLabel Label of the item template, the name of one item ("FAQ item"); default "{title} item"
+	 * @param string $itemTemplate Name of the new item template, or of an existing one (templates())
+	 * @param string $itemLabel Label of a new item template, the name of one item ("FAQ item"); default "{title} item"
+	 * @param bool $existing Use the existing item template $itemTemplate instead of creating it
 	 * @return CollectionPage
 	 * @throws WebsiteRuleException With errors keyed by input name
 	 *
 	 */
-	public function create(WebsitePage $website, string $title, string $name, string $itemTemplate, string $itemLabel = ''): CollectionPage {
+	public function create(WebsitePage $website, string $title, string $name, string $itemTemplate, string $itemLabel = '', bool $existing = false): CollectionPage {
 		$sanitizer = $this->wire()->sanitizer;
 		$templates = $this->wire()->templates;
 		$container = $website->container('collections');
@@ -169,7 +212,12 @@ class CollectionBuilder extends WireData implements Module {
 		$name = $sanitizer->pageName($name ?: $title, true);
 		if($name === '') $errors['name'] = 'Required';
 		else if($container->child("name=$name, include=all")->id) $errors['name'] = "A collection named \"$name\" exists";
-		if(!preg_match(self::templateNamePattern, $itemTemplate)) {
+		if($existing) {
+			if(!array_key_exists($itemTemplate, Websites::instance()->itemTemplates())) {
+				$tag = Websites::itemTemplateTag;
+				$errors['itemTemplate'] = "\"$itemTemplate\" is not an item template (templates tagged \"$tag\")";
+			}
+		} else if(!preg_match(self::templateNamePattern, $itemTemplate)) {
 			$errors['itemTemplate'] = 'Lowercase letters, digits, - and _, starting with a letter';
 		} else if($templates->get($itemTemplate) || $this->wire()->fieldgroups->get($itemTemplate)) {
 			$errors['itemTemplate'] = "A template named \"$itemTemplate\" exists: choose another name";
@@ -177,6 +225,14 @@ class CollectionBuilder extends WireData implements Module {
 			$errors['itemTemplate'] = 'This name is reserved by ProcessWire';
 		}
 		if($errors) throw new WebsiteRuleException('Check the collection', $errors);
+
+		if($existing) {
+			$collection = $this->wire()->pages->newPage(['template' => 'collection', 'parent' => $container, 'name' => $name]);
+			$collection->title = $title;
+			$collection->set('templates', $itemTemplate);
+			$collection->save();
+			return $collection;
+		}
 
 		// The item template: title, only under collection pages, no children
 		$fieldgroup = $this->wire(new Fieldgroup());
@@ -189,7 +245,7 @@ class CollectionBuilder extends WireData implements Module {
 		$template->fieldgroup = $fieldgroup;
 		$template->parentTemplates = [$templates->get('collection')->id];
 		$template->noChildren = 1;
-		$template->tags = 'collections';
+		$template->tags = Websites::itemTemplateTag;
 		$template->save();
 
 		$collection = $this->wire()->pages->newPage(['template' => 'collection', 'parent' => $container, 'name' => $name]);

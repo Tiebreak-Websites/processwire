@@ -77,7 +77,8 @@ GET returns 405 (no SSE stream). An unsupported `MCP-Protocol-Version` header re
 
 | Tool | Ability | What |
 |---|---|---|
-| `list_websites` | `site/websites-list` | The user's websites: role, languages, page templates, collections, menus, globals, data tables, documents, block types |
+| `list_websites` | `site/websites-list` | The user's websites, a summary of each: name, title, role, published, hidden |
+| `get_website` | `site/websites-get` | One website: role, URL, languages, page templates, collections, menus, globals, data tables, documents, block types |
 | `find_pages`, `get_page`, `create_page`, `update_page`, `trash_page` | `site/pages-*` | Pages, collection items and menu items of a website (JsonApi): values in every language, blocks with `json_data` as objects and the block type by name, field schema, child templates. New pages are **hidden** (published, left out of the public website, shown by front ends in development with `?env=dev`) unless `hidden: false` |
 | `list_block_types` | `site/blocks-types` | Block types with their schemas (`BlockSchema`) |
 | `list_documents`, `get_document`, `create_document`, `update_document` | `site/documents-*` | Documents |

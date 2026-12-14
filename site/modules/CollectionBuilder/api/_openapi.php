@@ -14,6 +14,9 @@ return [
 	'fields' => [
 		'get' => ['auth' => true, 'responses' => [200 => ['items' => 'array'], 403 => ['message' => 'string']]],
 	],
+	'templates' => [
+		'get' => ['auth' => true, 'responses' => [200 => ['items' => 'array'], 403 => ['message' => 'string']]],
+	],
 	'collections' => [
 		'get' => [
 			'auth' => true,
@@ -22,7 +25,7 @@ return [
 		],
 		'post' => [
 			'auth' => true,
-			'requestBody' => ['website' => 'string', 'title' => 'string', 'name' => 'string', 'itemTemplate' => 'string', 'itemLabel' => 'string'],
+			'requestBody' => ['website' => 'string', 'title' => 'string', 'name' => 'string', 'itemTemplate' => 'string', 'itemLabel' => 'string', 'existing' => 'boolean'],
 			'responses' => [201 => $collection, 403 => ['message' => 'string'], 422 => $errors],
 		],
 	],

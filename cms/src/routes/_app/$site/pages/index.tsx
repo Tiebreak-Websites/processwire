@@ -11,7 +11,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { pagesRootQueryOptions, useTemplateLabels } from "@/features/pages/api"
 import { NewPageButton } from "@/features/pages/new-page-button"
 import { PageTree } from "@/features/pages/page-tree"
-import { useWebsite, websitesQueryOptions } from "@/lib/cms"
+import { ensureWebsite, useWebsite } from "@/lib/cms"
 
 const searchSchema = z.object({ q: z.string().catch("").default("") })
 
@@ -20,9 +20,8 @@ export const Route = createFileRoute("/_app/$site/pages/")({
   validateSearch: searchSchema,
   search: { middlewares: [stripSearchParams({ q: "" })] },
   loader: async ({ context, params }) => {
-    const websites = await context.queryClient.ensureQueryData(websitesQueryOptions)
-    const website = websites.find((w) => w.name === params.site)
-    if (website?.pagesId) await context.queryClient.ensureQueryData(pagesRootQueryOptions(website.pagesId))
+    const website = await ensureWebsite(context.queryClient, params.site)
+    if (website.pagesId) await context.queryClient.ensureQueryData(pagesRootQueryOptions(website.pagesId))
     return { api: publicApi.pages(params.site) }
   },
   component: PagesPage,

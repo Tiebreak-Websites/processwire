@@ -252,7 +252,13 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 		$lines = ["You are connected to the websites of this CMS network ({$this->wire()->config->httpHost}) as user \"$user->name\". Every tool runs with this account's permissions: only its websites, only what its role allows."];
 		$websites = class_exists('ProcessWire\\Websites') ? Websites::instance()->cmsWebsites($user) : [];
 		if ($websites) {
-			$lines[] = "Websites:\n" . implode("\n", array_map(fn($w) => "- {$w['name']}: {$w['title']} (role {$w['role']}; languages " . implode(', ', $w['languages'] ?: ['default']) . ')', $websites));
+			$pages = $this->wire()->pages;
+			$languages = function (array $w) use ($pages): string {
+				$website = $pages->get($w['id']);
+				$names = $website instanceof WebsitePage ? $website->languageNames() : [];
+				return implode(', ', $names ?: ['default']);
+			};
+			$lines[] = "Websites:\n" . implode("\n", array_map(fn($w) => "- {$w['name']}: {$w['title']} (role {$w['role']}; languages " . $languages($w) . ')', $websites));
 		} else {
 			$lines[] = 'This account has no websites yet: an administrator assigns them (the Websites field of the user).';
 		}
@@ -262,7 +268,7 @@ class Mcp extends WireData implements Module, ConfigurableModule {
 			$types[] = '- ' . $template->getLabel() . ' (' . implode(', ', $ops) . ')' . (($d = trim((string) $template->get('mcpDescription'))) ? ": $d" : '');
 		}
 		if ($types) $lines[] = "Content types:\n" . implode("\n", $types);
-		$lines[] = 'Start with list_websites. Tools take the website by name. Before changing a page, read it with get_page (its values are in the format update_page takes back; blocks list their block type, read block types with list_block_types). New pages, documents and data tables are hidden: published but left out of the public website, so front ends in development (?env=dev) show them for review; "hidden": false makes them public. Text in several languages is { "default": "…", "es": "…" }. Ask the user before making something public (unhiding or publishing), unpublishing, restoring or trashing.';
+		$lines[] = 'Start with list_websites, then get_website for what a website has (page templates, collections, menus, block types…). Tools take the website by name. Before changing a page, read it with get_page (its values are in the format update_page takes back; blocks list their block type, read block types with list_block_types). New pages, documents and data tables are hidden: published but left out of the public website, so front ends in development (?env=dev) show them for review; "hidden": false makes them public. Text in several languages is { "default": "…", "es": "…" }. Ask the user before making something public (unhiding or publishing), unpublishing, restoring or trashing.';
 		$extra = trim((string) $this->get('instructions'));
 		if ($extra !== '') $lines[] = $extra;
 		return implode("\n\n", $lines);

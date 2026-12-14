@@ -311,12 +311,20 @@ class WebsiteImporter extends Wire {
 	}
 
 	/**
-	 * The item template of a collection; a missing one is created from existing fields
+	 * The item template of a collection; a missing one is created from existing fields. Both
+	 * get the item template tag ("collections"), which item templates need.
 	 */
 	protected function itemTemplate(string $name, array $items, string $where): ?Template {
 		$templates = $this->wire()->templates;
 		$template = $templates->get($name);
-		if($template) return $template;
+		if($template) {
+			if(!$template->hasTag(Websites::itemTemplateTag)) {
+				$template->addTag(Websites::itemTemplateTag);
+				$template->save();
+				$this->created[] = "tag \"" . Websites::itemTemplateTag . "\" on template $name";
+			}
+			return $template;
+		}
 		$fields = $this->wire()->fields;
 		$names = ['title'];
 		foreach($items as $item) foreach(array_keys((array) ($item['fields'] ?? [])) as $fieldName) $names[] = (string) $fieldName;
@@ -335,6 +343,7 @@ class WebsiteImporter extends Wire {
 		$template->label = ucfirst(str_replace(['_', '-'], ' ', $name));
 		$template->fieldgroup = $fieldgroup;
 		$template->noChildren = 1;
+		$template->tags = Websites::itemTemplateTag;
 		$template->save();
 		$this->created[] = "template $name (" . implode(', ', $names) . ')';
 		return $template;

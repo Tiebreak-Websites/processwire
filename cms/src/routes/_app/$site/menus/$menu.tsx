@@ -4,13 +4,13 @@ import { z } from "zod"
 
 import { publicApi } from "@/components/api-links"
 import { MenuTree } from "@/features/menus/menu-tree"
-import { useWebsite, websitesQueryOptions } from "@/lib/cms"
+import { ensureWebsite, useWebsite } from "@/lib/cms"
 import { pw } from "@/lib/pw"
 
 export const Route = createFileRoute("/_app/$site/menus/$menu")({
   loader: async ({ context, params }) => {
-    const websites = await context.queryClient.ensureQueryData(websitesQueryOptions)
-    const menu = websites.find((w) => w.name === params.site)?.menus.find((m) => m.name === params.menu)
+    const website = await ensureWebsite(context.queryClient, params.site)
+    const menu = website.menus.find((m) => m.name === params.menu)
     if (!menu) throw notFound()
     return { crumb: menu.title, api: publicApi.menu(params.site, menu.name) }
   },

@@ -4,14 +4,14 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { PageEditor } from "@/components/page-editor"
 import { PageHeader } from "@/components/page-header"
 import { collectionKeys } from "@/features/collections/api"
-import { useWebsite, websitesQueryOptions } from "@/lib/cms"
+import { ensureWebsite, useWebsite } from "@/lib/cms"
 import { templateSchemaQueryOptions } from "@/lib/pw"
 
 export const Route = createFileRoute("/_app/$site/collections/$collection/new")({
   staticData: { title: "New" },
   loader: async ({ context, params }) => {
-    const websites = await context.queryClient.ensureQueryData(websitesQueryOptions)
-    const template = websites.find((w) => w.name === params.site)?.collections.find((c) => c.name === params.collection)?.itemTemplate
+    const website = await ensureWebsite(context.queryClient, params.site)
+    const template = website.collections.find((c) => c.name === params.collection)?.itemTemplate
     if (template) await context.queryClient.ensureQueryData(templateSchemaQueryOptions(template))
   },
   component: NewItem,

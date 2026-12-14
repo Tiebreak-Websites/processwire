@@ -29,6 +29,15 @@ return [
 		'tags' => ['CMS'],
 		'responses' => [200 => ['items' => 'array', 'adminUrl' => 'string', 'docsUrl' => 'string']],
 	],
+	'me/websites/[website]' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'responses' => [200 => [
+			'id' => 'integer', 'name' => 'string', 'title' => 'string', 'published' => 'boolean', 'hidden' => 'boolean', 'role' => 'string',
+			'url' => 'string', 'accentColor' => 'string', 'dashboardHidden' => 'array', 'languages' => 'array', 'pageTemplates' => 'array',
+			'collections' => 'array', 'menus' => 'array', 'dataTables' => 'array', 'globals' => 'array', 'blocks' => 'array',
+		], 404 => ['message' => 'string']],
+	],
 	'[website]/index' => $tags + [
 		'parameters' => $lang,
 		'responses' => [200 => $website + ['pages' => 'string', 'documents' => 'string', 'menus' => 'string', 'collections' => 'string', 'globals' => 'string', 'blocks' => 'string', 'data-tables' => 'string', 'static-paths' => 'string']],

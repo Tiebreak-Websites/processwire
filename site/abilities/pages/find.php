@@ -8,7 +8,7 @@ namespace ProcessWire;
 $pages = require __DIR__ . '/_pages.php';
 return [
 	'label' => 'Find pages',
-	'description' => 'Find pages of a website: its pages (the page tree), collection items or menu items. Choose the section, or a parent (the children of a page, a collection or a menu: IDs from list_websites or earlier results). Search titles and text with q. Returns id, title, name, template, parent, path, published, hidden, number of children and what you may do. Read one with get_page.',
+	'description' => 'Find pages of a website: its pages (the page tree), collection items or menu items. Choose the section, or a parent (the children of a page, a collection or a menu: IDs from get_website or earlier results). Search titles and text with q. Returns id, title, name, template, parent, path, published, hidden, number of children and what you may do. Read one with get_page.',
 	'permission' => fn(User $user) => $pages->allowed($user),
 	'annotations' => ['readOnly' => true, 'idempotent' => true],
 	'mcp' => ['name' => 'find_pages', 'title' => 'Find pages'],

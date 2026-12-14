@@ -24,7 +24,7 @@ this skill.
 - **ProcessWire first.** The app edits what the ProcessWire admin shows, laid out the same
   way. No CMS-only data, settings or features: a feature starts in ProcessWire and the app
   follows (`cms/DESIGN.md` → "In sync with the ProcessWire admin").
-- **Never hard-code access.** Use the website `role` from `/api/me/websites/` and the
+- **Never hard-code access.** Use the website `role` from `/api/me/websites/{name}/` (`useWebsite()`) and the
   `access` flags JsonApi returns per page; Core checks everything again.
 - **Stock shadcn components, default variants**, Tabler icons. Customize only when a rule
   or a request asks.
@@ -51,15 +51,18 @@ this skill.
    in a card, never a card in a card; lists edited one by one aren't in a card. Tabs that
    switch a view go above the content; several things of one kind get a tab each with its
    own URL (the Menus screen).
-5. **Sidebar** (`components/app-sidebar.tsx`) lists what Core lists in `/api/me/websites/`;
-   nothing is configured in the app. Its **top menu** (`components/website-switcher.tsx`) is
-   where you go: **Account** and the **ProcessWire admin** (superusers: `adminUrl` from
-   `/api/me/websites/`, new tab) first, then the websites; on screens of no website (Account)
-   the header names the screen instead of a website. The **user menu** at the bottom is about
-   the user (Account again, settings, docs, theme, log out): `src/data/user-menu.json` (zod in `src/data/index.ts`, icons in `src/lib/icons.ts`);
-   `developer-link` entries (Core URLs through `apiUrl()`) show only to developers
-   (`isDeveloper()`: superuser + `developer` role); `docs` uses `docsUrl` from
-   `/api/me/websites/` (hidden when null).
+5. **Sidebar** (`components/app-sidebar.tsx`) lists what Core lists for the open website in
+   `/api/me/websites/{name}/` (`useWebsite()`; loaders use `ensureWebsite()`, which 404s names
+   that aren't the user's); nothing is configured in the app. Its **top menu**
+   (`components/website-switcher.tsx`, a searchable `Command` in a popover) switches websites
+   only (summaries from `/api/me/websites/`, filtered by title or name); on screens of no
+   website (Account) the header names the screen instead of a website. The **user menu** at the
+   bottom (`components/nav-user.tsx`) is about the user (Account, website settings, theme; the
+   ProcessWire admin, docs, API docs; log out): `src/data/user-menu.json` (zod in `src/data/index.ts`,
+   icons in `src/lib/icons.ts`). Entries that don't apply are left out (`shows()`), and groups
+   left empty with them: `admin` only for superusers (`adminUrl` from `/api/me/websites/`, new
+   tab); `developer-link` entries (Core URLs through `apiUrl()`) only for developers
+   (`isDeveloper()`: superuser + `developer` role); `docs` only when `docsUrl` is set (Core sends it to superusers and website admins only).
    Developer-only screens (Blocks, Collections: the collection builder) show their sidebar item and content only
    when `isDeveloper(me)`; the layout route renders an `Empty` explanation otherwise. Core
    checks again (the builder modules answer 403).

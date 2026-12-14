@@ -1,11 +1,10 @@
 import { useEffect } from "react"
-import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, notFound, Outlet, retainSearchParams } from "@tanstack/react-router"
+import { createFileRoute, Outlet, retainSearchParams } from "@tanstack/react-router"
 import { z } from "zod"
 
 import { publicApi } from "@/components/api-links"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { lastWebsite, websitesQueryOptions } from "@/lib/cms"
+import { ensureWebsite, lastWebsite, useCurrentWebsite } from "@/lib/cms"
 
 /**
  * One website: everything under /$site/ works on it. Unknown or not allowed names are 404.
@@ -16,9 +15,7 @@ export const Route = createFileRoute("/_app/$site")({
   validateSearch: z.object({ lang: z.string().optional().catch(undefined) }),
   search: { middlewares: [retainSearchParams(["lang"])] },
   loader: async ({ context, params }) => {
-    const websites = await context.queryClient.ensureQueryData(websitesQueryOptions)
-    const website = websites.find((w) => w.name === params.site)
-    if (!website) throw notFound()
+    const website = await ensureWebsite(context.queryClient, params.site)
     lastWebsite.set(website.name)
     return { crumb: website.title, api: publicApi.website(website.name) }
   },
@@ -38,9 +35,7 @@ export const Route = createFileRoute("/_app/$site")({
  * it is open; without one, the theme's own accent (src/themes/README.md).
  */
 function WebsiteLayout() {
-  const { site } = Route.useParams()
-  const { data: websites } = useQuery(websitesQueryOptions)
-  const accentColor = websites?.find((w) => w.name === site)?.accentColor ?? ""
+  const accentColor = useCurrentWebsite()?.accentColor ?? ""
 
   useEffect(() => {
     if (!accentColor) return

@@ -69,6 +69,7 @@ if(!$templates->get('faq_item')) {
 	$template->label = 'FAQ item';
 	$template->fieldgroup = $fieldgroup;
 	$template->noChildren = 1;
+	$template->tags = Websites::itemTemplateTag; // an item template of collections
 	$template->save();
 	foreach(['title' => 'Question', 'body' => 'Answer'] as $fieldName => $label) {
 		$field = $template->fieldgroup->getFieldContext($fieldName);

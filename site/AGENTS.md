@@ -188,7 +188,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   raw JSON in the ProcessWire admin. Checked and stored normalized on every save
   (`Websites::checkDataTable()`), whoever writes.
 - **Optional per website:** unpublishing the website's `data-tables` page turns data tables
-  off: the CMS hides the screen (`dataTablesId` null in `/api/me/websites/`) and the public
+  off: the CMS hides the screen (`dataTablesId` null in `/api/me/websites/{name}/`) and the public
   API lists none. Each table is published, unpublished or hidden like any page.
 - **Referenced** from collection items and page templates with the `data_table` field (page
   reference, one table of the same website), from blocks with the block field kind
@@ -224,7 +224,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - The admin's user dropdown links to the CMS app ("CMS app", `CMS_URL`,
   `site/hooks/admin/cms-app-link.php`) and to the docs site ("Docs", `DOCS_URL`,
   `site/hooks/admin/docs-link.php`); the CMS user menu links back to the admin for
-  superusers and to the docs for everyone (`docsUrl` from `/api/me/websites/`).
+  superusers and to the docs for superusers and website admins (`docsUrl` from `/api/me/websites/`, null for editors).
 - **developer** role: a label for the people who build the CMS and the websites' front ends.
   Developers get both `superuser` and `developer`, so their rights are a superuser's; the
   role only says who is a developer, for developer-only things: "API docs" and "OpenAPI
@@ -242,6 +242,11 @@ save that breaks the structure with `WebsiteRuleException` (JsonApi: `422` with 
   `collections/`; items of the collection's template in a collection; `global` under
   `globals/`; `block` under `blocks/`.
 - A collection has one item template, which can't change while items of another template exist.
+  Item templates are tagged `collections` (Setup → Templates → Basics → Tags;
+  `Websites::itemTemplateTag`): only tagged templates can be a collection's item template, and
+  they aren't offered as page templates. The collection builder tags the templates it makes; tag
+  a template made in the admin by hand. Collections may share an item template: prefer that to
+  a new one per collection, so hundreds of websites don't flood the shared schema.
 - A data table's `json_data` is valid (`DataTablePage::parse()`); website editors don't change
   its columns (names, types, order, translatable) or its name.
 - Website names can't be API paths (`/api/{name}/` taken by a module or `site/api/`).
@@ -299,9 +304,16 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   field's setting), and a page inactive in a language (the "Active" checkbox of
   LanguageSupportPageNames, JsonApi's `languageStatus`) is a 404 and left out of lists in it.
   Responses are cached per website (`WebsiteApi::cached()`, WireCache); saving, sorting or
-  deleting a page of a website clears its cache, a field, template or language change clears
-  all (`site/hooks/websites/clear-api-cache.php`). `?env=dev` responses aren't cached.
-- **CMS app:** `GET /api/me/websites/` (websites of the current user),
+  deleting a page of a website clears its cache. A field, template or language change clears
+  only the websites it affects: those with pages of templates using the field (also through
+  repeaters and field groups) or block types and globals using it as a field group, those with
+  pages of the template or naming it, those using the language (the default language: all)
+  (`site/hooks/websites/clear-api-cache.php`, `Websites::websitesUsingField()` and the like).
+  `?env=dev` responses aren't cached.
+- **CMS app:** `GET /api/me/websites/` (the current user's websites, a short summary of each
+  for the website switcher), `GET /api/me/websites/{name}/` (one website with what the CMS needs
+  to edit it: role, languages, containers, collections, menus, globals, block types; 404 when
+  it isn't the user's),
   the Blocks module (`site/modules/Blocks/API.md`: `POST /api/blocks/` adds a block to a page,
   `GET /api/blocks/groups/` the field groups), editing through JsonApi (`/api/pw/`), which
   respects the access hooks.
@@ -336,8 +348,9 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   (JsonApi) to add blocks to pages, and write globals' values.
 - **Collection builder:** the CollectionBuilder module (`site/modules/CollectionBuilder/API.md`),
   `/api/collection-builder/…` (developers: superuser + `developer` role), behind the CMS app's
-  Website → Collections. It creates a collection with its own item template (only under
-  `collection` pages) and sets that template's fields: existing fields (labels, required and
+  Website → Collections. It creates a collection with its own, new item template (only under
+  `collection` pages, tagged `collections`) or with an existing item template (shared with the
+  collections using it), and sets that template's fields: existing fields (labels, required and
   widths per template; a field's own settings only while no other template uses it) or new
   fields of the block builder's kinds. Removing a field from a template deletes its values on
   the items; fields are never deleted.

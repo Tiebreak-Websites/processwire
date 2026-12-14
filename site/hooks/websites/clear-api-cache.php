@@ -5,10 +5,16 @@ namespace ProcessWire;
 /**
  * Hook: site/websites-clear-api-cache
  *
- * Clear the cached public API responses (WebsiteApi::cached()) when content changes: a
- * page of a website (also its blocks, menus, collections and block types) clears that
- * website's; a language, field or template clears every website's (their settings shape
- * the output).
+ * Clear the cached public API responses (WebsiteApi::cached()) of the websites a change
+ * affects, never more: with hundreds of websites, clearing all of them for one website's
+ * change would make every server-rendered front end rebuild at once.
+ *
+ * - A page of a website (also its blocks, menus, collections and block types): that website.
+ * - A field: websites with pages of templates using it (also through repeaters and field
+ *   groups) and block types or globals using it as a field group (Websites::websitesUsingField()).
+ * - A template: websites with its pages, or naming it as a page or item template
+ *   (Websites::websitesUsingTemplate()).
+ * - A language: websites using it; the default language: every website.
  */
 
 return [
@@ -17,13 +23,20 @@ return [
 		'Fields::saved', 'Fields::deleted', 'Templates::saved', 'Templates::deleted',
 	],
 	'handler' => function (HookEvent $event) {
-		if(!$event->object instanceof Pages) {
-			WebsiteApi::clearCache();
+		$websites = Websites::instance();
+		$item = $event->arguments(0);
+		if($event->object instanceof Fields) {
+			if($item instanceof Field) WebsiteApi::clearCacheOf($websites->websitesUsingField($item));
+			else WebsiteApi::clearCache();
 			return;
 		}
-		$page = $event->arguments(0);
-		if(!$page instanceof Page) return;
-		$websites = Websites::instance();
+		if($event->object instanceof Templates) {
+			if($item instanceof Template) WebsiteApi::clearCacheOf($websites->websitesUsingTemplate($item));
+			else WebsiteApi::clearCache();
+			return;
+		}
+		if(!$item instanceof Page) return;
+		$page = $item;
 		$website = $websites->websiteOf($page);
 		// Moved out of a website (to the trash): the website it was in
 		$previous = $page->parentPrevious;
@@ -32,7 +45,7 @@ return [
 		if($website) {
 			WebsiteApi::clearCache($website);
 		} else if($page->template && $page->template->name === 'language') {
-			WebsiteApi::clearCache();
+			WebsiteApi::clearCacheOf($websites->websitesUsingLanguage($page));
 		}
 	},
 ];

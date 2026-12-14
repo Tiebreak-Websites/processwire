@@ -10,7 +10,7 @@ import { builderGlobalQueryOptions, globalQueryOptions } from "@/features/global
 import { GlobalContent } from "@/features/globals/global-content"
 import { GlobalFields } from "@/features/globals/global-fields"
 import { isDeveloper, meQueryOptions } from "@/lib/auth"
-import { useWebsite, websitesQueryOptions } from "@/lib/cms"
+import { ensureWebsite, useWebsite } from "@/lib/cms"
 
 const searchSchema = z.object({ tab: z.enum(["content", "fields"]).catch("content").default("content") })
 
@@ -18,11 +18,8 @@ export const Route = createFileRoute("/_app/$site/globals/$global")({
   validateSearch: searchSchema,
   search: { middlewares: [stripSearchParams({ tab: "content" })] },
   loader: async ({ context, params }) => {
-    const [websites, me] = await Promise.all([
-      context.queryClient.ensureQueryData(websitesQueryOptions),
-      context.queryClient.ensureQueryData(meQueryOptions),
-    ])
-    const ref = websites.find((w) => w.name === params.site)?.globals.find((g) => g.name === params.global)
+    const [website, me] = await Promise.all([ensureWebsite(context.queryClient, params.site), context.queryClient.ensureQueryData(meQueryOptions)])
+    const ref = website.globals.find((g) => g.name === params.global)
     if (!ref) throw notFound()
     const [page] = await Promise.all([
       context.queryClient.ensureQueryData(globalQueryOptions(ref.id)),

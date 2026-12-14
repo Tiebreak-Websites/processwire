@@ -87,6 +87,7 @@ export const builderKeys = {
   list: (site: string) => ["collection-builder", "list", site] as const,
   one: (id: number) => ["collection-builder", "one", id] as const,
   fields: ["collection-builder", "fields"] as const,
+  templates: ["collection-builder", "templates"] as const,
 }
 
 export const builderCollectionsQueryOptions = (site: string) =>
@@ -108,8 +109,36 @@ export const builderFieldsQueryOptions = queryOptions({
   staleTime: 60 * 1000,
 })
 
-export const createCollection = (input: { website: string; title: string; name: string; itemTemplate: string; itemLabel: string }) =>
-  api.post(`${BASE}/collections/`, input, builderCollectionSchema)
+/** An item template a new collection can use: a ProcessWire template tagged "collections" */
+const itemTemplateSchema = z.object({
+  name: z.string(),
+  label: z.string(),
+  /** Number of its fields */
+  fields: z.number(),
+  /** Collections using it, "website/collection" */
+  usedBy: z.array(z.string()),
+})
+export type ItemTemplate = z.infer<typeof itemTemplateSchema>
+
+/** Existing item templates (tagged "collections" in ProcessWire), to share with a new collection */
+export const itemTemplatesQueryOptions = queryOptions({
+  queryKey: builderKeys.templates,
+  queryFn: async () => (await api.get(`${BASE}/templates/`, z.object({ items: z.array(itemTemplateSchema) }))).items,
+  staleTime: 60 * 1000,
+})
+
+/**
+ * Create a collection with a new item template (`itemTemplate` its name, `itemLabel` its label),
+ * or with `existing`, the existing item template `itemTemplate` (shared)
+ */
+export const createCollection = (input: {
+  website: string
+  title: string
+  name: string
+  itemTemplate: string
+  itemLabel?: string
+  existing?: boolean
+}) => api.post(`${BASE}/collections/`, input, builderCollectionSchema)
 
 export const updateCollection = (id: number, input: { title?: string; itemLabel?: string; columns?: string[]; fields?: unknown[] }) =>
   api.patch(`${BASE}/collections/${id}/`, input, builderCollectionSchema)

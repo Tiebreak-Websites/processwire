@@ -15,7 +15,7 @@ same in every theme (`cms/DESIGN.md`).
 
 A website's **Accent color** (`accent_color` on the `website` template, a hex value such as
 `#0f766e`, edited in its settings) replaces the theme's `--brand` while that website is open
-(`src/routes/_app/$site/route.tsx`, from `accentColor` in `/api/me/websites/`). Empty or not a
+(`src/routes/_app/$site/route.tsx`, from `accentColor` in `/api/me/websites/{name}/`). Empty or not a
 hex color: the theme's own accent. Everything derived from `--brand` follows, in light and
 dark mode; the rest of the theme stays.
 

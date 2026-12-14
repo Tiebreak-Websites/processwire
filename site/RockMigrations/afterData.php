@@ -45,6 +45,16 @@ foreach (wire()->pages->find('parent=1, template=website, include=all') as $webs
 	$website->activateInAllLanguages($website->container('data-tables'));
 }
 
+// Collection item templates carry the "collections" tag (Websites::itemTemplateTag): only tagged
+// templates can be item templates. Templates collections use already get it, so collections
+// made before the tag existed (2026-12) stay valid.
+foreach (wire()->pages->find('template=collection, templates!=, include=all') as $collection) {
+	$template = $collection instanceof CollectionPage ? $collection->itemTemplate() : null;
+	if (!$template || $template->hasTag(Websites::itemTemplateTag)) continue;
+	$template->addTag(Websites::itemTemplateTag);
+	$template->save();
+}
+
 // Language alternate fields (LanguageSupportFields): a field per language, named
 // {field}_{language} (pdf_es), that ProcessWire uses instead of {field} in that language when it
 // holds a value, else {field} (the default language's). For files, which have no language

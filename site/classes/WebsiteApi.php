@@ -140,6 +140,22 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
+	 * Clear the cached responses of these websites only (a schema or language change that
+	 * affects some websites: Websites::websitesUsingField() and the like), so the others keep
+	 * their cache and server-rendered front ends don't all rebuild at once
+	 *
+	 * @param int[] $websiteIds
+	 *
+	 */
+	public static function clearCacheOf(array $websiteIds): void {
+		foreach(array_unique(array_map('intval', $websiteIds)) as $id) {
+			if($id <= 0) continue;
+			unset(self::$cleared[$id]); // a schema change: clear again even if a page save just did
+			wire()->cache->deleteFor(self::cacheNamespace($id));
+		}
+	}
+
+	/**
 	 * WireCache namespace of a website's responses ("WebsiteApi-1050"), the prefix of all
 	 * without a website id
 	 */

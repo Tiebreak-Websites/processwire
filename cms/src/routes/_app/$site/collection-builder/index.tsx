@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { IconDatabase, IconDots, IconListDetails, IconPlus, IconTrash } from "@tabler/icons-react"
 
@@ -18,8 +18,10 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import {
@@ -27,6 +29,7 @@ import {
   builderKeys,
   createCollection,
   deleteCollection,
+  itemTemplatesQueryOptions,
   type BuilderCollectionSummary,
 } from "@/features/collection-builder/api"
 import { ApiError } from "@/lib/api"
@@ -49,7 +52,7 @@ function CollectionBuilderList() {
     <>
       <PageHeader
         title="Collections"
-        description="Collections of this website and the fields of their items. Each collection has its own item template in ProcessWire."
+        description="Collections of this website and the fields of their items. Each collection has an item template in ProcessWire: its own, or one shared with other collections."
         actions={
           <Button onClick={() => setAdding(true)}>
             <IconPlus data-icon="inline-start" />
@@ -114,20 +117,35 @@ function NewCollectionDialog({ open, onClose, existing }: { open: boolean; onClo
   const website = useWebsite()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { data: templates = [] } = useQuery({ ...itemTemplatesQueryOptions, enabled: open })
   const [title, setTitle] = useState("")
+  // Sharing an existing item template is the default (a smaller schema); new when there is none
+  const [chosenSource, setSource] = useState<"new" | "existing" | null>(null)
+  const [shared, setShared] = useState<string | null>(null)
   const [template, setTemplate] = useState<string | null>(null)
   const [label, setLabel] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const name = toPageName(title)
   const taken = existing.includes(name)
-  const itemTemplate = template ?? `${name.replace(/-/g, "_")}_item`
+  const source = chosenSource ?? (templates.length ? "existing" : "new")
+  const reuse = source === "existing"
+  const itemTemplate = reuse ? (shared ?? "") : (template ?? `${name.replace(/-/g, "_")}_item`)
   const itemLabel = label ?? (title.trim() ? `${title.trim()} item` : "")
+  const sharedTemplate = templates.find((t) => t.name === shared)
+  const templateItems = templates.map((t) => ({ value: t.name, label: `${t.label} (${t.name})` }))
 
   const create = useMutation({
-    mutationFn: () => createCollection({ website: website.name, title: title.trim(), name, itemTemplate, itemLabel: itemLabel.trim() }),
+    mutationFn: () =>
+      createCollection(
+        reuse
+          ? { website: website.name, title: title.trim(), name, itemTemplate, existing: true }
+          : { website: website.name, title: title.trim(), name, itemTemplate, itemLabel: itemLabel.trim() },
+      ),
     onSuccess: async (created) => {
       await invalidateAll(queryClient)
       setTitle("")
+      setSource(null)
+      setShared(null)
       setTemplate(null)
       setLabel(null)
       setErrors({})
@@ -176,32 +194,95 @@ function NewCollectionDialog({ open, onClose, existing }: { open: boolean; onClo
                 </FieldDescription>
               ))}
           </Field>
-          <Field data-invalid={!!errors.itemLabel || undefined}>
-            <FieldLabel htmlFor="new-collection-label">Item label</FieldLabel>
-            <Input id="new-collection-label" value={itemLabel} placeholder="Product, Team member…" onChange={(e) => setLabel(e.target.value)} />
-            {errors.itemLabel ? (
-              <FieldError>{errors.itemLabel}</FieldError>
-            ) : (
-              <FieldDescription>What one item is called: "New {itemLabel || "item"}".</FieldDescription>
-            )}
-          </Field>
-          <Field data-invalid={!!errors.itemTemplate || undefined}>
-            <FieldLabel htmlFor="new-collection-template">Item template</FieldLabel>
-            <Input
-              id="new-collection-template"
-              value={itemTemplate}
-              className="font-mono"
-              onChange={(e) => {
-                setTemplate(e.target.value.toLowerCase())
+          <FieldSet>
+            <FieldLegend variant="label">Item template</FieldLegend>
+            <RadioGroup
+              value={source}
+              onValueChange={(v) => {
+                setSource(v as "new" | "existing")
                 setErrors({})
               }}
-            />
-            {errors.itemTemplate ? (
-              <FieldError>{errors.itemTemplate}</FieldError>
-            ) : (
-              <FieldDescription>A new ProcessWire template for the items. Template names are shared by all websites.</FieldDescription>
-            )}
-          </Field>
+            >
+              <Field orientation="horizontal" data-disabled={!templates.length || undefined}>
+                <RadioGroupItem id="new-collection-source-existing" value="existing" disabled={!templates.length} />
+                <FieldLabel htmlFor="new-collection-source-existing" className="font-normal">
+                  Use an existing template{!templates.length && " (none yet)"}
+                </FieldLabel>
+              </Field>
+              <Field orientation="horizontal">
+                <RadioGroupItem id="new-collection-source-new" value="new" />
+                <FieldLabel htmlFor="new-collection-source-new" className="font-normal">
+                  Create a new template
+                </FieldLabel>
+              </Field>
+            </RadioGroup>
+          </FieldSet>
+          {reuse ? (
+            <Field data-invalid={!!errors.itemTemplate || undefined}>
+              <FieldLabel htmlFor="new-collection-existing">Template</FieldLabel>
+              <Select
+                items={templateItems}
+                value={shared}
+                onValueChange={(v) => {
+                  setShared(v)
+                  setErrors({})
+                }}
+              >
+                <SelectTrigger id="new-collection-existing" className="w-full">
+                  <SelectValue placeholder="Choose a template" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {templateItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              {errors.itemTemplate ? (
+                <FieldError>{errors.itemTemplate}</FieldError>
+              ) : (
+                <FieldDescription>
+                  {sharedTemplate
+                    ? `${sharedTemplate.fields} field${sharedTemplate.fields === 1 ? "" : "s"}` +
+                      (sharedTemplate.usedBy.length ? `, used by ${sharedTemplate.usedBy.join(", ")}` : ", not used yet") +
+                      ". Changing its fields changes them in every collection that uses it."
+                    : 'Templates tagged "collections" in ProcessWire. Sharing one keeps the schema small.'}
+                </FieldDescription>
+              )}
+            </Field>
+          ) : (
+            <>
+              <Field data-invalid={!!errors.itemLabel || undefined}>
+                <FieldLabel htmlFor="new-collection-label">Item label</FieldLabel>
+                <Input id="new-collection-label" value={itemLabel} placeholder="Product, Team member…" onChange={(e) => setLabel(e.target.value)} />
+                {errors.itemLabel ? (
+                  <FieldError>{errors.itemLabel}</FieldError>
+                ) : (
+                  <FieldDescription>What one item is called: "New {itemLabel || "item"}".</FieldDescription>
+                )}
+              </Field>
+              <Field data-invalid={!!errors.itemTemplate || undefined}>
+                <FieldLabel htmlFor="new-collection-template">Item template</FieldLabel>
+                <Input
+                  id="new-collection-template"
+                  value={itemTemplate}
+                  className="font-mono"
+                  onChange={(e) => {
+                    setTemplate(e.target.value.toLowerCase())
+                    setErrors({})
+                  }}
+                />
+                {errors.itemTemplate ? (
+                  <FieldError>{errors.itemTemplate}</FieldError>
+                ) : (
+                  <FieldDescription>A new ProcessWire template for the items. Template names are shared by all websites.</FieldDescription>
+                )}
+              </Field>
+            </>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
@@ -239,7 +320,8 @@ function DeleteCollectionDialog({ collection, onClose }: { collection: BuilderCo
         <AlertDialogHeader>
           <AlertDialogTitle>Delete "{collection?.title}"?</AlertDialogTitle>
           <AlertDialogDescription>
-            It has no items. Its item template <code>{collection?.itemTemplate}</code> is deleted too; its fields stay in ProcessWire.
+            It has no items. Its item template <code>{collection?.itemTemplate}</code> is deleted too, unless other collections use it; its fields
+            stay in ProcessWire.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

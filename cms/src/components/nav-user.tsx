@@ -20,19 +20,21 @@ import { userMenu, type UserMenuItem } from "@/data"
 import { apiUrl } from "@/lib/api"
 import { displayName, initials, isDeveloper, logout, meQueryOptions } from "@/lib/auth"
 import { icons } from "@/lib/icons"
-import { docsUrlQueryOptions, useCurrentWebsite } from "@/lib/cms"
+import { adminUrlQueryOptions, docsUrlQueryOptions, useCurrentWebsite } from "@/lib/cms"
 
 /**
  * User menu at the bottom of the sidebar, about the user. Entries come from
- * src/data/user-menu.json: Account (also in the sidebar's top menu), Website settings for
- * admins of the current website, the docs site (DOCS_URL) for everyone, API docs and the
- * OpenAPI spec for developers, theme and log out. The ProcessWire admin link is in the top
- * menu (website-switcher.tsx).
+ * src/data/user-menu.json: Account, Website settings for admins of the current website, theme,
+ * then the ProcessWire admin for superusers, the docs site (DOCS_URL) for superusers and website
+ * admins (Core sends docsUrl only to them), API docs and the OpenAPI spec for developers, then
+ * log out. Entries that don't apply to the user are left
+ * out, and so are groups left empty.
  */
 export function NavUser() {
   const { theme, setTheme } = useTheme()
   const { data: me } = useQuery(meQueryOptions)
   const { data: docsUrl } = useQuery(docsUrlQueryOptions)
+  const { data: adminUrl } = useQuery(adminUrlQueryOptions)
   const website = useCurrentWebsite()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -57,8 +59,25 @@ export function NavUser() {
   const developer = isDeveloper(me)
   const isDark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
 
+  /** Does the entry apply to the user here? */
+  function shows(item: UserMenuItem): boolean {
+    switch (item.type) {
+      case "website-settings":
+        return website?.role === "admin"
+      case "docs":
+        return !!docsUrl
+      case "admin":
+        return !!adminUrl
+      case "developer-link":
+        return developer
+      default:
+        return true
+    }
+  }
+
   /** One entry of src/data/user-menu.json; entries that don't apply render nothing */
   function renderItem(item: UserMenuItem, index: number) {
+    if (!shows(item)) return null
     switch (item.type) {
       case "account": {
         const ItemIcon = icons[item.icon]
@@ -70,7 +89,7 @@ export function NavUser() {
         )
       }
       case "website-settings": {
-        if (website?.role !== "admin") return null
+        if (!website) return null
         const ItemIcon = icons[item.icon]
         return (
           <DropdownMenuItem key={index} render={<Link to="/$site/settings" params={{ site: website.name }} />}>
@@ -80,10 +99,19 @@ export function NavUser() {
         )
       }
       case "docs": {
-        if (!docsUrl) return null
         const ItemIcon = icons[item.icon]
         return (
-          <DropdownMenuItem key={index} render={<a href={docsUrl} target="_blank" rel="noopener" />}>
+          <DropdownMenuItem key={index} render={<a href={docsUrl ?? undefined} target="_blank" rel="noopener" />}>
+            <ItemIcon />
+            {item.label}
+            <IconArrowUpRight className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
+          </DropdownMenuItem>
+        )
+      }
+      case "admin": {
+        const ItemIcon = icons[item.icon]
+        return (
+          <DropdownMenuItem key={index} render={<a href={adminUrl ?? undefined} target="_blank" rel="noopener" />}>
             <ItemIcon />
             {item.label}
             <IconArrowUpRight className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
@@ -91,7 +119,6 @@ export function NavUser() {
         )
       }
       case "developer-link": {
-        if (!developer) return null
         const ItemIcon = icons[item.icon]
         // Through apiUrl: the CMS origin in dev (proxied, with the session), Core in production
         return (
@@ -145,7 +172,7 @@ export function NavUser() {
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             {userMenu.groups
-              .filter((group) => developer || group.some((item) => item.type !== "developer-link"))
+              .filter((group) => group.some(shows))
               .map((group, index) => (
                 <Fragment key={index}>
                   <DropdownMenuSeparator />

@@ -123,7 +123,7 @@ class WebsitePage extends Page {
 	 */
 	public function pageTemplates(): array {
 		$names = Websites::splitNames((string) $this->getUnformatted('templates'));
-		$names = array_values(array_intersect($names, array_keys(Websites::instance()->contentTemplates())));
+		$names = array_values(array_intersect($names, array_keys(Websites::instance()->pageTemplateOptions())));
 		return count($names) ? $names : ['blocks-page'];
 	}
 

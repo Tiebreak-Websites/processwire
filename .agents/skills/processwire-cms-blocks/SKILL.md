@@ -36,7 +36,7 @@ this skill.
 - **The schema is never copied to pages.** Values are normalized against the current schema
   on every save, whoever writes (CMS, JsonApi, MCP), and filtered through it on read, so
   removed fields disappear. Field `name`s never change once content exists (the CMS locks
-  them; `usage` in `/api/me/websites/` counts blocks per type).
+  them; `usage` in `/api/me/websites/{name}/` counts blocks per type).
 - **Empty block = placeholder**: nothing required yet, left out of the public API.
 - **Publish state = the repeater item's status**, as with the admin's toggle: JsonApi's
   `published` on repeater items, Unpublish / Publish in the block's row menu in the CMS.

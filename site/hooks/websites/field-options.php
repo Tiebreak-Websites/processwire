@@ -6,7 +6,7 @@ namespace ProcessWire;
  * Hook: site/websites-field-options
  *
  * Options of the website structure fields in forms:
- * - templates: the content templates (page templates of a website, item template of a collection)
+ * - templates: page templates of a website; item templates (tagged "collections") of a collection
  * - columns: the fields of the collection's item template
  * - link_page: pages of the menu item's website
  * - data_table: data tables of the page's website
@@ -25,7 +25,7 @@ return [
 		$websites = Websites::instance();
 
 		if($name === 'templates') {
-			$inputfield->set('tagsList', $websites->contentTemplates());
+			$inputfield->set('tagsList', $page instanceof CollectionPage ? $websites->itemTemplates() : $websites->pageTemplateOptions());
 
 		} else if($name === 'columns') {
 			$template = $page instanceof CollectionPage ? $page->itemTemplate() : null;

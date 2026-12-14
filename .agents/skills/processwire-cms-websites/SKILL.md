@@ -83,8 +83,9 @@ page's data must be real fields.
 A collection is a table of items of exactly **one** template (FAQ, team, products). Things
 that need their own URL on the site belong under `pages/` instead.
 
-**In the CMS (developers):** Website → **Collections** (the collection builder) → New collection (title, item
-label, item template name), then add fields: existing ones first (reuse), or new ones of the
+**In the CMS (developers):** Website → **Collections** (the collection builder) → New collection (title, then
+**Create a new template** (item label, template name) or **Use an existing template**: one tagged
+`collections`, shared with the collections using it; prefer sharing), then add fields: existing ones first (reuse), or new ones of the
 block builder's kinds. Settings: table columns. This is the CollectionBuilder module
 (`site/modules/CollectionBuilder/API.md`, `/api/collection-builder/`), installed on every environment by `site/RockMigrations/afterData.php`.
 It gives the collection its own item template, allowed only under `collection` pages.
@@ -92,7 +93,8 @@ It gives the collection its own item template, allowed only under `collection` p
 **In the admin** (same result):
 
 1. Admin → Setup → Templates: create the item template (e.g. `faq_item`: `title`, `body`).
-   Reuse fields.
+   Reuse fields. Tag it `collections` (Basics → Tags): only tagged templates can be item
+   templates (`Websites::itemTemplateTag`), and they aren't offered as page templates.
 2. Create a **collection** page under the website's `collections/` (admin, superuser or
    website admin): title, **Item template** (`templates`, one), **Table columns**
    (`columns`: item fields shown in the CMS table, in order; empty = title and date).
@@ -198,7 +200,8 @@ at most; items that need real fields, files or their own status are a collection
 | 422 "not allowed here" saving a page | Template not allowed under that parent: page templates under `pages/` (and only the website's Page templates), items of the collection's template, `menu_item` under menus |
 | 422 on a page reference | It points to another website's page |
 | 403 / access false for an editor | User's `websites` field, role, or the page is in another website; `admin`-only actions (settings, menus, collections); block types are superusers only |
-| Collection or menu missing from the CMS | The app has an old `/api/me/websites/` (reload), or it's under another website's container. The CMS lists every collection, unpublished or without an item template too; the public API only published ones |
+| 422 "not an item template" saving a collection | The template isn't tagged `collections` (Setup → Templates → Basics → Tags) |
+| Collection or menu missing from the CMS | The app has an old `/api/me/websites/{name}/` (reload), or it's under another website's container. The CMS lists every collection, unpublished or without an item template too; the public API only published ones |
 | Page template not offered in New page | Not in the website's Page templates field |
 | Website name rejected | Reserved name or taken by an ApiRouter route |
 | No Documents in the CMS sidebar | The website's `documents` page is unpublished (turned off) or missing (run the migration) |

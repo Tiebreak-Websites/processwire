@@ -3,10 +3,11 @@
     [
       { "type": "account", "label": "Account", "icon": "user" },
       { "type": "website-settings", "label": "Website settings", "icon": "settings" },
-      { "type": "docs", "label": "Docs", "icon": "book" },
       { "type": "theme" }
     ],
     [
+      { "type": "admin", "label": "ProcessWire admin", "icon": "server-cog" },
+      { "type": "docs", "label": "Docs", "icon": "book" },
       { "type": "developer-link", "label": "API docs", "icon": "book", "path": "/api/openapi/ui/" },
       { "type": "developer-link", "label": "OpenAPI spec", "icon": "api", "path": "/api/openapi/" }
     ],

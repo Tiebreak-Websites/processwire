@@ -3,18 +3,16 @@
 /**
  * Websites of the current user (CMS app)
  *
- * The websites the user works on, with their role (admin: also settings and block types;
- * editor: pages, items, menus) and what the CMS needs to show them: languages, page
- * templates, containers, collections, menus, data tables (none while the website's data-tables
- * container is unpublished), documents (documentsId null while its documents container is
- * unpublished; documentsSort: their order), globals and block types. Superusers get every website
- * as admin, and `adminUrl` (the ProcessWire admin; null for others). `docsUrl` is the
- * documentation site ($config->docsUrl, DOCS_URL; null when not set). Content is read and
- * written through JsonApi (/api/pw/).
+ * `items`: a short summary of each website the user works on (id, name, title, published,
+ * hidden, role), for the website switcher. Light enough for hundreds of websites: the details
+ * of the website being edited come from GET /api/me/websites/{name}/. Superusers get every
+ * website as admin, and `adminUrl` (the ProcessWire admin; null for others). `docsUrl` is the
+ * documentation site ($config->docsUrl, DOCS_URL) for superusers (developers too) and website
+ * admins; null for website editors and when not set.
  */
 $apiRouter->requireLogin();
 return [
 	'items' => Websites::instance()->cmsWebsites(),
 	'adminUrl' => $user->isSuperuser() ? $pages->get($config->adminRootPageID)->httpUrl() : null,
-	'docsUrl' => $config->docsUrl ? $config->docsUrl . '/' : null,
+	'docsUrl' => $config->docsUrl && ($user->isSuperuser() || Websites::instance()->isWebsiteAdmin($user)) ? $config->docsUrl . '/' : null,
 ];

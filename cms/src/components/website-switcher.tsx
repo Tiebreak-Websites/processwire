@@ -1,39 +1,34 @@
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link, useRouterState } from "@tanstack/react-router"
-import { IconArrowUpRight, IconCheck, IconSelector, IconServerCog, IconUser, IconWorld } from "@tabler/icons-react"
+import { useNavigate, useRouterState } from "@tanstack/react-router"
+import { IconSelector, IconUser, IconWorld } from "@tabler/icons-react"
 
 import { Badge } from "@/components/ui/badge"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
-import { adminUrlQueryOptions, useCurrentWebsite, websitesQueryOptions } from "@/lib/cms"
+import { useCurrentWebsite, websitesQueryOptions } from "@/lib/cms"
 
 /**
- * Sidebar header: where the user is (a website, or their Account) and a menu with Account and
- * the ProcessWire admin (superusers: adminUrl from /api/me/websites/, in a new tab) first, then
- * the websites the user works on (GET /api/me/websites/). Switching opens the
- * other website's pages. Hidden websites (superusers only) are labelled. Account belongs to no
- * website, so while it is open the header names it instead of a website.
+ * Sidebar header: where the user is (a website, or their Account) and a menu of the websites
+ * the user works on (GET /api/me/websites/) with a search box: type to filter by title or name,
+ * ↑/↓ and Enter to choose (networks of hundreds of websites). Switching opens the other
+ * website's pages. Hidden websites (superusers only) are labelled. Account and the ProcessWire
+ * admin are in the user menu (nav-user.tsx); while Account is open the header names it.
  */
 export function WebsiteSwitcher() {
+  const [open, setOpen] = useState(false)
+  const navigate = useNavigate()
   const { data: websites = [] } = useQuery(websitesQueryOptions)
   const current = useCurrentWebsite()
-  const { data: adminUrl } = useQuery(adminUrlQueryOptions)
   const onAccount = useRouterState({ select: (state) => state.location.pathname === "/account" })
   const HeaderIcon = onAccount ? IconUser : IconWorld
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="aria-expanded:bg-sidebar-accent" />}>
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent" />}>
             <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
               <HeaderIcon className="size-4" />
             </div>
@@ -42,39 +37,39 @@ export function WebsiteSwitcher() {
               <span className="text-sidebar-foreground/70 truncate text-xs">{__CMS_NAME__}</span>
             </div>
             <IconSelector className="ml-auto" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-(--anchor-width) min-w-56" align="start" sideOffset={4}>
-            <DropdownMenuGroup>
-              <DropdownMenuItem render={<Link to="/account" />}>
-                <IconUser />
-                <span className="truncate">Account</span>
-                {onAccount && <IconCheck className="ml-auto" />}
-              </DropdownMenuItem>
-              {adminUrl && (
-                <DropdownMenuItem render={<a href={adminUrl} target="_blank" rel="noopener" />}>
-                  <IconServerCog />
-                  <span className="truncate">ProcessWire admin</span>
-                  <IconArrowUpRight className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Websites</DropdownMenuLabel>
-              {websites.map((website) => (
-                <DropdownMenuItem key={website.id} render={<Link to="/$site/pages" params={{ site: website.name }} />}>
-                  <IconWorld />
-                  <span className="truncate">{website.title || website.name}</span>
-                  <span className="ml-auto flex items-center gap-1.5">
-                    {website.hidden && <Badge variant="secondary">Hidden</Badge>}
-                    {!onAccount && website.id === current?.id && <IconCheck />}
-                  </span>
-                </DropdownMenuItem>
-              ))}
-              {!websites.length && <DropdownMenuItem disabled>No websites</DropdownMenuItem>}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </PopoverTrigger>
+          <PopoverContent className="w-(--anchor-width) min-w-64 gap-0 p-0" align="start">
+            <Command>
+              <CommandInput placeholder="Search websites…" autoFocus />
+              <CommandList>
+                <CommandEmpty>No websites match.</CommandEmpty>
+                <CommandGroup heading="Websites">
+                  {websites.map((website) => (
+                    <CommandItem
+                      key={website.id}
+                      value={`website:${website.name}`}
+                      keywords={[website.title, website.name]}
+                      data-checked={!onAccount && website.id === current?.id}
+                      onSelect={() => {
+                        setOpen(false)
+                        void navigate({ to: "/$site/pages", params: { site: website.name } })
+                      }}
+                    >
+                      <IconWorld />
+                      <span className="truncate">{website.title || website.name}</span>
+                      {website.hidden && (
+                        <Badge variant="secondary" className="ml-auto">
+                          Hidden
+                        </Badge>
+                      )}
+                    </CommandItem>
+                  ))}
+                  {!websites.length && <CommandItem disabled>No websites</CommandItem>}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
       </SidebarMenuItem>
     </SidebarMenu>
   )

@@ -4,12 +4,12 @@ import { createFileRoute, notFound } from "@tanstack/react-router"
 import { publicApi } from "@/components/api-links"
 import { dataTableQueryOptions } from "@/features/data-tables/api"
 import { TableEditor } from "@/features/data-tables/table-editor"
-import { useWebsite, websitesQueryOptions } from "@/lib/cms"
+import { ensureWebsite, useWebsite } from "@/lib/cms"
 
 export const Route = createFileRoute("/_app/$site/data-tables/$table")({
   loader: async ({ context, params }) => {
-    const websites = await context.queryClient.ensureQueryData(websitesQueryOptions)
-    const table = websites.find((w) => w.name === params.site)?.dataTables.find((t) => t.name === params.table)
+    const website = await ensureWebsite(context.queryClient, params.site)
+    const table = website.dataTables.find((t) => t.name === params.table)
     if (!table) throw notFound()
     const page = await context.queryClient.ensureQueryData(dataTableQueryOptions(table.id))
     return { crumb: page.title, api: publicApi.dataTable(params.site, table.name) }

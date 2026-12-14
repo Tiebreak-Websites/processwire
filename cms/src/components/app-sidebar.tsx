@@ -33,7 +33,7 @@ import { isDeveloper, isSuperuser, meQueryOptions } from "@/lib/auth"
 import { useCurrentWebsite } from "@/lib/cms"
 
 /**
- * The current website's parts, as Core lists them (GET /api/me/websites/): its dashboard, its pages, its
+ * The current website's parts, as Core lists them (GET /api/me/websites/{name}/): its dashboard, its pages, its
  * documents (not when the website's documents page is unpublished in ProcessWire), its menus (one screen, a tab per menu), its globals (once it has one; developers always, to add
  * them), its data tables (one screen, a tab per table; not when
  * the website's data-tables page is unpublished in ProcessWire), each collection, for developers the block builder

@@ -26,6 +26,13 @@ class Websites extends Wire {
 	];
 
 	/**
+	 * Tag of collection item templates (Setup → Templates → Basics → Tags): only templates with
+	 * it can be a collection's item template, and they aren't page templates. The collection
+	 * builder tags the templates it makes; a template made in the admin gets the tag by hand.
+	 */
+	const itemTemplateTag = 'collections';
+
+	/**
 	 * Child templates only website admins may add
 	 */
 	const adminOnlyTemplates = ['menu', 'collection'];
@@ -135,7 +142,8 @@ class Websites extends Wire {
 	/**
 	 * Templates websites can use for pages and collection items: name => label
 	 *
-	 * Every template except system, repeater and structure templates.
+	 * Every template except system, repeater and structure templates. pageTemplateOptions()
+	 * and itemTemplates() divide them by the itemTemplateTag.
 	 *
 	 * @return array<string, string>
 	 *
@@ -150,6 +158,35 @@ class Websites extends Wire {
 			$out[$template->name] = $template->getLabel() ?: $template->name;
 		}
 		ksort($out);
+		return $out;
+	}
+
+	/**
+	 * Templates websites can use for pages (their Page templates): name => label
+	 *
+	 * Content templates without the itemTemplateTag.
+	 *
+	 * @return array<string, string>
+	 *
+	 */
+	public function pageTemplateOptions(): array {
+		return array_diff_key($this->contentTemplates(), $this->itemTemplates());
+	}
+
+	/**
+	 * Templates collections can use for their items: name => label
+	 *
+	 * Content templates tagged with the itemTemplateTag ("collections").
+	 *
+	 * @return array<string, string>
+	 *
+	 */
+	public function itemTemplates(): array {
+		$out = [];
+		foreach($this->contentTemplates() as $name => $label) {
+			$template = $this->wire()->templates->get($name);
+			if($template && $template->hasTag(self::itemTemplateTag)) $out[$name] = $label;
+		}
 		return $out;
 	}
 
@@ -363,33 +400,83 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Websites of the user for the CMS app (GET /api/me/websites/)
+	 * Websites of the user for the CMS app's website switcher (GET /api/me/websites/)
 	 *
 	 * Superusers: every website, as admin. Website users: their websites with their role.
-	 * Others: none.
+	 * Others: none. A short summary of each, without per-website queries, so it stays fast
+	 * with hundreds of websites; cmsWebsite() has the details of the one being edited.
 	 *
 	 * @param User|null $user Default: current user
-	 * @return array
+	 * @return array[] { id, name, title, published, hidden, role }
 	 *
 	 */
 	public function cmsWebsites(?User $user = null): array {
-		$user = $user ?: $this->wire()->user;
-		$pages = $this->wire()->pages;
+		[$websites, $role] = $this->cmsWebsitePages($user ?: $this->wire()->user);
+		$out = [];
+		foreach($websites as $website) {
+			$out[] = [
+				'id' => $website->id,
+				'name' => $website->name,
+				'title' => (string) $website->getUnformatted('title'),
+				'published' => !$website->isUnpublished(),
+				'hidden' => $website->isHidden(),
+				'role' => $role,
+			];
+		}
+		return $out;
+	}
+
+	/**
+	 * One website of the user with what the CMS app needs to edit it (GET /api/me/websites/{name}/)
+	 *
+	 * @param string $name Website name
+	 * @param User|null $user Default: current user
+	 * @return array|null Null when it doesn't exist or isn't the user's
+	 *
+	 */
+	public function cmsWebsite(string $name, ?User $user = null): ?array {
+		[$websites, $role] = $this->cmsWebsitePages($user ?: $this->wire()->user);
+		foreach($websites as $website) {
+			if($website->name === $name) return $this->cmsDetails([$website], $role)[0];
+		}
+		return null;
+	}
+
+	/**
+	 * The websites a user works on in the CMS app (not in the trash) and their role on them
+	 *
+	 * @param User $user
+	 * @return array{0: WebsitePage[], 1: string} Websites, role (admin or editor)
+	 *
+	 */
+	protected function cmsWebsitePages(User $user): array {
 		if($user->isSuperuser()) {
-			$websites = $pages->find('parent=1, template=website, include=all, sort=sort');
+			$websites = $this->wire()->pages->find('parent=1, template=website, include=all, sort=sort');
 			$role = 'admin';
 		} else if($this->isWebsiteUser($user)) {
 			$websites = $this->websitesOf($user);
 			$role = $this->isWebsiteAdmin($user) ? 'admin' : 'editor';
 		} else {
-			return [];
+			return [[], 'editor'];
 		}
-		$title = fn(Page $p) => (string) $p->getUnformatted('title');
 		$list = [];
 		foreach($websites as $website) {
 			if($website instanceof WebsitePage && !$website->isTrash()) $list[] = $website;
 		}
-		$websites = $list;
+		return [$list, $role];
+	}
+
+	/**
+	 * Details of websites for the CMS app: role, containers, collections, menus, data tables,
+	 * documents, globals and block types
+	 *
+	 * @param WebsitePage[] $websites
+	 * @param string $role admin or editor
+	 * @return array[]
+	 *
+	 */
+	protected function cmsDetails(array $websites, string $role): array {
+		$title = fn(Page $p) => (string) $p->getUnformatted('title');
 		// Containers, and the children of each kind, in one query each, not one per website
 		WebsitePage::loadContainers($websites);
 		$children = [];
@@ -472,6 +559,175 @@ class Websites extends Wire {
 			];
 		}
 		return $out;
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Websites affected by a schema change (public API cache)                            */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Websites whose content uses a field: pages of templates with it (also through repeaters
+	 * and field groups, whose items live outside websites) and block types or globals with it
+	 * as a field group (`"field":"name"` in their schema)
+	 *
+	 * @param Field $field
+	 * @return int[] Website IDs
+	 *
+	 */
+	public function websitesUsingField(Field $field): array {
+		$templateIds = [];
+		$groups = [];
+		$seen = [];
+		$this->fieldUsage($field, $templateIds, $groups, $seen);
+		return $this->uniqueIds(array_merge($this->websitesUsingTemplateIds(array_keys($templateIds)), $this->websitesUsingGroups(array_keys($groups))));
+	}
+
+	/**
+	 * Websites whose content uses a template: its pages (a repeater's template: the pages
+	 * with the repeater), and websites and collections naming it (page templates, item template)
+	 *
+	 * @param Template $template
+	 * @return int[] Website IDs
+	 *
+	 */
+	public function websitesUsingTemplate(Template $template): array {
+		$owner = $this->repeaterOwner($template);
+		$ids = $owner ? $this->websitesUsingField($owner) : $this->websitesUsingTemplateIds([$template->id]);
+		// Named in a `templates` field: a website's page templates, a collection's item template
+		$name = $this->wire()->sanitizer->selectorValue($template->name);
+		$refs = $this->wire()->pages->findIDs("templates%=$name, include=all, check_access=0");
+		return $this->uniqueIds(array_merge($ids, $this->websitesOfPageIds($refs)));
+	}
+
+	/**
+	 * Websites using a language (its Languages field); every website for the default language,
+	 * which websites without languages use
+	 *
+	 * @param Page $language
+	 * @return int[] Website IDs
+	 *
+	 */
+	public function websitesUsingLanguage(Page $language): array {
+		$languages = $this->wire()->languages;
+		$pages = $this->wire()->pages;
+		if(!$languages || $language->id === $languages->getDefault()->id) {
+			return $pages->findIDs('parent=1, template=website, include=all, check_access=0');
+		}
+		return $pages->findIDs("parent=1, template=website, languages=$language->id, include=all, check_access=0");
+	}
+
+	/**
+	 * Templates with a field (through the repeaters and field groups holding it) and the field
+	 * groups on the way
+	 *
+	 * @param Field $field
+	 * @param array<int, bool> $templateIds Filled: templates of pages in websites
+	 * @param array<string, bool> $groups Filled: names of field groups (FieldsetPage fields)
+	 * @param array<int, bool> $seen Fields done
+	 *
+	 */
+	protected function fieldUsage(Field $field, array &$templateIds, array &$groups, array &$seen): void {
+		if(isset($seen[$field->id])) return;
+		$seen[$field->id] = true;
+		if($field->type instanceof FieldtypeFieldsetPage) $groups[$field->name] = true;
+		foreach($field->getTemplates() as $template) {
+			/** @var Template $template */
+			$owner = $this->repeaterOwner($template);
+			if($owner) $this->fieldUsage($owner, $templateIds, $groups, $seen);
+			else $templateIds[$template->id] = true;
+		}
+	}
+
+	/**
+	 * The repeater or field group (FieldtypeRepeater) whose items use a template, null for other templates
+	 *
+	 * @param Template $template
+	 * @return Field|null
+	 *
+	 */
+	protected function repeaterOwner(Template $template): ?Field {
+		if(!str_starts_with($template->name, 'repeater_')) return null;
+		$field = $this->wire()->fields->get(substr($template->name, strlen('repeater_')));
+		return $field && $field->type instanceof FieldtypeRepeater ? $field : null;
+	}
+
+	/**
+	 * Websites with pages of these templates, in one query: a page is in a website when the
+	 * website is the page, its parent or one of its parent's parents (pages_parents)
+	 *
+	 * @param int[] $templateIds
+	 * @return int[] Website IDs
+	 *
+	 */
+	protected function websitesUsingTemplateIds(array $templateIds): array {
+		$templateIds = array_values(array_unique(array_filter(array_map('intval', $templateIds))));
+		$websites = $this->wire()->pages->findIDs('parent=1, template=website, include=all, check_access=0');
+		if(!count($templateIds) || !count($websites)) return [];
+		$t = implode(',', $templateIds); // integers only
+		$w = implode(',', array_map('intval', $websites));
+		$query = $this->wire()->database->prepare(
+			"SELECT id FROM pages WHERE templates_id IN($t) AND id IN($w) " .
+			"UNION SELECT DISTINCT parent_id FROM pages WHERE templates_id IN($t) AND parent_id IN($w) " .
+			"UNION SELECT DISTINCT pp.parents_id FROM pages AS p JOIN pages_parents AS pp ON pp.pages_id=p.parent_id " .
+			"WHERE p.templates_id IN($t) AND pp.parents_id IN($w)"
+		);
+		$query->execute();
+		$ids = array_map('intval', $query->fetchAll(\PDO::FETCH_COLUMN));
+		$query->closeCursor();
+		return $this->uniqueIds($ids);
+	}
+
+	/**
+	 * Websites with block types or globals using these field groups (`"field":"name"` in their schema)
+	 *
+	 * @param string[] $names FieldsetPage field names
+	 * @return int[] Website IDs
+	 *
+	 */
+	protected function websitesUsingGroups(array $names): array {
+		if(!count($names)) return [];
+		$database = $this->wire()->database;
+		$pageIds = [];
+		foreach(['json_data', 'json_schema'] as $fieldName) {
+			$field = $this->wire()->fields->get($fieldName);
+			if(!$field) continue;
+			$table = $field->getTable();
+			foreach($names as $name) {
+				$query = $database->prepare("SELECT pages_id FROM `$table` WHERE data LIKE :like");
+				$query->bindValue(':like', '%"field":' . json_encode($name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '%');
+				$query->execute();
+				foreach($query->fetchAll(\PDO::FETCH_COLUMN) as $id) $pageIds[] = (int) $id;
+				$query->closeCursor();
+			}
+		}
+		return $this->websitesOfPageIds($pageIds);
+	}
+
+	/**
+	 * Websites of pages (block types, globals, collections: a few pages)
+	 *
+	 * @param int[] $pageIds
+	 * @return int[] Website IDs
+	 *
+	 */
+	protected function websitesOfPageIds(array $pageIds): array {
+		$pageIds = $this->uniqueIds($pageIds);
+		if(!count($pageIds)) return [];
+		$ids = [];
+		foreach($this->wire()->pages->getById($pageIds) as $page) {
+			$website = $this->websiteOf($page);
+			if($website) $ids[] = $website->id;
+		}
+		return $this->uniqueIds($ids);
+	}
+
+	/**
+	 * @param array $ids
+	 * @return int[] Unique positive integers
+	 *
+	 */
+	protected function uniqueIds(array $ids): array {
+		return array_values(array_unique(array_filter(array_map('intval', $ids))));
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -760,7 +1016,7 @@ class Websites extends Wire {
 				]);
 			}
 		}
-		$invalid = array_diff(self::splitNames((string) $website->getUnformatted('templates')), array_keys($this->contentTemplates()));
+		$invalid = array_diff(self::splitNames((string) $website->getUnformatted('templates')), array_keys($this->pageTemplateOptions()));
 		if(count($invalid)) {
 			throw new WebsiteRuleException('Not page templates: ' . implode(', ', $invalid), ['templates' => 'Not page templates: ' . implode(', ', $invalid)]);
 		}
@@ -778,8 +1034,11 @@ class Websites extends Wire {
 		if(count($names) > 1) {
 			throw new WebsiteRuleException('A collection holds items of one template', ['templates' => 'Choose one item template']);
 		}
-		if(count($names) && !array_key_exists($names[0], $this->contentTemplates())) {
-			throw new WebsiteRuleException("\"$names[0]\" can not be an item template", ['templates' => "\"$names[0]\" can not be an item template"]);
+		if(count($names) && !array_key_exists($names[0], $this->itemTemplates())) {
+			$tag = self::itemTemplateTag;
+			throw new WebsiteRuleException("\"$names[0]\" can not be an item template", [
+				'templates' => "\"$names[0]\" is not an item template: tag it \"$tag\" in Setup → Templates",
+			]);
 		}
 		if($collection->id && $collection->isChanged('templates')) {
 			$other = $collection->numChildren(count($names) ? "include=all, template!=$names[0]" : 'include=all');

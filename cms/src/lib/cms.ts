@@ -1,14 +1,16 @@
-import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query"
-import { useParams } from "@tanstack/react-router"
+import { queryOptions, useQuery, useSuspenseQuery, type QueryClient } from "@tanstack/react-query"
+import { notFound, useParams } from "@tanstack/react-router"
 import { z } from "zod"
 
-import { api } from "@/lib/api"
+import { api, ApiError } from "@/lib/api"
 
 /**
- * The websites the current user works on (`GET /api/me/websites/`, site/api/me/), with their
- * role, containers, documents, collections, menus, data tables, globals and block types. Everything else (pages, items, menu
- * items, block types, settings) is read and written through JsonApi (`lib/pw.ts`). See
- * site/AGENTS.md for the website structure.
+ * The websites the current user works on (`GET /api/me/websites/`, site/api/me/): a short
+ * summary of each for the website switcher. The website being edited, with its role,
+ * containers, documents, collections, menus, data tables, globals and block types, comes from
+ * `GET /api/me/websites/{name}/`, so the app stays fast with hundreds of websites. Everything
+ * else (pages, items, menu items, block types, settings) is read and written through JsonApi
+ * (`lib/pw.ts`). See site/AGENTS.md for the website structure.
  */
 
 export const collectionSchema = z.object({
@@ -60,7 +62,8 @@ export const blockTypeSchema = z.object({
 })
 export type BlockTypeRef = z.infer<typeof blockTypeSchema>
 
-export const websiteSchema = z.object({
+/** A website in the list of the user's websites (the website switcher) */
+export const websiteSummarySchema = z.object({
   id: z.number(),
   name: z.string(),
   title: z.string(),
@@ -69,6 +72,11 @@ export const websiteSchema = z.object({
   hidden: z.boolean(),
   /** admin: also the website's settings, menus and collections; editor: pages, items and menus. Block types: developers */
   role: z.enum(["admin", "editor"]),
+})
+export type WebsiteSummary = z.infer<typeof websiteSummarySchema>
+
+/** The website being edited, with what the CMS needs to edit it */
+export const websiteSchema = websiteSummarySchema.extend({
   /** Front-end address of the website ("" when not set) */
   url: z.string(),
   /** Accent color in the CMS while editing it, #rrggbb ("": the theme's accent) */
@@ -100,7 +108,7 @@ export const websiteSchema = z.object({
 export type Website = z.infer<typeof websiteSchema>
 
 const websitesSchema = z.object({
-  items: z.array(websiteSchema),
+  items: z.array(websiteSummarySchema),
   /** The ProcessWire admin, for superusers (null for others) */
   adminUrl: z.string().nullable(),
   /** The documentation site (DOCS_URL; null when not set) */
@@ -110,6 +118,7 @@ const websitesSchema = z.object({
 export const cmsKeys = {
   all: ["cms"] as const,
   websites: ["cms", "websites"] as const,
+  website: (name: string) => ["cms", "website", name] as const,
 }
 
 /** The whole response, fetched once; the options below read from it */
@@ -119,12 +128,33 @@ const websitesResponseQueryOptions = queryOptions({
   staleTime: 60 * 1000,
 })
 
-/** The user's websites (a list; invalidate `cmsKeys.all` to reload) */
+/** The user's websites, as summaries (a list; invalidate `cmsKeys.all` to reload) */
 export const websitesQueryOptions = queryOptions({
   queryKey: cmsKeys.websites,
   queryFn: async ({ client }) => (await client.fetchQuery(websitesResponseQueryOptions)).items,
   staleTime: 60 * 1000,
 })
+
+/**
+ * One website of the user with its details (invalidate `cmsKeys.all` to reload: after a write,
+ * only the open website's are fetched again). A 404 when it doesn't exist or isn't the user's.
+ */
+export const websiteQueryOptions = (name: string) =>
+  queryOptions({
+    queryKey: cmsKeys.website(name),
+    queryFn: () => api.get(`/api/me/websites/${encodeURIComponent(name)}/`, websiteSchema),
+    staleTime: 60 * 1000,
+  })
+
+/** For loaders: the website with its details, or the route's not-found when it isn't the user's */
+export async function ensureWebsite(queryClient: QueryClient, name: string): Promise<Website> {
+  try {
+    return await queryClient.ensureQueryData(websiteQueryOptions(name))
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) throw notFound()
+    throw error
+  }
+}
 
 /** The ProcessWire admin URL (superusers only, else null) */
 export const adminUrlQueryOptions = queryOptions({
@@ -182,15 +212,13 @@ export const lastWebsite = {
  */
 export function useWebsite(): Website {
   const { site } = useParams({ strict: false }) as { site?: string }
-  const { data } = useSuspenseQuery(websitesQueryOptions)
-  const website = data.find((w) => w.name === site)
-  if (!website) throw new Error(`Website "${site}" is not loaded`)
-  return website
+  if (!site) throw new Error("useWebsite() outside /$site/")
+  return useSuspenseQuery(websiteQueryOptions(site)).data
 }
 
 /** The website of the current route, or null outside `/$site/…` */
 export function useCurrentWebsite(): Website | null {
   const { site } = useParams({ strict: false }) as { site?: string }
-  const { data } = useQuery(websitesQueryOptions)
-  return data?.find((w) => w.name === site) ?? null
+  const { data } = useQuery({ ...websiteQueryOptions(site ?? ""), enabled: !!site })
+  return site ? (data ?? null) : null
 }
