@@ -33,6 +33,11 @@ descriptions, required, column widths), so both editors stay in sync:
 
 ## Components
 
+- **Build from the UI kit.** The UI kit (user menu → UI kit, `/ui-kit`,
+  `src/features/ui-kit/ui-kit-page.tsx`) shows every component and pattern the app uses.
+  Use what it shows the way it shows it; don't build a look-alike. A new component or
+  pattern (or a new variant of one) goes into the UI kit in the same change, with the file
+  it lives in.
 - Use the stock shadcn components (`src/components/ui/`) with their **default variants**.
   Customize only when a rule below or a request asks for it.
 - Icons: Tabler (`@tabler/icons-react`).
@@ -61,8 +66,19 @@ The page editor does this with `FieldList grouped` (`components/fields/field-lis
   then searches as you type. A reference that allows several pages stays a checkbox list.
 - Field descriptions and notes show under the label in small text (`FieldDescription`:
   `text-xs`, muted).
-- Spacing inside a field is tight: 8px between label, description and control, the
-  description 4px under its label (`Field` in `components/ui/field.tsx`).
+- A yes/no setting (toggle fields, e.g. "Image on the right", "Open in a new tab") is a
+  **switch choice card** (`SwitchCard`, `components/switch-card.tsx`): the whole card is the
+  label, its title and instruction (description, notes) on the left, the switch on the
+  right. Not Yes / No buttons. A toggle with a third answer ("other") stays a toggle group.
+- Image and file fields list their files as rows (`FileRow`, `components/fields/file-row.tsx`):
+  a 4:3 thumbnail with the whole image (never cropped) that opens the lightbox
+  (`ImageLightbox`: the image on white over a dark blurred backdrop, no dialog frame), the
+  name and details, the alternative text under them, and Replace (outline) above Remove
+  (destructive) on the right. "Add images" is a dashed bar under the list; an empty field
+  is a drop zone.
+- Spacing inside a field is 5px between the label and the control, including a legend
+  (repeaters, images, checkbox groups). A description sits in that same gap. The space
+  between fields stays larger.
 
 ## Tabs
 
@@ -145,7 +161,11 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 - Default shadcn **vertical tabs** on the left, one per item, labelled with the item's first
   text (or "Card 2"); the selected item's fields in a bordered panel on the right. Stacked on
-  small screens.
+  small screens. Labels are left aligned, with padding in each tab and space between the
+  tabs. A tab label stays on one line and ends in an ellipsis when it doesn't fit;
+  the full text stays in the tab, and the item's fields show it in full.
+- Only the open item's fields are rendered. The other items load when their tab is opened,
+  in place, so the dialog doesn't resize through an empty state.
 - **Add New** is a dashed outline button at the bottom of the tabs, so it doesn't look like a
   tab. It adds an item and selects it.
 - The panel's header ("Card 2 of 3") moves the item up or down and removes it.
@@ -154,8 +174,11 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 ## Blocks
 
 - A page's blocks are a list (drag by the handle, or Move in the row menu), not in a card.
-- Each block is edited in a **wide dialog** (`sm:max-w-3xl lg:max-w-5xl`) that closes only
-  with Done, Cancel or Escape: a click beside it doesn't close it (edits would be lost).
+- Each block is edited in a **wide dialog** (`sm:max-w-3xl lg:max-w-5xl`) of a fixed height,
+  set down from the top of the window. The title stays at the top and Cancel and Done stay
+  in a footer at the bottom; the fields scroll between them. Opening a repeater item doesn't
+  move the dialog. It closes only with Done, Cancel or Escape: a click beside it doesn't
+  close it (edits would be lost).
 - On a saved page, Add block creates the block in Core right away, so files can be uploaded
   at once.
 - A block can be unpublished from its row menu (Unpublish / Publish), as with the repeater

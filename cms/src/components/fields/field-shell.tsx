@@ -24,7 +24,7 @@ const CONTAINER_KINDS = new Set(["repeater", "fieldsetPage", "group"])
  * is edited (the language switch): changing it changes every language. The language being
  * edited shows once, next to the screen's or dialog's title (EditingLanguage), not per field.
  */
-function LanguageMark({ field }: { field: FieldDescriptor }) {
+export function LanguageMark({ field }: { field: FieldDescriptor }) {
   const edit = useEditLanguage()
   if (!edit || edit.isDefault || field.multilanguage || CONTAINER_KINDS.has(field.kind)) return null
   return (
@@ -65,13 +65,13 @@ export function FieldShell({
 
   if (group) {
     return (
-      <FieldSet data-invalid={!!error || undefined} data-disabled={!editable || undefined} className="gap-2">
-        <FieldLegend variant="label" className="mb-0">
+      <FieldSet data-invalid={!!error || undefined} data-disabled={!editable || undefined} className="gap-[5px]">
+        <FieldLegend variant="label" className="mb-[5px]">
           {label}
           <RequiredMark field={field} />
           <LanguageMark field={field} />
         </FieldLegend>
-        {field.description && <FieldDescription className="-mt-1">{field.description}</FieldDescription>}
+        {field.description && <FieldDescription>{field.description}</FieldDescription>}
         {children}
         {help}
       </FieldSet>

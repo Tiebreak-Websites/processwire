@@ -376,6 +376,9 @@ class WordPressPlan extends Wire {
 			$name = $this->pwName($prefix . $acfName);
 			$label = $labelPrefix . ((string) ($field['label'] ?? '') ?: $acfName);
 			$node = ['name' => $name, 'label' => $label, 'from' => $from, 'acf' => $type];
+			// ACF's instructions → the field's description (shown under its label, or in a switch's card)
+			$instructions = trim(strip_tags((string) ($field['instructions'] ?? '')));
+			if($instructions !== '') $node['description'] = $instructions;
 			$sample = $this->sample($values);
 			if($sample !== null) $node['sample'] = $sample;
 

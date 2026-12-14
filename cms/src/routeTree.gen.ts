@@ -25,6 +25,7 @@ import { Route as AppSiteDataTablesRouteRouteImport } from './routes/_app/$site/
 import { Route as AppSiteDocumentsRouteRouteImport } from './routes/_app/$site/documents/route'
 import { Route as AppSiteGlobalsRouteRouteImport } from './routes/_app/$site/globals/route'
 import { Route as AppSiteMenusRouteRouteImport } from './routes/_app/$site/menus/route'
+import { Route as AppSitePagesRouteRouteImport } from './routes/_app/$site/pages/route'
 import { Route as AppSiteSettingsRouteImport } from './routes/_app/$site/settings'
 import { Route as AppSiteSnapshotsRouteRouteImport } from './routes/_app/$site/snapshots/route'
 import { Route as AppSiteBlocksIndexRouteImport } from './routes/_app/$site/blocks/index'
@@ -128,6 +129,11 @@ const AppSiteMenusRouteRoute = AppSiteMenusRouteRouteImport.update({
   path: '/menus',
   getParentRoute: () => AppSiteRouteRoute,
 } as any)
+const AppSitePagesRouteRoute = AppSitePagesRouteRouteImport.update({
+  id: '/pages',
+  path: '/pages',
+  getParentRoute: () => AppSiteRouteRoute,
+} as any)
 const AppSiteSettingsRoute = AppSiteSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -212,14 +218,14 @@ const AppSiteMenusMenuRoute = AppSiteMenusMenuRouteImport.update({
   getParentRoute: () => AppSiteMenusRouteRoute,
 } as any)
 const AppSitePagesIndexRoute = AppSitePagesIndexRouteImport.update({
-  id: '/pages/',
-  path: '/pages/',
-  getParentRoute: () => AppSiteRouteRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSitePagesRouteRoute,
 } as any)
 const AppSitePagesIdRoute = AppSitePagesIdRouteImport.update({
-  id: '/pages/$id',
-  path: '/pages/$id',
-  getParentRoute: () => AppSiteRouteRoute,
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppSitePagesRouteRoute,
 } as any)
 const AppSiteSnapshotsIndexRoute = AppSiteSnapshotsIndexRouteImport.update({
   id: '/',
@@ -260,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/$site/documents': typeof AppSiteDocumentsRouteRouteWithChildren
   '/$site/globals': typeof AppSiteGlobalsRouteRouteWithChildren
   '/$site/menus': typeof AppSiteMenusRouteRouteWithChildren
+  '/$site/pages': typeof AppSitePagesRouteRouteWithChildren
   '/$site/snapshots': typeof AppSiteSnapshotsRouteRouteWithChildren
   '/$site/settings': typeof AppSiteSettingsRoute
   '/$site/': typeof AppSiteIndexRoute
@@ -331,6 +338,7 @@ export interface FileRoutesById {
   '/_app/$site/documents': typeof AppSiteDocumentsRouteRouteWithChildren
   '/_app/$site/globals': typeof AppSiteGlobalsRouteRouteWithChildren
   '/_app/$site/menus': typeof AppSiteMenusRouteRouteWithChildren
+  '/_app/$site/pages': typeof AppSitePagesRouteRouteWithChildren
   '/_app/$site/snapshots': typeof AppSiteSnapshotsRouteRouteWithChildren
   '/_app/$site/settings': typeof AppSiteSettingsRoute
   '/_app/$site/': typeof AppSiteIndexRoute
@@ -372,6 +380,7 @@ export interface FileRouteTypes {
     | '/$site/documents'
     | '/$site/globals'
     | '/$site/menus'
+    | '/$site/pages'
     | '/$site/snapshots'
     | '/$site/settings'
     | '/$site/'
@@ -442,6 +451,7 @@ export interface FileRouteTypes {
     | '/_app/$site/documents'
     | '/_app/$site/globals'
     | '/_app/$site/menus'
+    | '/_app/$site/pages'
     | '/_app/$site/snapshots'
     | '/_app/$site/settings'
     | '/_app/$site/'
@@ -589,6 +599,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSiteMenusRouteRouteImport
       parentRoute: typeof AppSiteRouteRoute
     }
+    '/_app/$site/pages': {
+      id: '/_app/$site/pages'
+      path: '/pages'
+      fullPath: '/$site/pages'
+      preLoaderRoute: typeof AppSitePagesRouteRouteImport
+      parentRoute: typeof AppSiteRouteRoute
+    }
     '/_app/$site/settings': {
       id: '/_app/$site/settings'
       path: '/settings'
@@ -703,17 +720,17 @@ declare module '@tanstack/react-router' {
     }
     '/_app/$site/pages/': {
       id: '/_app/$site/pages/'
-      path: '/pages'
+      path: '/'
       fullPath: '/$site/pages/'
       preLoaderRoute: typeof AppSitePagesIndexRouteImport
-      parentRoute: typeof AppSiteRouteRoute
+      parentRoute: typeof AppSitePagesRouteRoute
     }
     '/_app/$site/pages/$id': {
       id: '/_app/$site/pages/$id'
-      path: '/pages/$id'
+      path: '/$id'
       fullPath: '/$site/pages/$id'
       preLoaderRoute: typeof AppSitePagesIdRouteImport
-      parentRoute: typeof AppSiteRouteRoute
+      parentRoute: typeof AppSitePagesRouteRoute
     }
     '/_app/$site/snapshots/': {
       id: '/_app/$site/snapshots/'
@@ -834,6 +851,19 @@ const AppSiteMenusRouteRouteChildren: AppSiteMenusRouteRouteChildren = {
 const AppSiteMenusRouteRouteWithChildren =
   AppSiteMenusRouteRoute._addFileChildren(AppSiteMenusRouteRouteChildren)
 
+interface AppSitePagesRouteRouteChildren {
+  AppSitePagesIdRoute: typeof AppSitePagesIdRoute
+  AppSitePagesIndexRoute: typeof AppSitePagesIndexRoute
+}
+
+const AppSitePagesRouteRouteChildren: AppSitePagesRouteRouteChildren = {
+  AppSitePagesIdRoute: AppSitePagesIdRoute,
+  AppSitePagesIndexRoute: AppSitePagesIndexRoute,
+}
+
+const AppSitePagesRouteRouteWithChildren =
+  AppSitePagesRouteRoute._addFileChildren(AppSitePagesRouteRouteChildren)
+
 interface AppSiteSnapshotsRouteRouteChildren {
   AppSiteSnapshotsIndexRoute: typeof AppSiteSnapshotsIndexRoute
 }
@@ -873,12 +903,11 @@ interface AppSiteRouteRouteChildren {
   AppSiteDocumentsRouteRoute: typeof AppSiteDocumentsRouteRouteWithChildren
   AppSiteGlobalsRouteRoute: typeof AppSiteGlobalsRouteRouteWithChildren
   AppSiteMenusRouteRoute: typeof AppSiteMenusRouteRouteWithChildren
+  AppSitePagesRouteRoute: typeof AppSitePagesRouteRouteWithChildren
   AppSiteSnapshotsRouteRoute: typeof AppSiteSnapshotsRouteRouteWithChildren
   AppSiteSettingsRoute: typeof AppSiteSettingsRoute
   AppSiteIndexRoute: typeof AppSiteIndexRoute
   AppSiteCollectionsCollectionRouteRoute: typeof AppSiteCollectionsCollectionRouteRouteWithChildren
-  AppSitePagesIdRoute: typeof AppSitePagesIdRoute
-  AppSitePagesIndexRoute: typeof AppSitePagesIndexRoute
 }
 
 const AppSiteRouteRouteChildren: AppSiteRouteRouteChildren = {
@@ -889,13 +918,12 @@ const AppSiteRouteRouteChildren: AppSiteRouteRouteChildren = {
   AppSiteDocumentsRouteRoute: AppSiteDocumentsRouteRouteWithChildren,
   AppSiteGlobalsRouteRoute: AppSiteGlobalsRouteRouteWithChildren,
   AppSiteMenusRouteRoute: AppSiteMenusRouteRouteWithChildren,
+  AppSitePagesRouteRoute: AppSitePagesRouteRouteWithChildren,
   AppSiteSnapshotsRouteRoute: AppSiteSnapshotsRouteRouteWithChildren,
   AppSiteSettingsRoute: AppSiteSettingsRoute,
   AppSiteIndexRoute: AppSiteIndexRoute,
   AppSiteCollectionsCollectionRouteRoute:
     AppSiteCollectionsCollectionRouteRouteWithChildren,
-  AppSitePagesIdRoute: AppSitePagesIdRoute,
-  AppSitePagesIndexRoute: AppSitePagesIndexRoute,
 }
 
 const AppSiteRouteRouteWithChildren = AppSiteRouteRoute._addFileChildren(

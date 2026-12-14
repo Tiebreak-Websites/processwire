@@ -26,6 +26,10 @@ this skill.
   follows (`cms/DESIGN.md` → "In sync with the ProcessWire admin").
 - **Never hard-code access.** Use the website `role` from `/api/me/websites/{name}/` (`useWebsite()`) and the
   `access` flags JsonApi returns per page; Core checks everything again.
+- **Follow the UI kit.** `/ui-kit` (`src/features/ui-kit/ui-kit-page.tsx`, developers only in
+  the user menu) is the catalog of the app's components and patterns: build a screen from
+  what it shows, the same way. Adding a component, pattern or variant? Add a specimen to the
+  UI kit in the same change (its `sections` list and a `…Section` with the file it lives in).
 - **Stock shadcn components, default variants**, Tabler icons. Customize only when a rule
   or a request asks.
 - **Theme tokens only** (`bg-primary`, `text-muted-foreground`…), never palette colors or
@@ -81,7 +85,8 @@ this skill.
   are keyed by field path (`blocks.2.json_data.headline`) and land on the fields.
 - Hand-built forms: `components/custom-form` (React Hook Form + zod + Field), `noValidate`.
 - A new JsonApi field kind: one component in `src/components/fields/`, registered in
-  `field-control.tsx`; write format in `fields/rules.ts` (`toWriteValue`). Repeater items
+  `field-control.tsx`; write format in `fields/rules.ts` (`toWriteValue`). Yes/no settings (toggle) are a
+  `SwitchCard` (choice card with a switch and the field's instruction), not Yes / No buttons. Repeater items
   pass `id`, `published` and `fields` back.
 - Ctrl/Cmd+S saves; leaving with unsaved changes asks first.
 - Copy from the default language (`CopyLanguageButton`, `lib/copy-language.ts`, DESIGN.md →

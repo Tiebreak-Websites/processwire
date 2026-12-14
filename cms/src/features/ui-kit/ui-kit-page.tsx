@@ -20,6 +20,8 @@ import { BulkActionBar } from "@/components/bulk-actions"
 import { columnHelper, DataTable, dataTableFeatures, selectColumn, useRowSelection } from "@/components/data-table"
 import { ItemTabs, type ItemTab } from "@/components/item-tabs"
 import { PageHeader } from "@/components/page-header"
+import { AddFilesButton, FileRow, ImageLightbox, UploadingRow } from "@/components/fields/file-row"
+import { SwitchCard } from "@/components/switch-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   AlertDialog,
@@ -52,6 +54,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { useTheme } from "@/components/theme-provider"
 import { toast } from "@/components/ui/toast"
+import type { PwFile } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 
@@ -63,13 +66,14 @@ const sections = [
   { id: "alert", title: "Alert", file: "components/ui/alert.tsx" },
   { id: "card", title: "Card", file: "components/ui/card.tsx" },
   { id: "form", title: "Form", file: "components/ui/field.tsx" },
-  { id: "choice", title: "Choice", file: "components/ui/checkbox.tsx" },
+  { id: "choice", title: "Choice", file: "components/ui/checkbox.tsx, components/switch-card.tsx" },
   { id: "tabs", title: "Tabs", file: "components/ui/tabs.tsx" },
   { id: "dialog", title: "Dialog", file: "components/ui/dialog.tsx" },
   { id: "table", title: "Table", file: "components/ui/table.tsx" },
   { id: "records", title: "Records", file: "features/collections/items-table.tsx" },
   { id: "empty", title: "Empty", file: "components/ui/empty.tsx" },
   { id: "feedback", title: "Feedback", file: "components/ui/toast.tsx" },
+  { id: "files", title: "Files", file: "components/fields/file-row.tsx" },
   { id: "repeater", title: "Repeater", file: "components/item-tabs.tsx" },
 ] as const
 
@@ -134,6 +138,7 @@ export function UiKitPage() {
           <RecordsSection />
           <EmptySection />
           <FeedbackSection />
+          <FilesSection />
           <RepeaterSection />
         </div>
       </div>
@@ -488,7 +493,7 @@ function FormSection() {
 
 function ChoiceSection() {
   return (
-    <Specimen id="choice" title="Choice" file="components/ui/checkbox.tsx">
+    <Specimen id="choice" title="Choice" file="components/ui/checkbox.tsx, components/switch-card.tsx">
       <Example label="Checkbox, switch, radio">
         <Field orientation="horizontal" className="w-auto">
           <Checkbox id="kit-published" defaultChecked />
@@ -509,7 +514,27 @@ function ChoiceSection() {
           <FieldLabel htmlFor="kit-collections">Collections</FieldLabel>
         </Field>
       </RadioGroup>
+      <Example label="Switch card: a yes/no setting with its instruction (toggle fields, SwitchCard)" block>
+        <SwitchCardDemo />
+      </Example>
     </Specimen>
+  )
+}
+
+function SwitchCardDemo() {
+  const [right, setRight] = useState(true)
+  const [newTab, setNewTab] = useState(false)
+  return (
+    <div className="flex max-w-md flex-col gap-3">
+      <SwitchCard
+        id="kit-image-right"
+        title="Image on the right"
+        description="Shows the image to the right of the text on wide screens."
+        checked={right}
+        onCheckedChange={setRight}
+      />
+      <SwitchCard id="kit-new-tab" title="Open in a new tab" checked={newTab} onCheckedChange={setNewTab} />
+    </div>
   )
 }
 
@@ -846,6 +871,84 @@ function FeedbackSection() {
           Danger
         </Button>
       </Example>
+    </Specimen>
+  )
+}
+
+/** Sample images for the Files specimen: SVGs, one wide, one tall, one with a transparent background */
+const sampleSvg = (w: number, h: number, body: string) =>
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)}`
+const sampleFiles: PwFile[] = [
+  {
+    basename: "hero-landscape.svg",
+    ext: "svg",
+    filesize: 245_000,
+    width: 1600,
+    height: 900,
+    description: "Mountains at sunrise",
+    url: sampleSvg(
+      1600,
+      900,
+      '<rect width="1600" height="900" fill="#0e7490"/><circle cx="1150" cy="300" r="140" fill="#fde68a"/><path d="M0 900 500 350 850 700 1150 450 1600 900Z" fill="#164e63"/>',
+    ),
+  },
+  {
+    basename: "portrait.svg",
+    ext: "svg",
+    filesize: 98_000,
+    width: 600,
+    height: 900,
+    description: "",
+    url: sampleSvg(
+      600,
+      900,
+      '<rect width="600" height="900" fill="#e2e8f0"/><circle cx="300" cy="330" r="130" fill="#64748b"/><rect x="120" y="500" width="360" height="400" rx="180" fill="#64748b"/>',
+    ),
+  },
+  {
+    basename: "logo-transparent.svg",
+    ext: "svg",
+    filesize: 4_000,
+    width: 400,
+    height: 400,
+    description: "Logo",
+    url: sampleSvg(400, 400, '<path d="M200 40 360 200 200 360 40 200Z" fill="#06b6d4"/>'),
+  },
+]
+const sampleDocument: PwFile = { basename: "price-list.pdf", ext: "pdf", filesize: 1_250_000, url: "#", description: "" }
+
+function FilesSection() {
+  const [viewing, setViewing] = useState<number | null>(null)
+  const [alt, setAlt] = useState("Mountains at sunrise")
+  return (
+    <Specimen id="files" title="Files" file="components/fields/file-row.tsx">
+      <Example label="Single image: thumbnail opens the lightbox, Replace above Remove, alternative text under the name" block>
+        <ul className="flex max-w-xl flex-col gap-2">
+          <FileRow file={sampleFiles[0]} image onView={() => setViewing(0)} onReplace={() => {}} onRemove={() => {}}>
+            <Input
+              value={alt}
+              onChange={(event) => setAlt(event.target.value)}
+              placeholder="Alternative text"
+              aria-label="Alternative text"
+              className="h-8 text-xs"
+            />
+          </FileRow>
+        </ul>
+      </Example>
+      <Example label="Several images (a block's image field): Remove only, Add images under the list, a row while uploading" block>
+        <ul className="flex max-w-xl flex-col gap-2">
+          <FileRow file={sampleFiles[1]} image onView={() => setViewing(1)} onRemove={() => {}} />
+          <FileRow file={sampleFiles[2]} image onView={() => setViewing(2)} onRemove={() => {}} />
+          <UploadingRow />
+        </ul>
+        <AddFilesButton label="Add images" hint="JPG, PNG, SVG, up to 10 MB" className="max-w-xl" />
+      </Example>
+      <Example label="A file (not an image): Open in a new tab instead of the lightbox" block>
+        <ul className="flex max-w-xl flex-col gap-2">
+          <FileRow file={sampleDocument} image={false} onRemove={() => {}} />
+        </ul>
+      </Example>
+      <ImageLightbox images={sampleFiles} index={viewing} onIndexChange={setViewing} />
     </Specimen>
   )
 }

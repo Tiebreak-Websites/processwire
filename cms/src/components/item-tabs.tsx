@@ -70,6 +70,8 @@ export function ItemTabs({
   }
 
   const current = Math.min(active, items.length - 1)
+  const selected = items[current]
+
   return (
     <Tabs
       orientation="vertical"
@@ -84,11 +86,11 @@ export function ItemTabs({
       }
       className="flex-col gap-4 md:flex-row md:items-start"
     >
-      <div className="flex shrink-0 flex-col gap-2 md:w-56">
-        <TabsList className="w-full" aria-label={label}>
+      <div className="flex w-full min-w-0 shrink-0 flex-col gap-2 md:w-56 md:max-w-56">
+        <TabsList className="h-auto w-full gap-1.5 p-1.5" aria-label={label}>
           {items.map((item) => (
-            <TabsTrigger key={item.key} value={item.key} className="h-auto min-h-8 py-1.5 text-left whitespace-normal">
-              <span className="line-clamp-2 min-w-0 flex-1">{item.label}</span>
+            <TabsTrigger key={item.key} value={item.key} className="h-auto min-w-0 flex-none justify-start px-3 py-2 text-left">
+              <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
               {item.badge && <span className="text-muted-foreground text-xs font-normal">{item.badge}</span>}
               {item.invalid && <IconAlertCircle className="text-destructive" aria-label="Has errors" />}
             </TabsTrigger>
@@ -96,45 +98,43 @@ export function ItemTabs({
         </TabsList>
         {addButton}
       </div>
-      {items.map((item, index) => (
-        <TabsContent key={item.key} value={item.key} className="flex min-w-0 flex-1 flex-col gap-4 rounded-lg border p-4">
-          <div className="flex items-center gap-1">
-            <span className="flex-1 text-sm font-medium">
-              {noun} {index + 1} of {items.length}
-            </span>
-            {onMove && (
-              <>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" disabled={index === 0} onClick={() => onMove(index, -1)}>
-                  <IconArrowUp />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Move down"
-                  disabled={index === items.length - 1}
-                  onClick={() => onMove(index, 1)}
-                >
-                  <IconArrowDown />
-                </Button>
-              </>
-            )}
-            {onRemove && (
+      <TabsContent value={selected.key} className="flex min-w-0 flex-1 flex-col gap-4 rounded-lg border p-4">
+        <div className="flex items-center gap-1">
+          <span className="flex-1 text-sm font-medium">
+            {noun} {current + 1} of {items.length}
+          </span>
+          {onMove && (
+            <>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" disabled={current === 0} onClick={() => onMove(current, -1)}>
+                <IconArrowUp />
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Remove ${item.label}`}
-                disabled={!canRemove(index)}
-                onClick={() => onRemove(index)}
+                aria-label="Move down"
+                disabled={current === items.length - 1}
+                onClick={() => onMove(current, 1)}
               >
-                <IconTrash />
+                <IconArrowDown />
               </Button>
-            )}
-          </div>
-          {renderItem(index)}
-        </TabsContent>
-      ))}
+            </>
+          )}
+          {onRemove && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Remove ${selected.label}`}
+              disabled={!canRemove(current)}
+              onClick={() => onRemove(current)}
+            >
+              <IconTrash />
+            </Button>
+          )}
+        </div>
+        {renderItem(current)}
+      </TabsContent>
     </Tabs>
   )
 }

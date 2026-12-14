@@ -388,8 +388,8 @@ function BlockDialog({
   return (
     // Only Done, Cancel or Escape close it: a click beside it would lose the edits
     <Dialog open disablePointerDismissal onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl lg:max-w-5xl">
-        <DialogHeader>
+      <DialogContent className="top-[5svh] flex h-[90svh] max-h-[90svh] translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl lg:max-w-5xl">
+        <DialogHeader className="bg-popover shrink-0 border-b px-6 py-4 pr-12">
           <div className="flex flex-wrap items-center gap-2">
             <DialogTitle>{type?.title ?? "Unknown block type"}</DialogTitle>
             <EditingLanguage />
@@ -401,24 +401,26 @@ function BlockDialog({
             </DialogDescription>
           )}
         </DialogHeader>
-        {type && (
-          <BlockFields
-            defs={type.schema.fields}
-            values={values}
-            onChange={(name, v) => setValues((current) => ({ ...current, [name]: v }))}
-            editable={editable}
-            pathPrefix={pathPrefix}
-            ctx={{ ...ctx, pageId: item.id ?? null }}
-            website={website}
-            media={{
-              itemId: item.id ?? null,
-              images,
-              files,
-              onChange: (field, list) => (field === "images" ? setImages(list) : setFiles(list)),
-            }}
-          />
-        )}
-        <DialogFooter>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+          {type && (
+            <BlockFields
+              defs={type.schema.fields}
+              values={values}
+              onChange={(name, v) => setValues((current) => ({ ...current, [name]: v }))}
+              editable={editable}
+              pathPrefix={pathPrefix}
+              ctx={{ ...ctx, pageId: item.id ?? null }}
+              website={website}
+              media={{
+                itemId: item.id ?? null,
+                images,
+                files,
+                onChange: (field, list) => (field === "images" ? setImages(list) : setFiles(list)),
+              }}
+            />
+          )}
+        </div>
+        <DialogFooter className="bg-popover shrink-0 border-t px-6 py-4">
           {editable && (
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel

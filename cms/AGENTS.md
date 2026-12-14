@@ -101,6 +101,10 @@ is the reference and validates everything again on save):
 The design rules (cards, tabs, repeaters, blocks, actions) are in `DESIGN.md`: read it before
 changing a screen.
 
+**Build UI from the UI kit** (`/ui-kit`, `src/features/ui-kit/ui-kit-page.tsx`): before
+writing a control, find it there and use the same component and props. Something new (a
+component, a pattern, a variant) is added to the UI kit in the same change.
+
 The app's name is `VITE_CMS_NAME` (`__CMS_NAME__`, default "CMS"). Colors, radius and font
 come from a theme in `src/themes/` (`VITE_CMS_THEME`, build time;
 `src/themes/README.md`). Components use the shadcn tokens only, never palette colors.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { IconFile, IconPhoto, IconPlus, IconUpload, IconZoomIn } from "@tabler/icons-react"
+import { IconPhoto, IconUpload } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,7 +10,7 @@ import { ApiError } from "@/lib/api"
 import { fileSchema, pw, type PwFile } from "@/lib/pw"
 import { cn } from "@/lib/utils"
 import { FieldShell, fieldId } from "./field-shell"
-import { altText, fileDetails, formatSize, FileActions, ImageLightbox } from "./file-tile"
+import { AddFilesButton, FileRow, formatSize, ImageLightbox, UploadingRow } from "./file-row"
 import { MultiLanguage } from "./multi-language"
 import type { FieldProps } from "./types"
 
@@ -124,102 +124,57 @@ export function FileField({ field, value, onChange, editable, path, ctx }: Field
   const choose = () => inputRef.current?.click()
   const removable = editable && pageId !== null
   const listed = files.length > 0 || !!preview
-  const thumb = "bg-muted flex aspect-4/3 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md sm:w-32"
 
   return (
     <FieldShell field={field} path={path} error={error ?? ctx.errors[path]} editable={editable}>
       <div className="flex flex-col gap-2">
         {listed && (
           <ul className="flex flex-col gap-2">
-            {preview && (
-              <li className="flex items-center gap-3 rounded-lg border p-2">
-                <div className={cn(thumb, "relative")}>
-                  <img src={preview} alt="" className="max-h-full max-w-full object-contain opacity-60" />
-                  <Spinner className="absolute" />
-                </div>
-                <span className="text-muted-foreground text-sm">Uploading…</span>
-              </li>
-            )}
+            {preview && <UploadingRow preview={preview} />}
             {shown.map((file, index) => (
-              <li
+              <FileRow
                 key={file.basename}
+                file={file}
+                image={isImage}
+                onView={() => setViewing(index)}
+                onReplace={single && canAdd ? choose : undefined}
+                onRemove={removable ? () => remove.mutate(file.basename) : undefined}
+                replacing={upload.isPending}
+                removing={remove.isPending}
                 {...(single ? dropProps : {})}
-                className={cn("flex gap-3 rounded-lg border p-2 transition-colors", single && dragging && "border-primary bg-accent")}
+                className={cn(single && dragging && "border-primary bg-accent")}
               >
-                {isImage ? (
-                  <button
-                    type="button"
-                    onClick={() => setViewing(index)}
-                    aria-label={`View ${file.basename}`}
-                    className={cn(thumb, "group focus-visible:ring-ring/50 relative cursor-zoom-in outline-none focus-visible:ring-3")}
-                  >
-                    <img src={file.url} alt={altText(file) || file.basename} loading="lazy" className="max-h-full max-w-full object-contain" />
-                    <span className="group-hover:bg-background/50 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                      <IconZoomIn className="size-5" />
-                    </span>
-                  </button>
-                ) : (
-                  <a href={file.url} target="_blank" rel="noopener" aria-label={`Open ${file.basename}`} className={thumb}>
-                    <IconFile className="text-muted-foreground size-8" />
-                  </a>
-                )}
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <div className="flex items-start gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium" title={file.basename}>
-                        {file.basename}
-                      </p>
-                      <p className="text-muted-foreground truncate text-xs tabular-nums">
-                        {file.ext.toUpperCase()}, {fileDetails(file)}
-                      </p>
-                    </div>
-                  </div>
-                  <MultiLanguage
-                    value={file.description ?? ""}
-                    onChange={(d) => setDescription(file.basename, d)}
-                    languages={typeof file.description === "object" && file.description ? ctx.languages : []}
-                    id={`${id}-${file.basename}-description`}
-                    render={(text, set, inputId, lang) => (
-                      <Input
-                        id={inputId}
-                        value={text}
-                        onChange={(event) => set(event.target.value)}
-                        disabled={!editable}
-                        // The file is shared by all languages; its description is translated
-                        placeholder={`${isImage ? "Alternative text" : "Description"}${lang && lang !== ctx.languages[0] ? ` (${lang.title || lang.name})` : ""}`}
-                        aria-label={`${isImage ? "Alternative text" : "Description"}${lang && lang !== ctx.languages[0] ? ` in ${lang.title || lang.name}` : ""} for ${file.basename}`}
-                        className="h-8 text-xs"
-                      />
-                    )}
-                  />
-                </div>
-                <FileActions
-                  file={file}
-                  open={!isImage}
-                  onReplace={single && canAdd ? choose : undefined}
-                  onRemove={removable ? () => remove.mutate(file.basename) : undefined}
-                  replacing={upload.isPending}
-                  removing={remove.isPending}
+                <MultiLanguage
+                  value={file.description ?? ""}
+                  onChange={(d) => setDescription(file.basename, d)}
+                  languages={typeof file.description === "object" && file.description ? ctx.languages : []}
+                  id={`${id}-${file.basename}-description`}
+                  render={(text, set, inputId, lang) => (
+                    <Input
+                      id={inputId}
+                      value={text}
+                      onChange={(event) => set(event.target.value)}
+                      disabled={!editable}
+                      // The file is shared by all languages; its description is translated
+                      placeholder={`${isImage ? "Alternative text" : "Description"}${lang && lang !== ctx.languages[0] ? ` (${lang.title || lang.name})` : ""}`}
+                      aria-label={`${isImage ? "Alternative text" : "Description"}${lang && lang !== ctx.languages[0] ? ` in ${lang.title || lang.name}` : ""} for ${file.basename}`}
+                      className="h-8 text-xs"
+                    />
+                  )}
                 />
-              </li>
+              </FileRow>
             ))}
           </ul>
         )}
         {listed && !single && canAdd && (
-          <button
-            type="button"
+          <AddFilesButton
             {...dropProps}
-            disabled={upload.isPending}
+            label={`Add ${isImage ? "images" : "files"}`}
+            hint={hint || undefined}
+            busy={upload.isPending}
+            dragging={dragging}
             onClick={choose}
-            className={cn(
-              "text-muted-foreground hover:bg-accent focus-visible:ring-ring/50 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm transition-colors outline-none focus-visible:ring-3",
-              dragging ? "border-primary bg-accent" : "bg-muted/40",
-            )}
-          >
-            {upload.isPending ? <Spinner /> : <IconPlus className="size-4" />}
-            Add {isImage ? "images" : "files"}
-            {hint && <span className="text-xs">({hint})</span>}
-          </button>
+          />
         )}
 
         {canAdd && !listed && (

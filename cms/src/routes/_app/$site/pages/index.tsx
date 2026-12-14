@@ -19,7 +19,6 @@ const searchSchema = z.object({
 })
 
 export const Route = createFileRoute("/_app/$site/pages/")({
-  staticData: { title: "Pages" },
   validateSearch: searchSchema,
   search: { middlewares: [stripSearchParams({ q: "", page: 1 })] },
   loader: async ({ context, params }) => {

@@ -1,7 +1,8 @@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { FieldShell, RequiredMark, fieldId } from "./field-shell"
+import { SwitchCard } from "@/components/switch-card"
+import { FieldShell, LanguageMark, RequiredMark, fieldId } from "./field-shell"
 import type { FieldProps } from "./types"
 
 /** Checkbox field: true or false. */
@@ -30,15 +31,39 @@ export function CheckboxField({ field, value, onChange, editable, path, ctx }: F
   )
 }
 
-/** Toggle field: yes, no, "other" (when the field allows it) or not set (null). */
+/**
+ * Toggle field: a switch choice card (SwitchCard) with the field's description and notes as
+ * its instruction; on = yes, off = no. With "other" (useOther) it has three answers: yes, no
+ * and other as a toggle group, nothing selected when not set (null).
+ */
 export function ToggleField({ field, value, onChange, editable, path, ctx }: FieldProps) {
+  if (!field.useOther) {
+    const instruction = [field.description, field.notes].filter(Boolean).join(" ")
+    return (
+      <SwitchCard
+        id={fieldId(path)}
+        title={
+          <>
+            {field.label || field.name}
+            <RequiredMark field={field} />
+            <LanguageMark field={field} />
+          </>
+        }
+        description={instruction || undefined}
+        checked={value === true}
+        onCheckedChange={(checked) => onChange(checked)}
+        disabled={!editable}
+        error={ctx.errors[path]}
+      />
+    )
+  }
   const current = value === true ? "yes" : value === false ? "no" : value === "other" ? "other" : ""
   const labels = {
     yes: String(field.yesLabel ?? "Yes"),
     no: String(field.noLabel ?? "No"),
     other: String(field.otherLabel ?? "Other"),
   }
-  const choices = (field.useOther ? ["yes", "no", "other"] : ["yes", "no"]) as (keyof typeof labels)[]
+  const choices = ["yes", "no", "other"] as const
   return (
     <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable} group>
       <ToggleGroup

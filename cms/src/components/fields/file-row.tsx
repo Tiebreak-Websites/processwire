@@ -1,9 +1,22 @@
-import { useEffect } from "react"
+import { useEffect, type ComponentProps, type ReactNode } from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { IconChevronLeft, IconChevronRight, IconExternalLink, IconEye, IconReplace, IconTrash, IconX } from "@tabler/icons-react"
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconExternalLink,
+  IconEye,
+  IconFile,
+  IconPlus,
+  IconReplace,
+  IconTrash,
+  IconX,
+  IconZoomIn,
+} from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import type { PwFile } from "@/lib/pw"
+import { cn } from "@/lib/utils"
 
 export const formatSize = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
@@ -18,6 +31,119 @@ export const altText = (file: PwFile) =>
     : file.description
       ? (file.description.default ?? Object.values(file.description)[0] ?? "")
       : ""
+
+const thumb = "bg-muted flex aspect-4/3 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md sm:w-28"
+
+/**
+ * One file of an image or file field, as a row (like an attachment): a 4:3 thumbnail with the
+ * whole image in it (click: `onView`, the lightbox; a file opens in a new tab), the name and
+ * details, `children` under them (alternative text), and the actions stacked on the right.
+ * Page fields (FileField) and block fields (MediaControl) both use it; in the UI kit (Files).
+ */
+export function FileRow({
+  file,
+  image,
+  onView,
+  busy,
+  onReplace,
+  onRemove,
+  replacing,
+  removing,
+  className,
+  children,
+  ...props
+}: {
+  file: PwFile
+  image: boolean
+  onView?: () => void
+  /** A spinner on the thumbnail (the file is being replaced) */
+  busy?: boolean
+  onReplace?: () => void
+  onRemove?: () => void
+  replacing?: boolean
+  removing?: boolean
+  children?: ReactNode
+} & Omit<ComponentProps<"li">, "children">) {
+  return (
+    <li className={cn("flex gap-3 rounded-lg border p-2 transition-colors", className)} {...props}>
+      {image ? (
+        <button
+          type="button"
+          onClick={onView}
+          aria-label={`View ${file.basename}`}
+          className={cn(thumb, "group focus-visible:ring-ring/50 relative cursor-zoom-in outline-none focus-visible:ring-3")}
+        >
+          <img src={file.url} alt={altText(file) || file.basename} loading="lazy" className="max-h-full max-w-full object-contain" />
+          {busy ? (
+            <span className="bg-background/60 absolute inset-0 flex items-center justify-center">
+              <Spinner />
+            </span>
+          ) : (
+            <span className="group-hover:bg-background/50 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              <IconZoomIn className="size-5" />
+            </span>
+          )}
+        </button>
+      ) : (
+        <a href={file.url} target="_blank" rel="noopener" aria-label={`Open ${file.basename}`} className={thumb}>
+          <IconFile className="text-muted-foreground size-6" />
+        </a>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium" title={file.basename}>
+            {file.basename}
+          </p>
+          <p className="text-muted-foreground truncate text-xs tabular-nums">
+            {file.ext.toUpperCase()}, {fileDetails(file)}
+          </p>
+        </div>
+        {children}
+      </div>
+      <FileActions file={file} open={!image} onReplace={onReplace} onRemove={onRemove} replacing={replacing} removing={removing} />
+    </li>
+  )
+}
+
+/** A file being uploaded, in the list's row shape: the local preview (images) and a spinner */
+export function UploadingRow({ preview }: { preview?: string | null }) {
+  return (
+    <li className="flex items-center gap-3 rounded-lg border p-2">
+      <div className={cn(thumb, "relative")}>
+        {preview && <img src={preview} alt="" className="max-h-full max-w-full object-contain opacity-60" />}
+        <Spinner className="absolute" />
+      </div>
+      <span className="text-muted-foreground text-sm">Uploading…</span>
+    </li>
+  )
+}
+
+/** "Add images" under a list of files: a dashed bar (a drop target when given drag handlers) */
+export function AddFilesButton({
+  label,
+  hint,
+  busy,
+  dragging,
+  className,
+  ...props
+}: { label: string; hint?: string; busy?: boolean; dragging?: boolean } & Omit<ComponentProps<"button">, "children">) {
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      className={cn(
+        "text-muted-foreground hover:bg-accent focus-visible:ring-ring/50 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm transition-colors outline-none focus-visible:ring-3",
+        dragging ? "border-primary bg-accent" : "bg-muted/40",
+        className,
+      )}
+      {...props}
+    >
+      {busy ? <Spinner /> : <IconPlus className="size-4" />}
+      {label}
+      {hint && <span className="text-xs">({hint})</span>}
+    </button>
+  )
+}
 
 /**
  * A file row's actions, one above the other: Open (files, not images: those open in the
