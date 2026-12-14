@@ -1,12 +1,13 @@
 import { useRef, useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { IconFile, IconTrash, IconUpload } from "@tabler/icons-react"
+import { IconFile, IconPlus, IconUpload, IconZoomIn } from "@tabler/icons-react"
 import { z } from "zod"
 
 import { ChoiceCheckboxes, ChoiceSelect, type Choice } from "@/components/fields/choice-controls"
 import { PageCombobox, type PageChoice } from "@/components/fields/page-combobox"
 import { FieldControl } from "@/components/fields/field-control"
 import { FieldShell, fieldId } from "@/components/fields/field-shell"
+import { altText, fileDetails, FileActions, ImageLightbox } from "@/components/fields/file-tile"
 import { ItemTabs } from "@/components/item-tabs"
 import { widthStyle } from "@/components/fields/rules"
 import type { FieldContext } from "@/components/fields/types"
@@ -363,6 +364,7 @@ function DataTableControl({ field, path, value, onChange, editable, ctx, website
 function MediaControl({ def, field, path, value, onChange, editable, ctx, media }: ControlProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
+  const [viewing, setViewing] = useState<number | null>(null)
   const isImage = def.kind === "image"
   const target = isImage ? "images" : "files"
   const pool = isImage ? media.images : media.files
@@ -387,41 +389,73 @@ function MediaControl({ def, field, path, value, onChange, editable, ctx, media 
   })
 
   const remove = (basename: string) => onChange(single ? null : names.filter((n) => n !== basename))
+  const choose = () => inputRef.current?.click()
+  const thumb = "bg-muted flex aspect-4/3 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md sm:w-28"
 
   return (
     <FieldShell field={field} path={path} error={error ?? ctx.errors[path]} editable={editable} group>
       <div className="flex flex-col gap-3">
         {files.length > 0 && (
-          <ul className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
-            {files.map((file) => (
-              <li key={file.basename} className="flex flex-col overflow-hidden rounded-lg border">
+          <ul className="flex flex-col gap-2">
+            {files.map((file, index) => (
+              <li key={file.basename} className="flex gap-3 rounded-lg border p-2">
                 {isImage ? (
-                  <img
-                    src={file.url}
-                    alt={typeof file.description === "string" ? file.description : ""}
-                    className="bg-muted aspect-4/3 w-full object-cover"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setViewing(index)}
+                    aria-label={`View ${file.basename}`}
+                    className={cn(thumb, "group focus-visible:ring-ring/50 relative cursor-zoom-in outline-none focus-visible:ring-3")}
+                  >
+                    <img src={file.url} alt={altText(file)} className="max-h-full max-w-full object-contain" />
+                    {upload.isPending && single ? (
+                      <span className="bg-background/60 absolute inset-0 flex items-center justify-center">
+                        <Spinner />
+                      </span>
+                    ) : (
+                      <span className="group-hover:bg-background/50 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                        <IconZoomIn className="size-5" />
+                      </span>
+                    )}
+                  </button>
                 ) : (
-                  <div className="bg-muted flex aspect-4/3 items-center justify-center">
-                    <IconFile className="text-muted-foreground size-8" />
-                  </div>
+                  <a href={file.url} target="_blank" rel="noopener" aria-label={`Open ${file.basename}`} className={thumb}>
+                    <IconFile className="text-muted-foreground size-6" />
+                  </a>
                 )}
-                <div className="flex items-center gap-1 p-1 pl-2">
-                  <span className="min-w-0 flex-1 truncate text-xs">{file.basename}</span>
-                  {editable && (
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${file.basename}`} onClick={() => remove(file.basename)}>
-                      <IconTrash />
-                    </Button>
-                  )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium" title={file.basename}>
+                    {file.basename}
+                  </p>
+                  <p className="text-muted-foreground truncate text-xs tabular-nums">
+                    {file.ext.toUpperCase()}, {fileDetails(file)}
+                  </p>
                 </div>
+                <FileActions
+                  file={file}
+                  open={!isImage}
+                  onReplace={editable && single && media.itemId !== null ? choose : undefined}
+                  onRemove={editable ? () => remove(file.basename) : undefined}
+                  replacing={upload.isPending}
+                />
               </li>
             ))}
           </ul>
         )}
+        {files.length > 0 && !single && canAdd && (
+          <button
+            type="button"
+            disabled={upload.isPending}
+            onClick={choose}
+            className="bg-muted/40 text-muted-foreground hover:bg-accent focus-visible:ring-ring/50 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm transition-colors outline-none focus-visible:ring-3"
+          >
+            {upload.isPending ? <Spinner /> : <IconPlus className="size-4" />}
+            Add {isImage ? "images" : "files"}
+          </button>
+        )}
         {media.itemId === null ? (
           <p className="text-muted-foreground text-sm">Save the page with this block first, then add {isImage ? "images" : "files"}.</p>
         ) : (
-          canAdd && (
+          (canAdd || (editable && single && files.length > 0)) && (
             <>
               <input
                 ref={inputRef}
@@ -436,21 +470,18 @@ function MediaControl({ def, field, path, value, onChange, editable, ctx, media 
                   if (list.length) upload.mutate(single ? list.slice(0, 1) : list)
                 }}
               />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="self-start"
-                disabled={upload.isPending}
-                onClick={() => inputRef.current?.click()}
-              >
-                {upload.isPending ? <Spinner data-icon="inline-start" /> : <IconUpload data-icon="inline-start" />}
-                {files.length && single ? `Replace ${isImage ? "image" : "file"}` : `Add ${isImage ? "image" : "file"}${single ? "" : "s"}`}
-              </Button>
+              {files.length === 0 && (
+                <Button type="button" variant="outline" size="sm" className="self-start" disabled={upload.isPending} onClick={choose}>
+                  {upload.isPending ? <Spinner data-icon="inline-start" /> : <IconUpload data-icon="inline-start" />}
+                  Add {isImage ? "image" : "file"}
+                  {single ? "" : "s"}
+                </Button>
+              )}
             </>
           )
         )}
       </div>
+      {isImage && <ImageLightbox images={files} index={viewing} onIndexChange={setViewing} />}
     </FieldShell>
   )
 }

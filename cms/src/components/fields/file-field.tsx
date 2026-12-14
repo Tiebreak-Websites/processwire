@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { IconFile, IconPhoto, IconTrash, IconUpload } from "@tabler/icons-react"
+import { IconFile, IconPhoto, IconPlus, IconUpload, IconZoomIn } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,11 +10,9 @@ import { ApiError } from "@/lib/api"
 import { fileSchema, pw, type PwFile } from "@/lib/pw"
 import { cn } from "@/lib/utils"
 import { FieldShell, fieldId } from "./field-shell"
+import { altText, fileDetails, formatSize, FileActions, ImageLightbox } from "./file-tile"
 import { MultiLanguage } from "./multi-language"
 import type { FieldProps } from "./types"
-
-const formatSize = (bytes: number) =>
-  bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
 /** JsonApi file/image value (one object, a list, or null) → list */
 function toFiles(value: unknown): PwFile[] {
@@ -35,6 +33,7 @@ export function FileField({ field, value, onChange, editable, path, ctx }: Field
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
+  const [viewing, setViewing] = useState<number | null>(null)
 
   const isImage = field.kind === "image"
   const files = toFiles(value)
@@ -44,9 +43,12 @@ export function FileField({ field, value, onChange, editable, path, ctx }: Field
   const label = field.label || field.name
   const pageId = ctx.pageId
 
-  useEffect(() => () => {
-    if (preview) URL.revokeObjectURL(preview)
-  }, [preview])
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview)
+    },
+    [preview],
+  )
 
   const upload = useMutation({
     mutationFn: (list: File[]) => pw.uploadFiles(pageId!, field.name, list),
@@ -54,7 +56,7 @@ export function FileField({ field, value, onChange, editable, path, ctx }: Field
       onChange(result.value, { committed: true })
       toast.add({ title: `${label} uploaded`, type: "success" })
     },
-    onError: (e) => setError(e instanceof ApiError ? Object.values(e.errors)[0] ?? e.message : "Upload failed. Try again."),
+    onError: (e) => setError(e instanceof ApiError ? (Object.values(e.errors)[0] ?? e.message) : "Upload failed. Try again."),
     onSettled: () => setPreview(null),
   })
 
@@ -111,118 +113,151 @@ export function FileField({ field, value, onChange, editable, path, ctx }: Field
   const canAdd = editable && pageId !== null && (single || !maxFiles || files.length < maxFiles)
   const id = fieldId(path)
 
+  const dropProps = {
+    onDragOver: (event: DragEvent) => {
+      event.preventDefault()
+      if (canAdd) setDragging(true)
+    },
+    onDragLeave: () => setDragging(false),
+    onDrop,
+  }
+  const choose = () => inputRef.current?.click()
+  const removable = editable && pageId !== null
+  const listed = files.length > 0 || !!preview
+  const thumb = "bg-muted flex aspect-4/3 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md sm:w-32"
+
   return (
     <FieldShell field={field} path={path} error={error ?? ctx.errors[path]} editable={editable}>
-      <div className="flex flex-col gap-3">
-        {(shown.length > 0 || preview) && (
-          <ul className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
+      <div className="flex flex-col gap-2">
+        {listed && (
+          <ul className="flex flex-col gap-2">
             {preview && (
-              <li className="relative flex aspect-4/3 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-                <img src={preview} alt="" className="max-h-full max-w-full object-contain opacity-60" />
-                <Spinner className="absolute" />
+              <li className="flex items-center gap-3 rounded-lg border p-2">
+                <div className={cn(thumb, "relative")}>
+                  <img src={preview} alt="" className="max-h-full max-w-full object-contain opacity-60" />
+                  <Spinner className="absolute" />
+                </div>
+                <span className="text-muted-foreground text-sm">Uploading…</span>
               </li>
             )}
-            {shown.map((file) => (
-              <li key={file.basename} className="flex flex-col gap-2 rounded-lg border p-2">
+            {shown.map((file, index) => (
+              <li
+                key={file.basename}
+                {...(single ? dropProps : {})}
+                className={cn("flex gap-3 rounded-lg border p-2 transition-colors", single && dragging && "border-primary bg-accent")}
+              >
                 {isImage ? (
-                  <a
-                    href={file.url}
-                    target="_blank"
-                    rel="noopener"
-                    className="flex aspect-4/3 items-center justify-center overflow-hidden rounded-md bg-muted"
+                  <button
+                    type="button"
+                    onClick={() => setViewing(index)}
+                    aria-label={`View ${file.basename}`}
+                    className={cn(thumb, "group focus-visible:ring-ring/50 relative cursor-zoom-in outline-none focus-visible:ring-3")}
                   >
-                    <img
-                      src={file.url}
-                      alt={typeof file.description === "string" ? file.description : file.basename}
-                      loading="lazy"
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  </a>
+                    <img src={file.url} alt={altText(file) || file.basename} loading="lazy" className="max-h-full max-w-full object-contain" />
+                    <span className="group-hover:bg-background/50 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                      <IconZoomIn className="size-5" />
+                    </span>
+                  </button>
                 ) : (
-                  <a href={file.url} target="_blank" rel="noopener" className="flex items-center gap-2 text-sm break-all underline-offset-4 hover:underline">
-                    <IconFile className="size-4 shrink-0 text-muted-foreground" />
-                    {file.basename}
+                  <a href={file.url} target="_blank" rel="noopener" aria-label={`Open ${file.basename}`} className={thumb}>
+                    <IconFile className="text-muted-foreground size-8" />
                   </a>
                 )}
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="truncate tabular-nums">
-                    {file.width && file.height ? `${file.width}×${file.height}, ` : ""}
-                    {formatSize(file.filesize)}
-                  </span>
-                  {editable && pageId !== null && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Remove ${file.basename}`}
-                      disabled={remove.isPending}
-                      onClick={() => remove.mutate(file.basename)}
-                    >
-                      <IconTrash />
-                    </Button>
-                  )}
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div className="flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium" title={file.basename}>
+                        {file.basename}
+                      </p>
+                      <p className="text-muted-foreground truncate text-xs tabular-nums">
+                        {file.ext.toUpperCase()}, {fileDetails(file)}
+                      </p>
+                    </div>
+                  </div>
+                  <MultiLanguage
+                    value={file.description ?? ""}
+                    onChange={(d) => setDescription(file.basename, d)}
+                    languages={typeof file.description === "object" && file.description ? ctx.languages : []}
+                    id={`${id}-${file.basename}-description`}
+                    render={(text, set, inputId, lang) => (
+                      <Input
+                        id={inputId}
+                        value={text}
+                        onChange={(event) => set(event.target.value)}
+                        disabled={!editable}
+                        // The file is shared by all languages; its description is translated
+                        placeholder={`${isImage ? "Alternative text" : "Description"}${lang && lang !== ctx.languages[0] ? ` (${lang.title || lang.name})` : ""}`}
+                        aria-label={`${isImage ? "Alternative text" : "Description"}${lang && lang !== ctx.languages[0] ? ` in ${lang.title || lang.name}` : ""} for ${file.basename}`}
+                        className="h-8 text-xs"
+                      />
+                    )}
+                  />
                 </div>
-                <MultiLanguage
-                  value={file.description ?? ""}
-                  onChange={(d) => setDescription(file.basename, d)}
-                  languages={typeof file.description === "object" && file.description ? ctx.languages : []}
-                  id={`${id}-${file.basename}-description`}
-                  render={(text, set, inputId, lang) => (
-                    <Input
-                      id={inputId}
-                      value={text}
-                      onChange={(event) => set(event.target.value)}
-                      disabled={!editable}
-                      // The file is shared by all languages; its description is translated
-                      placeholder={`${isImage ? "Alternative text" : "Description"}${lang && lang !== ctx.languages[0] ? ` (${lang.title || lang.name})` : ""}`}
-                      aria-label={`${isImage ? "Alternative text" : "Description"}${lang && lang !== ctx.languages[0] ? ` in ${lang.title || lang.name}` : ""} for ${file.basename}`}
-                      className="h-8 text-xs"
-                    />
-                  )}
+                <FileActions
+                  file={file}
+                  open={!isImage}
+                  onReplace={single && canAdd ? choose : undefined}
+                  onRemove={removable ? () => remove.mutate(file.basename) : undefined}
+                  replacing={upload.isPending}
+                  removing={remove.isPending}
                 />
               </li>
             ))}
           </ul>
         )}
-
-        {canAdd && (
-          <div
-            onDragOver={(event) => {
-              event.preventDefault()
-              setDragging(true)
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={onDrop}
+        {listed && !single && canAdd && (
+          <button
+            type="button"
+            {...dropProps}
+            disabled={upload.isPending}
+            onClick={choose}
             className={cn(
-              "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center transition-colors",
-              dragging ? "border-primary bg-accent" : "bg-muted/40"
+              "text-muted-foreground hover:bg-accent focus-visible:ring-ring/50 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm transition-colors outline-none focus-visible:ring-3",
+              dragging ? "border-primary bg-accent" : "bg-muted/40",
             )}
           >
-            {isImage ? <IconPhoto className="size-6 text-muted-foreground" /> : <IconUpload className="size-6 text-muted-foreground" />}
-            <p className="text-sm text-muted-foreground">Drop {single ? "a file" : "files"} here or</p>
-            <Button type="button" variant="outline" size="sm" disabled={upload.isPending} onClick={() => inputRef.current?.click()}>
+            {upload.isPending ? <Spinner /> : <IconPlus className="size-4" />}
+            Add {isImage ? "images" : "files"}
+            {hint && <span className="text-xs">({hint})</span>}
+          </button>
+        )}
+
+        {canAdd && !listed && (
+          <div
+            {...dropProps}
+            className={cn(
+              "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center transition-colors",
+              dragging ? "border-primary bg-accent" : "bg-muted/40",
+            )}
+          >
+            {isImage ? <IconPhoto className="text-muted-foreground size-6" /> : <IconUpload className="text-muted-foreground size-6" />}
+            <p className="text-muted-foreground text-sm">Drop {single ? "a file" : "files"} here or</p>
+            <Button type="button" variant="outline" size="sm" disabled={upload.isPending} onClick={choose}>
               {upload.isPending ? <Spinner data-icon="inline-start" /> : <IconUpload data-icon="inline-start" />}
-              {files.length && single ? "Replace file" : "Choose file"}
+              Choose {single ? "file" : "files"}
             </Button>
-            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-            <input
-              ref={inputRef}
-              id={id}
-              type="file"
-              className="sr-only"
-              tabIndex={-1}
-              accept={extensions.map((e) => `.${e}`).join(",") || undefined}
-              multiple={!single}
-              onChange={(event) => {
-                start(Array.from(event.target.files ?? []))
-                event.target.value = ""
-              }}
-            />
+            {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
           </div>
         )}
-        {pageId === null && editable && <p className="text-sm text-muted-foreground">You can add files after saving.</p>}
-        {!canAdd && !files.length && pageId !== null && <p className="text-sm text-muted-foreground">No files</p>}
+        {canAdd && (
+          <input
+            ref={inputRef}
+            id={id}
+            type="file"
+            className="sr-only"
+            tabIndex={-1}
+            accept={extensions.map((e) => `.${e}`).join(",") || undefined}
+            multiple={!single}
+            onChange={(event) => {
+              start(Array.from(event.target.files ?? []))
+              event.target.value = ""
+            }}
+          />
+        )}
+        {pageId === null && editable && <p className="text-muted-foreground text-sm">You can add files after saving.</p>}
+        {!canAdd && !files.length && pageId !== null && <p className="text-muted-foreground text-sm">No files</p>}
       </div>
+      {isImage && <ImageLightbox images={shown} index={viewing} onIndexChange={setViewing} />}
     </FieldShell>
   )
 }

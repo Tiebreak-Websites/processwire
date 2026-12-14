@@ -372,7 +372,8 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   is kept in the URL (`?q=`). Pages: filters the loaded tree by title, name or URL and shows a
   flat list of matches with their parents ("in About › Team"); clearing it shows the tree
   again. The tree and the search results show 12 rows at a time (`?page=`); the controls sit
-  on the left and the row count on the right. Collections: searched by Core (title).
+  on the left and the row count on the right. Block types: title or name, the same 12 rows
+  and the same controls. Collections: searched by Core (title).
 
 ## Loading
 
