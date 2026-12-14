@@ -12,8 +12,8 @@ repository on GitHub) with your own git access, so you need access to the reposi
 on your GitHub account, or saved HTTPS credentials (`gh auth login`, then `gh auth setup-git`).
 Git is needed.
 
-The command asks for anything you leave out: the folder, the website's CMS API URL, whether to
-install dependencies and whether to create a git repository. It also works with
+The command asks for anything you leave out: the folder, the website's CMS API URL and whether
+to install dependencies. It also works with
 `pnpm create tiebreak-website`, `yarn create tiebreak-website` and
 `bun create tiebreak-website`.
 
@@ -23,10 +23,10 @@ install dependencies and whether to create a git repository. It also works with
 | `--branch <name>` | Uses the starter from that branch or tag instead of the default branch |
 | `--repo <url>` | Downloads from another repository (any git URL with an `astro/` folder) |
 | `--install` / `--no-install` | Installs dependencies, or doesn't |
-| `--git` / `--no-git` | Creates a git repository with a first commit, or doesn't |
 | `-y`, `--yes` | Uses the defaults for everything not given |
 
-The created website needs Node 24 or newer. Its settings are in `.env`.
+The created website starts fresh, with no git repository: run `git init` in it when you want
+one. It needs Node 24 or newer. Its settings are in `.env`.
 
 ## Maintaining the package
 

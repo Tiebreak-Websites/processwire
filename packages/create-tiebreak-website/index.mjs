@@ -30,8 +30,6 @@ Options
   --repo <url>      Repository to download from (default: ${REPO} on GitHub)
   --install         Install dependencies without asking
   --no-install      Don't install dependencies
-  --git             Create a git repository without asking
-  --no-git          Don't create a git repository
   -y, --yes         Use the defaults for everything not given
   -h, --help        Show this help
 `;
@@ -48,7 +46,7 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-	const opts = { dir: undefined, apiUrl: undefined, branch: undefined, repo: undefined, install: undefined, git: undefined, yes: false };
+	const opts = { dir: undefined, apiUrl: undefined, branch: undefined, repo: undefined, install: undefined, yes: false };
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		const [flag, inline] = arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg, undefined];
@@ -66,12 +64,6 @@ function parseArgs(argv) {
 				break;
 			case '--no-install':
 				opts.install = false;
-				break;
-			case '--git':
-				opts.git = true;
-				break;
-			case '--no-git':
-				opts.git = false;
 				break;
 			case '--branch':
 			case '--repo': {
@@ -230,7 +222,6 @@ async function main() {
 
 	const pm = packageManager();
 	const install = opts.install ?? (await confirm(`Install dependencies with ${pm}?`, true));
-	const git = opts.git ?? (await confirm('Create a git repository?', true));
 	rl?.close();
 
 	// Files
@@ -268,17 +259,6 @@ async function main() {
 	if (install) {
 		console.log(`\n${dim(`${pm} install`)}`);
 		if (!run(pm, ['install'], dest)) console.error(red(`\n✖ ${pm} install failed. Run it again in the folder.`));
-	}
-
-	if (git && !fs.existsSync(path.join(dest, '.git'))) {
-		const ok = spawnSync('git', ['--version'], { stdio: 'ignore' }).status === 0;
-		if (ok) {
-			const quiet = { cwd: dest, stdio: 'ignore' };
-			spawnSync('git', ['init', '-q'], quiet);
-			spawnSync('git', ['add', '-A'], quiet);
-			const committed = spawnSync('git', ['commit', '-q', '-m', 'Initial commit from create-tiebreak-website'], quiet).status === 0;
-			console.log(`${green('✔')} Git repository created${committed ? '' : ' (nothing committed: set your git user.name and user.email)'}`);
-		}
 	}
 
 	const cd = path.relative(process.cwd(), dest);
