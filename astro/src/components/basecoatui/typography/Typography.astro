@@ -4,7 +4,7 @@
  * lists, tables, code… styled without classes. html: an HTML string (CMS rich text), else the
  * slot. as: the tag (div). Components inside keep their styles with `not-typeset`.
  * Set the measure yourself (max-w-prose). CMS rich text: src/components/ui/RichText.astro.
- * <Typography html={page.fields.body} class="max-w-prose" />
+ * <Typography html={page.data.body} class="max-w-prose" />
  * https://basecoatui.com/typeset/
  */
 const { as: Tag = "div", html, class: className, ...attrs } = Astro.props;

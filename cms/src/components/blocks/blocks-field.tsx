@@ -199,7 +199,7 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
               const only = ids.length ? ctx.languages.filter((l) => l.id && ids.includes(l.id)) : []
               const hereToo = !edit || showsIn(item, edit.language.name)
               return (
-                <div className="hover:bg-muted/50 flex min-h-12 items-center gap-2 px-2 py-1.5">
+                <div className="hover:bg-muted/50 flex min-h-12 min-w-0 items-center gap-2 px-2 py-1.5">
                   {rowCtx.handle}
                   <IconCube className="text-muted-foreground size-4 shrink-0" />
                   <button

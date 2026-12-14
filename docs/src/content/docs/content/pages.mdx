@@ -36,7 +36,7 @@ fields, for example an article with a date and an author that other pages list.
 1. ProcessWire admin → Setup → Templates: a new template with `title`, its fields (reuse
    existing ones), then `tab_seo` and `seo` last.
 2. Add it to the website's **Page templates**.
-3. The CMS renders its fields; the API returns them in the page's `fields`. Give it an Astro
+3. The CMS renders its fields; the API returns their values in the page's `data`. Give it an Astro
    template ([Routing and templates](/astro/routing/#adding-a-template)).
 
 No code or deploy is needed in the CMS: page templates, block types and collections are data,
@@ -53,11 +53,11 @@ made in the admin or the CMS.
   "parentId": null, "depth": 0, "modified": "2026-12-12T08:03:36+02:00",
   "link": "https://example.com/about/", "api": "https://cms.example.com/api/acme/pages/1054/",
   "seo": { "title": "About", "description": "", "image": null },
-  "fields": { },
+  "data": { },
   "blocks": [ { "id": 1181, "type": "hero", "data": { "headline": "…" } } ]
 }
 ```
 
-`fields` holds the template's fields except title and blocks; `blocks` the page's
+`data` holds the values of the template's fields except title, SEO and blocks; `blocks` the page's
 [blocks](/content/blocks/) in order. Pages that aren't public don't exist in the API
 ([Published and hidden](/content/status/)).

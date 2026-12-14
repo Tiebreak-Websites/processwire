@@ -9,14 +9,15 @@ describes what they can be.
 
 | Endpoint | Returns |
 |---|---|
-| `GET /api/{website}/blocks/` | Every block type with its schema |
+| `GET /api/{website}/blocks/` | Every block type: name and title; with `?schema=1` its schema |
 
 Use it to generate front-end types, to check that every block type has a component, or to
-build forms. The starter's `sync-up` reads it as `src/content/global/{lang}/blocks.json`.
+build forms: ask for the schemas with `?schema=1`. The starter's `npm run sync` saves them
+(with `?schema=1`) as `src/content/global/{lang}/blocks.json` for `sync-up`.
 
 ### `GET /api/{website}/blocks/`
 
-```json title="GET /api/example/blocks/"
+```json title="GET /api/example/blocks/?schema=1"
 {
   "items": [
     {

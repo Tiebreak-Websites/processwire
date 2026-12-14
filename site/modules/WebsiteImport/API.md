@@ -20,9 +20,11 @@ $report = $import->import('acme', ['default', 'es'], $content, $files, dryRun: t
 
 `$languages`: language names, the website's default first. `$content`: language name =>
 `{ common, blocks, pages, menus, collections, dataTables, globals, documents }`, each as the public API returns it
-(`common/`, `blocks/` items, `pages/{id}/` per page, `menus/{name}/` with `title`,
-`collections/{name}/` with all items, `data-tables/{name}/`, `globals/{name}/` with its
-`schema`, `documents/{name}/`). A global's values replace its values and files on every import. A
+(`common/`, `blocks/?schema=1` items, `pages/{id}/` per page, `menus/{name}/` with `title`,
+`collections/{name}/` with all items, `data-tables/{name}/`, `globals/{name}/?schema=1`,
+`documents/{name}/`). Block types and globals need their `schema` (an error without it); a
+page's or item's values are its `data` (`fields` in content synced before the API renamed it
+is read too). A global's values replace its values and files on every import. A
 document's PDF replaces the stored one when its name or size differs (another language's PDF goes
 to its language alternate field, `pdf_es`, unless it is the default language's); a document
 without one keeps it. `$files`: local url (`/images/cms/1181/hero.jpg`) => `{ name, data }` (base64), for

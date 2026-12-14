@@ -1,11 +1,11 @@
 /**
  * Pages of the website.
- * A page: { id, name, template, title, path, parentId, depth, link, api, seo, fields, blocks }
+ * A page: { id, name, template, title, path, parentId, depth, link, api, seo, data, blocks }
  */
 import { pwGet } from "./processwire.js";
 
 /**
- * All pages, without fields/blocks (for sitemaps and navigation).
+ * All pages, without data/blocks (for sitemaps and navigation).
  * @example const { total, items } = await getPages(Astro);
  */
 export async function getPages(astro) {

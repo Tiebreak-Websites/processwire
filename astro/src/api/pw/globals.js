@@ -1,14 +1,14 @@
 /**
  * Globals of the website: content the whole site shares, edited once in the CMS (header,
- * footer, contact details). Global: { name, title, schema, data }
- *   schema: { fields: [{ name, kind, label, … }] }  its fields, as a block type's
+ * footer, contact details). Global: { name, title, data }
  *   data:   { [field name]: value }  as a block's data: text in the page's language, page
  *           references { title, url, … }, images and files { url, basename, … }, repeaters as lists
+ * Its fields (`schema`) only with ?schema=1, for tools: a page doesn't need them.
  */
 import { pwGet } from "./processwire.js";
 
 /**
- * All globals: [{ name, title, schema, data }]
+ * All globals: [{ name, title, data }]
  * @example const globals = await getGlobals(Astro);
  */
 export async function getGlobals(astro) {

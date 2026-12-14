@@ -41,6 +41,8 @@ descriptions, required, column widths), so both editors stay in sync:
 - Use the stock shadcn components (`src/components/ui/`) with their **default variants**.
   Customize only when a rule below or a request asks for it.
 - Icons: Tabler (`@tabler/icons-react`).
+- The top bar breadcrumb keeps each name to about 16 characters, then an ellipsis. The full
+  name stays in the link (and on hover).
 - Text inputs, textareas, selects and the rich text field are `bg-card` (white in light
   mode), so they stay white on the page background. Dark mode keeps the translucent input fill.
 
@@ -104,7 +106,8 @@ every field.
 - **Another language than the default stands out on every screen** (the default language
   looks as usual), in the warning badge's style but the primary colour (light fill, primary
   text): the top bar's language switch, with a border and the language's code ("ES Español"),
-  and a strip under the top bar without a border, sticky with it (`LanguageBar`), that says
+  and a strip under the top bar without a border, not sticky: it scrolls away with the page
+  while the top bar stays (`LanguageBar`). It says
   "Editing Spanish · changes are saved to the Spanish content" with a "Switch to default"
   button (`components/language-switcher.tsx`).
 - **The language being edited is always visible** where content is edited: a badge with the
@@ -174,6 +177,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 ## Blocks
 
 - A page's blocks are a list (drag by the handle, or Move in the row menu), not in a card.
+- A block's row shows its type and, under it, its first text as plain text: at most 100
+  characters, cut at a word with "…" (`blockSummary()` in `lib/blocks.ts`), on one line.
+  Long text never widens the form: fieldsets around fields are `min-w-0`.
 - Each block is edited in a **wide dialog** (`sm:max-w-3xl lg:max-w-5xl`) of a fixed height,
   set down from the top of the window. The title stays at the top and Cancel and Done stay
   in a footer at the bottom; the fields scroll between them. Opening a repeater item doesn't
@@ -202,8 +208,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 - Screens of public content (pages, a page, a menu, a collection, an item, blocks, the
   website) have an **API** button (outline) in the top bar, on the right. It opens a wide
   floating drawer with the endpoint (copy, open the JSON), `fetch` examples (a page: by id
-  and by path), the `?lang` values and how to get hidden content in development
-  (`?env=dev`). Endpoints aren't written in page text.
+  and by path), the `?lang` values, `?schema=1` for field definitions (endpoints with values:
+  `ApiTarget.schema`) and how to get hidden content in development (`?env=dev`). Endpoints
+  aren't written in page text.
 - Code is shown with the shadcn Code Block (highlighted, copy button, line numbers; no line
   numbers for one-line values such as a URL).
 
@@ -275,9 +282,11 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 - One sidebar item, **Documents**, in Content right below Pages. Not shown when the website's
   documents are off (its `documents` page unpublished in ProcessWire).
-- **The list** is a collection's items table (`ItemsTable`): title, PDF, status badges,
-  modified, row menu, search, bulk actions, drag and drop in manual order. **New document** in
-  the header.
+- **The list** is a collection's items table (`ItemsTable`): title (up to half the table
+  width, then an ellipsis), PDF, status badges, modified, row menu, search, bulk actions,
+  drag and drop in manual order. The table scrolls sideways when the columns don't fit.
+  Page controls sit on the left and the row count on the right. **New document** in the
+  header.
 - **A document** is edited like a collection item: the document template's form (Content |
   SEO tabs: title, summary, rich text, PDF), status, details and Name (slug) in the sidebar.
 - **A PDF per language:** the PDF field follows the language switch (its language alternate
@@ -396,7 +405,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   flat list of matches with their parents ("in About › Team"); clearing it shows the tree
   again. The tree and the search results show 12 rows at a time (`?page=`); the controls sit
   on the left and the row count on the right. Block types: title or name, the same 12 rows
-  and the same controls. Collections: searched by Core (title).
+  and the same controls. Collections: searched by Core (title); 25 rows at a time, controls
+  on the left and the row count on the right. The title column is at most half the table
+  width. The table scrolls sideways when the columns don't fit.
 
 ## Loading
 

@@ -76,7 +76,11 @@ export function itemColumns({
     col.accessor("title", {
       header: fields.title?.label || "Title",
       cell: ({ row }) => (
-        <ItemLink item={row.original} className={cn("font-medium underline-offset-4 hover:underline", statusClass(row.original))}>
+        <ItemLink
+          item={row.original}
+          title={row.original.title}
+          className={cn("block max-w-[50cqw] truncate font-medium underline-offset-4 hover:underline", statusClass(row.original))}
+        >
           {row.original.title}
         </ItemLink>
       ),

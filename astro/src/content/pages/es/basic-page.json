@@ -19,16 +19,8 @@
     "description": "",
     "image": null
   },
-  "fields": {
-    "body": "<p>Esta página muestra la plantilla de página básica: un título y texto enriquecido. Para condiciones, políticas de privacidad y otros documentos con versión PDF, consulta los documentos.</p>",
-    "seo": {
-      "id": 1147,
-      "fields": {
-        "title": "",
-        "summary": "",
-        "image": null
-      }
-    }
+  "data": {
+    "body": "<p>Esta página muestra la plantilla de página básica: un título y texto enriquecido. Para condiciones, políticas de privacidad y otros documentos con versión PDF, consulta los documentos.</p>"
   },
   "blocks": []
 }

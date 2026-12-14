@@ -1,7 +1,7 @@
 ---
 /**
  * FAQ block: { heading, collection } → the collection's items as questions (title)
- * and answers (fields.body, rich text) in a Basecoat Accordion.
+ * and answers (data.body, rich text) in a Basecoat Accordion.
  */
 import Container from "@src/components/ui/Container.astro";
 import RichText from "@src/components/ui/RichText.astro";
@@ -22,7 +22,7 @@ const items = faq?.items ?? [];
         {
           items.map((item) => (
             <AccordionItem title={item.title}>
-              <RichText html={item.fields?.body} />
+              <RichText html={item.data?.body} />
             </AccordionItem>
           ))
         }

@@ -11,20 +11,20 @@ the API's exact shapes, so components work the same in both modes.
 ```
 src/content/
   global/{lang}/common.json       the website: as GET /api/{website}/common/
-  global/{lang}/blocks.json       block types: as GET /api/{website}/blocks/
+  global/{lang}/blocks.json       block types: as GET /api/{website}/blocks/?schema=1
   pages/{lang}/index.json         the home page (/)
   pages/{lang}/about.json         /about/
   pages/{lang}/about/team.json    /about/team/
   menus/{lang}/{name}.json
   collections/{lang}/{name}.json
-  globals/{lang}/{name}.json      schema (fields) + data (values)
+  globals/{lang}/{name}.json      data (values) + schema (fields), as ?schema=1
   data-tables/{lang}/{name}.json
   documents/{lang}/{name}.json    text, SEO and the PDF (public/files/cms/…)
 ```
 
 `{lang}` is a code from `src/data/languages.json`.
 
-A hand-written page needs `title`, `template` and its `blocks` or `fields`. Keep the same pages,
+A hand-written page needs `title`, `template` and its `blocks` or `data`. Keep the same pages,
 blocks and items, in the same order, in every language: only the text differs.
 
 Images: `{ "url": "/images/home/hero.jpg", "description": "…" }` points at
@@ -53,7 +53,7 @@ npm run sync-up -- --out=bundle.json       # only write the request
 
 Creates or completes the website from `src/content/`, in every language of `languages.json`:
 the website, block types, data tables, collections (and missing item templates, from existing
-fields), pages with fields, SEO and blocks, globals, documents with their PDFs, menus, images
+fields), pages with their data, SEO and blocks, globals, documents with their PDFs, menus, images
 and files.
 
 - **Never deletes**, and saves nothing if anything fails: the CMS checks everything and rolls

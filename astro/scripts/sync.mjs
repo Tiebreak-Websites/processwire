@@ -50,8 +50,8 @@ async function get(path, apiLang, query = {}) {
 async function fetchLanguage(apiLang) {
   const files = {
     "global/common.json": await get("common/", apiLang),
-    // Block types with their schemas (for npm run sync-up)
-    "global/blocks.json": await get("blocks/", apiLang),
+    // Block types with their schemas (?schema=1: for npm run sync-up)
+    "global/blocks.json": await get("blocks/", apiLang, { schema: 1 }),
   };
 
   const pages = await get("pages/", apiLang);
@@ -87,8 +87,9 @@ async function fetchLanguage(apiLang) {
     files[`documents/${name}.json`] = { sort, ...(await get(`documents/${name}/`, apiLang)) };
   }
 
-  // Globals (header, footer…): the list holds each one whole, schema and data
-  for (const [sort, item] of (await get("globals/", apiLang)).items.entries()) {
+  // Globals (header, footer…): the list holds each one whole, data and schema (?schema=1: for
+  // npm run sync-up)
+  for (const [sort, item] of (await get("globals/", apiLang, { schema: 1 })).items.entries()) {
     files[`globals/${item.name}.json`] = { sort, ...item };
   }
   return files;

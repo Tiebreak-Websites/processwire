@@ -78,7 +78,7 @@ page's data must be real fields.
 2. Add it to the websites' **Page templates** field. Only those can be created under
    `pages/` (structure rules), and the CMS offers only those in New page.
 3. Nothing else: the CMS renders the template's fields and tabs from JsonApi's schema; the
-   public API returns them in `fields`.
+   public API returns their values in `data` (their definitions in `schema` with `?schema=1`).
 
 ## 3. Add a collection
 
@@ -127,7 +127,7 @@ collections.
 2. Editors and admins fill in the **Content** tab (JsonApi `json_data`, files in `images` /
    `files`). They can't add, delete, sort or rename globals or change `json_schema`
    (`Websites::superuserStructureTemplates`, `superuserTemplateFields`).
-3. Public: `GET /api/{website}/globals/` (all with their schemas and values) and `…/globals/{name}/`.
+3. Public: `GET /api/{website}/globals/` (all with their values in `data`; schemas with `?schema=1`) and `…/globals/{name}/`.
 4. Agents and scripts: abilities `site/globals-list`, `-get`, `-update` (values merged by field
    name; `site/abilities/globals/`). No create or schema ability.
 

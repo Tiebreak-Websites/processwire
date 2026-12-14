@@ -3,7 +3,7 @@
  * Rich text from the CMS (HTML of richtext fields and blocks), styled by Basecoat Typeset
  * (`.typeset`, basecoat-css/typeset.css). Renders nothing when empty. `class` adds to it
  * (e.g. "max-w-prose"). Basecoat components inside: add `not-typeset`.
- * <RichText html={page.fields.body} />
+ * <RichText html={page.data.body} />
  */
 const { html, class: className } = Astro.props;
 ---

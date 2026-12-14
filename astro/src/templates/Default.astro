@@ -10,7 +10,7 @@ const { page, parent } = Astro.props;
   <section class="py-12 md:py-24">
     <Container class="space-y-4">
       <h1 class="text-3xl font-bold md:text-5xl">{page?.title}</h1>
-      <RichText html={page?.fields?.body} />
+      <RichText html={page?.data?.body} />
     </Container>
   </section>
 </Layout>

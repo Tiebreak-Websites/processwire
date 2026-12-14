@@ -227,7 +227,11 @@ function RichTextEditor({
             size="sm"
             className="aria-pressed:bg-accent ml-auto"
             aria-pressed={source}
-            onClick={() => setSource(!source)}
+            onClick={() => {
+              // The editor remounts empty after the source view: load the value into it again
+              lastHtml.current = null
+              setSource(!source)
+            }}
           >
             <IconCode data-icon="inline-start" aria-hidden="true" />
             HTML

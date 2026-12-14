@@ -29,8 +29,17 @@ Every endpoint takes:
 |---|---|
 | `?lang=es` | Text in that language: one of the website's languages, by its CMS name (`default` for the default). Without it, the website's first language. Another language: **400** `Unknown language 'fr'` |
 | `?env=dev` or header `Env: dev` | Include hidden pages, items and globals. Only when the CMS runs in development; ignored in production |
+| `?schema=1` | Add `schema`, the field definitions of the values: a page's template fields and each block's, a collection's item fields (once), an item's, a global's, block types'. For generating types or tools; a website doesn't need it |
 
-URLs in responses (`api`) keep the `?lang` of the request.
+URLs in responses (`api`) keep the `?lang`, `?env=dev` and `?schema=1` of the request.
+
+## Values and schemas
+
+By default an endpoint returns only what a website renders. Values are always in `data`,
+keyed by field name: a page's own fields (`body`…), a collection item's, a block's, a
+global's. Title, `seo` and `blocks` have their own keys. The fields' definitions, the
+`schema` (`{ "fields": [ … ] }`, the [block schema format](/api/website/blocks/)), come only
+with `?schema=1`.
 
 ## What's public
 

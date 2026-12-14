@@ -1,11 +1,13 @@
 <?php namespace ProcessWire;
 
 /**
- * A page with its fields and blocks
+ * A page with its content and blocks
  *
- * The route properties plus `fields` (the page's fields except title and blocks, JsonApi
- * format) and `blocks`: [ { id, type, data } ], `type` being the block type's name and
- * `data` its values in the request language, filtered through the block type's schema.
+ * The route properties plus `seo` { title, description, image }, `data` (the values of the
+ * page's other fields, e.g. `body`, keyed by name) and `blocks`: [ { id, type, data } ],
+ * `type` being the block type's name and `data` its values in the request language,
+ * filtered through the block type's schema. With `?schema=1` also `schema` (the fields of
+ * `data`, in the block schema format) and each block's `schema`.
  */
 return WebsiteApi::forRequest($params['website'])->cached(function (WebsiteApi $api) use ($params, $pages) {
 	$page = ctype_digit((string) $params['id']) ? $pages->get((int) $params['id']) : null;

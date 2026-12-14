@@ -171,7 +171,13 @@ export const toPageName = (title: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 128) || "block"
 
-/** First text of a block's values, for its row in a page ("Welcome to Example") */
+/** Longest summary of a block in its row; longer text ends in "…" */
+const SUMMARY_MAX = 100
+
+/**
+ * First text of a block's values, for its row in a page ("Welcome to Example"): plain text,
+ * at most SUMMARY_MAX characters (cut at a word, "…" added)
+ */
 export function blockSummary(schema: BlockSchema, values: Record<string, unknown>, language: string): string {
   for (const def of schema.fields) {
     if (!TEXT_KINDS.includes(def.kind)) continue
@@ -186,9 +192,17 @@ export function blockSummary(schema: BlockSchema, values: Record<string, unknown
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
       .trim()
-    if (plain) return plain
+    if (plain) return shorten(plain, SUMMARY_MAX)
   }
   return ""
+}
+
+/** Text of at most `max` characters: cut at the last space before it when there is one, then "…" */
+function shorten(text: string, max: number): string {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max - 1)
+  const space = cut.lastIndexOf(" ")
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`
 }
 
 // ─── Block types of a website ───────────────────────────────────────────────

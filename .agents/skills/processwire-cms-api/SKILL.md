@@ -27,6 +27,12 @@ this skill.
 - **Hidden: only in development, when asked** (`WebsiteApi::showsHidden()`): `APP_ENV=development`
   *and* `?env=dev` or an `Env: dev` header (a front end's dev mode). Production and staging
   ignore both. Hidden repeater "ready" items are never content.
+- **Front-end content only.** Values are `data` everywhere (a page's own fields, collection
+  items, blocks, globals); title, `seo` and `blocks` have their own keys. Field definitions
+  (`schema`, block schema format) only with `?schema=1`, on every endpoint
+  (`WebsiteApi::showsSchema()`): a page's template and each block, a collection once, an item,
+  a global, block types. `endpoint()` links keep it. A new endpoint returning values follows
+  the same rule: `schema` only when `showsSchema()`.
 - **Language:** `?lang` must be one of the website's languages (400 otherwise); without it,
   the website's first language. A blank value is the default language's only when its
   field inherits blank values (ProcessWire's "Blank behavior", `langBlankInherit`, inherit by
@@ -42,7 +48,9 @@ this skill.
   `websitesUsingTemplate()`, `websitesUsingLanguage()`; `WebsiteApi::clearCacheOf($ids)`), so
   server-rendered front ends don't all rebuild at once. Not cached with `?env=dev` (hidden content) or
   for errors. Output that depends on anything else (time, the user, outside data) must
-  not go through `cached()`, or must clear it itself (`WebsiteApi::clearCache()`).
+  not go through `cached()`, or must clear it itself (`WebsiteApi::clearCache()`). A change to a
+  response's shape raises `WebsiteApi::cacheVersion` (part of every cache key), so no server
+  serves the old shape from its cache after a deploy.
 - **Unpublished blocks**, empty placeholder blocks and blocks whose `languages` ("Show in")
   don't include the request language are left out of a page's `blocks`.
 
@@ -98,7 +106,7 @@ from the index; link them from a list instead (step 5).
 const API = "https://cms.example.com/api/acme"      // Core's URL + website name
 const res = await fetch(`${API}/pages/${id}/?lang=de`)
 if (!res.ok) throw new Error(`API error ${res.status}`)
-const page = await res.json()                         // { …route, seo, fields, blocks }
+const page = await res.json()                         // { …route, seo, data, blocks }
 
 // Front end in dev mode: hidden content too (development Core only)
 await fetch(`${API}/pages/?env=dev`)                  // or headers: { Env: "dev" }
@@ -172,4 +180,5 @@ endpoint (copy, open the JSON), `fetch` examples, the `?lang` values and `?env=d
 | Page 404 in one language only | Inactive in that language (`languageStatus` in JsonApi, "Active" in the admin), itself or a parent |
 | Default language's text shows in another language | The field inherits blank values ("Blank behavior" in the field's settings); set it to inherit nothing to keep blanks blank |
 | Old content after a change | A change that doesn't go through `$pages->save()`/`saveField()`/`sort()`/`delete()` (direct SQL, a field's table) doesn't clear the cache: call `WebsiteApi::clearCache($website)`. Cached responses expire after a day (`WebsiteApi::cacheExpire`). A new hook file needs Modules → Refresh in production |
+| Old response shape after deploying a change to it | Raise `WebsiteApi::cacheVersion` with every change to a response's shape: it's part of every cache key |
 | Website 404 | Unpublished website, or the name isn't a `website` page under the root |

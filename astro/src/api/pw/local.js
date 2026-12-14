@@ -4,7 +4,7 @@
  * One folder per site language code (languages.json):
  *
  *   global/{lang}/common.json        = GET common/
- *   global/{lang}/blocks.json        = GET blocks/ (block types)
+ *   global/{lang}/blocks.json        = GET blocks/?schema=1 (block types with their schemas)
  *   pages/{lang}/index.json          = GET pages/{id}/ of the home page ("/")
  *   pages/{lang}/about.json          = "/about/"
  *   pages/{lang}/about/team.json     = "/about/team/"
@@ -12,10 +12,12 @@
  *   menus/{lang}/{name}.json         = GET menus/{name}/
  *   collections/{lang}/{name}.json   = GET collections/{name}/ (all items)
  *   data-tables/{lang}/{name}.json   = GET data-tables/{name}/
- *   globals/{lang}/{name}.json       = GET globals/{name}/ (header, footer…: schema + data)
+ *   globals/{lang}/{name}.json       = GET globals/{name}/?schema=1 (header, footer…: data + schema)
  *
  * `npm run sync` writes these files from the API. A page's path comes from its
- * file, so hand-written pages need only title, template and fields/blocks.
+ * file, so hand-written pages need only title, template and data/blocks. Block types and
+ * globals keep their `schema` (sync-up needs it); like the API, it's returned only with
+ * ?schema=1.
  * Lists follow each file's `sort` (the API's order, set by sync), then file name.
  * No language fallback: a file missing in a language is missing.
  */
@@ -59,13 +61,23 @@ function pages(lang) {
   return list;
 }
 
+/** Without `schema` unless the URL asks for it (?schema=1), as the API */
+const schemaIf = (data, query) => {
+  if (!data || ["1", "true"].includes(query.get("schema") ?? "")) return data;
+  const { schema, ...rest } = data;
+  return rest;
+};
+
 const normalize = (path) => `/${String(path).replace(/^\/+|\/+$/g, "")}/`.replace("//", "/");
 
 /** API routes → local data. Return null for 404. */
 const routes = {
   "": (lang) => file("global", lang, "common")?.website,
   common: (lang) => file("global", lang, "common"),
-  blocks: (lang) => file("global", lang, "blocks"),
+  blocks: (lang, _, query) => {
+    const data = file("global", lang, "blocks");
+    return data && { ...data, items: (data.items ?? []).map((type) => schemaIf(type, query)) };
+  },
 
   "static-paths": (lang) =>
     pages(lang).map((page) => ({
@@ -77,7 +89,7 @@ const routes = {
     const list = pages(lang);
     if (id) return list.find((page) => String(page.id) === id) ?? null;
     if (query.has("path")) return list.find((page) => page.path === normalize(query.get("path"))) ?? null;
-    const items = list.map(({ seo, fields, blocks, ...page }) => page);
+    const items = list.map(({ seo, data, fields, blocks, schema, ...page }) => page);
     return { total: items.length, items };
   },
 
@@ -96,8 +108,10 @@ const routes = {
       ? file("data-tables", lang, name)
       : { items: entries("data-tables", lang).map(({ name, data }) => ({ name, title: data.title ?? name })) },
 
-  globals: (lang, [name]) =>
-    name ? file("globals", lang, name) : { items: entries("globals", lang).map(({ name, data }) => ({ name, ...data })) },
+  globals: (lang, [name], query) =>
+    name
+      ? schemaIf(file("globals", lang, name), query)
+      : { items: entries("globals", lang).map(({ name, data }) => schemaIf({ name, ...data }, query)) },
 
   collections: (lang, [name], query) => {
     if (!name) return { items: entries("collections", lang).map(({ data }) => data.collection) };

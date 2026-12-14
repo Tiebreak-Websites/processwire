@@ -1,6 +1,6 @@
 ---
 title: "Pages"
-description: "Website API: list pages, get a page with its fields and blocks, find one by path, and static paths."
+description: "Website API: list pages, get a page with its content and blocks, find one by path, and static paths."
 ---
 
 Pages are the website's tree under its `pages` container ([Pages and page templates](/content/pages/)).
@@ -9,7 +9,7 @@ Only [public](/api/website/overview/#whats-public) pages are returned.
 | Endpoint | Returns | SDK |
 |---|---|---|
 | `GET /api/{website}/pages/` | Every public page, in tree order | `getPages(Astro)` |
-| `GET /api/{website}/pages/{id}/` | One page with `seo`, `fields` and `blocks` | `getPage(id, Astro)` |
+| `GET /api/{website}/pages/{id}/` | One page with `seo`, `data` and `blocks` | `getPage(id, Astro)` |
 | `GET /api/{website}/pages/?path=/about/team/` | One page by its path | `getPage(path, Astro)` |
 | `GET /api/{website}/route/?path=/about/team/` | The same, for server rendering | |
 | `GET /api/{website}/static-paths/` | Every public page, shaped for `getStaticPaths()` | `getPaths()` |
@@ -46,9 +46,9 @@ Only [public](/api/website/overview/#whats-public) pages are returned.
 | `paths` | Its path in every language of the website |
 | `parentId`, `depth` | `null` and `0` at the top level |
 | `link` | Its full address on the website (from the **Website URL**); `null` without one |
-| `api` | Its endpoint, with fields and blocks |
+| `api` | Its endpoint, with its content and blocks |
 
-No fields or blocks here: fetch a page by `id` for those.
+No content or blocks here: fetch a page by `id` for those.
 
 ## One page
 
@@ -65,7 +65,7 @@ The list's keys, plus:
   "path": "/about/team/",
   "…": "…",
   "seo": { "title": "Team", "description": "", "image": null },
-  "fields": { },
+  "data": { },
   "blocks": [
     { "id": 2418, "type": "text", "data": { "body": "<p>The people behind Example.</p>" } }
   ]
@@ -75,17 +75,16 @@ The list's keys, plus:
 | Key | Is |
 |---|---|
 | `seo` | `{ title, description, image }`. `title` falls back to the page title |
-| `fields` | The page template's other fields, e.g. `body` on `basic-page` |
+| `data` | The values of the page template's other fields by name, e.g. `body` on `basic-page` |
 | `blocks` | The page's published blocks that show in this language, in order. `type` is the [block type](/api/website/blocks/)'s name, `data` its values in the request language |
 
-Values in `fields` and `data` have the shapes of the [field kinds](/content/blocks/#field-kinds):
+Values in `data` (the page's and each block's) have the shapes of the [field kinds](/content/blocks/#field-kinds):
 text in the request language, page references as `{ id, name, template, title, path }` (or
 `null` when not public), images and files as `{ url, description, width, height, … }`.
 
-:::note
-`fields` currently also holds `blocks` and `seo` in their raw form. Use the top-level `blocks`
-and `seo`: they are shaped for websites.
-:::
+With `?schema=1` the page adds `schema`, its template's fields (as a
+[block type's](/api/website/blocks/), `{ "fields": [ … ] }`), and each block its type's
+`schema`.
 
 ### `GET /api/{website}/pages/?path={path}`
 

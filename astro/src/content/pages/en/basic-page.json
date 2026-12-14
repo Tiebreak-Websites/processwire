@@ -19,16 +19,8 @@
     "description": "",
     "image": null
   },
-  "fields": {
-    "body": "<p>This page shows the basic page template: a title and rich text. For terms, privacy policies and other documents with a PDF version, see the documents.</p>",
-    "seo": {
-      "id": 1147,
-      "fields": {
-        "title": "",
-        "summary": "",
-        "image": null
-      }
-    }
+  "data": {
+    "body": "<p>This page shows the basic page template: a title and rich text. For terms, privacy policies and other documents with a PDF version, see the documents.</p>"
   },
   "blocks": []
 }

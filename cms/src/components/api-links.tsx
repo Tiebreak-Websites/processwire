@@ -18,6 +18,8 @@ export type ApiTarget = {
   what: string
   /** Other ways to fetch the same thing, each with its own JavaScript example (a page by id and by name) */
   examples?: { label: string; path: string }[]
+  /** Its values are `data`, and `?schema=1` adds their field definitions (`schema`) */
+  schema?: boolean
 }
 
 /**
@@ -43,7 +45,8 @@ export const publicApi = {
   }),
   page: (site: string, id: number, pwPath: string): ApiTarget => ({
     path: `/api/${site}/pages/${id}/`,
-    what: "this page: route, SEO, fields and blocks",
+    what: "this page: route, SEO, its values (data) and blocks",
+    schema: true,
     examples: [
       { label: "JavaScript: by id", path: `/api/${site}/pages/${id}/` },
       { label: "JavaScript: by path", path: `/api/${site}/pages/?path=${websitePath(site, pwPath)}` },
@@ -69,17 +72,20 @@ export const publicApi = {
   }),
   collection: (site: string, collection: string): ApiTarget => ({
     path: `/api/${site}/collections/${collection}/`,
-    what: "this collection's items (?start and ?limit, max 500)",
+    what: "this collection's items, each with its values (data); ?start and ?limit, max 500",
+    schema: true,
   }),
   item: (site: string, collection: string, name: string): ApiTarget => ({
     path: `/api/${site}/collections/${collection}/${name}/`,
-    what: "this item and its fields",
+    what: "this item and its values (data)",
+    schema: true,
   }),
-  blocks: (site: string): ApiTarget => ({ path: `/api/${site}/blocks/`, what: "the block types with their schemas" }),
-  globals: (site: string): ApiTarget => ({ path: `/api/${site}/globals/`, what: "the website's globals with their values" }),
+  blocks: (site: string): ApiTarget => ({ path: `/api/${site}/blocks/`, what: "the block types (their schemas with ?schema=1)", schema: true }),
+  globals: (site: string): ApiTarget => ({ path: `/api/${site}/globals/`, what: "the website's globals with their values (data)", schema: true }),
   global: (site: string, name: string): ApiTarget => ({
     path: `/api/${site}/globals/${name}/`,
-    what: "this global's values, text in the requested language",
+    what: "this global's values (data), text in the requested language",
+    schema: true,
   }),
 }
 
@@ -178,6 +184,15 @@ const response = await fetch("${devUrl}")
                 . Without it: <code>{languages[0]}</code>. A blank translation shows the default language's text only when its field inherits blank
                 values (the field's Blank behavior in ProcessWire); pages not active in a language answer 404 in it, and blocks show only in their
                 languages.
+              </p>
+            </section>
+          )}
+          {target.schema && (
+            <section className="flex flex-col gap-2">
+              <h3 className="font-medium">Field definitions</h3>
+              <p className="text-muted-foreground">
+                Responses hold only what a website renders: values in <code>data</code>. Add <code>?schema=1</code> for <code>schema</code>, the
+                definitions of those fields (to generate types or build tools); links in the response keep it.
               </p>
             </section>
           )}

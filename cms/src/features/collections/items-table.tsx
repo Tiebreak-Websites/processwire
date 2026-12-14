@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { functionalUpdate, useTable, type SortingState, type Updater } from "@tanstack/react-table"
-import { IconSearch } from "@tabler/icons-react"
+import { IconChevronLeft, IconChevronRight, IconSearch } from "@tabler/icons-react"
 
 import { DataTable, dataTableFeatures, selectColumn, sortToState, stateToSort, useRowSelection } from "@/components/data-table"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem } from "@/components/ui/pagination"
 import { toast } from "@/components/ui/toast"
 import { collectionKeys, collectionPageQueryOptions, itemsQueryOptions, PAGE_SIZE, type ItemSearch } from "@/features/collections/api"
 import { BulkItemActions } from "@/features/collections/bulk-item-actions"
@@ -147,18 +148,11 @@ export function ItemsTable({
             />
           </CardContent>
           {pageCount > 1 && (
-            <CardFooter className="text-muted-foreground justify-between border-t py-3 text-sm">
-              <span className="tabular-nums">
-                Page {search.page} of {pageCount}
+            <CardFooter className="justify-between gap-2 border-t py-3">
+              <ListPagination page={search.page} pageCount={pageCount} onPage={(page) => onSearch({ page })} />
+              <span className="text-muted-foreground text-sm tabular-nums">
+                Rows {(search.page - 1) * PAGE_SIZE + 1}–{(search.page - 1) * PAGE_SIZE + rowsData.length} of {total}
               </span>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" disabled={search.page <= 1} onClick={() => onSearch({ page: search.page - 1 })}>
-                  Previous
-                </Button>
-                <Button variant="outline" size="sm" disabled={search.page >= pageCount} onClick={() => onSearch({ page: search.page + 1 })}>
-                  Next
-                </Button>
-              </div>
             </CardFooter>
           )}
         </Card>
@@ -166,6 +160,59 @@ export function ItemsTable({
       <BulkItemActions items={table.getSelectedRowModel().rows.map((row) => row.original)} noun={noun} onClear={() => table.resetRowSelection()} />
       <DeletePageDialog page={deleting} noun={noun} onOpenChange={(open) => !open && setDeleting(null)} invalidates={[collectionKeys.all]} />
     </>
+  )
+}
+
+/** Page numbers to show, with null where an ellipsis goes. `current` is 0-based. */
+function pageNumbers(current: number, count: number): (number | null)[] {
+  const pages = [...new Set([0, current - 1, current, current + 1, count - 1])].filter((n) => n >= 0 && n < count).sort((a, b) => a - b)
+  return pages.flatMap((n, i) => {
+    const gap = i > 0 ? n - pages[i - 1] - 1 : 0
+    return gap === 0 ? [n] : gap === 1 ? [n - 1, n] : [null, n]
+  })
+}
+
+/** Previous, page numbers and Next. */
+function ListPagination({ page, pageCount, onPage }: { page: number; pageCount: number; onPage: (page: number) => void }) {
+  const current = page - 1
+  return (
+    <Pagination className="mx-0 w-auto">
+      <PaginationContent>
+        <PaginationItem>
+          <Button type="button" variant="ghost" size="sm" disabled={current === 0} onClick={() => onPage(page - 1)}>
+            <IconChevronLeft data-icon="inline-start" />
+            Previous
+          </Button>
+        </PaginationItem>
+        {pageNumbers(current, pageCount).map((n, i) =>
+          n === null ? (
+            <PaginationItem key={`gap-${i}`}>
+              <PaginationEllipsis />
+            </PaginationItem>
+          ) : (
+            <PaginationItem key={n}>
+              <Button
+                type="button"
+                variant={n === current ? "outline" : "ghost"}
+                size="icon-sm"
+                className="tabular-nums"
+                aria-label={`Page ${n + 1}`}
+                aria-current={n === current ? "page" : undefined}
+                onClick={() => n !== current && onPage(n + 1)}
+              >
+                {n + 1}
+              </Button>
+            </PaginationItem>
+          ),
+        )}
+        <PaginationItem>
+          <Button type="button" variant="ghost" size="sm" disabled={current >= pageCount - 1} onClick={() => onPage(page + 1)}>
+            Next
+            <IconChevronRight data-icon="inline-end" />
+          </Button>
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
   )
 }
 

@@ -65,7 +65,7 @@ export function FieldShell({
 
   if (group) {
     return (
-      <FieldSet data-invalid={!!error || undefined} data-disabled={!editable || undefined} className="gap-[5px]">
+      <FieldSet data-invalid={!!error || undefined} data-disabled={!editable || undefined} className="min-w-0 gap-[5px]">
         <FieldLegend variant="label" className="mb-[5px]">
           {label}
           <RequiredMark field={field} />

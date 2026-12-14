@@ -144,7 +144,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   A schema change leaves stored values as they are: the API filters them through the schema.
 - Published, unpublished or hidden like a page. Active in every language; text values are
   translated in the JSON (`{ "default": "…", "es": "…" }`).
-- Public: `GET /api/{website}/globals/` (all, with their schemas and values) and `…/globals/{name}/`.
+- Public: `GET /api/{website}/globals/` (all, with their values; schemas with `?schema=1`) and `…/globals/{name}/`.
 - **Abilities** (`site/abilities/globals/`, REST `/api/abilities/site/globals-…/run/`, not MCP
   tools): `site/globals-list`, `-get` (schema, stored values in every language, file names) and
   `-update` (values merged by field name, title, published, hidden), through JsonApi, so access
@@ -275,7 +275,7 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   | `GET /api/{website}/static-paths/` | for Astro's `getStaticPaths()`: [ { params: { slug }, props: { id, template, title, parentId, depth, api } } ]: `slug` is the full path (`about/team`), the home page has none; one `[...slug].astro` builds every level |
   | `GET /api/{website}/pages/` | `total`, `items`: id, name, template, title, path, paths per language, parentId, depth, modified, link (address on the website), api (the page's endpoint) |
   | `GET /api/{website}/pages/?path=/about/team/` | one page, as `pages/{id}/`, by its website path (`/` = home) or full ProcessWire path (`/{website}/pages/about/team/`) |
-  | `GET /api/{website}/pages/{id}/` | a route + `seo` { title, description, image } + `fields` (JsonApi format) + `blocks` [ { id, type, data } ] |
+  | `GET /api/{website}/pages/{id}/` | a route + `seo` { title, description, image } + `data` (its other fields' values, e.g. `body`) + `blocks` [ { id, type, data } ] |
   | `GET /api/{website}/route/?path=/about/` | the same as `pages/?path=` (server-side rendering) |
   | `GET /api/{website}/documents/` | the documents in their order { id, name, title, summary, pdf, modified, api } (`pdf`: the file { url, basename, filesize, … } or null; none when documents are off) |
   | `GET /api/{website}/documents/{name}/` | one document { id, name, title, summary, body, pdf, seo, modified }: `body` rich text HTML |
@@ -284,11 +284,17 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   | `GET /api/{website}/data-tables/` | the data tables { name, title, api } (none when data tables are off) |
   | `GET /api/{website}/data-tables/{table}/` | { name, title, columns [ { name, label, type } ], rows [ { column: value } ] }: every row has every column; text and textarea in `?lang`, numbers and urls null when empty, checkboxes true/false |
   | `GET /api/{website}/collections/` | the collections { name, title, itemTemplate, api } |
-  | `GET /api/{website}/collections/{c}/` | items, `?start&limit` (max 500), in the collection's order |
+  | `GET /api/{website}/collections/{c}/` | items { id, name, template, title, modified, data }, `?start&limit` (max 500), in the collection's order |
   | `GET /api/{website}/collections/{c}/{item}/` | one item by name |
-  | `GET /api/{website}/globals/` | the globals { name, title, schema, data }: `schema` its fields (as a block type's), `data` keyed by its field names, as a block's |
-  | `GET /api/{website}/globals/{name}/` | one global { name, title, schema, data } |
-  | `GET /api/{website}/blocks/` | block types with their schemas |
+  | `GET /api/{website}/globals/` | the globals { name, title, data }: `data` keyed by its field names, as a block's |
+  | `GET /api/{website}/globals/{name}/` | one global { name, title, data } |
+  | `GET /api/{website}/blocks/` | block types { name, title } (their `schema` with `?schema=1`) |
+
+  **Front-end content only by default.** Values are `data` everywhere (pages, collection
+  items, blocks, globals). Field definitions (`schema`, the block schema format: `{ fields:
+  [ … ] }`) are added only with `?schema=1`, on any endpoint: a page (its template's fields and
+  each block's), a collection (once for its items), an item, a global, block types. For tools
+  and generators (types, `npm run sync` for sync-up), not for rendering. Links in responses keep it.
 
   Paths are relative to the website's `pages/` container; the page named `home` directly in
   it is `/`. Public: the page and its parents published and not hidden. Hidden pages,
@@ -298,7 +304,7 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   of the website's languages (400 otherwise); without it, the website's first language.
   Endpoint URLs in responses are full URLs (keys: the endpoint's name in the index and
   `common`, `api` elsewhere; `url` / `link` are addresses on the website) and keep the
-  request's `lang` and `env=dev`.
+  request's `lang`, `env=dev` and `schema=1`.
   Languages follow ProcessWire: a blank value is the default language's only when its field
   inherits blank values ("Blank behavior", `langBlankInherit`; block text: the `json_data`
   field's setting), and a page inactive in a language (the "Active" checkbox of

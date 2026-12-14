@@ -116,7 +116,8 @@ the page in the public API, and run the CMS checks (`processwire-cms-app`).
 - `ddev exec php site/seeds/example.php` gives the `example` website with block types and
   pages built from blocks (idempotent, development only).
 - Public output: `curl -sk https://processwire.ddev.site/api/example/pages/{id}/` → `blocks`
-  [ { id, type, data } ]; `GET /api/example/blocks/` lists the types with schemas.
+  [ { id, type, data } ] (each block's `schema` with `?schema=1`); `GET /api/example/blocks/?schema=1`
+  lists the types with their schemas (without it: name and title).
 - Unpublish a block (CMS row menu, or JsonApi `published: false`) → gone from the public
   `blocks`, still in the CMS with an "Unpublished" badge, crossed out.
 - JsonApi repeater behaviour: `.agents/skills/processwire-json-api/scripts/jsonapi-smoke-test.sh`.

@@ -9,7 +9,9 @@ namespace ProcessWire;
  */
 
 // Shared shapes of the website API (site/classes/WebsiteApi.php)
-$lang = ['lang' => 'string'];
+// Query parameters of every website endpoint: the language, and ?schema=1 for `schema` (the
+// field definitions of `data`) in responses that have values
+$query = ['lang' => 'string', 'schema' => 'integer'];
 $website = [
 	'name' => 'string', 'title' => 'string', 'url' => 'string', 'language' => 'string',
 	'languages' => 'array', 'settings' => 'object',
@@ -19,8 +21,8 @@ $route = [
 	'path' => 'string', 'paths' => 'object', 'parentId' => 'integer', 'depth' => 'integer',
 	'modified' => 'string', 'link' => 'string', 'api' => 'string',
 ];
-$page = $route + ['seo' => ['title' => 'string', 'description' => 'string', 'image' => 'object'], 'fields' => 'object', 'blocks' => 'array'];
-$item = ['id' => 'integer', 'name' => 'string', 'template' => 'string', 'title' => 'string', 'modified' => 'string', 'fields' => 'object'];
+$page = $route + ['seo' => ['title' => 'string', 'description' => 'string', 'image' => 'object'], 'data' => 'object', 'blocks' => 'array', 'schema' => 'object'];
+$item = ['id' => 'integer', 'name' => 'string', 'template' => 'string', 'title' => 'string', 'modified' => 'string', 'data' => 'object', 'schema' => 'object'];
 $tags = ['tags' => ['Websites']];
 
 return [
@@ -39,79 +41,79 @@ return [
 		], 404 => ['message' => 'string']],
 	],
 	'[website]/index' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => $website + ['pages' => 'string', 'documents' => 'string', 'menus' => 'string', 'collections' => 'string', 'globals' => 'string', 'blocks' => 'string', 'data-tables' => 'string', 'static-paths' => 'string']],
 	],
 	'[website]/menus' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => ['items' => 'array']],
 	],
 	'[website]/documents' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => ['items' => 'array']],
 	],
 	'[website]/documents/[document]' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => ['id' => 'integer', 'name' => 'string', 'title' => 'string', 'summary' => 'string', 'body' => 'string', 'pdf' => 'object', 'seo' => 'object', 'modified' => 'string'], 404 => ['message' => 'string']],
 	],
 	'[website]/data-tables' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => ['items' => 'array']],
 	],
 	'[website]/data-tables/[table]' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => ['name' => 'string', 'title' => 'string', 'columns' => 'array', 'rows' => 'array']],
 	],
 	'[website]/collections' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => ['items' => 'array']],
 	],
 	'[website]/globals' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => ['items' => 'array']],
 	],
 	'[website]/globals/[name]' => $tags + [
-		'parameters' => $lang,
-		'responses' => [200 => ['name' => 'string', 'title' => 'string', 'schema' => 'object', 'data' => 'object'], 404 => ['message' => 'string']],
+		'parameters' => $query,
+		'responses' => [200 => ['name' => 'string', 'title' => 'string', 'data' => 'object', 'schema' => 'object'], 404 => ['message' => 'string']],
 	],
 	'[website]/common' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => ['website' => $website, 'static-paths' => 'string']],
 	],
 	'[website]/static-paths' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => 'array'],
 	],
 	'[website]/pages' => $tags + [
-		'parameters' => ['path' => 'string'] + $lang,
+		'parameters' => ['path' => 'string'] + $query,
 		'responses' => [200 => ['total' => 'integer', 'items' => 'array']],
 	],
 	'[website]/pages/[id]' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'pathParameters' => ['id' => 'integer'],
 		'responses' => [200 => $page],
 	],
 	'[website]/route' => $tags + [
-		'parameters' => ['path' => 'string'] + $lang,
+		'parameters' => ['path' => 'string'] + $query,
 		'responses' => [200 => $page, 422 => ['message' => 'string', 'errors' => 'object']],
 	],
 	'[website]/menus/[menu]' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => ['name' => 'string', 'items' => 'array']],
 	],
 	'[website]/collections/[collection]' => $tags + [
-		'parameters' => ['start' => 'integer', 'limit' => 'integer'] + $lang,
+		'parameters' => ['start' => 'integer', 'limit' => 'integer'] + $query,
 		'responses' => [
-			200 => ['collection' => ['name' => 'string', 'title' => 'string', 'itemTemplate' => 'string'], 'total' => 'integer', 'start' => 'integer', 'limit' => 'integer', 'items' => 'array'],
+			200 => ['collection' => ['name' => 'string', 'title' => 'string', 'itemTemplate' => 'string'], 'total' => 'integer', 'start' => 'integer', 'limit' => 'integer', 'items' => 'array', 'schema' => 'object'],
 			422 => ['message' => 'string', 'errors' => 'object'],
 		],
 	],
 	'[website]/collections/[collection]/[item]' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => $item],
 	],
 	'[website]/blocks' => $tags + [
-		'parameters' => $lang,
+		'parameters' => $query,
 		'responses' => [200 => ['items' => 'array']],
 	],
 ];

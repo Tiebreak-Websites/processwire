@@ -1,15 +1,16 @@
 ---
 title: "Globals"
-description: "Website API: site-wide content such as contact details and footer texts, with its schema."
+description: "Website API: site-wide content such as contact details and footer texts."
 ---
 
 A global holds content used across the website: company info, header or footer texts, social
-links ([Globals](/content/globals/)). Each has its own fields, described like a block type's.
+links ([Globals](/content/globals/)). Each has its own fields, described like a block type's
+(`schema`, with `?schema=1` only).
 Only published globals are returned (hidden ones too with `?env=dev` in development).
 
 | Endpoint | Returns | SDK |
 |---|---|---|
-| `GET /api/{website}/globals/` | Every global with its schema and values | `getGlobals(Astro)` |
+| `GET /api/{website}/globals/` | Every global with its values | `getGlobals(Astro)` |
 | `GET /api/{website}/globals/{name}/` | One global | `getGlobal(name, Astro)` returns its `data` |
 
 ### `GET /api/{website}/globals/{name}/`
@@ -18,14 +19,6 @@ Only published globals are returned (hidden ones too with `?env=dev` in developm
 {
   "name": "company-info",
   "title": "Company info",
-  "schema": {
-    "fields": [
-      { "name": "phone", "kind": "text", "label": "Phone", "multilanguage": false },
-      { "name": "tagline", "kind": "text", "label": "Tagline", "required": true, "multilanguage": true },
-      { "name": "links", "kind": "repeater", "label": "Links", "fields": [ { "name": "label", "kind": "text", "label": "Label", "multilanguage": true } ] },
-      { "name": "logo", "kind": "image", "label": "Logo", "maxFiles": 1 }
-    ]
-  },
   "data": {
     "phone": "555",
     "tagline": "Hola",
@@ -46,8 +39,21 @@ Only published globals are returned (hidden ones too with `?env=dev` in developm
 
 | Key | Is |
 |---|---|
-| `schema.fields` | The global's fields, as a [block type's](/api/website/blocks/) |
 | `data` | Its values by field name, as a block's `data`: text in the request language, page references, images and files |
+| `schema` | Only with `?schema=1`: the global's fields, as a [block type's](/api/website/blocks/) |
+
+```json title="GET /api/example/globals/company-info/?schema=1 (the added key)"
+{
+  "schema": {
+    "fields": [
+      { "name": "phone", "kind": "text", "label": "Phone", "multilanguage": false },
+      { "name": "tagline", "kind": "text", "label": "Tagline", "required": true, "multilanguage": true },
+      { "name": "links", "kind": "repeater", "label": "Links", "fields": [ { "name": "label", "kind": "text", "label": "Label", "multilanguage": true } ] },
+      { "name": "logo", "kind": "image", "label": "Logo", "maxFiles": 1 }
+    ]
+  }
+}
+```
 
 **404** `Global not found`.
 

@@ -30,7 +30,7 @@ npm run sync-up -- --apply   # save
 ```
 
 The dry run prints a report: what would be created and updated, warnings, and errors by place
-(`page /about/.fields.body`). Fix the errors, run it again, then `--apply`. Nothing is saved if
+(`page /about/.fields.body`: the value of `data.body` in that page's file). Fix the errors, run it again, then `--apply`. Nothing is saved if
 anything fails.
 
 Then set `CONTENT_SOURCE=api` and check every page against the CMS.

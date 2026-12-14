@@ -1,7 +1,7 @@
 /**
  * npm run sync-up: create or complete the website in ProcessWire from src/content/
  * (every language in src/data/languages.json): website, block types, data tables, collections (and a
- * missing item template, from existing fields), pages with fields, SEO and blocks, globals,
+ * missing item template, from existing fields), pages with their data, SEO and blocks, globals,
  * documents (with their PDFs), menus.
  * The reverse of npm run sync, for seeding a new website. Creates and updates, never deletes.
  *

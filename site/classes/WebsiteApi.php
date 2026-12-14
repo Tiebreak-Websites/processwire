@@ -42,7 +42,7 @@ class WebsiteApi extends Wire {
 	/** Top-level endpoints not linked from the website index: route needs ?path, common repeats the website */
 	const indexSkip = ['route', 'common'];
 
-	/** Fields of a page that the API returns on their own, not in `fields`, or not at all (default_inactive) */
+	/** Fields of a page that the API returns on their own, not in `data`, or not at all (default_inactive) */
 	const pageOwnFields = ['title', 'blocks', 'seo', Websites::defaultInactiveField];
 
 	public function __construct(WebsitePage $website) {
@@ -81,6 +81,13 @@ class WebsiteApi extends Wire {
 	/** Seconds a cached response is kept without changes (changes clear it, see clearCache()) */
 	const cacheExpire = 86400;
 
+	/**
+	 * Version of the response shapes, part of every cache key: raise it when a response's
+	 * shape changes, so cached responses of the old shape aren't served after a deploy
+	 * (2: `data` instead of `fields`, `schema` only with ?schema=1)
+	 */
+	const cacheVersion = 2;
+
 	/** @var array<int, bool> Websites whose cache this request has cleared and not filled since */
 	protected static array $cleared = [];
 
@@ -104,7 +111,7 @@ class WebsiteApi extends Wire {
 		$input = $this->wire()->input;
 		$query = $input->get->getArray();
 		ksort($query);
-		$key = md5($input->url() . '?' . http_build_query($query) . '|' . ($this->language ? $this->language->name : ''));
+		$key = md5(self::cacheVersion . '|' . $input->url() . '?' . http_build_query($query) . '|' . ($this->language ? $this->language->name : ''));
 		$cache = $this->wire()->cache;
 		$namespace = self::cacheNamespace($this->website->id);
 		// Stored as a prefixed JSON string: WireCache would decode JSON to arrays, turning {} into []
@@ -304,6 +311,35 @@ class WebsiteApi extends Wire {
 			$this->showsHidden = $this->wire()->config->env === 'development' && strtolower(trim($asked)) === 'dev';
 		}
 		return $this->showsHidden;
+	}
+
+	/**
+	 * Does this request ask for schemas? `?schema=1` (any endpoint): responses add `schema`,
+	 * the field definitions of their `data` (a page's or item's template, a block type, a
+	 * global), for tools and generators. Without it they hold only what a front end renders.
+	 */
+	public function showsSchema(): bool {
+		return in_array(strtolower(trim((string) $this->wire()->input->get('schema'))), ['1', 'true'], true);
+	}
+
+	/**
+	 * A template's fields as a schema `{ fields: [ … ] }`, in the block schema format (as a
+	 * block type's in blocks/, groups and repeaters expanded): the shape of a page's or item's
+	 * `data`. Fields of kinds a block can't hold are left out.
+	 *
+	 * @param Template $template
+	 * @param array $names The fields in `data`
+	 * @return array
+	 *
+	 */
+	public function templateSchema(Template $template, array $names): array {
+		$fields = [];
+		foreach($template->fieldgroup as $field) {
+			if(!in_array($field->name, $names, true)) continue;
+			$def = BlockSchema::fieldDef($template->fieldgroup->getFieldContext($field) ?: $field);
+			if($def) $fields[] = $def;
+		}
+		return BlockSchema::expand(['fields' => $fields]);
 	}
 
 	/**
@@ -603,22 +639,38 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * A page with its fields and blocks
+	 * A page: { …route, seo, data, blocks }, with `schema` when asked (showsSchema())
+	 *
+	 * `data`: the values of its own fields (body…) keyed by name; title, seo and blocks have
+	 * their own keys. `schema`: the fields of `data` (templateSchema()).
 	 *
 	 * @param Page $page
 	 * @return array
 	 *
 	 */
 	public function page(Page $page): array {
-		$names = [];
-		foreach($page->template->fieldgroup as $field) {
-			if($field->name !== 'title' && $field->name !== Websites::defaultInactiveField) $names[] = $field->name;
-		}
-		return $this->route($page) + [
+		$names = $this->ownFieldNames($page->template);
+		$out = $this->route($page) + [
 			'seo' => $this->seo($page),
-			'fields' => $this->fieldValues($page, $names),
+			'data' => $this->fieldValues($page, $names),
 			'blocks' => $page->template->hasField('blocks') ? $this->blocks($page) : [],
 		];
+		if($this->showsSchema()) $out['schema'] = $this->templateSchema($page->template, $names);
+		return $out;
+	}
+
+	/**
+	 * Fields of a template that go in a page's or item's `data`: all but title, seo, blocks
+	 * (their own keys) and the default language's Active setting
+	 *
+	 * @param Template $template
+	 * @return array
+	 *
+	 */
+	protected function ownFieldNames(Template $template): array {
+		$names = [];
+		foreach($template->fieldgroup as $field) if(!in_array($field->name, self::pageOwnFields, true)) $names[] = $field->name;
+		return $names;
 	}
 
 	/**
@@ -692,11 +744,13 @@ class WebsiteApi extends Wire {
 			if($blockSchema === null) continue;
 			$values = json_decode((string) $item->getUnformatted('json_data'), true);
 			if(!is_array($values) || !count($values)) continue; // a placeholder without content
-			$out[] = [
+			$block = [
 				'id' => $item->id,
 				'type' => $type->name,
 				'data' => (object) $schema->resolveValues($blockSchema, is_array($values) ? $values : [], $item, $this),
 			];
+			if($this->showsSchema()) $block['schema'] = BlockSchema::expand($blockSchema);
+			$out[] = $block;
 		}
 		return $out;
 	}
@@ -706,7 +760,7 @@ class WebsiteApi extends Wire {
 	/* ---------------------------------------------------------------------------------- */
 
 	/**
-	 * The website's public globals, in order: [ { name, title, schema, data } ] (globalData())
+	 * The website's public globals, in order: [ { name, title, data } ] (globalData())
 	 *
 	 * @return array
 	 *
@@ -732,12 +786,13 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * A global: { name, title, schema, data }
+	 * A global: { name, title, data }, with `schema` when asked (showsSchema())
 	 *
-	 * `schema`: its fields `{ fields: [ … ] }`, groups expanded, as a block type's in blocks/
-	 * (BlockSchema::expand()). `data`: its values (json_data) through its schema, as a block's
-	 * `data` (BlockSchema::resolveValues()): every field of the schema, text in the request
-	 * language, page references, files. Both empty when the stored schema is invalid.
+	 * `data`: its values (json_data) through its schema, as a block's `data`
+	 * (BlockSchema::resolveValues()): every field of the schema, text in the request
+	 * language, page references, files. `schema`: its fields `{ fields: [ … ] }`, groups
+	 * expanded, as a block type's in blocks/ (BlockSchema::expand()). Both empty when the
+	 * stored schema is invalid.
 	 *
 	 * @param Page $global
 	 * @return array
@@ -753,7 +808,9 @@ class WebsiteApi extends Wire {
 		} catch(WebsiteRuleException) {
 			// An invalid stored schema: no values until a developer fixes it
 		}
-		return ['name' => $global->name, 'title' => $this->titleOf($global), 'schema' => BlockSchema::expand($schema), 'data' => (object) $data];
+		$out = ['name' => $global->name, 'title' => $this->titleOf($global), 'data' => (object) $data];
+		if($this->showsSchema()) $out['schema'] = BlockSchema::expand($schema);
+		return $out;
 	}
 
 	/**
@@ -768,7 +825,8 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * The website's block types: [ { name, title, schema } ]
+	 * The website's block types: [ { name, title } ], each with its `schema` when asked
+	 * (showsSchema())
 	 *
 	 * @return array
 	 *
@@ -780,7 +838,9 @@ class WebsiteApi extends Wire {
 		foreach($container->children() as $type) {
 			$schema = BlockSchema::schemaOf($type);
 			if($schema === null) continue;
-			$out[] = ['name' => $type->name, 'title' => $this->titleOf($type), 'schema' => BlockSchema::expand($schema)];
+			$entry = ['name' => $type->name, 'title' => $this->titleOf($type)];
+			if($this->showsSchema()) $entry['schema'] = BlockSchema::expand($schema);
+			$out[] = $entry;
 		}
 		return $out;
 	}
@@ -808,13 +868,14 @@ class WebsiteApi extends Wire {
 	 * Full URL of one of the website's endpoints, to click or fetch:
 	 * endpoint("menus/main") → https://cms.example.com/api/example/menus/main/
 	 *
-	 * Keeps the request's `lang` and `env` (dev mode), so following links stays in them.
+	 * Keeps the request's `lang`, `env` (dev mode) and `schema`, so following links stays in them.
 	 */
 	public function endpoint(string $path): string {
 		$url = rtrim($this->wire()->config->urls->httpRoot, '/') . '/' . ApiRouter::prefix . '/' . $this->website->name . '/' . trim($path, '/') . '/';
 		$query = [];
 		if($this->language && $this->wire()->input->get('lang') !== null) $query['lang'] = $this->language->name;
 		if($this->showsHidden()) $query['env'] = 'dev';
+		if($this->showsSchema()) $query['schema'] = 1;
 		return $query ? $url . '?' . http_build_query($query) : $url;
 	}
 
@@ -1132,7 +1193,8 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * Items of a collection, a page of them: { collection, total, start, limit, items }
+	 * Items of a collection, a page of them: { collection, total, start, limit, items }, with
+	 * `schema` (the items' fields, once for all of them) when asked (showsSchema())
 	 *
 	 * @param CollectionPage $collection
 	 * @param int $start
@@ -1145,13 +1207,15 @@ class WebsiteApi extends Wire {
 		$items = $template
 			? $this->publicChildren($collection, "template=$template, start=$start, limit=$limit") // collection's own sort
 			: $this->wire()->pages->newPageArray();
-		return [
+		$out = [
 			'collection' => ['name' => $collection->name, 'title' => $this->titleOf($collection), 'itemTemplate' => $template ? $template->name : null],
 			'total' => $items->getTotal(),
 			'start' => $start,
 			'limit' => $limit,
-			'items' => array_map(fn(Page $item) => $this->item($item), $items->getArray()),
+			'items' => array_map(fn(Page $item) => $this->item($item, false), $items->getArray()),
 		];
+		if($this->showsSchema()) $out['schema'] = $template ? $this->templateSchema($template, $this->ownFieldNames($template)) : ['fields' => []];
+		return $out;
 	}
 
 	/**
@@ -1163,19 +1227,28 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * A collection item: { id, name, template, title, modified, fields }
+	 * A collection item: { id, name, template, title, modified, data }, with `schema` when
+	 * asked (showsSchema()) and `$withSchema` (a list gives it once, not per item)
+	 *
+	 * `data`: the values of its fields (but title) keyed by name.
+	 *
+	 * @param Page $item
+	 * @param bool $withSchema
+	 * @return array
+	 *
 	 */
-	public function item(Page $item): array {
-		$names = [];
-		foreach($item->template->fieldgroup as $field) if(!in_array($field->name, self::pageOwnFields, true)) $names[] = $field->name;
-		return [
+	public function item(Page $item, bool $withSchema = true): array {
+		$names = $this->ownFieldNames($item->template);
+		$out = [
 			'id' => $item->id,
 			'name' => $item->name,
 			'template' => $item->template->name,
 			'title' => $this->titleOf($item),
 			'modified' => date('c', $item->modified),
-			'fields' => $this->fieldValues($item, $names),
+			'data' => $this->fieldValues($item, $names),
 		];
+		if($withSchema && $this->showsSchema()) $out['schema'] = $this->templateSchema($item->template, $names);
+		return $out;
 	}
 
 	/* ---------------------------------------------------------------------------------- */

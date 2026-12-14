@@ -55,7 +55,7 @@ Unmapped templates use `Default`. `Blocks` leaves out the page title when the fi
 
 When a website gets a new page template (e.g. `article`):
 
-1. Create `src/templates/Article.astro`. Read the template's fields from `page.fields`, and
+1. Create `src/templates/Article.astro`. Read the template's fields from `page.data`, and
    wrap it in `Layout` with the page's SEO:
 
    ```astro title="src/templates/Article.astro"
@@ -66,7 +66,7 @@ When a website gets a new page template (e.g. `article`):
    <Layout title={page.seo?.title || page.title} description={page.seo?.description} image={page.seo?.image}>
      <article>
        <h1>{page.title}</h1>
-       <time>{page.fields.date}</time>
+       <time>{page.data.date}</time>
      </article>
    </Layout>
    ```

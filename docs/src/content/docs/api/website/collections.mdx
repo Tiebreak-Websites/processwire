@@ -28,7 +28,7 @@ returned, in the collection's order.
 }
 ```
 
-`itemTemplate` is the template of its items: it decides their `fields`.
+`itemTemplate` is the template of its items: it decides the fields in their `data`.
 
 ### `GET /api/{website}/collections/{name}/`
 
@@ -50,7 +50,7 @@ returned, in the collection's order.
       "template": "faq_item",
       "title": "What is Example?",
       "modified": "2026-12-14T07:39:47+02:00",
-      "fields": { "body": "<p>A website to develop and test the CMS with.</p>" }
+      "data": { "body": "<p>A website to develop and test the CMS with.</p>" }
     }
   ]
 }
@@ -58,8 +58,10 @@ returned, in the collection's order.
 
 - `total` counts every public item; page through with `start` and `limit`. The SDK's
   `getCollection()` without `limit` fetches them all.
-- `fields`: the item template's fields besides `title`, in the shapes of the
-  [field kinds](/content/blocks/#field-kinds).
+- `data`: the values of the item template's fields besides `title`, by field name, in the
+  shapes of the [field kinds](/content/blocks/#field-kinds).
+- With `?schema=1` the response adds `schema`, the item template's fields
+  (`{ "fields": [ … ] }`, as a [block type's](/api/website/blocks/)), once for all items.
 - **404** `Collection not found`; **422** for an invalid `start` or `limit`
   (`{ "errors": { "limit": "Must be at least 1" } }`).
 

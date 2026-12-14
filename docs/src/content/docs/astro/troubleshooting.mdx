@@ -47,7 +47,7 @@ description: "Common problems when building a website front end, and what to che
 | `sync-up` answers 404 | WebsiteImport isn't installed, or (production) Modules → Refresh wasn't run after installing it |
 | `sync-up` answers 403 | `PW_API_KEY` missing, or its user isn't a superuser with the *developer* role |
 | `sync-up` fails on a large site | The server's request size or time limits ([Seeding](/astro/seeding/#on-production)) |
-| `sync-up` reports errors | Each is keyed by place, e.g. `page /about/.fields.body`: fix that JSON and run the dry run again |
+| `sync-up` reports errors | Each is keyed by place, e.g. `page /about/.fields.body` (that page's `data.body`): fix that JSON and run the dry run again |
 
 ## DDEV
 

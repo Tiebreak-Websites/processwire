@@ -246,6 +246,10 @@ class WebsiteImporter extends Wire {
 		$template = $this->wire()->templates->get('block');
 		foreach($byName[$this->defaultLanguage()] ?? [] as $name => $doc) {
 			$where = "block type $name";
+			if(!is_array($doc['schema'] ?? null)) {
+				$this->errors[$where] = 'No schema: the content was synced without ?schema=1 (npm run sync asks for it)';
+				continue;
+			}
 			$titles = [];
 			foreach($this->languages as $language) $titles[$language] = $byName[$language][$name]['title'] ?? null;
 			$page = $container->child("name=$name, include=all");
@@ -253,7 +257,7 @@ class WebsiteImporter extends Wire {
 			if($new) $page = $this->wire()->pages->newPage(['template' => $template, 'parent' => $container, 'name' => $name]);
 			$page->of(false);
 			$this->setText($page, 'title', $this->mergeText($titles, $this->inherits($template, 'title')));
-			$page->set('json_data', json_encode($doc['schema'] ?? ['fields' => []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+			$page->set('json_data', json_encode($doc['schema'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 			if($this->languageStatusSupported()) $this->activate($page);
 			if(!$this->save($page, $where)) return;
 			$this->blockTypes[$name] = $page;
@@ -298,7 +302,7 @@ class WebsiteImporter extends Wire {
 				$titles = $fields = [];
 				foreach($this->languages as $language) {
 					$titles[$language] = $itemsByName[$language][$itemName]['title'] ?? null;
-					$fields[$language] = (array) ($itemsByName[$language][$itemName]['fields'] ?? []);
+					$fields[$language] = $this->valuesOf($itemsByName[$language][$itemName] ?? []);
 				}
 				$data = [
 					'title' => $this->mergeText($titles, $this->inherits($itemTemplate, 'title')),
@@ -327,7 +331,7 @@ class WebsiteImporter extends Wire {
 		}
 		$fields = $this->wire()->fields;
 		$names = ['title'];
-		foreach($items as $item) foreach(array_keys((array) ($item['fields'] ?? [])) as $fieldName) $names[] = (string) $fieldName;
+		foreach($items as $item) foreach(array_keys($this->valuesOf($item)) as $fieldName) $names[] = (string) $fieldName;
 		$names = array_values(array_unique($names));
 		$missing = array_values(array_filter($names, fn($n) => !$fields->get($n)));
 		if(count($missing)) {
@@ -383,7 +387,7 @@ class WebsiteImporter extends Wire {
 			$titles = $fields = [];
 			foreach($this->languages as $language) {
 				$titles[$language] = $byId[$language][$id]['title'] ?? null;
-				$fields[$language] = (array) ($byId[$language][$id]['fields'] ?? []);
+				$fields[$language] = $this->valuesOf($byId[$language][$id] ?? []);
 			}
 			$data = [
 				'title' => $this->mergeText($titles, $this->inherits($template, 'title')),
@@ -434,6 +438,18 @@ class WebsiteImporter extends Wire {
 		if(is_array($image) && !empty($image['url']) && $seo->template->hasField('image')) {
 			$this->addFile($seo, 'image', $image, "$where.seo.image", true);
 		}
+	}
+
+	/**
+	 * A page's or collection item's own field values in the website API's format: `data`
+	 * (`fields` in content synced before the API renamed it)
+	 *
+	 * @param array $doc
+	 * @return array
+	 *
+	 */
+	protected function valuesOf(array $doc): array {
+		return (array) ($doc['data'] ?? $doc['fields'] ?? []);
 	}
 
 	/**
@@ -698,6 +714,10 @@ class WebsiteImporter extends Wire {
 		$template = $this->wire()->templates->get('global');
 		foreach($byName[$this->defaultLanguage()] as $name => $doc) {
 			$where = "global $name";
+			if(!is_array($doc['schema'] ?? null)) {
+				$this->errors[$where] = 'No schema: the content was synced without ?schema=1 (npm run sync asks for it)';
+				continue;
+			}
 			$titles = [];
 			foreach($this->languages as $language) $titles[$language] = $byName[$language][$name]['title'] ?? null;
 			if(($titles[$this->defaultLanguage()] ?? '') === '') $titles[$this->defaultLanguage()] = ucfirst($name);
@@ -710,7 +730,7 @@ class WebsiteImporter extends Wire {
 			if($new) $page = $this->wire()->pages->newPage(['template' => $template, 'parent' => $container, 'name' => $name]);
 			$page->of(false);
 			$this->setText($page, 'title', $this->mergeText($titles, $this->inherits($template, 'title')));
-			$schema = is_array($doc['schema'] ?? null) ? $doc['schema'] : ['fields' => []];
+			$schema = $doc['schema'];
 			$page->set('json_schema', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 			if($this->languageStatusSupported()) {
 				foreach($this->languageStatus($byName, $name) as $language => $on) {
