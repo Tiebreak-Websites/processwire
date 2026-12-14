@@ -20,6 +20,7 @@ import { useCurrentWebsite } from "@/lib/cms"
 import { copyFromDefault } from "@/lib/copy-language"
 import { cn } from "@/lib/utils"
 import {
+  DEFAULT_INACTIVE,
   languagesQueryOptions,
   pw,
   pwKeys,
@@ -126,19 +127,18 @@ export function PageEditor({
   const createTemplate = create?.template
   const excluded = (exclude ?? []).join(",")
   const set: FieldSet = useMemo(() => {
-    const skip = new Set(excluded ? excluded.split(",") : [])
+    // default_inactive is the default language in the sidebar's "Active languages", not a form field
+    const skip = new Set([DEFAULT_INACTIVE, ...(excluded ? excluded.split(",") : [])])
     const base = page
       ? page.schema
       : {
           order: createTemplate!.order,
           fields: Object.fromEntries(Object.entries(createTemplate!.fields).map(([name, f]) => [name, withCreateAccess(f, me)])),
         }
-    return skip.size
-      ? {
-          order: base.order.filter((name) => !skip.has(name)),
-          fields: base.fields,
-        }
-      : base
+    return {
+      order: base.order.filter((name) => !skip.has(name)),
+      fields: base.fields,
+    }
   }, [page, createTemplate, me, excluded])
 
   const initial: Values = useMemo(() => {

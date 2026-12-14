@@ -15,6 +15,7 @@ return [
 	'icon' => 'file-pdf-o',
 	'fields' => [
 		'title',
+		'default_inactive',
 		'summary' => ['description' => 'A short introduction, shown in the list of documents.'],
 		'body' => ['label' => 'Text'],
 		'pdf' => ['label' => 'PDF version', 'description' => 'Optional: offered for download next to the text.'],

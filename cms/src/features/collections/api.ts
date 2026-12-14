@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import type { Collection } from "@/lib/cms"
-import { pw } from "@/lib/pw"
+import { DEFAULT_INACTIVE, pw } from "@/lib/pw"
 
 /**
  * A collection's items, read with JsonApi: children of the collection page using its item
@@ -21,7 +21,12 @@ export const itemSearchSchema = z.object({
   page: z.number().int().min(1).catch(1).default(1),
   q: z.string().catch("").default(""),
   /** JsonApi sort ("-date"); empty = the collection's default */
-  sort: z.string().regex(/^-?[a-z_][a-z0-9_]*$/i).or(z.literal("")).catch("").default(""),
+  sort: z
+    .string()
+    .regex(/^-?[a-z_][a-z0-9_]*$/i)
+    .or(z.literal(""))
+    .catch("")
+    .default(""),
 })
 export type ItemSearch = z.infer<typeof itemSearchSchema>
 export const itemSearchDefaults: ItemSearch = { page: 1, q: "", sort: "" }
@@ -37,18 +42,21 @@ export const itemsQueryOptions = (collection: Collection, search: ItemSearch) =>
           status: "all",
           q: search.q || undefined,
           sort: search.sort || collection.sort || "sort",
-          fields: collection.columns.filter((c) => c !== "title").join(",") || undefined,
+          // default_inactive: the Inactive badge in the default language (languageStatus has the others)
+          fields: [...collection.columns.filter((c) => c !== "title"), DEFAULT_INACTIVE].join(","),
           start: (search.page - 1) * PAGE_SIZE,
           limit: PAGE_SIZE,
         },
-        pw.listSchema
+        pw.listSchema,
       ),
   })
 
-const collectionPageSchema = z.object({
-  id: z.number(),
-  access: z.object({ addChildren: z.boolean(), edit: z.boolean() }).loose(),
-}).loose()
+const collectionPageSchema = z
+  .object({
+    id: z.number(),
+    access: z.object({ addChildren: z.boolean(), edit: z.boolean() }).loose(),
+  })
+  .loose()
 
 /** The collection page itself (for "may add items") */
 export const collectionPageQueryOptions = (id: number) =>

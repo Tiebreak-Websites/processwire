@@ -87,6 +87,14 @@ every field.
   language than the default is a primary badge, the default an outline one. Forms that
   always write the default language (Quick edit, New page: a plain title) show the default
   language, whatever the switch says.
+- **A page inactive in the language being edited** gets a warning badge ("Inactive",
+  orange: light fill, orange border and text, alert icon; the language in its tooltip) next to the language badge (`PageHeader page`,
+  `InactiveLanguage`), and in its row of the page list, a menu's items, a collection's items and the documents list
+  (Status column).
+- **Active languages** (`ActiveLanguages`: page sidebar; a submenu of a menu item's row menu, like Move): a checkbox per language. The default language's is the
+  page's `default_inactive` field (ProcessWire has no Active status for it), so a page can be
+  on the website in Spanish only; it is never shown in the page form. Published still applies
+  to every language. The home page can't be turned off in the default language.
 - Multi-language fields (text, textarea, rich text, file descriptions, block text) show the
   value in that language. An empty translation shows the default language's text under the
   field in small muted text, as a hint; it is never copied into the field on its own. Whether

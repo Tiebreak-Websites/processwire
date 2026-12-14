@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router"
 import { IconDots, IconHome, IconPencilBolt, IconTrash } from "@tabler/icons-react"
 
 import { DeletePageDialog } from "@/components/delete-page-dialog"
+import { InactiveLanguage } from "@/components/editing-language"
 import { PageStatusMenuItems, hasStatusItems } from "@/components/page-status-menu"
 import { SortableTree } from "@/components/sortable-tree"
 import { Badge } from "@/components/ui/badge"
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Website } from "@/lib/cms"
-import { descendantsQueryOptions, type PageListItem } from "@/lib/pw"
+import { DEFAULT_INACTIVE, descendantsQueryOptions, type PageListItem } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import { isHomePage, useTemplateIcons, websiteUrl } from "./api"
@@ -44,7 +45,8 @@ export function PageTree({
 }) {
   const [deleting, setDeleting] = useState<PageListItem | null>(null)
   const [editing, setEditing] = useState<PageListItem | null>(null)
-  const { data, isPending, isError } = useQuery(descendantsQueryOptions(root.id))
+  // default_inactive: the Inactive badge in the default language (languageStatus has the others)
+  const { data, isPending, isError } = useQuery(descendantsQueryOptions(root.id, { fields: DEFAULT_INACTIVE }))
   const site = website.name
   // The home page always comes first
   const items = useMemo(() => (data ?? []).map((page) => (isHomePage(page, root) ? { ...page, sort: -1 } : page)), [data, root])
@@ -102,6 +104,7 @@ export function PageTree({
         {trail && trail.length > 0 && <span className="text-muted-foreground hidden truncate text-xs md:inline">in {trail.join(" › ")}</span>}
         <span className="text-muted-foreground hidden truncate text-xs sm:inline">{url}</span>
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          <InactiveLanguage page={page} />
           {!page.published && <Badge variant="outline">Unpublished</Badge>}
           {page.hidden && <Badge variant="secondary">Hidden</Badge>}
           <span className="text-muted-foreground hidden text-xs md:inline">{labels[page.template] ?? page.template}</span>

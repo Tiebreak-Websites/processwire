@@ -1,5 +1,5 @@
 /** Fields shown in the menu tree (menu_item template: link_page, link_url, new_tab) */
-export const MENU_ITEM_FIELDS = "link_page,link_url,new_tab"
+export const MENU_ITEM_FIELDS = "link_page,link_url,new_tab,default_inactive"
 
 type Obj = Record<string, unknown>
 

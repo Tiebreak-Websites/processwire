@@ -17,6 +17,9 @@ class Websites extends Wire {
 	const roleAdmin = 'website-admin';
 	const roleEditor = 'website-editor';
 
+	/** The default language's "Active" status: checked = inactive (see addDefaultInactive()) */
+	const defaultInactiveField = 'default_inactive';
+
 	/**
 	 * Templates of the website structure (not offered as page or item templates)
 	 */
@@ -159,6 +162,26 @@ class Websites extends Wire {
 		}
 		ksort($out);
 		return $out;
+	}
+
+	/**
+	 * Add the default_inactive field (the default language's "Active" status) to a template,
+	 * after its title: content templates and documents have it (idempotent)
+	 */
+	public function addDefaultInactive(Template $template): void {
+		$field = $this->wire()->fields->get(self::defaultInactiveField);
+		if(!$field || $template->hasField($field)) return;
+		$fieldgroup = $template->fieldgroup;
+		$title = $fieldgroup->getField('title');
+		$title ? $fieldgroup->insertAfter($field, $title) : $fieldgroup->prepend($field);
+		$fieldgroup->save();
+	}
+
+	/**
+	 * Is the page inactive in the install's default language (its default_inactive field)?
+	 */
+	public static function inactiveInDefault(Page $page): bool {
+		return $page->template && $page->template->hasField(self::defaultInactiveField) && (int) $page->getUnformatted(self::defaultInactiveField) === 1;
 	}
 
 	/**

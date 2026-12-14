@@ -42,8 +42,8 @@ class WebsiteApi extends Wire {
 	/** Top-level endpoints not linked from the website index: route needs ?path, common repeats the website */
 	const indexSkip = ['route', 'common'];
 
-	/** Fields of a page that the API returns on their own, not in `fields` */
-	const pageOwnFields = ['title', 'blocks', 'seo'];
+	/** Fields of a page that the API returns on their own, not in `fields`, or not at all (default_inactive) */
+	const pageOwnFields = ['title', 'blocks', 'seo', Websites::defaultInactiveField];
 
 	public function __construct(WebsitePage $website) {
 		parent::__construct();
@@ -234,13 +234,15 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * Is the page active in the current language? Core LanguageSupportPageNames status, as in
-	 * Page::viewable($language): always for the install's default language; repeater items
-	 * have their page's status.
+	 * Is the page active in a language (default: the current one)? Core LanguageSupportPageNames
+	 * status, as in Page::viewable($language); in the install's default language, unless its
+	 * default_inactive field is checked (Websites::inactiveInDefault()). Repeater items have
+	 * their page's status.
 	 */
-	public function isActiveInLanguage(Page $page): bool {
-		$language = $this->language;
-		if(!$language || $language->isDefault()) return true;
+	public function isActiveInLanguage(Page $page, ?Language $language = null): bool {
+		$language ??= $this->language;
+		if(!$language) return true;
+		if($language->isDefault()) return !Websites::inactiveInDefault($page);
 		if(!$this->wire()->modules->isInstalled('LanguageSupportPageNames')) return true;
 		$status = (int) $page->get("status$language->id");
 		return $status > 0 && $status < Page::statusUnpublished;
@@ -309,7 +311,8 @@ class WebsiteApi extends Wire {
 	 * hidden and active in the current language (as in the routes: such a page hides its
 	 * subtree; hidden ones are allowed when showsHidden()), not in the trash, in this website.
 	 * Lists get the language rule from core: in a language other than the install's default,
-	 * find() and children() leave out pages inactive in it (LanguageSupportPageNames).
+	 * find() and children() leave out pages inactive in it (LanguageSupportPageNames); in the
+	 * default language, publicChildren() leaves out pages with default_inactive checked.
 	 */
 	public function isPublic(Page $page): bool {
 		if(!$page->id || $page->isTrash()) return false;
@@ -332,6 +335,10 @@ class WebsiteApi extends Wire {
 	 */
 	protected function publicChildren(Page $parent, string $selector = ''): PageArray {
 		if($this->showsHidden()) $selector = trim("$selector, include=hidden", ', ');
+		// Inactive in the default language (core leaves out pages inactive in the others)
+		if($this->language && $this->language->isDefault() && $this->wire()->fields->get(Websites::defaultInactiveField)) {
+			$selector = trim("$selector, " . Websites::defaultInactiveField . "!=1", ', ');
+		}
 		return $parent->children($selector);
 	}
 
@@ -479,14 +486,16 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * Paths of a page in every language of the website: { language: path }
+	 * Paths of a page in the languages of the website it is active in: { language: path }
 	 */
 	public function paths(Page $page): array {
 		$out = [];
 		$languages = $this->wire()->languages;
 		foreach($this->website->languageNames() as $name) {
 			$language = $languages ? $languages->get($name) : null;
-			$out[$name] = $this->path($page, $language && $language->id ? $language : null);
+			$language = $language && $language->id ? $language : null;
+			if($language && !$this->isActiveInLanguage($page, $language)) continue;
+			$out[$name] = $this->path($page, $language);
 		}
 		return $out;
 	}
@@ -603,7 +612,7 @@ class WebsiteApi extends Wire {
 	public function page(Page $page): array {
 		$names = [];
 		foreach($page->template->fieldgroup as $field) {
-			if(!in_array($field->name, self::pageOwnFields, true)) $names[] = $field->name;
+			if($field->name !== 'title' && $field->name !== Websites::defaultInactiveField) $names[] = $field->name;
 		}
 		return $this->route($page) + [
 			'seo' => $this->seo($page),
@@ -1157,7 +1166,7 @@ class WebsiteApi extends Wire {
 	 */
 	public function item(Page $item): array {
 		$names = [];
-		foreach($item->template->fieldgroup as $field) if($field->name !== 'title') $names[] = $field->name;
+		foreach($item->template->fieldgroup as $field) if(!in_array($field->name, self::pageOwnFields, true)) $names[] = $field->name;
 		return [
 			'id' => $item->id,
 			'name' => $item->name,

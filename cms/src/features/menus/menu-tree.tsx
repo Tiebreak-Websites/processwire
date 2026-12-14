@@ -2,7 +2,9 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { IconDots, IconExternalLink, IconMenu2, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
 
+import { ActiveLanguages } from "@/components/active-languages"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
+import { InactiveLanguage } from "@/components/editing-language"
 import { MoveMenu } from "@/components/move-menu"
 import { PageStatusMenuItems } from "@/components/page-status-menu"
 import { SortableTree } from "@/components/sortable-tree"
@@ -21,8 +23,9 @@ import { MenuItemDialog, type MenuItemTarget } from "./menu-item-dialog"
 /**
  * A menu's items as a tree (submenus indented). Drag an item by its handle to reorder it or
  * put it into another item (a submenu), or use Move in its menu. Items are added and edited
- * in a dialog with the item template's fields. Publish / Unpublish and Hide / Unhide in its
- * menu are saved right away.
+ * in a dialog with the item template's fields. Publish / Unpublish, Hide / Unhide and Active
+ * languages (a submenu, like Move) in its menu are saved right away. An item inactive in the language being edited
+ * gets a warning badge (left out of the menu in that language, with its submenu).
  */
 export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; title: string }; languages: string[]; canAdd: boolean }) {
   const [dialog, setDialog] = useState<MenuItemTarget | null>(null)
@@ -82,6 +85,7 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
                 <span className="text-destructive text-xs">No link</span>
               )}
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                <InactiveLanguage page={item} />
                 {!item.published && <Badge variant="outline">Unpublished</Badge>}
                 {item.hidden && <Badge variant="secondary">Hidden</Badge>}
                 {external && <Badge variant="secondary">External</Badge>}
@@ -101,6 +105,7 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
                       </DropdownMenuItem>
                     )}
                     <PageStatusMenuItems page={item} />
+                    <ActiveLanguages page={item} submenu />
                     <MoveMenu move={actions} intoLabel="Into the item above" outLabel="Out of its submenu" />
                     {item.access.delete && (
                       <>

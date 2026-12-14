@@ -33,7 +33,7 @@ function EditDocument() {
 
   return (
     <>
-      <PageHeader title={page.title} description="Documents" language />
+      <PageHeader title={page.title} description="Documents" language page={page} />
       <EditLayout
         sidebar={
           <PageSidebar

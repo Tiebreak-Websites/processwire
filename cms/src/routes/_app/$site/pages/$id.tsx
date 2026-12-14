@@ -38,6 +38,7 @@ function EditPage() {
       <PageHeader
         title={page.title}
         language
+        page={page}
         description={
           <span className="flex items-center gap-1.5">
             {isHomePage(page, root) && <IconHome className="size-4" aria-label="Home page" />}

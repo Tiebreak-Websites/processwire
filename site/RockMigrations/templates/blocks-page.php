@@ -13,6 +13,7 @@ return [
 	'icon' => 'cubes',
 	'fields' => [
 		'title',
+		'default_inactive',
 		'blocks',
 		'tab_seo',
 		'seo',

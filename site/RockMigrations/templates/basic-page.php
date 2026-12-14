@@ -13,6 +13,7 @@ return [
 	'icon' => 'file-text-o',
 	'fields' => [
 		'title',
+		'default_inactive',
 		'body' => ['label' => 'Text'],
 		'tab_seo',
 		'seo',

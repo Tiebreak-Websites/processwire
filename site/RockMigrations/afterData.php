@@ -88,6 +88,14 @@ foreach (wire()->languages ?? [] as $language) {
 	}
 }
 
+// The default language's "Active" status (default_inactive) on every content template: page and
+// collection item templates made in the admin too. New ones get it when they are added
+// (site/hooks/websites/default-inactive-field.php)
+foreach (array_keys(Websites::instance()->contentTemplates()) as $name) {
+	$template = wire()->templates->get($name);
+	if ($template) Websites::instance()->addDefaultInactive($template);
+}
+
 // The websites field on every user template
 foreach (wire()->config->userTemplateIDs as $id) {
 	$template = wire()->templates->get((int) $id);

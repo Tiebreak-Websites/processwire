@@ -33,7 +33,7 @@ function EditItem() {
 
   return (
     <>
-      <PageHeader title={page.title} description={collection.title} language />
+      <PageHeader title={page.title} description={collection.title} language page={page} />
       <EditLayout
         sidebar={
           <PageSidebar

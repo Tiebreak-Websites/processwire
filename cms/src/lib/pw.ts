@@ -279,6 +279,8 @@ export const pageListItemSchema = z
     parentId: z.number(),
     published: z.boolean(),
     hidden: z.boolean(),
+    /** Languages the page is active in ({ default: true, es: false }); null without per-language status */
+    languageStatus: z.record(z.string(), z.boolean()).nullable().optional(),
     modified: z.string(),
     created: z.string().optional(),
     createdBy: userRefSchema,
@@ -309,6 +311,26 @@ const indexSchema = z
   .loose()
 /** A language: `id` for page references that select languages (a block's Show in) */
 export type Language = { id?: number; name: string; title: string; default: boolean }
+
+/**
+ * The default language's "Active" status, which ProcessWire doesn't have: a checkbox field on
+ * page and collection item templates, checked = not on the website in the install's default
+ * language (Published still applies). Shown as the default language in "Active languages",
+ * never in the page form.
+ */
+export const DEFAULT_INACTIVE = "default_inactive"
+
+/**
+ * Is the page active in a language? Other languages: `languageStatus`; the install's default:
+ * its `default_inactive` field. null: unknown (no per-language status; a template without the field)
+ */
+export function activeInLanguage(
+  page: { languageStatus?: Record<string, boolean> | null; fields?: Record<string, unknown> },
+  language: Language,
+): boolean | null {
+  if (language.default) return page.fields && DEFAULT_INACTIVE in page.fields ? !page.fields[DEFAULT_INACTIVE] : null
+  return page.languageStatus?.[language.name] ?? null
+}
 
 const uploadSchema = z.object({ field: z.string(), value: z.unknown() })
 

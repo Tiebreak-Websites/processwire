@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 
-import { EditingLanguage } from "@/components/editing-language"
+import { EditingLanguage, InactiveLanguage } from "@/components/editing-language"
 import { PageEditor } from "@/components/page-editor"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -9,7 +9,11 @@ import { pageWithSchemaQueryOptions, pwKeys, templateSchemaQueryOptions } from "
 
 export type MenuItemTarget = { edit: number } | { parent: number; parentTitle: string }
 
-/** Add or edit a menu item in a dialog, with the page editor (the item template's fields). */
+/**
+ * Add or edit a menu item in a dialog, with the page editor (the item template's fields).
+ * Editing: a warning badge when the item is inactive in the language being edited (Active
+ * languages: the row's menu, MenuTree).
+ */
 export function MenuItemDialog({ target, languages, onClose }: { target: MenuItemTarget | null; languages: string[]; onClose: () => void }) {
   const editId = target && "edit" in target ? target.edit : null
   const page = useQuery({ ...pageWithSchemaQueryOptions(editId ?? 0), enabled: editId !== null })
@@ -23,6 +27,7 @@ export function MenuItemDialog({ target, languages, onClose }: { target: MenuIte
           <div className="flex flex-wrap items-center gap-2">
             <DialogTitle>{editId !== null ? "Edit menu item" : "Add menu item"}</DialogTitle>
             <EditingLanguage />
+            {page.data && <InactiveLanguage page={page.data} />}
           </div>
           {target && "parent" in target && <DialogDescription>In {target.parentTitle}.</DialogDescription>}
         </DialogHeader>

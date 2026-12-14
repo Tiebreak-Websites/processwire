@@ -2,6 +2,7 @@ import type { ComponentPropsWithRef, ComponentType } from "react"
 import { IconDots, IconPencil, IconTrash } from "@tabler/icons-react"
 
 import { columnHelper } from "@/components/data-table"
+import { InactiveLanguage } from "@/components/editing-language"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { PageStatusMenuItems } from "@/components/page-status-menu"
@@ -97,6 +98,7 @@ export function itemColumns({
         <div className="flex gap-1">
           {row.original.published ? <Badge>Published</Badge> : <Badge variant="outline">Unpublished</Badge>}
           {row.original.hidden && <Badge variant="secondary">Hidden</Badge>}
+          <InactiveLanguage page={row.original} />
         </div>
       ),
     }),
