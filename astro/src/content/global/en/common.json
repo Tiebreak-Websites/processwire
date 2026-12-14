@@ -17,7 +17,8 @@
       }
     ],
     "settings": {
-      "accent_color": ""
+      "accent_color": "",
+      "dashboard_hidden": []
     }
   },
   "static-paths": "https://processwire.ddev.site/api/example/static-paths/?lang=default"

@@ -11,7 +11,7 @@
   },
   "parentId": null,
   "depth": 0,
-  "modified": "2026-12-11T16:08:22+02:00",
+  "modified": "2026-12-14T07:47:18+02:00",
   "link": "https://example.com/basic-page/",
   "api": "https://processwire.ddev.site/api/example/pages/1146/?lang=default",
   "seo": {
@@ -20,7 +20,15 @@
     "image": null
   },
   "fields": {
-    "body": "<p>This page shows the basic page template: a title and rich text. For terms, privacy policies and other documents with a PDF version, see the documents.</p>"
+    "body": "<p>This page shows the basic page template: a title and rich text. For terms, privacy policies and other documents with a PDF version, see the documents.</p>",
+    "seo": {
+      "id": 1147,
+      "fields": {
+        "title": "",
+        "summary": "",
+        "image": null
+      }
+    }
   },
   "blocks": []
 }

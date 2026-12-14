@@ -14,7 +14,7 @@
       "name": "what-is-example",
       "template": "faq_item",
       "title": "What is Example?",
-      "modified": "2026-12-09T07:10:08+02:00",
+      "modified": "2026-12-14T07:39:47+02:00",
       "fields": {
         "body": "<p>A website to develop and test the CMS with.</p>"
       }
@@ -24,7 +24,7 @@
       "name": "who-can-edit",
       "template": "faq_item",
       "title": "Who can edit it?",
-      "modified": "2026-12-08T15:41:08+02:00",
+      "modified": "2026-12-11T16:08:46+02:00",
       "fields": {
         "body": "<p>example-admin and example-editor, and superusers.</p>"
       }
@@ -34,7 +34,7 @@
       "name": "how-are-pages-built",
       "template": "faq_item",
       "title": "How are pages built?",
-      "modified": "2026-12-09T07:12:09+02:00",
+      "modified": "2026-12-11T16:08:46+02:00",
       "fields": {
         "body": "<p>From blocks: each block type is defined per website.</p>"
       }

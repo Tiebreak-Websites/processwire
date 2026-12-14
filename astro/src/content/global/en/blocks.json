@@ -13,15 +13,21 @@
             "multilanguage": true
           },
           {
+            "name": "text",
+            "kind": "textarea",
+            "label": "Text",
+            "multilanguage": true
+          },
+          {
             "name": "tab_media",
             "kind": "tab",
             "label": "Media"
           },
           {
-            "name": "text",
-            "kind": "textarea",
-            "label": "Text",
-            "multilanguage": true
+            "name": "image",
+            "kind": "image",
+            "label": "Image",
+            "maxFiles": 1
           },
           {
             "name": "button",
@@ -56,12 +62,6 @@
                 "label": "Open in new tab"
               }
             ]
-          },
-          {
-            "name": "image",
-            "kind": "image",
-            "label": "Image",
-            "maxFiles": 1
           }
         ]
       }

@@ -11,7 +11,7 @@
   },
   "parentId": null,
   "depth": 0,
-  "modified": "2026-12-08T15:41:08+02:00",
+  "modified": "2026-12-11T16:08:46+02:00",
   "link": "https://example.com/contact/",
   "api": "https://processwire.ddev.site/api/example/pages/1058/?lang=es",
   "seo": {
@@ -19,21 +19,75 @@
     "description": "",
     "image": null
   },
-  "fields": {},
+  "fields": {
+    "blocks": [
+      {
+        "id": 2419,
+        "published": true,
+        "fields": {
+          "block": {
+            "id": 1044,
+            "name": "hero",
+            "title": "Hero",
+            "path": "/example/blocks/hero/",
+            "template": "block",
+            "parentId": 1043,
+            "published": true,
+            "hidden": false,
+            "languageStatus": {
+              "default": true,
+              "es": true
+            },
+            "locked": false,
+            "created": "2026-12-08T13:30:09+02:00",
+            "modified": "2026-12-11T16:08:46+02:00",
+            "publishedAt": "2026-12-08T13:30:09+02:00",
+            "createdBy": null,
+            "modifiedBy": null,
+            "sort": 0,
+            "numChildren": 0,
+            "access": {
+              "edit": false,
+              "publish": false,
+              "delete": false,
+              "move": false,
+              "addChildren": false
+            },
+            "fields": {
+              "title": "Hero",
+              "json_data": "{\"fields\":[{\"name\":\"headline\",\"kind\":\"text\",\"label\":\"Headline\",\"required\":true,\"multilanguage\":true},{\"name\":\"text\",\"kind\":\"textarea\",\"label\":\"Text\",\"multilanguage\":true},{\"name\":\"tab_media\",\"kind\":\"tab\",\"label\":\"Media\"},{\"name\":\"image\",\"kind\":\"image\",\"label\":\"Image\",\"maxFiles\":1},{\"name\":\"button\",\"kind\":\"group\",\"label\":\"Button\",\"field\":\"button\"}]}"
+            }
+          },
+          "json_data": "{\"headline\":{\"default\":\"Contact us\"}}",
+          "images": [],
+          "files": [],
+          "languages": []
+        }
+      }
+    ],
+    "seo": {
+      "id": 1124,
+      "fields": {
+        "title": "",
+        "summary": "",
+        "image": null
+      }
+    }
+  },
   "blocks": [
     {
-      "id": 1186,
+      "id": 2419,
       "type": "hero",
       "data": {
         "headline": "Contact us",
         "text": "",
+        "image": null,
         "button": {
           "title": "",
           "link_page": null,
           "link_url": null,
           "new_tab": false
-        },
-        "image": null
+        }
       }
     }
   ]

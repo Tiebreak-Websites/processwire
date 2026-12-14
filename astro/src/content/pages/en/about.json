@@ -11,7 +11,7 @@
   },
   "parentId": null,
   "depth": 0,
-  "modified": "2026-12-09T10:49:57+02:00",
+  "modified": "2026-12-14T07:32:27+02:00",
   "link": "https://example.com/about/",
   "api": "https://processwire.ddev.site/api/example/pages/1054/?lang=default",
   "seo": {
@@ -19,10 +19,64 @@
     "description": "About the Example website.",
     "image": null
   },
-  "fields": {},
+  "fields": {
+    "blocks": [
+      {
+        "id": 2417,
+        "published": true,
+        "fields": {
+          "block": {
+            "id": 1045,
+            "name": "text",
+            "title": "Text",
+            "path": "/example/blocks/text/",
+            "template": "block",
+            "parentId": 1043,
+            "published": true,
+            "hidden": false,
+            "languageStatus": {
+              "default": true,
+              "es": true
+            },
+            "locked": false,
+            "created": "2026-12-08T13:30:09+02:00",
+            "modified": "2026-12-11T16:08:46+02:00",
+            "publishedAt": "2026-12-08T13:30:09+02:00",
+            "createdBy": null,
+            "modifiedBy": null,
+            "sort": 1,
+            "numChildren": 0,
+            "access": {
+              "edit": false,
+              "publish": false,
+              "delete": false,
+              "move": false,
+              "addChildren": false
+            },
+            "fields": {
+              "title": "Text",
+              "json_data": "{\"fields\":[{\"name\":\"body\",\"kind\":\"richtext\",\"label\":\"Text\",\"required\":true,\"multilanguage\":true}]}"
+            }
+          },
+          "json_data": "{\"body\":{\"default\":\"<p>Example is the test website of the CMS.</p>\"}}",
+          "images": [],
+          "files": [],
+          "languages": []
+        }
+      }
+    ],
+    "seo": {
+      "id": 1117,
+      "fields": {
+        "title": "",
+        "summary": "About the Example website.",
+        "image": null
+      }
+    }
+  },
   "blocks": [
     {
-      "id": 1184,
+      "id": 2417,
       "type": "text",
       "data": {
         "body": "<p>Example is the test website of the CMS.</p>"

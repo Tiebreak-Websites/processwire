@@ -1,0 +1,63 @@
+{
+  "sort": 0,
+  "name": "company-info",
+  "title": "Company info",
+  "schema": {
+    "fields": [
+      {
+        "name": "phone",
+        "kind": "text",
+        "label": "Phone",
+        "multilanguage": false
+      },
+      {
+        "name": "tagline",
+        "kind": "text",
+        "label": "Tagline",
+        "required": true,
+        "multilanguage": true
+      },
+      {
+        "name": "links",
+        "kind": "repeater",
+        "label": "Links",
+        "fields": [
+          {
+            "name": "label",
+            "kind": "text",
+            "label": "Label",
+            "multilanguage": true
+          }
+        ]
+      },
+      {
+        "name": "logo",
+        "kind": "image",
+        "label": "Logo",
+        "maxFiles": 1
+      }
+    ]
+  },
+  "data": {
+    "phone": "555",
+    "tagline": "Hola",
+    "links": [],
+    "logo": {
+      "url": "/images/cms/0/02/259/zz-logo.png",
+      "basename": "zz-logo.png",
+      "description": "",
+      "tags": [],
+      "ext": "png",
+      "filesize": 91,
+      "modified": "2026-12-11T17:02:04+02:00",
+      "width": 10,
+      "height": 10,
+      "focus": {
+        "top": 50,
+        "left": 50,
+        "zoom": 0
+      },
+      "variations": {}
+    }
+  }
+}

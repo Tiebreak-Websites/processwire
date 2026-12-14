@@ -11,7 +11,7 @@
   },
   "parentId": null,
   "depth": 0,
-  "modified": "2026-12-09T11:18:38+02:00",
+  "modified": "2026-12-14T07:35:48+02:00",
   "link": "https://example.com/",
   "api": "https://processwire.ddev.site/api/example/pages/1052/?lang=default",
   "seo": {
@@ -19,14 +19,189 @@
     "description": "The Example website of the CMS.",
     "image": null
   },
-  "fields": {},
+  "fields": {
+    "blocks": [
+      {
+        "id": 2414,
+        "published": true,
+        "fields": {
+          "block": {
+            "id": 1044,
+            "name": "hero",
+            "title": "Hero",
+            "path": "/example/blocks/hero/",
+            "template": "block",
+            "parentId": 1043,
+            "published": true,
+            "hidden": false,
+            "languageStatus": {
+              "default": true,
+              "es": true
+            },
+            "locked": false,
+            "created": "2026-12-08T13:30:09+02:00",
+            "modified": "2026-12-11T16:08:46+02:00",
+            "publishedAt": "2026-12-08T13:30:09+02:00",
+            "createdBy": null,
+            "modifiedBy": null,
+            "sort": 0,
+            "numChildren": 0,
+            "access": {
+              "edit": false,
+              "publish": false,
+              "delete": false,
+              "move": false,
+              "addChildren": false
+            },
+            "fields": {
+              "title": "Hero",
+              "json_data": "{\"fields\":[{\"name\":\"headline\",\"kind\":\"text\",\"label\":\"Headline\",\"required\":true,\"multilanguage\":true},{\"name\":\"text\",\"kind\":\"textarea\",\"label\":\"Text\",\"multilanguage\":true},{\"name\":\"tab_media\",\"kind\":\"tab\",\"label\":\"Media\"},{\"name\":\"image\",\"kind\":\"image\",\"label\":\"Image\",\"maxFiles\":1},{\"name\":\"button\",\"kind\":\"group\",\"label\":\"Button\",\"field\":\"button\"}]}"
+            }
+          },
+          "json_data": "{\"headline\":{\"default\":\"Welcome to Example\"},\"text\":{\"default\":\"A website built from blocks\"},\"image\":\"example-hero.png\",\"button\":{\"title\":{\"default\":\"About us\"},\"link_page\":1054}}",
+          "images": [
+            {
+              "url": "/images/cms/0/02/414/example-hero.png",
+              "basename": "example-hero.png",
+              "description": "",
+              "tags": [],
+              "ext": "png",
+              "filesize": 3785,
+              "modified": "2026-12-11T18:42:23+02:00",
+              "width": 1200,
+              "height": 600,
+              "focus": {
+                "top": 50,
+                "left": 50,
+                "zoom": 0
+              },
+              "variations": {}
+            }
+          ],
+          "files": [],
+          "languages": []
+        }
+      },
+      {
+        "id": 2415,
+        "published": true,
+        "fields": {
+          "block": {
+            "id": 1047,
+            "name": "cards",
+            "title": "Cards",
+            "path": "/example/blocks/cards/",
+            "template": "block",
+            "parentId": 1043,
+            "published": true,
+            "hidden": false,
+            "languageStatus": {
+              "default": true,
+              "es": true
+            },
+            "locked": false,
+            "created": "2026-12-08T13:30:09+02:00",
+            "modified": "2026-12-11T16:08:46+02:00",
+            "publishedAt": "2026-12-08T13:30:09+02:00",
+            "createdBy": null,
+            "modifiedBy": null,
+            "sort": 3,
+            "numChildren": 0,
+            "access": {
+              "edit": false,
+              "publish": false,
+              "delete": false,
+              "move": false,
+              "addChildren": false
+            },
+            "fields": {
+              "title": "Cards",
+              "json_data": "{\"fields\":[{\"name\":\"heading\",\"kind\":\"text\",\"label\":\"Heading\",\"multilanguage\":true},{\"name\":\"layout\",\"kind\":\"options\",\"label\":\"Layout\",\"options\":[{\"value\":\"grid\",\"title\":\"Grid\"},{\"value\":\"list\",\"title\":\"List\"}],\"multiple\":false},{\"name\":\"cards\",\"kind\":\"repeater\",\"label\":\"Cards\",\"fields\":[{\"name\":\"title\",\"kind\":\"text\",\"label\":\"Title\",\"required\":true,\"multilanguage\":true},{\"name\":\"text\",\"kind\":\"textarea\",\"label\":\"Text\",\"multilanguage\":true},{\"name\":\"link\",\"kind\":\"page\",\"label\":\"Link\",\"templates\":[],\"multiple\":false}],\"maxItems\":12}]}"
+            }
+          },
+          "json_data": "{\"heading\":{\"default\":\"What we do\"},\"layout\":\"grid\",\"cards\":[{\"title\":{\"default\":\"Pages\"},\"text\":{\"default\":\"Built from blocks.\"},\"link\":1054},{\"title\":{\"default\":\"Collections\"},\"text\":{\"default\":\"Lists of items, like this FAQ.\"}},{\"title\":{\"default\":\"Menus\"},\"text\":{\"default\":\"Links to pages and other addresses.\"}}]}",
+          "images": [],
+          "files": [],
+          "languages": []
+        }
+      },
+      {
+        "id": 2566,
+        "published": true,
+        "fields": {
+          "block": {
+            "id": 1046,
+            "name": "faq",
+            "title": "FAQ",
+            "path": "/example/blocks/faq/",
+            "template": "block",
+            "parentId": 1043,
+            "published": true,
+            "hidden": false,
+            "languageStatus": {
+              "default": true,
+              "es": true
+            },
+            "locked": false,
+            "created": "2026-12-08T13:30:09+02:00",
+            "modified": "2026-12-11T16:08:46+02:00",
+            "publishedAt": "2026-12-08T13:30:09+02:00",
+            "createdBy": null,
+            "modifiedBy": null,
+            "sort": 2,
+            "numChildren": 0,
+            "access": {
+              "edit": false,
+              "publish": false,
+              "delete": false,
+              "move": false,
+              "addChildren": false
+            },
+            "fields": {
+              "title": "FAQ",
+              "json_data": "{\"fields\":[{\"name\":\"heading\",\"kind\":\"text\",\"label\":\"Heading\",\"multilanguage\":true},{\"name\":\"collection\",\"kind\":\"page\",\"label\":\"Questions from\",\"required\":true,\"templates\":[\"collection\"],\"multiple\":false}]}"
+            }
+          },
+          "json_data": "{\"heading\":{\"default\":\"Questions\"},\"collection\":1048}",
+          "images": [],
+          "files": [],
+          "languages": []
+        }
+      }
+    ],
+    "seo": {
+      "id": 1116,
+      "fields": {
+        "title": "Welcome | Example",
+        "summary": "The Example website of the CMS.",
+        "image": null
+      }
+    }
+  },
   "blocks": [
     {
-      "id": 1181,
+      "id": 2414,
       "type": "hero",
       "data": {
         "headline": "Welcome to Example",
-        "text": "A website built from blocks.",
+        "text": "A website built from blocks",
+        "image": {
+          "url": "/images/cms/0/02/414/example-hero.png",
+          "basename": "example-hero.png",
+          "description": "",
+          "tags": [],
+          "ext": "png",
+          "filesize": 3785,
+          "modified": "2026-12-11T18:42:23+02:00",
+          "width": 1200,
+          "height": 600,
+          "focus": {
+            "top": 50,
+            "left": 50,
+            "zoom": 0
+          },
+          "variations": {}
+        },
         "button": {
           "title": "About us",
           "link_page": {
@@ -38,12 +213,11 @@
           },
           "link_url": null,
           "new_tab": false
-        },
-        "image": null
+        }
       }
     },
     {
-      "id": 1182,
+      "id": 2415,
       "type": "cards",
       "data": {
         "heading": "What we do",
@@ -74,7 +248,7 @@
       }
     },
     {
-      "id": 1183,
+      "id": 2566,
       "type": "faq",
       "data": {
         "heading": "Questions",
