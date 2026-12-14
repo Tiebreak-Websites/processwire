@@ -12,7 +12,7 @@ type with one component.
 From a clone of the CMS repository:
 
 ```bash
-node packages/create-tiebreak-astro-website/index.mjs my-website \
+node packages/create-tiebreak-website/index.mjs my-website \
   --api-url https://cms.example.com/api/my-website/
 cd my-website
 npm run dev     # http://localhost:4321
@@ -20,7 +20,7 @@ npm run dev     # http://localhost:4321
 
 It downloads the starter with your own git access, writes `API_URL` to `.env`, and offers to
 install dependencies and create a git repository (`--help` lists the options). Once the
-package is published, `npx create-tiebreak-astro-website my-website` does the same without a
+package is published, `npx create-tiebreak-website my-website` does the same without a
 clone.
 
 `API_URL` is the website's API, `https://{cms}/api/{website}/`. Open it in a browser: you

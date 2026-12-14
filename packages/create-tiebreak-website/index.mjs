@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * npx create-tiebreak-astro-website [directory] [options]
+ * npx create-tiebreak-website [directory] [options]
  *
  * Creates a website front end from the Tiebreak Astro starter.
  */
@@ -12,7 +12,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
 /** The repository that holds the starter, and its folder */
-const REPO = 'ivmtb/processwire';
+const REPO = 'Tiebreak-Websites/processwire';
 const REPO_URLS = [`git@github.com:${REPO}.git`, `https://github.com/${REPO}.git`];
 const STARTER_DIR = 'astro';
 
@@ -22,7 +22,7 @@ The starter is downloaded from GitHub with your own git access (SSH key or
 saved HTTPS credentials), so you need access to the repository.
 
 Usage
-  npx create-tiebreak-astro-website [directory] [options]
+  npx create-tiebreak-website [directory] [options]
 
 Options
   --api-url <url>   The website's CMS API, e.g. https://cms.example.com/api/my-site/
@@ -139,7 +139,7 @@ function downloadStarter(dest, { repo, branch }) {
 		throw new Error('git is needed to download the starter. Install git and try again.');
 	}
 
-	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'create-tiebreak-astro-'));
+	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'create-tiebreak-'));
 	try {
 		const urls = repo ? [repo] : REPO_URLS;
 		const errors = [];
@@ -276,7 +276,7 @@ async function main() {
 			const quiet = { cwd: dest, stdio: 'ignore' };
 			spawnSync('git', ['init', '-q'], quiet);
 			spawnSync('git', ['add', '-A'], quiet);
-			const committed = spawnSync('git', ['commit', '-q', '-m', 'Initial commit from create-tiebreak-astro-website'], quiet).status === 0;
+			const committed = spawnSync('git', ['commit', '-q', '-m', 'Initial commit from create-tiebreak-website'], quiet).status === 0;
 			console.log(`${green('✔')} Git repository created${committed ? '' : ' (nothing committed: set your git user.name and user.email)'}`);
 		}
 	}

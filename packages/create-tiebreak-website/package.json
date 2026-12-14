@@ -1,10 +1,10 @@
 {
-	"name": "create-tiebreak-astro-website",
+	"name": "create-tiebreak-website",
 	"version": "0.1.0",
 	"description": "Create a website front end from the Tiebreak Astro starter. Downloads the starter from its GitHub repository with your own access.",
 	"type": "module",
 	"bin": {
-		"create-tiebreak-astro-website": "index.mjs"
+		"create-tiebreak-website": "index.mjs"
 	},
 	"files": [
 		"index.mjs"

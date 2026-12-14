@@ -7,7 +7,7 @@ collections from the website's public API (`/api/{website}/`), or from the same 
 Start a new website from this starter with:
 
 ```sh
-npx create-tiebreak-astro-website my-website
+npx create-tiebreak-website my-website
 ```
 
 It downloads this folder from the CMS repository, so you need access to the repository.
@@ -17,7 +17,7 @@ It downloads this folder from the CMS repository, so you need access to the repo
 Node 24 or newer is needed.
 
 ```sh
-cp .env.example .env   # done for you by create-tiebreak-astro-website
+cp .env.example .env   # done for you by create-tiebreak-website
 npm install
 npm run dev            # http://localhost:4321
 ```
