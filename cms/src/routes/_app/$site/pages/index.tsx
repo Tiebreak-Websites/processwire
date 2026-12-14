@@ -13,12 +13,15 @@ import { NewPageButton } from "@/features/pages/new-page-button"
 import { PageTree } from "@/features/pages/page-tree"
 import { ensureWebsite, useWebsite } from "@/lib/cms"
 
-const searchSchema = z.object({ q: z.string().catch("").default("") })
+const searchSchema = z.object({
+  q: z.string().catch("").default(""),
+  page: z.number().int().min(1).catch(1).default(1),
+})
 
 export const Route = createFileRoute("/_app/$site/pages/")({
   staticData: { title: "Pages" },
   validateSearch: searchSchema,
-  search: { middlewares: [stripSearchParams({ q: "" })] },
+  search: { middlewares: [stripSearchParams({ q: "", page: 1 })] },
   loader: async ({ context, params }) => {
     const website = await ensureWebsite(context.queryClient, params.site)
     if (website.pagesId) await context.queryClient.ensureQueryData(pagesRootQueryOptions(website.pagesId))
@@ -46,7 +49,7 @@ function PagesTree({ pagesId }: { pagesId: number }) {
   const website = useWebsite()
   const { data: root } = useSuspenseQuery(pagesRootQueryOptions(pagesId))
   const labels = useTemplateLabels(website.pageTemplates)
-  const { q } = Route.useSearch()
+  const { q, page } = Route.useSearch()
   const navigate = Route.useNavigate()
 
   return (
@@ -58,8 +61,15 @@ function PagesTree({ pagesId }: { pagesId: number }) {
           website.pageTemplates.length > 0 && <NewPageButton site={website.name} parent={pagesId} templates={website.pageTemplates} labels={labels} />
         }
       />
-      <SearchBox value={q} onChange={(value) => navigate({ search: { q: value }, replace: true })} />
-      <PageTree website={website} root={root} labels={labels} query={q} />
+      <SearchBox value={q} onChange={(value) => navigate({ search: { q: value, page: 1 }, replace: true })} />
+      <PageTree
+        website={website}
+        root={root}
+        labels={labels}
+        query={q}
+        page={page}
+        onPage={(next) => navigate({ search: { q, page: next }, replace: true })}
+      />
     </>
   )
 }

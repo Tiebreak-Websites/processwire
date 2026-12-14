@@ -349,6 +349,8 @@ export type PageQuery = {
   start?: number
   /** Field names to include in each item's `fields`, comma-separated */
   fields?: string
+  /** Language of titles and fields (the language being edited); none: the default language */
+  lang?: string
 }
 
 export const pw = {

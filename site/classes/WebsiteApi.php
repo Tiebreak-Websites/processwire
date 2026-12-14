@@ -828,7 +828,8 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * Items of a menu, nested: [ { id, title, url, page, external, newTab, children } ]
+	 * Items of a menu, nested: [ { id, title, url, page, external, newTab, children } ]; `url` in
+	 * the request's language (link_url is translatable)
 	 *
 	 * An item linking to a page the public can't see is left out, with its submenu; an item
 	 * without a link is kept only as the label of a submenu.
@@ -842,7 +843,7 @@ class WebsiteApi extends Wire {
 		foreach($this->publicChildren($parent) as $item) {
 			$linked = $item->getUnformatted('link_page');
 			$page = $linked instanceof Page && $linked->id ? $this->pageRef($linked) : null;
-			$url = (string) $item->getUnformatted('link_url');
+			$url = $this->textOf($item, 'link_url');
 			if($linked instanceof Page && $linked->id && !$page) continue;
 			$children = $this->menuItems($item);
 			// No link left (its page isn't public: guests get no page from the reference) and no

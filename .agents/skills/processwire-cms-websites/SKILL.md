@@ -64,7 +64,9 @@ unpublished page hides its subtree.
 From code (seeds, tests): see `site/seeds/example.php`. From a front end's content (public API
 documents per language, e.g. the Astro starter's `src/content/`): the WebsiteImport module,
 `POST /api/website-import/import/` (developers; `site/modules/WebsiteImport/API.md`,
-`npm run sync-up` in `astro/`).
+`npm run sync-up` in `astro/`). From a headless WordPress site (ACF, WPML): the
+WordPressMigration module, Setup → WordPress migration or its `cli.php`
+(`processwire-wordpress-migration`).
 
 ## 2. Add a page template (rare)
 
@@ -108,7 +110,8 @@ It gives the collection its own item template, allowed only under `collection` p
    too). Its name is its API path: `/api/{website}/menus/{name}/`.
 2. Editors build it in the CMS (Menus → a tab per menu): `menu_item` pages, nested for
    submenus, each linking to a page of the same website (`link_page`) or an address
-   (`link_url`). Items linking to non-public pages are left out of the API.
+   (`link_url`, translatable: an address per language, e.g. a PDF per language; blank = the
+   default language's). Items linking to non-public pages are left out of the API.
 
 ## 4b. Add a global
 

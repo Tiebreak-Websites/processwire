@@ -31,6 +31,8 @@ tree, blocks, access, APIs).
 - The language being edited is `?lang` on `/$site/…` routes (`src/lib/edit-language.ts`:
   `useEditLanguage()`, kept across screens by the `$site` route); the top bar's
   `LanguageSwitcher` changes it and `MultiLanguage` (components/fields) shows that language.
+  Lists (page tree, menu tree, collection and document tables) pass it to JsonApi as `lang`
+  (`PageQuery`; none for the default language), so titles and columns are in that language.
   Never add language tabs to a field (DESIGN.md → "Languages").
 - Core's 422 errors are keyed by field path (`title`, `gallery.0.caption`,
   `blocks.2.json_data.headline`); the page editor puts them on the fields.
@@ -38,7 +40,8 @@ tree, blocks, access, APIs).
 ## Structure
 
 - `src/routes/`: file routes. `_app.tsx` is the signed-in layout (superusers and website
-  roles only), `_app/$site/…` works on one website.
+  roles only), `_app/$site/…` works on one website. `_app/ui-kit.tsx` is the component
+  catalog; the user menu shows it only to developers (`isDeveloper`).
 - `src/features/{name}/`: screens' parts (pages, collections, menus, data tables, blocks).
 - `src/features/collections/items-table.tsx`: the table of a collection's items, also the
   website's documents (`routes/_app/$site/documents/`, the container in a collection's shape:

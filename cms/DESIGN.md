@@ -36,6 +36,8 @@ descriptions, required, column widths), so both editors stay in sync:
 - Use the stock shadcn components (`src/components/ui/`) with their **default variants**.
   Customize only when a rule below or a request asks for it.
 - Icons: Tabler (`@tabler/icons-react`).
+- Text inputs, textareas, selects and the rich text field are `bg-card` (white in light
+  mode), so they stay white on the page background. Dark mode keeps the translucent input fill.
 
 ## Cards
 
@@ -182,7 +184,10 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 ## Dialogs
 
 - A dialog's title is `text-lg`, semibold, with no divider under it (`DialogTitle` in
-  `components/ui/dialog.tsx`). Confirmations (`AlertDialog`) use the same title size.
+  `components/ui/dialog.tsx`). Confirmations (`AlertDialog`) use the same title size, with
+  the title, description and actions centered.
+- Side panels are a floating drawer (`Sheet` `variant="floating"`): inset from the window
+  edge, rounded, with a border. Not a sheet flush to the screen edge.
 - A description under the title only when it tells something the title and the form don't:
   context ("In About."), a consequence (what a delete removes), a reason (can't edit). Not
   instructions like "Choose what the field holds" or "You fill in its content next".
@@ -201,6 +206,8 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   small screens (it keeps an `aria-label`). Deleting asks first.
 - Leaving with unsaved changes asks first.
 - Results are toasts (`components/ui/toast`); Core's field errors show on their fields.
+  Default is white. `primary`, `success`, `warning` and `danger` (`error` is the same) are a
+  solid fill in that color.
 - Empty states use `Empty` with a short explanation of what to do.
 
 ## Pickers
@@ -361,7 +368,8 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 - Lists have a search box above them (`InputGroup` with a search icon, `max-w-sm`); the text
   is kept in the URL (`?q=`). Pages: filters the loaded tree by title, name or URL and shows a
   flat list of matches with their parents ("in About › Team"); clearing it shows the tree
-  again. Collections: searched by Core (title).
+  again. The tree and the search results show 12 rows at a time (`?page=`); the controls sit
+  on the left and the row count on the right. Collections: searched by Core (title).
 
 ## Loading
 

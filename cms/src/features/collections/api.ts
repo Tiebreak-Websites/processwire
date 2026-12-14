@@ -31,9 +31,10 @@ export const itemSearchSchema = z.object({
 export type ItemSearch = z.infer<typeof itemSearchSchema>
 export const itemSearchDefaults: ItemSearch = { page: 1, q: "", sort: "" }
 
-export const itemsQueryOptions = (collection: Collection, search: ItemSearch) =>
+/** A collection's items; titles and columns in `lang` (the language being edited; none: the default) */
+export const itemsQueryOptions = (collection: Collection, search: ItemSearch, lang?: string) =>
   queryOptions({
-    queryKey: [...collectionKeys.items(collection.id), search],
+    queryKey: [...collectionKeys.items(collection.id), search, lang ?? null],
     queryFn: () =>
       pw.findPages(
         {
@@ -46,6 +47,7 @@ export const itemsQueryOptions = (collection: Collection, search: ItemSearch) =>
           fields: [...collection.columns.filter((c) => c !== "title"), DEFAULT_INACTIVE].join(","),
           start: (search.page - 1) * PAGE_SIZE,
           limit: PAGE_SIZE,
+          lang,
         },
         pw.listSchema,
       ),

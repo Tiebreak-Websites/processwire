@@ -1,0 +1,882 @@
+import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useTable } from "@tanstack/react-table"
+import {
+  IconAlertTriangle,
+  IconBan,
+  IconCircleCheck,
+  IconChevronLeft,
+  IconChevronRight,
+  IconDots,
+  IconEye,
+  IconEyeOff,
+  IconInfoCircle,
+  IconPencil,
+  IconPlus,
+  IconSearch,
+  IconTrash,
+} from "@tabler/icons-react"
+
+import { BulkActionBar } from "@/components/bulk-actions"
+import { columnHelper, DataTable, dataTableFeatures, selectColumn, useRowSelection } from "@/components/data-table"
+import { ItemTabs, type ItemTab } from "@/components/item-tabs"
+import { PageHeader } from "@/components/page-header"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
+import { Switch } from "@/components/ui/switch"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Textarea } from "@/components/ui/textarea"
+import { useTheme } from "@/components/theme-provider"
+import { toast } from "@/components/ui/toast"
+import { statusClass } from "@/lib/status"
+import { cn } from "@/lib/utils"
+
+/** One specimen on the page. `id` is the in-page link target. */
+const sections = [
+  { id: "colors", title: "Colors", file: "src/themes/" },
+  { id: "button", title: "Button", file: "components/ui/button.tsx" },
+  { id: "badge", title: "Badge", file: "components/ui/badge.tsx" },
+  { id: "alert", title: "Alert", file: "components/ui/alert.tsx" },
+  { id: "card", title: "Card", file: "components/ui/card.tsx" },
+  { id: "form", title: "Form", file: "components/ui/field.tsx" },
+  { id: "choice", title: "Choice", file: "components/ui/checkbox.tsx" },
+  { id: "tabs", title: "Tabs", file: "components/ui/tabs.tsx" },
+  { id: "dialog", title: "Dialog", file: "components/ui/dialog.tsx" },
+  { id: "table", title: "Table", file: "components/ui/table.tsx" },
+  { id: "records", title: "Records", file: "features/collections/items-table.tsx" },
+  { id: "empty", title: "Empty", file: "components/ui/empty.tsx" },
+  { id: "feedback", title: "Feedback", file: "components/ui/toast.tsx" },
+  { id: "repeater", title: "Repeater", file: "components/item-tabs.tsx" },
+] as const
+
+const sectionIds = sections.map((section) => section.id)
+
+const selectItems = [
+  { value: "page", label: "Page" },
+  { value: "block", label: "Block" },
+  { value: "global", label: "Global" },
+]
+
+/**
+ * Which section is in view, so the side list can mark it. The root margin ignores the sticky
+ * top bar and treats the upper part of the window as the current section.
+ */
+function useCurrentSection(ids: readonly string[]) {
+  const [current, setCurrent] = useState<string>(ids[0] ?? "")
+  useEffect(() => {
+    const nodes = ids.flatMap((id) => {
+      const node = document.getElementById(id)
+      return node ? [node] : []
+    })
+    if (!nodes.length) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+        if (hit) setCurrent(hit.target.id)
+      },
+      { rootMargin: "-96px 0px -55% 0px", threshold: 0 },
+    )
+    for (const node of nodes) observer.observe(node)
+    return () => observer.disconnect()
+  }, [ids])
+  return current
+}
+
+function jumpTo(id: string) {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })
+}
+
+/** The catalog of components/ui and the shared pieces screens build on. */
+export function UiKitPage() {
+  const current = useCurrentSection(sectionIds)
+
+  return (
+    <>
+      <PageHeader title="UI kit" description="The components this app is built from. Change one here and the screens that use it follow." />
+      <div className="flex flex-col gap-8 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:items-start md:gap-10">
+        <ComponentNav current={current} />
+        <div className="flex min-w-0 flex-col gap-10">
+          <ColorsSection />
+          <ButtonSection />
+          <BadgeSection />
+          <AlertSection />
+          <CardSection />
+          <FormSection />
+          <ChoiceSection />
+          <TabsSection />
+          <DialogSection />
+          <TableSection />
+          <RecordsSection />
+          <EmptySection />
+          <FeedbackSection />
+          <RepeaterSection />
+        </div>
+      </div>
+    </>
+  )
+}
+
+function ComponentNav({ current }: { current: string }) {
+  return (
+    <>
+      <div className="md:hidden">
+        <Select
+          items={sections.map((section) => ({ value: section.id, label: section.title }))}
+          value={current}
+          onValueChange={(id) => {
+            if (id) jumpTo(String(id))
+          }}
+        >
+          <SelectTrigger className="w-full" aria-label="Jump to a component">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {sections.map((section) => (
+                <SelectItem key={section.id} value={section.id}>
+                  {section.title}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </div>
+      <nav aria-label="Components" className="sticky top-16 hidden max-h-[calc(100vh-5rem)] overflow-y-auto md:block">
+        <ul className="flex flex-col gap-0.5">
+          {sections.map((section) => (
+            <li key={section.id}>
+              <a
+                href={`#${section.id}`}
+                aria-current={current === section.id ? "true" : undefined}
+                className={cn(
+                  "text-muted-foreground hover:text-foreground block rounded-md px-2 py-1 text-sm",
+                  current === section.id && "bg-muted text-foreground font-medium",
+                )}
+              >
+                {section.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
+  )
+}
+
+function Specimen({ id, title, file, plain, children }: { id: string; title: string; file: string; plain?: boolean; children: ReactNode }) {
+  return (
+    <section id={id} className="flex scroll-mt-20 flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <h2 className="text-base font-medium">{title}</h2>
+        <p className="text-muted-foreground font-mono text-xs">{file}</p>
+      </div>
+      {plain ? children : <div className="bg-muted/40 flex flex-col gap-6 rounded-lg p-4">{children}</div>}
+    </section>
+  )
+}
+
+function Example({ label, children, block }: { label: string; children: ReactNode; block?: boolean }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-muted-foreground text-xs font-medium">{label}</p>
+      <div className={block ? "flex flex-col gap-3" : "flex flex-wrap items-center gap-2"}>{children}</div>
+    </div>
+  )
+}
+
+/** Theme tokens. Primary, accent and ring follow --brand (src/index.css). */
+const colorGroups = [
+  {
+    title: "Brand",
+    items: [
+      ["Brand", "--brand"],
+      ["Brand on dark", "--brand-on-dark"],
+      ["Primary", "--primary"],
+      ["Primary text", "--primary-foreground"],
+      ["Accent", "--accent"],
+      ["Accent text", "--accent-foreground"],
+      ["Ring", "--ring"],
+    ],
+  },
+  {
+    title: "Surfaces",
+    items: [
+      ["Background", "--background"],
+      ["Foreground", "--foreground"],
+      ["Card", "--card"],
+      ["Card text", "--card-foreground"],
+      ["Popover", "--popover"],
+      ["Popover text", "--popover-foreground"],
+      ["Secondary", "--secondary"],
+      ["Secondary text", "--secondary-foreground"],
+      ["Muted", "--muted"],
+      ["Muted text", "--muted-foreground"],
+      ["Destructive", "--destructive"],
+      ["Border", "--border"],
+      ["Input", "--input"],
+    ],
+  },
+  {
+    title: "Sidebar",
+    items: [
+      ["Sidebar", "--sidebar"],
+      ["Sidebar text", "--sidebar-foreground"],
+      ["Sidebar primary", "--sidebar-primary"],
+      ["Sidebar primary text", "--sidebar-primary-foreground"],
+      ["Sidebar accent", "--sidebar-accent"],
+      ["Sidebar accent text", "--sidebar-accent-foreground"],
+      ["Sidebar border", "--sidebar-border"],
+    ],
+  },
+  {
+    title: "Charts",
+    items: [
+      ["Chart 1", "--chart-1"],
+      ["Chart 2", "--chart-2"],
+      ["Chart 3", "--chart-3"],
+      ["Chart 4", "--chart-4"],
+      ["Chart 5", "--chart-5"],
+    ],
+  },
+] as const
+
+const colorVariables = colorGroups.flatMap((group) => group.items.map(([, variable]) => variable))
+
+/** The color each token paints right now, including light or dark mode. */
+function useResolvedColors(variables: readonly string[]) {
+  const { theme } = useTheme()
+  const [colors, setColors] = useState<Record<string, string>>({})
+  useEffect(() => {
+    const read = () => {
+      const probe = document.createElement("div")
+      probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none"
+      document.body.append(probe)
+      const next: Record<string, string> = {}
+      for (const variable of variables) {
+        probe.style.backgroundColor = `var(${variable})`
+        next[variable] = getComputedStyle(probe).backgroundColor
+      }
+      probe.remove()
+      setColors(next)
+    }
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] })
+    return () => observer.disconnect()
+  }, [variables, theme])
+  return colors
+}
+
+function ColorsSection() {
+  const colors = useResolvedColors(colorVariables)
+  const themeName = import.meta.env.VITE_CMS_THEME || "tiebreak"
+  return (
+    <Specimen id="colors" title="Colors" file={`src/themes/${themeName}.css`}>
+      <p className="text-muted-foreground text-sm">
+        Primary, accent and ring follow <span className="font-mono">--brand</span>. A website’s accent color replaces it while that website is open.
+      </p>
+      {colorGroups.map((group) => (
+        <div key={group.title} className="flex flex-col gap-3">
+          <h3 className="text-sm font-medium">{group.title}</h3>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {group.items.map(([name, variable]) => (
+              <li key={variable} className="bg-card flex overflow-hidden rounded-lg border" title={colors[variable]}>
+                <span className="border-border w-14 shrink-0 border-r" style={{ backgroundColor: `var(${variable})` }} />
+                <span className="flex min-w-0 flex-col justify-center gap-0.5 px-3 py-2.5">
+                  <span className="text-sm">{name}</span>
+                  <span className="text-muted-foreground truncate font-mono text-xs">{variable}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </Specimen>
+  )
+}
+
+function ButtonSection() {
+  return (
+    <Specimen id="button" title="Button" file="components/ui/button.tsx">
+      <Example label="Variants">
+        <Button>Default</Button>
+        <Button variant="outline">Outline</Button>
+        <Button variant="secondary">Secondary</Button>
+        <Button variant="ghost">Ghost</Button>
+        <Button variant="destructive">Destructive</Button>
+        <Button variant="link">Link</Button>
+      </Example>
+      <Example label="Sizes">
+        <Button size="xs">Extra small</Button>
+        <Button size="sm">Small</Button>
+        <Button size="lg">Large</Button>
+        <Button size="icon" aria-label="Add">
+          <IconPlus />
+        </Button>
+        <Button size="icon-sm" variant="outline" aria-label="Add">
+          <IconPlus />
+        </Button>
+        <Button disabled>Disabled</Button>
+      </Example>
+      <Example label="With an icon">
+        <Button>
+          <IconPlus data-icon="inline-start" />
+          Add
+        </Button>
+        <Button variant="outline">
+          Save
+          <IconPlus data-icon="inline-end" />
+        </Button>
+      </Example>
+    </Specimen>
+  )
+}
+
+function BadgeSection() {
+  return (
+    <Specimen id="badge" title="Badge" file="components/ui/badge.tsx">
+      <Example label="Variants">
+        <Badge>Default</Badge>
+        <Badge variant="secondary">Secondary</Badge>
+        <Badge variant="outline">Outline</Badge>
+        <Badge variant="destructive">Destructive</Badge>
+        <Badge variant="warning">Warning</Badge>
+        <Badge variant="ghost">Ghost</Badge>
+      </Example>
+    </Specimen>
+  )
+}
+
+function AlertSection() {
+  return (
+    <Specimen id="alert" title="Alert" file="components/ui/alert.tsx">
+      <Alert>
+        <IconInfoCircle />
+        <AlertTitle>Saved</AlertTitle>
+        <AlertDescription>The page is published and visible on the website.</AlertDescription>
+      </Alert>
+      <Alert variant="destructive">
+        <IconAlertTriangle />
+        <AlertTitle>Couldn't save</AlertTitle>
+        <AlertDescription>The title is required.</AlertDescription>
+      </Alert>
+    </Specimen>
+  )
+}
+
+function CardSection() {
+  return (
+    <Specimen id="card" title="Card" file="components/ui/card.tsx">
+      <Card>
+        <CardHeader>
+          <CardTitle>Website settings</CardTitle>
+          <CardDescription>Forms in the main area sit in a card. A card never goes inside a card.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Field>
+            <FieldLabel htmlFor="kit-card-title">Title</FieldLabel>
+            <Input id="kit-card-title" defaultValue="About" />
+          </Field>
+        </CardContent>
+        <CardFooter className="justify-end gap-2">
+          <Button variant="outline">Discard</Button>
+          <Button>Save</Button>
+        </CardFooter>
+      </Card>
+    </Specimen>
+  )
+}
+
+function FormSection() {
+  return (
+    <Specimen id="form" title="Form" file="components/ui/field.tsx">
+      <Card>
+        <CardHeader>
+          <CardTitle>Page</CardTitle>
+          <CardDescription>Text, a select, and a validation error, on a card.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="kit-name">Name</FieldLabel>
+              <FieldDescription>Shown in the page list.</FieldDescription>
+              <Input id="kit-name" placeholder="About" />
+            </Field>
+            <Field data-invalid={true}>
+              <FieldLabel htmlFor="kit-required">Title</FieldLabel>
+              <Input id="kit-required" aria-invalid defaultValue="" placeholder="Required" />
+              <FieldError>Enter a title.</FieldError>
+            </Field>
+            <Field>
+              <FieldLabel>Kind</FieldLabel>
+              <Select items={selectItems} defaultValue="page">
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {selectItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="kit-notes">Notes</FieldLabel>
+              <Textarea id="kit-notes" placeholder="A short note" />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="kit-disabled">Disabled</FieldLabel>
+              <Input id="kit-disabled" disabled defaultValue="Locked" />
+            </Field>
+          </FieldGroup>
+        </CardContent>
+        <CardFooter className="justify-end gap-2">
+          <Button variant="outline">Discard</Button>
+          <Button>Save</Button>
+        </CardFooter>
+      </Card>
+    </Specimen>
+  )
+}
+
+function ChoiceSection() {
+  return (
+    <Specimen id="choice" title="Choice" file="components/ui/checkbox.tsx">
+      <Example label="Checkbox, switch, radio">
+        <Field orientation="horizontal" className="w-auto">
+          <Checkbox id="kit-published" defaultChecked />
+          <FieldLabel htmlFor="kit-published">Published</FieldLabel>
+        </Field>
+        <Field orientation="horizontal" className="w-auto">
+          <Switch id="kit-hidden" defaultChecked />
+          <FieldLabel htmlFor="kit-hidden">Hidden</FieldLabel>
+        </Field>
+      </Example>
+      <RadioGroup defaultValue="pages" className="w-auto gap-2">
+        <Field orientation="horizontal" className="w-auto">
+          <RadioGroupItem value="pages" id="kit-pages" />
+          <FieldLabel htmlFor="kit-pages">Pages</FieldLabel>
+        </Field>
+        <Field orientation="horizontal" className="w-auto">
+          <RadioGroupItem value="collections" id="kit-collections" />
+          <FieldLabel htmlFor="kit-collections">Collections</FieldLabel>
+        </Field>
+      </RadioGroup>
+    </Specimen>
+  )
+}
+
+function TabsSection() {
+  return (
+    <Specimen id="tabs" title="Tabs" file="components/ui/tabs.tsx">
+      <Tabs defaultValue="content">
+        <TabsList>
+          <TabsTrigger value="content">Content</TabsTrigger>
+          <TabsTrigger value="seo">SEO</TabsTrigger>
+        </TabsList>
+        <TabsContent value="content" className="text-sm">
+          The page body.
+        </TabsContent>
+        <TabsContent value="seo" className="text-sm">
+          Title and description for search.
+        </TabsContent>
+      </Tabs>
+    </Specimen>
+  )
+}
+
+function DialogSection() {
+  const [dialog, setDialog] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const [drawer, setDrawer] = useState(false)
+  return (
+    <Specimen id="dialog" title="Dialog" file="components/ui/dialog.tsx">
+      <Example label="Dialog, confirm, drawer">
+        <Button variant="outline" onClick={() => setDialog(true)}>
+          Open dialog
+        </Button>
+        <Button variant="outline" onClick={() => setConfirm(true)}>
+          Confirm
+        </Button>
+        <Button variant="outline" onClick={() => setDrawer(true)}>
+          Open drawer
+        </Button>
+      </Example>
+      <Dialog open={dialog} onOpenChange={setDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rename</DialogTitle>
+            <DialogDescription>The name is used in the URL.</DialogDescription>
+          </DialogHeader>
+          <Field>
+            <FieldLabel htmlFor="kit-rename">Name</FieldLabel>
+            <Input id="kit-rename" defaultValue="about" />
+          </Field>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => setDialog(false)}>Save</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this page?</AlertDialogTitle>
+            <AlertDialogDescription>It moves to the trash. You can restore it from there.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => setConfirm(false)}>
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <Sheet open={drawer} onOpenChange={setDrawer}>
+        <SheetContent variant="floating" className="data-[side=right]:sm:max-w-md">
+          <SheetHeader>
+            <SheetTitle>Details</SheetTitle>
+            <SheetDescription>A floating drawer, inset from the window edge.</SheetDescription>
+          </SheetHeader>
+        </SheetContent>
+      </Sheet>
+    </Specimen>
+  )
+}
+
+function TableSection() {
+  return (
+    <Specimen id="table" title="Table" file="components/ui/table.tsx">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            <TableHead>Status</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell>About</TableCell>
+            <TableCell>Published</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell>Contact</TableCell>
+            <TableCell>Hidden</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </Specimen>
+  )
+}
+
+type RecordRow = { id: string; title: string; published: boolean; hidden: boolean }
+
+/** Documents and collection items: drag to reorder, a row menu, and bulk actions on the selection. */
+const RECORDS_PAGE_SIZE = 3
+
+function RecordsSection() {
+  const [rows, setRows] = useState<RecordRow[]>([
+    { id: "1", title: "About", published: true, hidden: false },
+    { id: "2", title: "Price list", published: true, hidden: true },
+    { id: "3", title: "Draft", published: false, hidden: false },
+    { id: "4", title: "Team", published: true, hidden: false },
+    { id: "5", title: "News", published: true, hidden: false },
+    { id: "6", title: "Archive", published: false, hidden: true },
+    { id: "7", title: "Contact", published: true, hidden: false },
+  ])
+  const [page, setPage] = useState(0)
+  const pageCount = Math.max(1, Math.ceil(rows.length / RECORDS_PAGE_SIZE))
+  const current = Math.min(page, pageCount - 1)
+  const start = current * RECORDS_PAGE_SIZE
+  const pageRows = rows.slice(start, start + RECORDS_PAGE_SIZE)
+  const { rowSelection, ...selectionOptions } = useRowSelection("records")
+  const columns = useMemo(() => {
+    const col = columnHelper<RecordRow>()
+    return col.columns([
+      selectColumn<RecordRow>(),
+      col.accessor("title", {
+        header: "Title",
+        enableSorting: false,
+        cell: ({ row }) => <span className={cn("font-medium", statusClass(row.original))}>{row.original.title}</span>,
+      }),
+      col.display({
+        id: "status",
+        header: "Status",
+        cell: ({ row }) => (
+          <div className="flex gap-1">
+            {row.original.published ? <Badge>Published</Badge> : <Badge variant="outline">Unpublished</Badge>}
+            {row.original.hidden ? <Badge variant="secondary">Hidden</Badge> : null}
+          </div>
+        ),
+      }),
+      col.display({
+        id: "actions",
+        header: () => <span className="sr-only">Actions</span>,
+        cell: ({ row }) => (
+          <div className="flex justify-end">
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${row.original.title}`} />}>
+                <IconDots />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => toast.add({ title: `Edit ${row.original.title}` })}>
+                  <IconPencil />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() =>
+                    setRows((list) => list.map((item) => (item.id === row.original.id ? { ...item, published: !item.published } : item)))
+                  }
+                >
+                  {row.original.published ? <IconBan /> : <IconCircleCheck />}
+                  {row.original.published ? "Unpublish" : "Publish"}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => setRows((list) => list.map((item) => (item.id === row.original.id ? { ...item, hidden: !item.hidden } : item)))}
+                >
+                  {row.original.hidden ? <IconEye /> : <IconEyeOff />}
+                  {row.original.hidden ? "Unhide" : "Hide"}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onClick={() => setRows((list) => list.filter((item) => item.id !== row.original.id))}>
+                  <IconTrash />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ),
+      }),
+    ])
+  }, [])
+  const table = useTable({
+    features: dataTableFeatures,
+    columns,
+    data: pageRows,
+    getRowId: (row) => row.id,
+    state: { rowSelection },
+    ...selectionOptions,
+  })
+  const selected = table.getSelectedRowModel().rows.map((row) => row.original)
+
+  function updateSelected(patch: (row: RecordRow) => RecordRow) {
+    const ids = new Set(selected.map((row) => row.id))
+    setRows((list) => list.map((row) => (ids.has(row.id) ? patch(row) : row)))
+    table.resetRowSelection()
+  }
+
+  return (
+    <Specimen id="records" title="Records" file="features/collections/items-table.tsx">
+      <p className="text-muted-foreground text-sm">Documents and collection items. Drag a row to reorder it. Select rows for bulk actions.</p>
+      <Card className="py-0">
+        <CardContent className="px-0">
+          <DataTable
+            table={table}
+            reorder={{
+              onMove: (from, to) =>
+                setRows((list) => {
+                  const next = list.slice()
+                  const [item] = next.splice(start + from, 1)
+                  if (item) next.splice(start + to, 0, item)
+                  return next
+                }),
+              label: (index) => pageRows[index]?.title ?? "item",
+            }}
+          />
+        </CardContent>
+        <CardFooter className="justify-between border-t py-3">
+          <Pagination className="mx-0 w-auto">
+            <PaginationContent>
+              <PaginationItem>
+                <Button type="button" variant="ghost" size="sm" disabled={current === 0} onClick={() => setPage(current - 1)}>
+                  <IconChevronLeft data-icon="inline-start" />
+                  Previous
+                </Button>
+              </PaginationItem>
+              {Array.from({ length: pageCount }, (_, index) => (
+                <PaginationItem key={index}>
+                  <Button
+                    type="button"
+                    variant={index === current ? "outline" : "ghost"}
+                    size="icon-sm"
+                    className="tabular-nums"
+                    aria-label={`Page ${index + 1}`}
+                    aria-current={index === current ? "page" : undefined}
+                    onClick={() => setPage(index)}
+                  >
+                    {index + 1}
+                  </Button>
+                </PaginationItem>
+              ))}
+              <PaginationItem>
+                <Button type="button" variant="ghost" size="sm" disabled={current >= pageCount - 1} onClick={() => setPage(current + 1)}>
+                  Next
+                  <IconChevronRight data-icon="inline-end" />
+                </Button>
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+          <span className="text-muted-foreground text-sm tabular-nums">
+            Rows {rows.length ? start + 1 : 0}–{start + pageRows.length} of {rows.length}
+          </span>
+        </CardFooter>
+      </Card>
+      <BulkActionBar count={selected.length} noun="item" onClear={() => table.resetRowSelection()}>
+        <Button type="button" variant="ghost" size="sm" onClick={() => updateSelected((row) => ({ ...row, published: true }))}>
+          <IconCircleCheck data-icon="inline-start" />
+          Publish
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => updateSelected((row) => ({ ...row, published: false }))}>
+          <IconBan data-icon="inline-start" />
+          Unpublish
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => updateSelected((row) => ({ ...row, hidden: true }))}>
+          <IconEyeOff data-icon="inline-start" />
+          Hide
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => updateSelected((row) => ({ ...row, hidden: false }))}>
+          <IconEye data-icon="inline-start" />
+          Unhide
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-destructive hover:text-destructive"
+          onClick={() => {
+            const ids = new Set(selected.map((row) => row.id))
+            setRows((list) => list.filter((row) => !ids.has(row.id)))
+            table.resetRowSelection()
+          }}
+        >
+          <IconTrash data-icon="inline-start" />
+          Delete
+        </Button>
+      </BulkActionBar>
+    </Specimen>
+  )
+}
+
+function EmptySection() {
+  return (
+    <Specimen id="empty" title="Empty" file="components/ui/empty.tsx">
+      <Empty className="bg-background border border-solid">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <IconSearch />
+          </EmptyMedia>
+          <EmptyTitle>No pages yet</EmptyTitle>
+          <EmptyDescription>Add a page and it shows up here.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    </Specimen>
+  )
+}
+
+function FeedbackSection() {
+  return (
+    <Specimen id="feedback" title="Feedback" file="components/ui/toast.tsx">
+      <Example label="Skeleton and spinner">
+        <Skeleton className="h-9 w-40" />
+        <Spinner />
+      </Example>
+      <Example label="Toast">
+        <Button variant="outline" onClick={() => toast.add({ title: "Note saved", description: "You can keep editing." })}>
+          Default
+        </Button>
+        <Button variant="outline" onClick={() => toast.add({ title: "Published", description: "Visible on the website.", type: "primary" })}>
+          Primary
+        </Button>
+        <Button variant="outline" onClick={() => toast.add({ title: "Saved", description: "The page is on the website.", type: "success" })}>
+          Success
+        </Button>
+        <Button variant="outline" onClick={() => toast.add({ title: "Check the title", description: "It can't be empty.", type: "warning" })}>
+          Warning
+        </Button>
+        <Button variant="outline" onClick={() => toast.add({ title: "Couldn't save", description: "Try again.", type: "danger" })}>
+          Danger
+        </Button>
+      </Example>
+    </Specimen>
+  )
+}
+
+function RepeaterSection() {
+  return (
+    <Specimen id="repeater" title="Repeater" file="components/item-tabs.tsx" plain>
+      <Card>
+        <CardContent>
+          <ItemTabsDemo />
+        </CardContent>
+      </Card>
+    </Specimen>
+  )
+}
+
+function ItemTabsDemo() {
+  const [items, setItems] = useState<ItemTab[]>([
+    { key: "a", label: "Intro" },
+    { key: "b", label: "Quote", badge: "New" },
+  ])
+  const [active, setActive] = useState(0)
+  return (
+    <div className="w-full">
+      <ItemTabs
+        label="Sample items"
+        noun="Card"
+        items={items}
+        active={active}
+        onActiveChange={setActive}
+        onAdd={() => {
+          const key = String(items.length + 1)
+          setItems([...items, { key, label: `Card ${items.length + 1}` }])
+          setActive(items.length)
+        }}
+        onMove={(index, by) => {
+          const next = items.slice()
+          const [item] = next.splice(index, 1)
+          next.splice(index + by, 0, item)
+          setItems(next)
+          setActive(index + by)
+        }}
+        onRemove={(index) => {
+          const next = items.filter((_, i) => i !== index)
+          setItems(next)
+          setActive(Math.min(index, Math.max(0, next.length - 1)))
+        }}
+        renderItem={(index) => <p className="text-muted-foreground text-sm">Fields for {items[index]?.label}.</p>}
+      />
+    </div>
+  )
+}

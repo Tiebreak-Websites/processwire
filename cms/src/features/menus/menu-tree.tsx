@@ -5,6 +5,7 @@ import { IconDots, IconExternalLink, IconMenu2, IconPencil, IconPlus, IconTrash 
 import { ActiveLanguages } from "@/components/active-languages"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { InactiveLanguage } from "@/components/editing-language"
+import { useEditLanguage } from "@/lib/edit-language"
 import { MoveMenu } from "@/components/move-menu"
 import { PageStatusMenuItems } from "@/components/page-status-menu"
 import { SortableTree } from "@/components/sortable-tree"
@@ -30,7 +31,9 @@ import { MenuItemDialog, type MenuItemTarget } from "./menu-item-dialog"
 export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; title: string }; languages: string[]; canAdd: boolean }) {
   const [dialog, setDialog] = useState<MenuItemTarget | null>(null)
   const [deleting, setDeleting] = useState<PageListItem | null>(null)
-  const options = descendantsQueryOptions(menu.id, { fields: MENU_ITEM_FIELDS })
+  // Labels and addresses in the language being edited
+  const edit = useEditLanguage()
+  const options = descendantsQueryOptions(menu.id, { fields: MENU_ITEM_FIELDS, lang: edit && !edit.isDefault ? edit.language.name : undefined })
   const { data, isPending } = useQuery(options)
   const move = useTreeMove<PageListItem>(options.queryKey)
   const addTop = () => setDialog({ parent: menu.id, parentTitle: menu.title })

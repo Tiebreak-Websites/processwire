@@ -15,6 +15,7 @@ import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSiteRouteRouteImport } from './routes/_app/$site/route'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
+import { Route as AppUiKitRouteImport } from './routes/_app/ui-kit'
 import { Route as LoginLinkRouteImport } from './routes/login_.link'
 import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as AppSiteIndexRouteImport } from './routes/_app/$site/index'
@@ -74,6 +75,11 @@ const AppSiteRouteRoute = AppSiteRouteRouteImport.update({
 const AppAccountRoute = AppAccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUiKitRoute = AppUiKitRouteImport.update({
+  id: '/ui-kit',
+  path: '/ui-kit',
   getParentRoute: () => AppRoute,
 } as any)
 const LoginLinkRoute = LoginLinkRouteImport.update({
@@ -245,6 +251,7 @@ export interface FileRoutesByFullPath {
   '/no-access': typeof NoAccessRoute
   '/$site': typeof AppSiteRouteRouteWithChildren
   '/account': typeof AppAccountRoute
+  '/ui-kit': typeof AppUiKitRoute
   '/login/link': typeof LoginLinkRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/$site/blocks': typeof AppSiteBlocksRouteRouteWithChildren
@@ -281,6 +288,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/account': typeof AppAccountRoute
+  '/ui-kit': typeof AppUiKitRoute
   '/login/link': typeof LoginLinkRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/': typeof AppIndexRoute
@@ -313,6 +321,7 @@ export interface FileRoutesById {
   '/no-access': typeof NoAccessRoute
   '/_app/$site': typeof AppSiteRouteRouteWithChildren
   '/_app/account': typeof AppAccountRoute
+  '/_app/ui-kit': typeof AppUiKitRoute
   '/login_/link': typeof LoginLinkRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/_app/': typeof AppIndexRoute
@@ -354,6 +363,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/$site'
     | '/account'
+    | '/ui-kit'
     | '/login/link'
     | '/oauth/consent'
     | '/$site/blocks'
@@ -390,6 +400,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/account'
+    | '/ui-kit'
     | '/login/link'
     | '/oauth/consent'
     | '/'
@@ -421,6 +432,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/_app/$site'
     | '/_app/account'
+    | '/_app/ui-kit'
     | '/login_/link'
     | '/oauth/consent'
     | '/_app/'
@@ -505,6 +517,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ui-kit': {
+      id: '/_app/ui-kit'
+      path: '/ui-kit'
+      fullPath: '/ui-kit'
+      preLoaderRoute: typeof AppUiKitRouteImport
       parentRoute: typeof AppRoute
     }
     '/login_/link': {
@@ -886,12 +905,14 @@ const AppSiteRouteRouteWithChildren = AppSiteRouteRoute._addFileChildren(
 interface AppRouteChildren {
   AppSiteRouteRoute: typeof AppSiteRouteRouteWithChildren
   AppAccountRoute: typeof AppAccountRoute
+  AppUiKitRoute: typeof AppUiKitRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppSiteRouteRoute: AppSiteRouteRouteWithChildren,
   AppAccountRoute: AppAccountRoute,
+  AppUiKitRoute: AppUiKitRoute,
   AppIndexRoute: AppIndexRoute,
 }
 

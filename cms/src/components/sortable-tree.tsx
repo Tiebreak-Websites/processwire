@@ -54,6 +54,8 @@ export function SortableTree<T extends TreeItem>({
   onMove,
   renderRow,
   empty,
+  range,
+  bordered = true,
 }: {
   items: T[]
   rootId: number
@@ -66,6 +68,10 @@ export function SortableTree<T extends TreeItem>({
   onMove: (item: T, parentId: number, position: number, next: T[]) => void
   renderRow: (item: T, ctx: TreeRowContext) => ReactNode
   empty?: ReactNode
+  /** Draw only these rows of the tree order. Drag still uses the whole tree. */
+  range?: { start: number; end: number }
+  /** False when a parent draws the border (a footer under the list) */
+  bordered?: boolean
 }) {
   const listRef = useRef<HTMLOListElement>(null)
   const rowRefs = useRef(new Map<number, HTMLLIElement>())
@@ -111,7 +117,7 @@ export function SortableTree<T extends TreeItem>({
       walk(id)
       return ids
     },
-    [children]
+    [children],
   )
 
   const announce = (text: string) => {
@@ -132,7 +138,7 @@ export function SortableTree<T extends TreeItem>({
       announce(`${item.title} moved to position ${clamped + 1}${parent ? ` in ${parent.title}` : ""}.`)
       onMove(item, parentId, clamped, next)
     },
-    [children, items, byId, onMove]
+    [children, items, byId, onMove],
   )
 
   /** Drop spot under the pointer, from row layout (not event targets) */
@@ -183,7 +189,7 @@ export function SortableTree<T extends TreeItem>({
       if (parentId === dragged.parentId && position === current) return null
       return { target: target.id, zone, parentId, position }
     },
-    [byId, children, rows, subtree, canNest]
+    [byId, children, rows, subtree, canNest],
   )
 
   const update = useCallback(
@@ -208,7 +214,7 @@ export function SortableTree<T extends TreeItem>({
         setMarker(null)
       }
     },
-    [findDrop, rows]
+    [findDrop, rows],
   )
 
   const end = useCallback(
@@ -228,7 +234,7 @@ export function SortableTree<T extends TreeItem>({
       if (save && target) commit(byId.get(state.id)!, target.parentId, target.position)
       else if (!save) announce("Move cancelled.")
     },
-    [byId, commit]
+    [byId, commit],
   )
 
   // Pointer and key listeners while dragging
@@ -298,11 +304,12 @@ export function SortableTree<T extends TreeItem>({
   }
 
   if (!rows.length) return <>{empty}</>
+  const shown = range ? rows.slice(range.start, range.end) : rows
 
   return (
     <>
-      <ol ref={listRef} aria-label={label} className="relative overflow-hidden rounded-lg border bg-card">
-        {rows.map(({ item, depth }) => {
+      <ol ref={listRef} aria-label={label} className={cn("bg-card relative", bordered && "overflow-hidden rounded-lg border")}>
+        {shown.map(({ item, depth }) => {
           const isDragging = dragging === item.id
           const isTarget = drop?.zone === "inside" && drop.target === item.id
           const handle = canSort ? (
@@ -311,7 +318,7 @@ export function SortableTree<T extends TreeItem>({
               aria-label={`Drag ${item.title} to move it`}
               title="Drag to move"
               onPointerDown={(event) => start(event, item)}
-              className="flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="text-muted-foreground hover:bg-muted focus-visible:ring-ring/50 flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded select-none focus-visible:ring-3 focus-visible:outline-none"
             >
               <IconGripVertical className="size-4" aria-hidden="true" />
             </button>
@@ -325,9 +332,9 @@ export function SortableTree<T extends TreeItem>({
               }}
               aria-level={depth + 1}
               className={cn(
-                "relative border-b bg-card last:border-b-0",
+                "bg-card relative border-b last:border-b-0",
                 isDragging && "pointer-events-none z-10 scale-[1.01] rounded-md opacity-90 shadow-lg",
-                isTarget && "bg-accent ring-2 ring-primary ring-inset"
+                isTarget && "bg-accent ring-primary ring-2 ring-inset",
               )}
               style={{ paddingInlineStart: `${depth * 1.5}rem` }}
             >
@@ -336,8 +343,8 @@ export function SortableTree<T extends TreeItem>({
           )
         })}
         {marker && (
-          <div aria-hidden="true" className="pointer-events-none absolute end-2 z-20 h-0.5 rounded-full bg-primary" style={marker}>
-            <span className="absolute -top-1 -left-1 size-2.5 rounded-full border-2 border-primary bg-card" />
+          <div aria-hidden="true" className="bg-primary pointer-events-none absolute end-2 z-20 h-0.5 rounded-full" style={marker}>
+            <span className="border-primary bg-card absolute -top-1 -left-1 size-2.5 rounded-full border-2" />
           </div>
         )}
       </ol>

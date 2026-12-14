@@ -227,8 +227,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   superusers and to the docs for superusers and website admins (`docsUrl` from `/api/me/websites/`, null for editors).
 - **developer** role: a label for the people who build the CMS and the websites' front ends.
   Developers get both `superuser` and `developer`, so their rights are a superuser's; the
-  role only says who is a developer, for developer-only things: "API docs" and "OpenAPI
-  spec" in the CMS user menu (`isDeveloper()`, `cms/src/data/user-menu.json`) and in the
+  role only says who is a developer, for developer-only things: "UI kit", "API docs" and
+  "OpenAPI spec" in the CMS user menu (`isDeveloper()`, `cms/src/data/user-menu.json`) and in the
   admin's user dropdown (`site/hooks/admin/developer-api-links.php`). It has no permissions
   of its own: never give it without `superuser`. Check it with `$user->hasRole('developer')`.
 

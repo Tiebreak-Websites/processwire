@@ -6,6 +6,7 @@
       { "type": "theme" }
     ],
     [
+      { "type": "ui-kit", "label": "UI kit", "icon": "components" },
       { "type": "admin", "label": "ProcessWire admin", "icon": "server-cog" },
       { "type": "docs", "label": "Docs", "icon": "book" },
       { "type": "developer-link", "label": "API docs", "icon": "book", "path": "/api/openapi/ui/" },

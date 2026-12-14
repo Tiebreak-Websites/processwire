@@ -58,7 +58,7 @@ this skill.
    only (summaries from `/api/me/websites/`, filtered by title or name); on screens of no
    website (Account) the header names the screen instead of a website. The **user menu** at the
    bottom (`components/nav-user.tsx`) is about the user (Account, website settings, theme; the
-   ProcessWire admin, docs, API docs; log out): `src/data/user-menu.json` (zod in `src/data/index.ts`,
+   ProcessWire admin, docs, the UI kit and API docs for developers; log out): `src/data/user-menu.json` (zod in `src/data/index.ts`,
    icons in `src/lib/icons.ts`). Entries that don't apply are left out (`shows()`), and groups
    left empty with them: `admin` only for superusers (`adminUrl` from `/api/me/websites/`, new
    tab); `developer-link` entries (Core URLs through `apiUrl()`) only for developers

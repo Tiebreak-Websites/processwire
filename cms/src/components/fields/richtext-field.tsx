@@ -23,7 +23,36 @@ import type { FieldProps } from "./types"
 
 /** Elements and attributes the editor keeps when loading HTML (Sanitizer API, where supported) */
 const ALLOWED = {
-  elements: ["p", "br", "strong", "b", "em", "i", "u", "s", "a", "h2", "h3", "h4", "ul", "ol", "li", "blockquote", "code", "pre", "hr", "img", "figure", "figcaption", "table", "thead", "tbody", "tr", "th", "td"],
+  elements: [
+    "p",
+    "br",
+    "strong",
+    "b",
+    "em",
+    "i",
+    "u",
+    "s",
+    "a",
+    "h2",
+    "h3",
+    "h4",
+    "ul",
+    "ol",
+    "li",
+    "blockquote",
+    "code",
+    "pre",
+    "hr",
+    "img",
+    "figure",
+    "figcaption",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+  ],
   attributes: ["href", "target", "rel", "src", "alt", "width", "height", "title"],
 }
 
@@ -156,9 +185,9 @@ function RichTextEditor({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-md border border-input bg-transparent shadow-xs focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30",
+        "border-input bg-card focus-within:border-ring focus-within:ring-ring/50 dark:bg-input/30 overflow-hidden rounded-md border shadow-xs focus-within:ring-3",
         invalid && "border-destructive ring-destructive/20",
-        disabled && "opacity-50"
+        disabled && "opacity-50",
       )}
     >
       {!disabled && (
@@ -169,7 +198,7 @@ function RichTextEditor({
           aria-controls={id}
           {...({ focusgroup: "toolbar wrap" } as object)}
           onKeyDown={onToolbarKeyDown}
-          className="flex flex-wrap items-center gap-1 border-b bg-muted/40 p-1"
+          className="bg-muted/40 flex flex-wrap items-center gap-1 border-b p-1"
         >
           {!source &&
             COMMANDS.map((group, gi) => (
@@ -196,7 +225,7 @@ function RichTextEditor({
             type="button"
             variant="ghost"
             size="sm"
-            className="ml-auto aria-pressed:bg-accent"
+            className="aria-pressed:bg-accent ml-auto"
             aria-pressed={source}
             onClick={() => setSource(!source)}
           >

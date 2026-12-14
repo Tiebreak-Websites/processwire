@@ -17,6 +17,7 @@ import { BulkItemActions } from "@/features/collections/bulk-item-actions"
 import { itemColumns, type ItemLinkComponent } from "@/features/collections/columns"
 import { ApiError } from "@/lib/api"
 import type { Collection } from "@/lib/cms"
+import { useEditLanguage } from "@/lib/edit-language"
 import { pw, templateSchemaQueryOptions, type PageListItem, type PageListResponse } from "@/lib/pw"
 
 const noItems: PageListItem[] = []
@@ -43,7 +44,8 @@ export function ItemsTable({
   /** The header's New button, for users who may add items (`noun`: the item template's label, lowercase) */
   newButton: (noun: string) => ReactNode
 }) {
-  const itemsQuery = itemsQueryOptions(collection, search)
+  const edit = useEditLanguage()
+  const itemsQuery = itemsQueryOptions(collection, search, edit && !edit.isDefault ? edit.language.name : undefined)
   const { data, isPending, isError } = useQuery({ ...itemsQuery, placeholderData: keepPreviousData })
   const queryClient = useQueryClient()
   const rowsData = data?.items ?? noItems
