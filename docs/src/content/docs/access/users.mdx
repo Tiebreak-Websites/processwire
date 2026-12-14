@@ -1,0 +1,42 @@
+---
+title: "Users and roles"
+description: "Who can do what: website roles, the Websites field, developers, and the ai-agent role."
+---
+
+Every person (and every AI agent) is a ProcessWire user. Two things decide what they reach:
+
+- a **role**: *website-admin* or *website-editor* (or superuser), and
+- their **Websites** field: the websites they work on. They see nothing else, in the CMS app,
+  in JsonApi and through MCP.
+
+A superuser creates users in the ProcessWire admin (Access → Users).
+
+| | Editor | Admin | Superuser | Developer |
+|---|:---:|:---:|:---:|:---:|
+| Edit and publish pages, blocks, collection items, menus, globals | ✓ | ✓ | ✓ | ✓ |
+| Edit data table rows, titles and labels | ✓ | ✓ | ✓ | ✓ |
+| Create data tables and change their columns | | ✓ | ✓ | ✓ |
+| Change website settings, add menus | | ✓ | ✓ | ✓ |
+| Languages, page templates, create websites, manage users | | | ✓ | ✓ |
+| Take and restore snapshots | | | ✓ | ✓ |
+| Create and change block types, collections and globals' fields | | | | ✓ |
+
+- **Developer**: a superuser with the *developer* role, for the people who build websites.
+  Block types, collection fields and global fields decide what content can be entered, so
+  only developers change them. `npm run sync-up` needs one ([Seeding](/astro/seeding/)).
+- **ai-agent**: an extra role that lets a user connect AI apps to the
+  [MCP server](/access/mcp/). It adds nothing else: the AI does what the user's website role
+  allows.
+
+The rules are enforced by hooks in `site/hooks/access/` and ProcessWire's template access, so
+they apply to every API the same way.
+
+## Test users
+
+DDEV's base database has `example-admin` and `example-editor` (password
+`example-password-1`), who only see the Example website.
+
+## Reference
+
+- Skill `processwire-cms-websites`: access hooks, adding a role, debugging a 403
+- Skill `processwire-auth`: roles, permissions and template access

@@ -48,13 +48,13 @@ const buttonUrl = button.link_page?.path ?? button.link_url;
 - **Handle empty values.** Optional fields come as `""`, `null` or `[]`, and fields added
   later are missing on old blocks: `data.subtitle ?? ""`, `data.items ?? []`.
 - **Rich text** goes through `<RichText html={data.body} />`, never `set:html` on your own.
-- **Images** go through `<AstroImage image={…} />` ([Images and files](/frontend/images/)).
+- **Images** go through `<AstroImage image={…} />` ([Images and files](/astro/images/)).
 - **Links** to pages use `link_page?.path`: it's already in the current language.
 - **Lists and tables** a block shows: a *page* field pointing at a collection (then
-  `getCollection()`, see [Fetching content](/frontend/fetching/#a-collection-chosen-in-a-block)),
+  `getCollection()`, see [Fetching content](/astro/fetching/#a-collection-chosen-in-a-block)),
   or a *datatable* field (the whole table is in `data`).
 - **No content in the component.** Headings, texts and button labels are fields. Only
-  interface strings come from `i18n.json` ([Languages](/frontend/languages/)).
+  interface strings come from `i18n.json` ([Languages](/astro/languages/)).
 - **One block, one folder.** Split big blocks into parts inside the folder
   (`blocks/pricing/Block.astro`, `blocks/pricing/PlanCard.astro`).
 

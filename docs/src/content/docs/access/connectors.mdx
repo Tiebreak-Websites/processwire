@@ -1,0 +1,62 @@
+---
+title: "Connecting AI apps"
+description: "Connect Claude, ChatGPT, Claude Code or Cursor to the MCP server with OAuth or an API key."
+---
+
+An AI app connects to the [MCP server](/access/mcp/) as a user who has the *ai-agent* role,
+in one of two ways:
+
+| | OAuth | Personal API key |
+|---|---|---|
+| For | Claude and ChatGPT connectors (OAuth only), Claude Code, Cursor | Scripts, clients without OAuth |
+| How | The app opens the CMS, the user logs in and clicks **Allow** | `Authorization: Bearer pwk_…` header |
+| Token | `pwo_…` (1 hour) + refresh token (30 days, rotates); only works on `/api/mcp/` | One key per user; works on every API as that user |
+| Revoke | Account → AI apps in the CMS, or the user's AI & MCP tab in the admin | Access → Users → API key → Revoke |
+
+Users find the address and step-by-step instructions per app in the CMS app (**Account → AI
+apps**); admins see the same on the user's **AI & MCP** tab in the admin.
+
+## With OAuth
+
+Add the server's address as a connector or MCP server in the app:
+
+```
+https://cms.example.com/api/mcp/
+```
+
+```bash
+# Claude Code
+claude mcp add --transport http cms https://cms.example.com/api/mcp/
+```
+
+The app finds the sign-in on its own: the server answers 401 with a link to its OAuth metadata
+(`/.well-known/oauth-protected-resource/…`), the app registers itself, and opens the CMS
+app's consent screen (`/oauth/consent`). There the user logs in (password, passkey, login link,
+2FA), sees which websites the app will reach, and allows or denies.
+
+Requirements: HTTPS, `CMS_URL` in `.env` (the consent screen's address), and `/.well-known/`
+reaching ProcessWire (the `.htaccess` allows it; on nginx or Caddy, allow
+`/.well-known/oauth-*` and `/.well-known/openid-configuration`).
+
+## With an API key
+
+1. Access → Users → the user → **API key** → Generate a key → Save. The key (`pwk_…`) is shown
+   once; only a hash is stored.
+2. In the app, add the server with the header:
+
+```bash
+claude mcp add --transport http cms https://cms.example.com/api/mcp/ \
+  --header "Authorization: Bearer pwk_…"
+```
+
+## Agent accounts
+
+An AI agent that isn't a person (a translation agent, an assistant for a client) gets its own
+user: *ai-agent* + a website role + only the websites it may touch. Its changes show under its
+own name. To connect it with OAuth, log in **as that user** on the consent screen, in a private
+window, or the app acts as you.
+
+## Reference
+
+- `site/modules/Oauth/AGENTS.md`: the flow, endpoints, token rules
+- Skills: `processwire-mcp` (connecting apps), `processwire-oauth` (the server, debugging)

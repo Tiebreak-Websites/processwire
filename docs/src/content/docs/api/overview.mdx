@@ -1,0 +1,68 @@
+---
+title: "Overview"
+description: "The CMS's APIs under /api/, the modules that serve them, and how requests are authenticated."
+---
+
+The CMS is headless: ProcessWire has no front-end templates, and everything is served as JSON
+under `/api/` by a few site modules.
+
+| Path | Module | What | Who |
+|---|---|---|---|
+| `/api/pw/` | [JsonApi](/api/json-api/) | Read and write any page, its fields, files and schema | Logged-in users (the CMS app) |
+| `/api/{website}/` | [Website API](/api/website/overview/) (ApiRouter, `site/api/[website]/`) | A website's public content | Anyone, read-only |
+| `/api/me/` | ApiRouter, `site/api/me/` | The current user's websites | The CMS app |
+| `/api/{module}/` | [ApiRouter](/api/api-router/), a module's `api/` folder | Module endpoints (`/api/login/`, `/api/website-snapshots/`…) | Per endpoint |
+| `/api/auth/` | Auth | Login, logout, current user, CSRF | Anyone |
+| `/api/mcp/` | [Mcp](/access/mcp/) | MCP server for AI apps | Users with the *ai-agent* role |
+| `/api/oauth/` | [Oauth](/access/connectors/) | Sign-in for AI apps | AI apps |
+| `/api/abilities/` | Abilities | Typed actions, also MCP tools | Per ability |
+| `/api/openapi/` | OpenApi | The spec of all of the above; docs at `/api/openapi/ui/` | Anyone |
+
+Everything is documented in **OpenAPI**: `/api/openapi/ui/` to browse (in DDEV,
+[processwire.ddev.site/api/openapi/ui/](https://processwire.ddev.site/api/openapi/ui/)),
+`/api/openapi/` for the spec, e.g. to generate TypeScript types. New endpoints appear in it on
+their own.
+
+## Auth: one place for every API
+
+The **Auth** module checks every request to JsonApi and ApiRouter before it runs. Its settings
+(Modules → Auth) apply to all of them.
+
+| | How |
+|---|---|
+| **Session** | `POST /api/auth/login/` with `{ login, password }` (JSON) starts a ProcessWire session; the browser sends its cookie (`credentials: 'include'`). [Login](/access/login/) adds passkeys, login links and 2FA |
+| **CSRF** | Writes from a session need `X-CSRF-Token`; the token comes with the login response and `GET /api/auth/csrf/` |
+| **Personal API key** | `Authorization: Bearer pwk_…`: acts as that user, no session, no CSRF. Generated per user in the admin (Access → Users → API key), shown once |
+| **OAuth token** | `Authorization: Bearer pwo_…`: only for the MCP server ([Connecting AI apps](/access/connectors/)) |
+| **Require login** | Per API: JsonApi needs a login, ApiRouter doesn't (endpoints check it themselves). **Public paths** never need one: the website API is listed there |
+| **CORS** | Allowed origins, methods and headers, and credentials, in the module settings |
+
+`GET /api/auth/me/` returns the current user with their roles, permissions, and template and
+field access.
+
+Whatever authenticated the request, ProcessWire's own access control decides what it may
+read and write: template access, field access, and the website access hooks
+(`site/hooks/access/`) that keep users inside their websites.
+
+## Language
+
+Every API takes `?lang=es`: values are read and written in that language, the default language
+without it. An unknown language answers **400**. The website API only accepts the website's
+own languages ([Languages](/content/languages/)).
+
+## Errors
+
+The same shape everywhere:
+
+```json
+{ "success": false, "message": "Validation failed", "errors": { "email": "A valid email is required" } }
+```
+
+| Status | When |
+|---|---|
+| 400 | Invalid JSON, unknown `?lang` |
+| 401 / 403 | Not logged in / not allowed |
+| 404 / 405 | No such route / method |
+| 415 | Not JSON (forms only in `*.form.php` endpoints) |
+| 422 | Validation failed: `errors` keyed by field path (`items.0.qty`) |
+| 500 | Server error; details only in the `errors` log |

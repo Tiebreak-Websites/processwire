@@ -1,57 +1,60 @@
 ---
 title: "Introduction"
-description: "Build websites on the multisite CMS: how the pieces fit and where to start."
+description: "The multisite CMS: how the pieces fit, and where to read on."
 ---
 
-These docs are for developers who build websites on the CMS. One CMS holds many websites;
-each website gets its own front end, built with the Astro starter, that reads its content from
-the CMS's public API.
+These docs are for developers who build websites on the CMS and extend it. One CMS holds many
+websites; each website gets its own front end, built with the Astro starter, that reads its
+content from the CMS's public API.
 
 ## How it fits together
 
 ```
-┌──────────── CMS (ProcessWire) ────────────┐
-│  website "acme"   website "globex"   …    │   editors work here (CMS app)
-│  pages · blocks · collections · menus     │
-│  globals · data tables · documents        │
-└────────────────────┬──────────────────────┘
-                     │  public, read-only API: /api/{website}/
-          ┌──────────┴──────────┐
-          ▼                     ▼
-   acme front end        globex front end      you build these (Astro starter)
-   (static or SSR)       (static or SSR)
+┌──────────────── CMS (ProcessWire) ────────────────┐
+│  website "acme"   website "globex"   …            │
+│  pages · blocks · collections · menus             │
+│  globals · data tables · documents                │
+│                                                   │
+│  /api/pw/        JsonApi: read and write pages    │◀── CMS app (editors)
+│  /api/mcp/       MCP server                       │◀── Claude, ChatGPT, Cursor…
+│  /api/{website}/ public website API (read-only)   │
+└─────────────────────────┬─────────────────────────┘
+                          │
+               ┌──────────┴──────────┐
+               ▼                     ▼
+        acme front end        globex front end      Astro starter
+        (static or SSR)       (static or SSR)
 ```
 
 - **The CMS stores content, not design.** Each website has its own pages, block types, menus,
   collections, globals, data tables and documents. Nothing is shared between websites.
+  [Content model](/content/overview/)
+- **Everything goes through the API.** The CMS app edits through JsonApi, front ends read the
+  public website API, AI apps work through the MCP server. All of it is ProcessWire modules
+  under `/api/`. [ProcessWire API](/api/overview/)
+- **People reach only their websites.** Users get a role and a list of websites; logins,
+  passkeys, API keys and AI apps all act as that user. [Access and AI](/access/users/)
 - **The front end owns the design.** It renders every page from one route, every block type
-  with one component, and the header and footer from menus.
-- **The API is the contract.** Front ends never touch the database. They read
-  `/api/{website}/`, which only returns public content. Every endpoint is documented in
-  OpenAPI at `/api/openapi/ui/` ([Fetching content](/frontend/fetching/#every-endpoint)).
+  with one component, and the header and footer from menus. [Astro](/astro/setup/)
 
-## The workflow at a glance
+## Addresses
 
-1. **Start a front end** from the starter. [Quick start](/start/quick-start/)
-2. **Model the content**: block types for page sections, collections for lists, globals for
-   site-wide content, menus for navigation. [Content model](/content/overview/)
-3. **Build the design** with local JSON content, so you don't depend on the CMS while you
-   work. [Workflow](/start/workflow/)
-4. **Push it into the CMS** with `npm run sync-up`, switch to the API, and hand the website
-   to its editors. [Seeding a website](/ship/seeding/)
-5. **Deploy** the front end as a static site or a Node server. [Builds and deploys](/ship/builds/)
-
-## What you need
+In DDEV (`./setup.sh` from a fresh clone sets everything up, with an *Example* website):
 
 | | |
 |---|---|
-| Node 24+ | For the starter |
-| Access to the CMS repository | The starter is downloaded from it |
-| A website in the CMS | Created by a superuser ([Websites](/content/websites/)) |
-| A developer account | Superuser with the *developer* role: builds block types and collections, runs `sync-up` |
-| DDEV (optional) | To run the whole CMS locally ([Quick start](/start/quick-start/#run-the-cms-locally)) |
+| ProcessWire admin | `https://processwire.ddev.site/admin/` |
+| CMS app | `https://cms.ddev.site` |
+| API docs (OpenAPI) | `https://processwire.ddev.site/api/openapi/ui/` |
+| Example website API | `https://cms.ddev.site/api/example/` |
+| Astro starter | `https://astro.ddev.site` |
+| These docs | `https://docs.ddev.site` |
+
+The test users `example-admin` and `example-editor` (password `example-password-1`) only see
+the Example website: handy to check what editors see.
 
 :::tip[For AI agents]
-The starter is made to be built on by agents: `AGENTS.md` and the skills in `.agents/skills/`
-hold the detailed rules. See [Building with AI agents](/frontend/ai-agents/).
+The repository is made to be worked on by agents: `AGENTS.md`, the `API.md` files next to the
+modules, and the `processwire-*` skills hold the detailed rules. The Astro starter has its own
+([Building with AI agents](/astro/ai-agents/)).
 :::

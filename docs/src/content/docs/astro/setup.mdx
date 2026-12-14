@@ -1,45 +1,34 @@
 ---
-title: "Quick start"
-description: "Create a website front end from the Astro starter and run it against the CMS."
+title: "Getting started"
+description: "Create a website front end from the Astro starter: settings, structure, commands and workflow."
 ---
 
-## 1. Create the front end
+Every website's front end is made from the Astro starter (`astro/` in the CMS repository). It
+reads the [Website API](/api/website/overview/), renders every page from one route and every block
+type with one component.
+
+## Create a front end
 
 From a clone of the CMS repository:
 
 ```bash
 node packages/create-tiebreak-astro-website/index.mjs my-website \
   --api-url https://cms.example.com/api/my-website/
-```
-
-It downloads the starter (`astro/`) with your own git access, copies it into `my-website/`,
-writes `API_URL` to `.env`, and offers to install dependencies and create a git repository.
-`--help` lists the options (`--branch`, `--no-install`, `--no-git`, `-y`…).
-
-:::note
-Once the package is published, `npx create-tiebreak-astro-website my-website` does the same
-without a clone.
-:::
-
-## 2. Point it at a website
-
-`API_URL` in `.env` is the website's API: `https://{cms}/api/{website}/`, where `{website}` is
-the website's name in the CMS. Open it in a browser: you should see the website's title,
-languages and the links to its endpoints.
-
-No website yet? Ask a superuser to create one ([Websites](/content/websites/)), or build
-with local content first and let `sync-up` create it ([Workflow](/start/workflow/)).
-
-## 3. Run it
-
-```bash
 cd my-website
-npm install     # if you skipped it
 npm run dev     # http://localhost:4321
 ```
 
-The starter renders the website's pages, blocks and menus as they are. From here, build the
-design: [Project structure](/start/project-structure/).
+It downloads the starter with your own git access, writes `API_URL` to `.env`, and offers to
+install dependencies and create a git repository (`--help` lists the options). Once the
+package is published, `npx create-tiebreak-astro-website my-website` does the same without a
+clone.
+
+`API_URL` is the website's API, `https://{cms}/api/{website}/`. Open it in a browser: you
+should see the website's title, languages and endpoints. No website yet? Build with local
+content first and let `sync-up` create it ([Workflow](#workflow)).
+
+In the CMS repository's DDEV, the starter's own copy runs at `https://astro.ddev.site`; run
+its scripts with `ddev astro <script>`.
 
 ## Settings
 
@@ -49,34 +38,92 @@ Everything is in `.env` (copied from `.env.example`). Restart the dev server aft
 |---|---|
 | `API_URL` | The website's API, e.g. `https://cms.example.com/api/my-website/` |
 | `CONTENT_SOURCE` | `api` (default) reads the API; `local` reads the JSON in `src/content/` |
-| `ASTRO_SSR` | `0` static build, `1` Node server ([Builds](/ship/builds/)) |
+| `ASTRO_SSR` | `0` static build, `1` Node server ([Builds](/astro/builds/)) |
 | `SITE_LANG` | Language of a static build; default language of a server |
 | `SITE_DOMAIN`, `SITE_SUBDOMAIN` | The site's address, for the sitemap |
-| `BRAND` | The site's name (also used by [Plexop](/frontend/plexop/)) |
+| `BRAND` | The site's name (also used by [Plexop](/astro/plexop/)) |
 | `PW_ENV` | `dev` to include hidden content; only works against a CMS in development |
-| `PW_API_KEY` | A developer's API key, only for `npm run sync-up` ([Seeding](/ship/seeding/)) |
+| `PW_API_KEY` | A developer's API key, only for `npm run sync-up` ([Seeding](/astro/seeding/)) |
 | `IMAGE_DOMAINS` | Extra image hosts to optimize, besides `API_URL`'s (comma separated) |
-| `RESOURCE_URL`, `GTM` | [Plexop](/frontend/plexop/) resource server, Google Tag Manager ID |
+| `RESOURCE_URL`, `GTM` | [Plexop](/astro/plexop/) resource server, Google Tag Manager ID |
 
-## Run the CMS locally
+## Project structure
 
-To work against your own CMS (and its admin, block builder and API), run the whole stack with
-DDEV. From a fresh clone of the CMS repository:
-
-```bash
-./setup.sh
+```
+my-website/
+├── .env                       settings
+├── AGENTS.md                  rules for AI agents, .agents/skills/ per area
+├── scripts/                   sync.mjs, sync-up.mjs, cms-files.mjs
+├── public/                    files served as they are
+└── src/
+    ├── pages/
+    │   ├── [...slug].astro    renders every CMS page
+    │   └── documents/         the documents section
+    ├── templates/             one per CMS page template, mapped in index.ts
+    ├── components/
+    │   ├── blocks/<type>/     one Block.astro per CMS block type
+    │   ├── global/            header and footer (from the main and footer menus)
+    │   ├── ui/                generic: Container, RichText, DataTable, image/
+    │   ├── basecoatui/        Basecoat UI components
+    │   └── <page>/            components used by one page only
+    ├── layouts/               Layout.astro, RegisterLayout.astro
+    ├── api/pw/                the content SDK: getPage(), getMenu()…
+    ├── content/               local content (CONTENT_SOURCE=local), as the API returns it
+    ├── data/
+    │   ├── languages.json     the site's languages
+    │   └── i18n.json          interface strings per language
+    ├── assets/
+    │   ├── css/tailwind.css   design tokens (Tailwind 4 theme)
+    │   └── images/            images to optimize
+    └── middleware.ts          server mode: language from the subdomain
 ```
 
-It checks Docker and DDEV, asks for a project name, imports the base database with an
-*Example* website, asks for the admin password, and starts everything:
+| CMS | Front end | Docs |
+|---|---|---|
+| Page and its page template | `[...slug].astro` + `src/templates/` | [Routing and templates](/astro/routing/) |
+| Block type | `src/components/blocks/<type>/Block.astro` | [Block components](/astro/blocks/) |
+| Collection, menu, global, data table, document | `src/api/pw/` | [Fetching content](/astro/fetching/) |
+| Languages | `src/data/languages.json` | [Languages](/astro/languages/) |
+| Images and files | `src/components/ui/image/` | [Images and files](/astro/images/) |
 
-| | |
+## Commands
+
+| Command | Does |
 |---|---|
-| ProcessWire admin | `https://processwire.ddev.site/admin/` |
-| CMS app | `https://cms.ddev.site` |
-| Astro starter | `https://astro.ddev.site` (the repository's own copy) |
-| These docs | `https://docs.ddev.site` |
-| Example website API | `https://cms.ddev.site/api/example/` |
+| `npm run dev` | Dev server at `localhost:4321` |
+| `npm run build` | Builds to `dist/` |
+| `npm run preview` | Serves the static build |
+| `npm start` | Runs the server build (`ASTRO_SSR=1`) |
+| `npm run sync` | Copies the website from the API into `src/content/` (`npm run sync -- es` for one language) |
+| `npm run sync-up` | Creates or completes the website in the CMS from `src/content/` (dry run; `-- --apply` saves) |
 
-The test users `example-admin` and `example-editor` (password `example-password-1`) only see
-the Example website: handy to check what editors see.
+## Workflow
+
+A new website is built **local-first**: content as JSON files while you design, pushed into the
+CMS once, then edited in the CMS.
+
+```
+1. design             2. seed                 3. live
+CONTENT_SOURCE=local  npm run sync-up         CONTENT_SOURCE=api
+src/content/*.json ─────────────────────────▶ CMS ──▶ editors
+```
+
+1. **Build with local content** (`CONTENT_SOURCE=local`): every page section is a block type
+   with a component, navigation is menus, lists are collections, site-wide texts are globals
+   ([Content model](/content/overview/)). No content in components.
+   [Local content and sync](/astro/local-content/)
+2. **Seed the CMS** with `npm run sync-up`. [Seeding](/astro/seeding/)
+3. **Switch to the API** (`CONTENT_SOURCE=api`). Editors take over; content changes happen in
+   the CMS from now on, and `npm run sync` gets a fresh local copy.
+
+### Changing a live website
+
+| Change | Do |
+|---|---|
+| New section type | Block type in the CMS + `Block.astro`; deploy the front end first if editors will use it at once |
+| New field on a block type | Add it in the CMS, read it with `data.field ?? fallback`: old blocks don't have it |
+| Remove or rename a field | Change the component first, then the block type. Names can't change once a field has content |
+| New list (team, FAQ…) | Collection in the CMS ([Collections](/content/collections/)) + `getCollection()` |
+| New language | [Languages](/content/languages/) in the CMS + `languages.json` and `i18n.json` |
+
+Take a [snapshot](/content/websites/#snapshots) of the website before big content changes.

@@ -1,0 +1,72 @@
+---
+title: "JsonApi"
+description: "/api/pw/: read and write any ProcessWire page, its fields, files and form schema."
+---
+
+JsonApi (`site/modules/JsonApi`) is a REST API for ProcessWire's pages, templates and fields.
+The CMS app does all of its editing through it. It's generic: it knows pages and fields, not
+websites, and it checks ProcessWire's own access control on every page and field, so it is
+safe to expose to logged-in users.
+
+Front ends don't use it: they read the [Website API](/api/website/overview/), which only returns
+public content and shapes it for websites.
+
+## What it provides
+
+| Method | Path | |
+|---|---|---|
+| GET | `/api/pw/` | Endpoint index and the site's languages |
+| GET | `/api/pw/pages/` | List and search: `template`, `parent`, `q`, `selector`, `status`, `sort`, `limit`, `start`, `fields` |
+| GET | `/api/pw/pages/{id}/` or `/pages/{path}/` | A page with its values; `?schema=1` adds a form description of every field |
+| POST | `/api/pw/pages/` | Create: `{ template, parent, title, published?, hidden?, fields }` |
+| PATCH | `/api/pw/pages/{id}/` | Update: only what you send changes |
+| DELETE | `/api/pw/pages/{id}/` | Trash (`?permanent=1` deletes) |
+| GET | `/api/pw/pages/{id}/children/` | Children, same query as `pages/` |
+| POST / DELETE | `/api/pw/pages/{id}/files/{field}/…` | Upload (multipart) and delete files |
+| GET | `/api/pw/templates/{name}/`, `/fields/{name}/` | Template and field schemas |
+| GET | `/api/pw/fields/{name}/options/?page={id}` | Pages a page reference field accepts |
+
+Every core fieldtype is read and written in one JSON shape: page references, options,
+repeaters (nested), FieldsetPage, files and images. A page you read can be sent back
+unchanged in a `PATCH`.
+
+```ts
+const page = await api('/pages/1042/');
+page.fields.category?.fields.title;     // $page->category->title
+page.fields.gallery[0]?.fields.caption; // $page->gallery->first()->caption
+page.access.edit;                       // may the current user edit it?
+
+await api('/pages/1042/', {
+  method: 'PATCH',
+  body: JSON.stringify({ published: true, fields: { title: 'New title' } }),
+});
+```
+
+- **Validation:** a write is all or nothing; field errors come back as **422** with `errors`
+  keyed by field.
+- **Languages:** `?lang=es` reads and writes Spanish; `?translations=1` returns every language
+  at once (`{ "default": "Hello", "es": "Hola" }`), the shape a `PATCH` takes back.
+- **Forms:** `?schema=1` gives labels, required, limits, `showIf`, column widths, and whether
+  the current user may view or edit each field. The CMS app's forms are built from it.
+- **Access:** needs a login (Auth's *Require login*). Users only see and change what their
+  roles allow; website users only their websites.
+
+## From PHP
+
+The same operations, with the same access checks and validation, without an HTTP request:
+
+```php
+$api = $modules->get('JsonApi');
+$page = $api->createPage(['template' => 'article', 'parent' => 1042, 'fields' => ['title' => 'Hello']]);
+$data = $api->getPageData($page);   // as GET /pages/{id}/
+```
+
+Errors are `JsonApiException` with the HTTP status and `errors`. The MCP server's content tools
+and abilities use these methods.
+
+## Reference
+
+- `site/modules/JsonApi/AGENTS.md`: every endpoint, parameter and field format
+- `site/modules/JsonApi/API.md`: the PHP API
+- OpenAPI: the *JsonApi* tag at `/api/openapi/ui/`
+- A new fieldtype: hook `JsonApi::fieldKind()` (see the `processwire-json-api` skill)

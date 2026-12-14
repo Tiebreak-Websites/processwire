@@ -5,7 +5,7 @@ description: "Push a front end's local content into the CMS with npm run sync-up
 
 `npm run sync-up` creates or completes a website in the CMS from the front end's
 `src/content/`. Use it once per website, to hand over a site built with local content
-([Local content and sync](/frontend/local-content/)).
+([Local content and sync](/astro/local-content/)).
 
 ## What you need
 
@@ -45,7 +45,8 @@ Then set `CONTENT_SOURCE=api` and check every page against the CMS.
    `memory_limit`, the proxy's body limit (nginx `client_max_body_size`), and enough
    `max_execution_time`.
 4. Run the dry run, then `--apply`.
-5. Take a [snapshot](/ship/handover/#snapshots) of the seeded website, then hand it over.
+5. Take a [snapshot](/content/websites/#snapshots) of the seeded website, then give editors
+   access ([Users and roles](/access/users/)).
 
 ## After seeding
 

@@ -11,7 +11,7 @@ A website is the top level of the CMS. Its **name** is its API path: the website
 Two ways:
 
 - **From the front end:** `npm run sync-up -- --website=acme --apply` creates it from your
-  local content, if it doesn't exist. [Seeding a website](/ship/seeding/)
+  local content, if it doesn't exist. [Seeding a website](/astro/seeding/)
 - **In the ProcessWire admin** (superuser): a new page under the root with the template
   **website**.
 
@@ -48,7 +48,14 @@ A website that doesn't need **documents** or **data tables** can turn them off: 
 unpublishes its `documents` or `data-tables` page in the admin. The CMS then hides them and
 the API returns empty lists.
 
+## Snapshots
+
+A snapshot saves one website as it is now: its pages, blocks, collections, menus, data tables,
+globals and files. Restoring it brings that website back; other websites don't change.
+
+Superusers take them in the CMS app (**Snapshots**). Nothing is saved automatically: take one
+after seeding, and before a redesign, an import or a big content change.
+
 ## Access
 
-People only see the websites in their *Websites* field. See [Handing over](/ship/handover/)
-for roles.
+People only see the websites in their *Websites* field. See [Users and roles](/access/users/).

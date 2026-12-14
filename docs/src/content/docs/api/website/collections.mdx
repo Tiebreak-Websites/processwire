@@ -1,0 +1,78 @@
+---
+title: "Collections"
+description: "Website API: the website's collections, their items (paged), and one item by name."
+---
+
+A collection is a list of items with the same fields: a team, an FAQ, testimonials
+([Collections](/content/collections/)). Only published collections and their public items are
+returned, in the collection's order.
+
+| Endpoint | Returns | SDK |
+|---|---|---|
+| `GET /api/{website}/collections/` | Every collection | `getCollections(Astro)` |
+| `GET /api/{website}/collections/{name}/` | Its items, paged | `getCollection(name, Astro, { start, limit })` |
+| `GET /api/{website}/collections/{name}/{item}/` | One item, by name | |
+
+### `GET /api/{website}/collections/`
+
+```json title="GET /api/example/collections/"
+{
+  "items": [
+    {
+      "name": "faq",
+      "title": "FAQ",
+      "itemTemplate": "faq_item",
+      "api": "https://cms.example.com/api/example/collections/faq/"
+    }
+  ]
+}
+```
+
+`itemTemplate` is the template of its items: it decides their `fields`.
+
+### `GET /api/{website}/collections/{name}/`
+
+| Parameter | |
+|---|---|
+| `start` | First item, from `0`. Default `0` |
+| `limit` | Items per request, `1`-`500`. Default `50` |
+
+```json title="GET /api/example/collections/faq/?limit=1"
+{
+  "collection": { "name": "faq", "title": "FAQ", "itemTemplate": "faq_item" },
+  "total": 3,
+  "start": 0,
+  "limit": 1,
+  "items": [
+    {
+      "id": 1049,
+      "name": "what-is-example",
+      "template": "faq_item",
+      "title": "What is Example?",
+      "modified": "2026-12-14T07:39:47+02:00",
+      "fields": { "body": "<p>A website to develop and test the CMS with.</p>" }
+    }
+  ]
+}
+```
+
+- `total` counts every public item; page through with `start` and `limit`. The SDK's
+  `getCollection()` without `limit` fetches them all.
+- `fields`: the item template's fields besides `title`, in the shapes of the
+  [field kinds](/content/blocks/#field-kinds).
+- **404** `Collection not found`; **422** for an invalid `start` or `limit`
+  (`{ "errors": { "limit": "Must be at least 1" } }`).
+
+### `GET /api/{website}/collections/{name}/{item}/`
+
+One item, by its name, in the same shape as in `items`. **404** when it isn't public.
+
+## A collection chosen in a block
+
+A block's *page* field limited to collections returns the collection's name as `collection`:
+
+```json
+{ "id": 1047, "name": "faq", "template": "collection", "title": "FAQ", "collection": "faq" }
+```
+
+Fetch its items with `collections/{collection}/` ([Fetching content](/astro/fetching/#a-collection-chosen-in-a-block)).

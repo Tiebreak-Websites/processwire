@@ -1,0 +1,92 @@
+---
+title: "Custom endpoints"
+description: "site/api/: endpoints of this site, website endpoints, and overriding a module's endpoint."
+---
+
+`site/api/` is ApiRouter's folder for the site's own endpoints. The rules are the same as in a
+module ([ApiRouter](/api/api-router/)), with two differences:
+
+- **No prefix.** `site/api/contact.post.php` is `POST /api/contact/`, not under a module name.
+- **They win.** A file in `site/api/` replaces a module's file at the same path:
+  `site/api/newsletter/subscribe.post.php` replaces the Newsletter module's
+  `subscribe.post.php` without touching the module.
+
+```
+site/api/
+├── _openapi.php                 OpenAPI shapes for everything below
+├── [website]/                   the public website API: /api/{website}/…
+│   ├── index.get.php
+│   ├── pages.get.php
+│   ├── pages/[id].get.php
+│   └── …
+└── me/                          the CMS app: /api/me/websites/…
+```
+
+Prefer a module when the endpoints belong to a feature with its own code, settings or
+tables; use `site/api/` for small site-specific endpoints and for the website API.
+
+## A site endpoint
+
+```php title="site/api/contact.post.php"
+<?php namespace ProcessWire;
+
+/**
+ * Send a contact message
+ *
+ * Emails the website's team. 422 when a field is missing or invalid.
+ */
+$input = $modules->get('Validation')->validate($body, [
+	'email' => 'required|email',
+	'message' => 'required|min:10',
+]);
+$mail->new()
+	->to('team@example.com')
+	->from($input['email'])
+	->subject('Contact form')
+	->body($input['message'])
+	->send();
+return ['success' => true];
+```
+
+Then **Modules → Refresh**, and it's at `POST /api/contact/` and in OpenAPI. Add its request
+and response shapes to `site/api/_openapi.php`.
+
+## A website endpoint
+
+Files in `site/api/[website]/` are served for every website: `[website]` is the website's
+name. They are public (the website API is one of Auth's public paths), so they must only
+return public content. Build them with `WebsiteApi` (`site/classes/WebsiteApi.php`):
+
+```php title="site/api/[website]/events.get.php"
+<?php namespace ProcessWire;
+
+/**
+ * Upcoming events of the website
+ *
+ * `items` [ { id, title, path, date } ], soonest first.
+ */
+return WebsiteApi::forRequest($params['website'])->cached(function (WebsiteApi $api) {
+	$items = [];
+	foreach ($api->website()->find('template=event, date>=today, sort=date') as $event) {
+		if (!$api->isPublic($event)) continue;
+		$items[] = ['id' => $event->id, 'title' => $event->title, 'path' => $api->path($event), 'date' => $event->date];
+	}
+	return ['items' => $items];
+});
+```
+
+| `WebsiteApi` | Does |
+|---|---|
+| `forRequest($name)` | The website and the request's language; 404 for an unknown website, 400 for a language it isn't in |
+| `cached(fn)` | Caches the response per website and language; cleared when the website's content is saved |
+| `isPublic($page)` | Published, not hidden, active in the language (hidden too with `?env=dev` in development) |
+| `path($page)`, `page($page)`, `seo($page)`, `file($file)`, `blocks($page)` | The same shapes as the other website endpoints |
+
+A new top-level file (`events.get.php`) is linked from `GET /api/{website}/` on its own. The
+front end reads it with `pwGet({ path: "events/", astro: Astro })`
+([Fetching content](/astro/fetching/#anything-else)).
+
+## Reference
+
+- `site/AGENTS.md` and `site/classes/WebsiteApi.php`: the website API's rules
+- Skills: `processwire-cms-api` (website endpoints), `processwire-api-router`

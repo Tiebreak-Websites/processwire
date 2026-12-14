@@ -1,0 +1,58 @@
+---
+title: "Login"
+description: "Passwords, passkeys, login links and two-factor codes, for the admin and the CMS app."
+---
+
+The **Login** module (`site/modules/Login`) adds ways to log in besides a password, and a
+second factor for passwords. The same ways work in the ProcessWire admin and in the CMS app,
+and every one ends in a normal ProcessWire session. Each is on or off in Modules → Configure →
+Login.
+
+| Way | What | 2FA code after it? |
+|---|---|---|
+| Password | Admin login form; CMS app: `POST /api/auth/login/` | When the user has 2FA |
+| Passkey | WebAuthn, discoverable: no user name needed | No: a passkey is both factors |
+| Login link | A one-time link by email, to existing users only | When the user has 2FA |
+
+## Passkeys
+
+Users add passkeys in the CMS app (Account → Sign-in) or their admin Profile, then log in with Face ID,
+Touch ID, Windows Hello or a security key. Passkeys belong to the CMS's domain (the relying
+party ID, derived or set in the module settings): a passkey made on `cms.example.com` doesn't
+work on another domain.
+
+## Login links
+
+"Email me a login link" sends a link valid once, for a short time. It answers the same whether
+the account exists or not. A link for the CMS app opens the CMS app; one for the admin, the
+admin.
+
+## Two-factor authentication
+
+ProcessWire's own Tfa system, with two methods:
+
+- **Authenticator app** (TOTP), with 10 recovery codes shown once.
+- **Email code**, valid 10 minutes. Weaker: whoever reads the user's email also gets login
+  links.
+
+Users turn it on in the CMS app (Account → Sign-in) or their admin Profile. Superusers can force it for roles
+(ProcessLogin's *Force two-factor authentication*). After a right password, the API answers
+`authenticated: false` with a `twoFactor` step, finished with `POST /api/login/two-factor/`.
+
+## Endpoints
+
+| | |
+|---|---|
+| `GET /api/login/` | Which ways are on: `{ passkeys, links }` |
+| `POST /api/login/passkey/options/`, `/api/login/passkey/` | Log in with a passkey |
+| `POST /api/login/link/send/`, `/api/login/link/` | Send and use a login link |
+| `POST /api/login/two-factor/` | Finish a 2FA step |
+| `/api/login/passkeys/…` | The user's passkeys: list, add, rename, remove |
+| `/api/login/two-factor/…` | The user's 2FA settings |
+
+Logs: Setup → Logs → `login`.
+
+## Reference
+
+- `site/modules/Login/AGENTS.md`: every endpoint and rule; `API.md`: the PHP API
+- `site/modules/Auth/README.md`: sessions, CSRF, CORS, cross-domain cookies

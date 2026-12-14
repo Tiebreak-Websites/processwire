@@ -1,0 +1,59 @@
+---
+title: "Documents"
+description: "Website API: legal and reference texts with an optional PDF, in the editors' order."
+---
+
+A document is a text with an optional PDF version: terms, privacy policy, a price list
+([Documents](/content/documents/)). The starter shows them at `/documents/{name}/`. A website
+can turn documents off; then both endpoints return nothing.
+
+| Endpoint | Returns | SDK |
+|---|---|---|
+| `GET /api/{website}/documents/` | Every public document, without its text | `getDocuments(Astro)` |
+| `GET /api/{website}/documents/{name}/` | One document with its text and SEO | `getDocument(name, Astro)` |
+
+### `GET /api/{website}/documents/`
+
+```json title="GET /api/example/documents/"
+{
+  "items": [
+    {
+      "id": 1201,
+      "name": "terms",
+      "title": "Terms and conditions",
+      "summary": "The terms of using our services.",
+      "pdf": { "url": "https://cms.example.com/site/assets/files/1201/terms.pdf", "basename": "terms.pdf", "filesize": 182044, "…": "…" },
+      "modified": "2026-12-12T10:15:00+02:00",
+      "api": "https://cms.example.com/api/example/documents/terms/"
+    }
+  ]
+}
+```
+
+In the order editors set. Empty when the website's documents are turned off (its `documents`
+page is unpublished).
+
+### `GET /api/{website}/documents/{name}/`
+
+The list's keys (without `api`), plus `body` and `seo`:
+
+```json title="GET /api/example/documents/terms/"
+{
+  "id": 1201,
+  "name": "terms",
+  "title": "Terms and conditions",
+  "summary": "The terms of using our services.",
+  "body": "<h2>1. Scope</h2><p>…</p>",
+  "pdf": { "url": "https://cms.example.com/site/assets/files/1201/terms.pdf", "basename": "terms.pdf", "filesize": 182044, "…": "…" },
+  "seo": { "title": "Terms and conditions", "description": "", "image": null },
+  "modified": "2026-12-12T10:15:00+02:00"
+}
+```
+
+| Key | Is |
+|---|---|
+| `body` | Rich text (HTML), in the request language |
+| `pdf` | The PDF version, or `null`. The language's own PDF when it has one, else the default language's. The starter formats `filesize` with `formatFileSize()` |
+| `seo` | `{ title, description, image }`; `title` falls back to the document's title |
+
+**404** `Document not found`, also when documents are turned off.

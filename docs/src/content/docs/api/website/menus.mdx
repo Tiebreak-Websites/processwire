@@ -1,0 +1,64 @@
+---
+title: "Menus"
+description: "Website API: the website's menus and their nested items."
+---
+
+Menus are nested navigation links: the `main` and `footer` menus feed the starter's header
+and footer ([Menus](/content/menus/)).
+
+| Endpoint | Returns | SDK |
+|---|---|---|
+| `GET /api/{website}/menus/` | Every menu | `getMenus(Astro)` |
+| `GET /api/{website}/menus/{name}/` | Its items, nested | `getMenu(name, Astro)` |
+
+### `GET /api/{website}/menus/`
+
+```json title="GET /api/example/menus/"
+{
+  "items": [
+    { "name": "main", "title": "Main menu", "api": "https://cms.example.com/api/example/menus/main/" },
+    { "name": "footer", "title": "Footer menu", "api": "https://cms.example.com/api/example/menus/footer/" }
+  ]
+}
+```
+
+### `GET /api/{website}/menus/{name}/`
+
+```json title="GET /api/example/menus/main/"
+{
+  "name": "main",
+  "items": [
+    {
+      "id": 1068,
+      "title": "About",
+      "url": "/about/",
+      "page": { "id": 1054, "name": "about", "template": "blocks-page", "title": "About", "path": "/about/" },
+      "external": false,
+      "newTab": false,
+      "children": [
+        {
+          "id": 1069, "title": "Team", "url": "/about/team/",
+          "page": { "id": 1056, "name": "team", "template": "blocks-page", "title": "Team", "path": "/about/team/" },
+          "external": false, "newTab": false, "children": []
+        }
+      ]
+    },
+    {
+      "id": 1072, "title": "Built with ProcessWire", "url": "https://processwire.com",
+      "page": null, "external": true, "newTab": true, "children": []
+    }
+  ]
+}
+```
+
+| Key | Is |
+|---|---|
+| `title` | The item's label, in the request language |
+| `url` | The linked page's path in the request language, the address the item links to, or `null` for a label with only a submenu |
+| `page` | The linked page, or `null` for an address |
+| `external` | The address is on another site |
+| `newTab` | Open in a new tab |
+| `children` | Nested items, same shape |
+
+Items linking to pages that aren't public (unpublished, hidden, not in this language) are
+left out, with their children. So are items with no link and no submenu. **404** `Menu not found`.

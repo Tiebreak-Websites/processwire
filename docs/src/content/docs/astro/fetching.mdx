@@ -10,9 +10,9 @@ when `CONTENT_SOURCE=local`.
 ```js
 import { getPage, getPages } from "@src/api/pw/pages";
 import { getCollection, getCollections } from "@src/api/pw/collections";
-import { getMenu } from "@src/api/pw/menus";
+import { getMenu, getMenus } from "@src/api/pw/menus";
 import { getGlobal, getGlobals } from "@src/api/pw/globals";
-import { getDataTable } from "@src/api/pw/data-tables";
+import { getDataTable, getDataTables } from "@src/api/pw/data-tables";
 import { getDocument, getDocuments, formatFileSize } from "@src/api/pw/documents";
 import { getCommon } from "@src/api/pw/global";
 ```
@@ -24,9 +24,11 @@ import { getCommon } from "@src/api/pw/global";
 | `getParent(page, Astro)` | The parent page | `null` |
 | `getCollection("faq", Astro, { start, limit })` | `{ collection, total, items }`; without `limit`, every item | `null` |
 | `getMenu("main", Astro)` | The menu's items, nested | `[]` |
+| `getMenus(Astro)` | Every menu: `{ name, title, api }` | |
 | `getGlobal("company-info", Astro)` | Its values (`data`) | `null` |
 | `getGlobals(Astro)` | Every global: `{ name, title, schema, data }` | |
 | `getDataTable("prices", Astro)` | `{ name, title, columns, rows }` | `null` |
+| `getDataTables(Astro)` | Every data table: `{ name, title, api }` | |
 | `getDocuments(Astro)` | Every document, without its body | `[]` |
 | `getDocument("terms", Astro)` | The document with `body` and `seo` | `null` |
 | `getCommon(Astro)` | `{ website, … }`: title, URL, languages, settings | |
@@ -78,10 +80,9 @@ const blocks = await pwGet({ path: "blocks/", astro: Astro });
 
 ## Every endpoint
 
-The CMS documents the whole API in OpenAPI: browse it at `https://{cms}/api/openapi/ui/` (in
-DDEV, [processwire.ddev.site/api/openapi/ui/](https://processwire.ddev.site/api/openapi/ui/)), or
-generate TypeScript types from the spec at `/api/openapi/`. Website endpoints are under
-`/api/{website}/`.
+The SDK wraps the [Website API](/api/website/overview/): its reference lists every endpoint, its
+parameters and response shapes. The full schemas are in OpenAPI at `https://{cms}/api/openapi/ui/`
+(tag *Websites*); generate TypeScript types from the spec at `/api/openapi/` if you need them.
 
 In the CMS app, most screens have an **API** button: it shows the endpoint of what you're
 looking at, with a fetch example.

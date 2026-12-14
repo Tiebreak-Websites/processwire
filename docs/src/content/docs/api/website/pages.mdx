@@ -1,0 +1,122 @@
+---
+title: "Pages"
+description: "Website API: list pages, get a page with its fields and blocks, find one by path, and static paths."
+---
+
+Pages are the website's tree under its `pages` container ([Pages and page templates](/content/pages/)).
+Only [public](/api/website/overview/#whats-public) pages are returned.
+
+| Endpoint | Returns | SDK |
+|---|---|---|
+| `GET /api/{website}/pages/` | Every public page, in tree order | `getPages(Astro)` |
+| `GET /api/{website}/pages/{id}/` | One page with `seo`, `fields` and `blocks` | `getPage(id, Astro)` |
+| `GET /api/{website}/pages/?path=/about/team/` | One page by its path | `getPage(path, Astro)` |
+| `GET /api/{website}/route/?path=/about/team/` | The same, for server rendering | |
+| `GET /api/{website}/static-paths/` | Every public page, shaped for `getStaticPaths()` | `getPaths()` |
+
+## List
+
+### `GET /api/{website}/pages/`
+
+```json title="GET /api/example/pages/"
+{
+  "total": 5,
+  "items": [
+    {
+      "id": 1056,
+      "name": "team",
+      "template": "blocks-page",
+      "title": "Team",
+      "path": "/about/team/",
+      "paths": { "default": "/about/team/", "es": "/about/team/" },
+      "parentId": 1054,
+      "depth": 1,
+      "modified": "2026-12-11T16:08:46+02:00",
+      "link": "https://example.com/about/team/",
+      "api": "https://cms.example.com/api/example/pages/1056/"
+    }
+  ]
+}
+```
+
+| Key | Is |
+|---|---|
+| `template` | The [page template](/content/pages/#page-templates): `blocks-page`, `basic-page`… |
+| `path` | Its path on the website, in the request language. The home page (`home`) is `/` |
+| `paths` | Its path in every language of the website |
+| `parentId`, `depth` | `null` and `0` at the top level |
+| `link` | Its full address on the website (from the **Website URL**); `null` without one |
+| `api` | Its endpoint, with fields and blocks |
+
+No fields or blocks here: fetch a page by `id` for those.
+
+## One page
+
+### `GET /api/{website}/pages/{id}/`
+
+The list's keys, plus:
+
+```json title="GET /api/example/pages/1056/"
+{
+  "id": 1056,
+  "name": "team",
+  "template": "blocks-page",
+  "title": "Team",
+  "path": "/about/team/",
+  "…": "…",
+  "seo": { "title": "Team", "description": "", "image": null },
+  "fields": { },
+  "blocks": [
+    { "id": 2418, "type": "text", "data": { "body": "<p>The people behind Example.</p>" } }
+  ]
+}
+```
+
+| Key | Is |
+|---|---|
+| `seo` | `{ title, description, image }`. `title` falls back to the page title |
+| `fields` | The page template's other fields, e.g. `body` on `basic-page` |
+| `blocks` | The page's published blocks that show in this language, in order. `type` is the [block type](/api/website/blocks/)'s name, `data` its values in the request language |
+
+Values in `fields` and `data` have the shapes of the [field kinds](/content/blocks/#field-kinds):
+text in the request language, page references as `{ id, name, template, title, path }` (or
+`null` when not public), images and files as `{ url, description, width, height, … }`.
+
+:::note
+`fields` currently also holds `blocks` and `seo` in their raw form. Use the top-level `blocks`
+and `seo`: they are shaped for websites.
+:::
+
+### `GET /api/{website}/pages/?path={path}`
+
+The same page, found by its path on the website: `/` is the home page, slashes are optional.
+The full ProcessWire path (`/example/pages/about/team/`) works too. **404** when no public
+page has that path. `route/?path=` is the same endpoint.
+
+Use it in server mode, where the request's URL is all you have. Static builds know each page's
+`id` from `static-paths/`.
+
+## Static paths
+
+### `GET /api/{website}/static-paths/`
+
+Every public page, ready to return from Astro's `getStaticPaths()` in one `[...slug].astro`
+route ([Routing and templates](/astro/routing/)):
+
+```json title="GET /api/example/static-paths/"
+[
+  {
+    "params": {},
+    "props": { "id": 1052, "template": "blocks-page", "title": "Home", "parentId": null, "depth": 0,
+               "api": "https://cms.example.com/api/example/pages/1052/" }
+  },
+  {
+    "params": { "slug": "about/team" },
+    "props": { "id": 1056, "template": "blocks-page", "title": "Team", "parentId": 1054, "depth": 1,
+               "api": "https://cms.example.com/api/example/pages/1056/" }
+  }
+]
+```
+
+`slug` is the full path without slashes around it; the home page has none. Paths are in the
+request language: one static build per language.

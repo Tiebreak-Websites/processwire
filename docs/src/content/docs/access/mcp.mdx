@@ -1,0 +1,81 @@
+---
+title: "MCP server"
+description: "/api/mcp/: one MCP server for the whole network, scoped by the user's websites."
+---
+
+The **Mcp** module serves one MCP server at `/api/mcp/` for every website. Editors, clients and
+agent accounts connect Claude, ChatGPT, Claude Code, Cursor or another MCP client, and work on
+their websites' content as themselves.
+
+- **Scope comes from the user.** Every tool takes a `website` name, and a user reaches only the
+  websites in their Websites field, with what their website role allows. Superusers reach
+  every website.
+- **AI access is opt-in:** the role *ai-agent* (permission `mcp-use`), given by a superuser.
+  Users without it get 403.
+- **Content only.** Templates, fields and code are never exposed. For developer work on the
+  schema, use AgentTools' local server (`php index.php --at-mcp`) instead.
+
+## Tools
+
+| Tools | What |
+|---|---|
+| `list_websites`, `get_website` | The user's websites; one website's languages, page templates, collections, menus, globals, data tables, documents and block types |
+| `find_pages`, `get_page`, `create_page`, `update_page`, `trash_page` | Pages, collection items and menu items, with their blocks and every language |
+| `list_block_types` | Block types and their schemas |
+| `list_documents`, `get_document`, `create_document`, `update_document` | Documents |
+| `list_globals`, `get_global`, `update_global` | Globals |
+| `list_data_tables`, `get_data_table`, `create_data_table`, `update_data_table` | Data tables |
+| `list_page_revisions`, `compare_page_revision`, `restore_page_revision` | Revisions |
+| `list_website_snapshots`, `take_website_snapshot`, `restore_website_snapshot` | Snapshots (superusers) |
+
+Tools a user can't run aren't listed. Every read and write goes through JsonApi, so page and
+field access, publish permission and validation apply as in the CMS app.
+
+Safety rules:
+
+- **New pages are saved hidden:** only front ends in development (`?env=dev`) show them, until
+  someone unhides them. Check them on the dev front end first.
+- **Trash never deletes**; an editor can restore from the trash.
+- Files and images can't be uploaded through tools: change them in the CMS app.
+- Every call is logged in Setup → Logs → `mcp`: user, tool, website, outcome and the app.
+
+## Adding a tool
+
+Tools are **abilities**: a PHP file in `site/abilities/` (or a module's `abilities/` folder)
+with `'mcp' => true`. The same ability is also callable from PHP and at `/api/abilities/…`.
+
+```php title="site/abilities/websites/stats.php"
+<?php namespace ProcessWire;
+
+return [
+	'label' => 'Website stats',
+	'description' => 'Number of pages, collection items and documents of a website.', // the model reads this
+	'permission' => 'page-edit',
+	'annotations' => ['readOnly' => true],
+	'mcp' => ['name' => 'get_website_stats'],
+	'input' => [
+		'type' => 'object',
+		'required' => ['website'],
+		'properties' => ['website' => ['type' => 'string', 'description' => 'Website name']],
+		'additionalProperties' => false,
+	],
+	'execute' => function (array $input) {
+		// check the user may reach the website, then use JsonApi's PHP methods for page data
+	},
+];
+```
+
+The module checks the permission, validates the input against the schema (**422** with errors
+the model can fix) and logs the call before `execute` runs. Ability names map to tool names
+(`site/websites-stats` → `site_websites-stats`) unless `mcp.name` is set.
+
+## Settings
+
+Modules → Configure → MCP: the server's title in AI apps, instructions for the model (house
+rules, tone), and the maximum size of files added by URL.
+
+## Reference
+
+- `site/modules/Mcp/AGENTS.md`: protocol, access, every tool
+- `site/modules/Abilities/AGENTS.md`: ability files
+- Skills: `processwire-mcp`, `processwire-abilities`

@@ -1,0 +1,56 @@
+---
+title: "Data tables"
+description: "Website API: the website's data tables, with their columns and rows."
+---
+
+A data table is rows and columns of plain values: prices, specs, opening hours
+([Data tables](/content/data-tables/)). A website can turn data tables off; then both
+endpoints return nothing.
+
+| Endpoint | Returns | SDK |
+|---|---|---|
+| `GET /api/{website}/data-tables/` | Every data table | `getDataTables(Astro)` |
+| `GET /api/{website}/data-tables/{name}/` | Its columns and rows | `getDataTable(name, Astro)` |
+
+### `GET /api/{website}/data-tables/`
+
+```json title="GET /api/example/data-tables/"
+{
+  "items": [
+    { "name": "prices", "title": "Prices", "api": "https://cms.example.com/api/example/data-tables/prices/" }
+  ]
+}
+```
+
+Empty when the website's data tables are turned off (its `data-tables` page is unpublished).
+
+### `GET /api/{website}/data-tables/{name}/`
+
+```json title="GET /api/example/data-tables/prices/"
+{
+  "name": "prices",
+  "title": "Prices",
+  "columns": [
+    { "name": "plan", "label": "Plan", "type": "text" },
+    { "name": "price", "label": "Price", "type": "number" },
+    { "name": "popular", "label": "Popular", "type": "checkbox" }
+  ],
+  "rows": [
+    { "plan": "Basic", "price": 9, "popular": false },
+    { "plan": "Pro", "price": 29, "popular": true }
+  ]
+}
+```
+
+| Column `type` | Value |
+|---|---|
+| `text`, `textarea` | String, in the request language; `""` when empty |
+| `number` | Number, or `null` when empty |
+| `checkbox` | `true` or `false` |
+| `url` | String, or `null` when empty |
+
+Every row has every column, in the order of `columns`. Labels are in the request language.
+**404** `Data table not found`, also when data tables are turned off.
+
+A block's *datatable* field holds the whole table in the same shape, so a block needs no extra
+request.

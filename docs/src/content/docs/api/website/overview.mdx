@@ -1,0 +1,101 @@
+---
+title: "Overview"
+description: "/api/{website}/: the public, read-only API front ends read a website's content from."
+---
+
+Every website has a public, read-only API at `/api/{website}/`, where `{website}` is the
+website's name. It needs no login and only returns public content. The Astro starter reads it
+through its SDK ([Fetching content](/astro/fetching/)); anything else can fetch it directly.
+
+| Entity | Endpoints |
+|---|---|
+| [Website](#the-website) | `/api/{website}/`, `common/` |
+| [Pages](/api/website/pages/) | `pages/`, `pages/{id}/`, `pages/?path=`, `route/`, `static-paths/` |
+| [Block types](/api/website/blocks/) | `blocks/` |
+| [Collections](/api/website/collections/) | `collections/`, `collections/{name}/`, `collections/{name}/{item}/` |
+| [Menus](/api/website/menus/) | `menus/`, `menus/{name}/` |
+| [Globals](/api/website/globals/) | `globals/`, `globals/{name}/` |
+| [Data tables](/api/website/data-tables/) | `data-tables/`, `data-tables/{name}/` |
+| [Documents](/api/website/documents/) | `documents/`, `documents/{name}/` |
+
+The exact schemas are in OpenAPI, tag *Websites*, at `/api/openapi/ui/`. In the CMS app, the
+**API** button on most screens shows the endpoint of what you're looking at.
+
+## Parameters
+
+Every endpoint takes:
+
+| | |
+|---|---|
+| `?lang=es` | Text in that language: one of the website's languages, by its CMS name (`default` for the default). Without it, the website's first language. Another language: **400** `Unknown language 'fr'` |
+| `?env=dev` or header `Env: dev` | Include hidden pages, items and globals. Only when the CMS runs in development; ignored in production |
+
+URLs in responses (`api`) keep the `?lang` of the request.
+
+## What's public
+
+A page is public when it and its parents are published, not hidden, and active in the
+request's language ([Published and hidden](/content/status/)). The same rule applies to
+collection items, menu items, globals, documents and blocks. A page reference to a page that
+isn't public comes back as `null`.
+
+## Caching
+
+Responses are cached per website, endpoint, query and language, and cleared when the
+website's content or schema changes. Requests with `?env=dev` are never cached.
+
+## Errors
+
+| Status | When |
+|---|---|
+| 400 | `?lang` isn't one of the website's languages |
+| 404 | Unknown or unpublished website, or no such page, collection, menu… (`{ "success": false, "message": "Collection not found" }`) |
+| 422 | An invalid query parameter (`start`, `limit`), with `errors` per parameter |
+
+## The website
+
+### `GET /api/{website}/`
+
+The website and the URLs of its endpoints. A new top-level endpoint in `site/api/[website]/`
+is listed here on its own ([Custom endpoints](/api/site-endpoints/#a-website-endpoint)).
+
+```json title="GET /api/example/"
+{
+  "name": "example",
+  "title": "Example",
+  "url": "https://example.com",
+  "language": "default",
+  "languages": [
+    { "name": "default", "title": "Default", "default": true },
+    { "name": "es", "title": "Spanish", "default": false }
+  ],
+  "settings": { "accent_color": "", "dashboard_hidden": [] },
+  "pages": "https://cms.example.com/api/example/pages/",
+  "documents": "https://cms.example.com/api/example/documents/",
+  "menus": "https://cms.example.com/api/example/menus/",
+  "collections": "https://cms.example.com/api/example/collections/",
+  "globals": "https://cms.example.com/api/example/globals/",
+  "blocks": "https://cms.example.com/api/example/blocks/",
+  "data-tables": "https://cms.example.com/api/example/data-tables/",
+  "static-paths": "https://cms.example.com/api/example/static-paths/"
+}
+```
+
+| Key | Is |
+|---|---|
+| `url` | The website's **Website URL**: the front end's address |
+| `language` | The request's language |
+| `languages` | The website's languages, default first |
+| `settings` | Fields a superuser added to the website template in the admin ([Websites](/content/websites/#what-the-front-end-gets)) |
+
+### `GET /api/{website}/common/`
+
+What every page of a front end needs: the website (as above, without the endpoint URLs) and the
+`static-paths` URL. SDK: `getCommon(Astro)`.
+
+```json title="GET /api/example/common/"
+{
+  "website": { "name": "example", "title": "Example", "url": "https://example.com", "language": "default", "languages": [ … ], "settings": { … } },
+  "static-paths": "https://cms.example.com/api/example/static-paths/"
+}
+```

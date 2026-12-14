@@ -1,0 +1,111 @@
+---
+title: "ApiRouter"
+description: "File-based endpoints: a PHP file in a module's api/ folder or site/api/ becomes a route under /api/."
+---
+
+ApiRouter (`site/modules/ApiRouter`) turns PHP files into endpoints. There's nothing to
+register: the file's path is the URL, its name says which HTTP method it answers.
+
+```
+site/modules/WebsiteSnapshots/api/[website].get.php   → GET  /api/website-snapshots/acme/
+site/modules/Login/api/passkey.post.php               → POST /api/login/passkey/
+site/api/contact.post.php                             → POST /api/contact/
+site/api/[website]/menus/[menu].get.php               → GET  /api/acme/menus/main/
+```
+
+Every route goes through [Auth](/api/overview/#auth-one-place-for-every-api) first (CORS,
+API keys, sessions, CSRF), and is listed in OpenAPI without running it.
+
+## File names
+
+| File | Route |
+|---|---|
+| `name.php` | `/name/`, any method |
+| `name.get.php`, `.post`, `.put`, `.patch`, `.delete` | Only that method; others get **405** |
+| `name.form.php` | POST with form data only, for webhooks and plain HTML forms |
+| `folder/index.get.php` | `/folder/` itself |
+| `[id].get.php`, `[slug]/…` | URL parameters, in `$params['id']` |
+| `_anything.php` | Never routed: helpers, `_openapi.php` |
+
+## Writing an endpoint
+
+An endpoint file runs with every ProcessWire API variable (`$pages`, `$user`, `$sanitizer`…)
+plus:
+
+| Variable | Is |
+|---|---|
+| `$params` | URL parameters from `[name]` segments |
+| `$body` | The JSON body, with its types (numbers, booleans, `null`) |
+| `$files` | Uploaded files (multipart POST) |
+| `$method` | The HTTP method |
+| `$apiRouter` | `json()`, `fail()`, `requireLogin()`, `requirePermission()` |
+
+Return an array (sent as JSON with 200), or call `$apiRouter->json($data, $status)`. Throw
+`ApiRouterException($message, $status, $errors)` for errors. Anything else that's thrown is a
+generic **500**, with the details in the `errors` log.
+
+The first docblock is the endpoint's summary and description in OpenAPI.
+
+## Endpoints in a module
+
+A module's endpoints live in its `api/` folder and are served under `/api/{module-name}/`
+(the class name in kebab-case: `WebsiteSnapshots` → `/api/website-snapshots/`). Only
+installed modules are routed.
+
+```
+site/modules/Newsletter/
+├── Newsletter.module.php
+└── api/
+    ├── index.get.php           GET  /api/newsletter/
+    ├── subscribe.post.php      POST /api/newsletter/subscribe/
+    └── _openapi.php            request and response shapes for OpenAPI
+```
+
+```php title="site/modules/Newsletter/api/subscribe.post.php"
+<?php namespace ProcessWire;
+
+/**
+ * Subscribe to the newsletter
+ *
+ * Sends a confirmation email. 422 when the email is invalid.
+ */
+$input = $modules->get('Validation')->validate($body, [
+	'email' => 'required|email',
+	'website' => 'required|page:template=website',
+]);
+$modules->get('Newsletter')->subscribe($input['email'], $input['website']);
+return ['success' => true];
+```
+
+- **Keep logic in the module.** The endpoint reads input, checks access, calls a module method
+  and returns its result.
+- **Validate input** with the Validation module: Laravel-style rules, a **422** with one error
+  per field.
+- **Check access** yourself: `$apiRouter->requireLogin()`, `$apiRouter->requirePermission('name')`,
+  or ProcessWire checks (`$page->editable()`). Routes are public unless Auth requires a login
+  for ApiRouter.
+- **Document the shapes** in `api/_openapi.php`, keyed by path relative to the folder:
+
+  ```php title="site/modules/Newsletter/api/_openapi.php"
+  <?php namespace ProcessWire;
+  return [
+  	'subscribe' => [
+  		'method' => 'post',
+  		'requestBody' => ['email' => 'string', 'website' => 'integer'],
+  		'responses' => [200 => ['success' => 'boolean'], 422 => ['message' => 'string', 'errors' => 'object']],
+  	],
+  ];
+  ```
+
+## Routes are cached
+
+Routes are found once and cached. After adding, renaming or removing a file, run **Modules →
+Refresh** (on production too). With `$config->debug` on, they are found on every request.
+
+**Modules → API Router** lists every route and the file that serves it.
+
+## Reference
+
+- `site/modules/ApiRouter/AGENTS.md` and `README.md`: every option, `_openapi.php` keys
+- `site/modules/Validation/API.md`: validation rules
+- Skills: `processwire-api-router`, `processwire-validation`, `processwire-openapi`
