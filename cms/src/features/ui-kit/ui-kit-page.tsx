@@ -464,6 +464,24 @@ function FormSection() {
           <Button>Save</Button>
         </CardFooter>
       </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Button</CardTitle>
+          <CardDescription>A field group. Its fields sit in their own small card.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup className="gap-3">
+            <Field>
+              <FieldLabel htmlFor="kit-button-label">Label</FieldLabel>
+              <Input id="kit-button-label" placeholder="Read more" />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="kit-button-link">Link</FieldLabel>
+              <Input id="kit-button-link" placeholder="https://" />
+            </Field>
+          </FieldGroup>
+        </CardContent>
+      </Card>
     </Specimen>
   )
 }

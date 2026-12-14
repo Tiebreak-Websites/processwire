@@ -44,9 +44,10 @@ descriptions, required, column widths), so both editors stay in sync:
 **Forms in the main content area are in a card. Never a card inside a card.**
 
 - Plain fields of a form share a card (on a page: the title).
-- Field groups (ProcessWire fieldsets, FieldsetPages like `seo`) are their own cards, with
-  their title in the card header. A group that is the only field of its tab has no header:
-  the tab names it (the SEO tab).
+- Field groups (ProcessWire fieldsets, FieldsetPages like `seo`, a block's button group)
+  are their own cards, the small card, with their title in the card header and a tight gap
+  between the fields. A group that is the only field of its tab has no header: the tab
+  names it (the SEO tab).
 - Lists of items that are edited one by one are not in a card: a page's blocks, the block
   builder's field list.
 - Small side panels (page status, URL, settings in the page sidebar) are cards.
@@ -56,6 +57,8 @@ The page editor does this with `FieldList grouped` (`components/fields/field-lis
 
 ## Text
 
+- A single page reference (Link to page) is a combobox. It loads nothing until it opens,
+  then searches as you type. A reference that allows several pages stays a checkbox list.
 - Field descriptions and notes show under the label in small text (`FieldDescription`:
   `text-xs`, muted).
 - Spacing inside a field is tight: 8px between label, description and control, the

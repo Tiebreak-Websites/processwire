@@ -16,14 +16,14 @@ export function FieldsetPageField({ field, value, onChange, editable, path, ctx,
   const fields = (current.fields as Obj) ?? {}
   const id = typeof current.id === "number" ? current.id : null
   return (
-    <Card aria-label={field.label || field.name} role="group">
+    <Card size="sm" aria-label={field.label || field.name} role="group">
       {(!alone || field.description) && (
         <CardHeader>
           {!alone && <CardTitle>{field.label || field.name}</CardTitle>}
           {field.description && <CardDescription>{field.description}</CardDescription>}
         </CardHeader>
       )}
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-3">
         <FieldList
           set={subFields(field)}
           values={fields}
@@ -31,6 +31,7 @@ export function FieldsetPageField({ field, value, onChange, editable, path, ctx,
           editable={editable}
           ctx={{ ...ctx, pageId: id }}
           pathPrefix={`${path}.`}
+          className="gap-y-3"
         />
         {field.notes && <p className="text-muted-foreground text-xs">{field.notes}</p>}
       </CardContent>

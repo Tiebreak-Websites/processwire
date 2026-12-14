@@ -423,11 +423,15 @@ export const pw = {
   ) => api.patch(`/api/pw/pages/${id}/`, body, schema),
   trashPage: (id: number) => api.delete(`/api/pw/pages/${id}/`),
   getTemplate: (name: string) => api.get(`/api/pw/templates/${name}/`, templateSchema) as Promise<TemplateSchema>,
-  /** Choices of a page reference or options field, for a page being edited or created */
-  fieldOptions: (field: string, target: PageTarget) =>
+  /**
+   * Choices of a page reference or options field, for a page being edited or created.
+   * `q` matches the title or name; an empty query is the first matches.
+   */
+  fieldOptions: (field: string, target: PageTarget, q = "", limit = 20) =>
     api.get(`/api/pw/fields/${field}/options/`, optionListSchema, {
       ...target,
-      limit: 200,
+      q,
+      limit,
     }),
   /**
    * Upload to a file/image field. Single-file fields replace their file. `pageId` may be a

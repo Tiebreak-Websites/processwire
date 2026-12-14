@@ -1,8 +1,10 @@
 import { useRef, useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { IconFile, IconTrash, IconUpload } from "@tabler/icons-react"
+import { z } from "zod"
 
 import { ChoiceCheckboxes, ChoiceSelect, type Choice } from "@/components/fields/choice-controls"
+import { PageCombobox, type PageChoice } from "@/components/fields/page-combobox"
 import { FieldControl } from "@/components/fields/field-control"
 import { FieldShell, fieldId } from "@/components/fields/field-shell"
 import { ItemTabs } from "@/components/item-tabs"
@@ -13,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ApiError } from "@/lib/api"
+import { cn } from "@/lib/utils"
 import { blockGroupsQueryOptions, isMultilanguage, type BlockFieldDef } from "@/lib/blocks"
 import type { Website } from "@/lib/cms"
 import { useEditLanguage } from "@/lib/edit-language"
@@ -47,11 +50,11 @@ type Props = {
  * (components/fields); options, page references, data tables, images, files and lists have their own
  * controls, because block values store plain values, ids and basenames.
  */
-export function BlockFields(props: Props) {
+export function BlockFields({ className, ...props }: Props & { className?: string }) {
   if (!props.defs.length) return <p className="text-muted-foreground text-sm">This block type has no fields yet.</p>
   if (props.defs.some((def) => def.kind === "tab")) return <BlockTabs {...props} />
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-6">
+    <div className={cn("flex flex-wrap gap-x-4 gap-y-6", className)}>
       {props.defs.map((def) => (
         <div key={def.name} className="w-full min-w-0 md:w-(--field-w)" style={widthStyle(descriptor(def))}>
           <BlockField {...props} def={def} value={props.values[def.name]} onChange={(v) => props.onChange(def.name, v)} />
@@ -218,40 +221,115 @@ const pageChoiceSchema = pw.listSchema
 function PageControl({ def, field, path, value, onChange, editable, ctx, website }: ControlProps) {
   const templates = def.templates ?? []
   const selector = templates.length ? `has_parent=${website.id}, template=${templates.join("|")}` : `has_parent=${website.pagesId ?? website.id}`
-  const { data, isPending } = useQuery({
-    queryKey: ["blocks", "page-choices", website.id, selector],
-    queryFn: () => pw.findPages({ selector, status: "all", sort: "title", limit: 500 }, pageChoiceSchema),
-    staleTime: 60 * 1000,
-  })
-  const choices: Choice[] = (data?.items ?? []).map((p) => ({
-    id: p.id,
-    label: p.title || p.name,
-    raw: {},
-  }))
   const ids = (Array.isArray(value) ? value : value == null ? [] : [value]).filter((v): v is number => typeof v === "number")
-  for (const id of ids) if (!choices.some((c) => c.id === id)) choices.push({ id, label: `#${id}`, raw: {} })
 
   if (def.multiple) {
     return (
-      <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable} group>
-        {isPending ? (
-          <p className="text-muted-foreground text-sm">Loading…</p>
-        ) : (
-          <ChoiceCheckboxes id={fieldId(path)} choices={choices} selected={ids} disabled={!editable} onChange={onChange} />
-        )}
-      </FieldShell>
+      <MultipleBlockPages
+        field={field}
+        path={path}
+        ids={ids}
+        onChange={onChange}
+        editable={editable}
+        ctx={ctx}
+        selector={selector}
+        websiteId={website.id}
+      />
     )
   }
+
   return (
     <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable}>
-      <ChoiceSelect
+      <SingleBlockPage
         id={fieldId(path)}
-        choices={choices}
-        selected={ids[0] ?? null}
-        disabled={!editable || isPending}
+        pageId={ids[0] ?? null}
+        disabled={!editable}
         invalid={!!ctx.errors[path]}
-        onChange={(id) => onChange(id)}
+        selector={selector}
+        websiteId={website.id}
+        onChange={onChange}
       />
+    </FieldShell>
+  )
+}
+
+/** One linked page: search as you type, within the field's templates. */
+function SingleBlockPage({
+  id,
+  pageId,
+  disabled,
+  invalid,
+  selector,
+  websiteId,
+  onChange,
+}: {
+  id: string
+  pageId: number | null
+  disabled: boolean
+  invalid: boolean
+  selector: string
+  websiteId: number
+  onChange: (id: number | null) => void
+}) {
+  const { data: current } = useQuery({
+    queryKey: ["blocks", "page-choice", pageId],
+    queryFn: () => pw.getPage(pageId!, z.object({ id: z.number(), title: z.string(), name: z.string() })),
+    enabled: pageId != null,
+    staleTime: 5 * 60 * 1000,
+  })
+  const selected: PageChoice | null = pageId == null ? null : { id: pageId, title: current?.title || current?.name || `#${pageId}` }
+
+  return (
+    <PageCombobox
+      id={id}
+      selected={selected}
+      disabled={disabled}
+      invalid={invalid}
+      queryKey={["blocks", "page-choices", websiteId, selector]}
+      load={async (q) => {
+        const data = await pw.findPages({ selector, q, status: "all", sort: "title", limit: 20 }, pageChoiceSchema)
+        return data.items.map((page) => ({ id: page.id, title: page.title || page.name }))
+      }}
+      onChange={(page) => onChange(page?.id ?? null)}
+    />
+  )
+}
+
+/** Several pages: the matching list, loaded once (checkboxes need every choice). */
+function MultipleBlockPages({
+  field,
+  path,
+  ids,
+  onChange,
+  editable,
+  ctx,
+  selector,
+  websiteId,
+}: {
+  field: FieldDescriptor
+  path: string
+  ids: number[]
+  onChange: (ids: number[]) => void
+  editable: boolean
+  ctx: ControlProps["ctx"]
+  selector: string
+  websiteId: number
+}) {
+  const { data, isPending } = useQuery({
+    queryKey: ["blocks", "page-choices", websiteId, selector, "all"],
+    queryFn: () => pw.findPages({ selector, status: "all", sort: "title", limit: 200 }, pageChoiceSchema),
+    staleTime: 60 * 1000,
+  })
+  const choices: Choice[] = (data?.items ?? []).map((p) => ({ id: p.id, label: p.title || p.name, raw: {} }))
+  for (const id of ids) if (!choices.some((c) => c.id === id)) choices.push({ id, label: `#${id}`, raw: {} })
+
+  return (
+    <FieldShell field={field} path={path} error={ctx.errors[path]} editable={editable} group>
+      {isPending ? (
+        <p className="text-muted-foreground text-sm">Loading…</p>
+      ) : (
+        <ChoiceCheckboxes id={fieldId(path)} choices={choices} selected={ids} disabled={!editable} onChange={onChange} />
+      )}
     </FieldShell>
   )
 }
@@ -471,7 +549,7 @@ function GroupControl(props: ControlProps) {
   const values = value && typeof value === "object" && !Array.isArray(value) ? (value as Values) : {}
 
   return (
-    <Card role="group" aria-label={def.label || def.name} data-invalid={!!ctx.errors[path] || undefined}>
+    <Card size="sm" role="group" aria-label={def.label || def.name} data-invalid={!!ctx.errors[path] || undefined}>
       <CardHeader>
         <CardTitle>{def.label || group?.label || def.name}</CardTitle>
         {def.description && <CardDescription>{def.description}</CardDescription>}
@@ -482,6 +560,7 @@ function GroupControl(props: ControlProps) {
         ) : group ? (
           <BlockFields
             {...props}
+            className="gap-y-3"
             defs={group.fields}
             values={values}
             onChange={(name, v) => onChange({ ...values, [name]: v })}

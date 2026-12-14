@@ -87,6 +87,7 @@ export function FieldList({
   ctx,
   pathPrefix = "",
   grouped = false,
+  className,
 }: {
   set: FieldSet
   values: Record<string, unknown>
@@ -101,6 +102,8 @@ export function FieldList({
    * (fieldsets, FieldsetPages) are their own cards and a page's blocks stand on their own
    */
   grouped?: boolean
+  /** Extra classes on the field wrap (a field group uses a tighter gap) */
+  className?: string
 }) {
   const { data: installLanguages = [] } = useQuery(languagesQueryOptions)
   const alternates = useMemo(() => alternatesOf(set, installLanguages), [set, installLanguages])
@@ -145,12 +148,12 @@ export function FieldList({
         const children = render(node.children)
         if (!children.length) return []
         return (
-          <Card key={node.field.name} role="group" aria-label={node.field.label || node.field.name} className="w-full">
+          <Card key={node.field.name} size="sm" role="group" aria-label={node.field.label || node.field.name} className="w-full">
             <CardHeader>
               <CardTitle>{node.field.label || node.field.name}</CardTitle>
               {node.field.description && <CardDescription>{node.field.description}</CardDescription>}
             </CardHeader>
-            <CardContent className="flex flex-wrap gap-x-4 gap-y-6">{children}</CardContent>
+            <CardContent className="flex flex-wrap gap-x-4 gap-y-3">{children}</CardContent>
           </Card>
         )
       }
@@ -208,5 +211,5 @@ export function FieldList({
 
   const content = render(tree)
   if (!content.length) return <p className="text-muted-foreground text-sm">There are no fields you can see here.</p>
-  return <div className="flex flex-wrap gap-x-4 gap-y-6">{content}</div>
+  return <div className={cn("flex flex-wrap gap-x-4 gap-y-6", className)}>{content}</div>
 }
