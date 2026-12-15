@@ -66,6 +66,16 @@ The page editor does this with `FieldList grouped` (`components/fields/field-lis
 
 - A single page reference (Link to page) is a combobox. It loads nothing until it opens,
   then searches as you type. A reference that allows several pages stays a checkbox list.
+- Rich text (`RichTextEditor`, `components/fields/richtext-field.tsx`): links are underlined
+  in the primary colour. With the cursor in a link, a bar under the toolbar shows its address
+  with Open, Edit and Remove; Edit and the toolbar's Link button open an inline form (address,
+  Open in a new tab), never a browser prompt. Ctrl/Cmd+click opens a link from the text.
+  The toolbar and link bar are sticky within the editor: they stay at its top (under the
+  top bar on a page, `--sticky-top`; at the top of a dialog's scroll area) until the editor
+  ends. The editor and cards (`components/ui/card.tsx`) clip with `overflow-clip`, not
+  `overflow-hidden`: `overflow-hidden` on any parent stops sticky.
+  The HTML view (`html-source-editor.tsx`) highlights the HTML with line numbers, as the Code
+  Block does; long lines wrap. It loads only when opened (React.lazy, Shiki on first use).
 - Field descriptions and notes show under the label in small text (`FieldDescription`:
   `text-xs`, muted).
 - A yes/no setting (toggle fields, e.g. "Image on the right", "Open in a new tab") is a

@@ -273,18 +273,18 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `documents`, `menus`, `collections`, `globals`, `blocks`, `static-paths`: full URLs of those endpoints (any new top-level endpoint file in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
   | `GET /api/{website}/common/` | what every page needs: `website` (as the index, without links) + URLs of global endpoints (`static-paths`) |
   | `GET /api/{website}/static-paths/` | for Astro's `getStaticPaths()`: [ { params: { slug }, props: { id, template, title, parentId, depth, api } } ]: `slug` is the full path (`about/team`), the home page has none; one `[...slug].astro` builds every level |
-  | `GET /api/{website}/pages/` | `total`, `items`: id, name, template, title, path, paths per language, parentId, depth, modified, link (address on the website), api (the page's endpoint) |
+  | `GET /api/{website}/pages/` | `total`, `items`: id, name, template, title, path, paths per language, parentId, depth, published, modified, link (address on the website), api (the page's endpoint) |
   | `GET /api/{website}/pages/?path=/about/team/` | one page, as `pages/{id}/`, by its website path (`/` = home) or full ProcessWire path (`/{website}/pages/about/team/`) |
   | `GET /api/{website}/pages/{id}/` | a route + `seo` { title, description, image } + `data` (its other fields' values, e.g. `body`) + `blocks` [ { id, type, data } ] |
   | `GET /api/{website}/route/?path=/about/` | the same as `pages/?path=` (server-side rendering) |
-  | `GET /api/{website}/documents/` | the documents in their order { id, name, title, summary, pdf, modified, api } (`pdf`: the file { url, basename, filesize, … } or null; none when documents are off) |
-  | `GET /api/{website}/documents/{name}/` | one document { id, name, title, summary, body, pdf, seo, modified }: `body` rich text HTML |
+  | `GET /api/{website}/documents/` | the documents in their order { id, name, title, summary, pdf, published, modified, api } (`pdf`: the file { url, basename, filesize, … } or null; none when documents are off) |
+  | `GET /api/{website}/documents/{name}/` | one document { id, name, title, summary, body, pdf, seo, published, modified }: `body` rich text HTML |
   | `GET /api/{website}/menus/` | the menus { name, title, api } (`api`: the menu's endpoint) |
   | `GET /api/{website}/menus/{menu}/` | nested items { title, url, page, external, children } |
   | `GET /api/{website}/data-tables/` | the data tables { name, title, api } (none when data tables are off) |
   | `GET /api/{website}/data-tables/{table}/` | { name, title, columns [ { name, label, type } ], rows [ { column: value } ] }: every row has every column; text and textarea in `?lang`, numbers and urls null when empty, checkboxes true/false |
   | `GET /api/{website}/collections/` | the collections { name, title, itemTemplate, api } |
-  | `GET /api/{website}/collections/{c}/` | items { id, name, template, title, modified, data }, `?start&limit` (max 500), in the collection's order |
+  | `GET /api/{website}/collections/{c}/` | items { id, name, template, title, published, modified, data } (`published`: when it was first published, ISO 8601), `?start&limit` (max 500), in the collection's order |
   | `GET /api/{website}/collections/{c}/{item}/` | one item by name |
   | `GET /api/{website}/globals/` | the globals { name, title, data }: `data` keyed by its field names, as a block's |
   | `GET /api/{website}/globals/{name}/` | one global { name, title, data } |

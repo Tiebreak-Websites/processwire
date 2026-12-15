@@ -84,9 +84,9 @@ class WebsiteApi extends Wire {
 	/**
 	 * Version of the response shapes, part of every cache key: raise it when a response's
 	 * shape changes, so cached responses of the old shape aren't served after a deploy
-	 * (2: `data` instead of `fields`, `schema` only with ?schema=1)
+	 * (2: `data` instead of `fields`, `schema` only with ?schema=1; 3: `published`)
 	 */
-	const cacheVersion = 2;
+	const cacheVersion = 3;
 
 	/** @var array<int, bool> Websites whose cache this request has cleared and not filled since */
 	protected static array $cleared = [];
@@ -168,6 +168,15 @@ class WebsiteApi extends Wire {
 	 */
 	protected static function cacheNamespace(int $websiteId = 0): string {
 		return 'WebsiteApi-' . ($websiteId ?: '');
+	}
+
+	/**
+	 * When a page was first published (ISO 8601): ProcessWire's `published`, its creation for
+	 * pages saved before it was recorded. Content from the WordPress migration keeps its
+	 * WordPress date.
+	 */
+	protected function publishedAt(Page $page): string {
+		return date('c', $page->published ?: $page->created);
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -560,6 +569,7 @@ class WebsiteApi extends Wire {
 			'paths' => (object) $this->paths($page),
 			'parentId' => $page->parent_id === $container->id ? null : $page->parent_id,
 			'depth' => $depth,
+			'published' => $this->publishedAt($page),
 			'modified' => date('c', $page->modified),
 			'link' => $site !== '' ? $site . $path : null,
 			'api' => $this->endpoint("pages/$page->id"),
@@ -1151,6 +1161,7 @@ class WebsiteApi extends Wire {
 			'body' => (string) ($values->body ?? ''),
 			'pdf' => $pdf ?: null,
 			'seo' => $this->seo($document),
+			'published' => $this->publishedAt($document),
 			'modified' => date('c', $document->modified),
 		];
 	}
@@ -1244,6 +1255,7 @@ class WebsiteApi extends Wire {
 			'name' => $item->name,
 			'template' => $item->template->name,
 			'title' => $this->titleOf($item),
+			'published' => $this->publishedAt($item),
 			'modified' => date('c', $item->modified),
 			'data' => $this->fieldValues($item, $names),
 		];

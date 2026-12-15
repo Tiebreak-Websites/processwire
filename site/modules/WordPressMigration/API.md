@@ -93,6 +93,12 @@ is inactive in it; one that exists only in other languages is inactive in the de
 (`default_inactive`). An ACF `url` field that differs per language anywhere in a block type
 (ignoring the `/de/` prefix) is translatable text instead of an address field.
 
+**Dates:** pages, documents and collection items keep their WordPress dates: created and
+published = the post's `date`, modified = its `modified` (`date_gmt` / `modified_gmt`, in UTC,
+when the scan has them; scans from before they were kept use the local dates read in
+ProcessWire's time zone). Items from repeater rows get the dates of the page they come from.
+They are written in the last step (`applyDates`), after every save, which would set them to now.
+
 **Files:** only the WordPress site's uploads (`/wp-content/uploads/`) are downloaded. Links in
 text to other addresses (e.g. `preg.mytradit.com` PDFs) stay as they are; so do links in text
 to uploads (counted in the warnings). A file whose extension its field doesn't allow is

@@ -21,6 +21,7 @@ import { columnHelper, DataTable, dataTableFeatures, selectColumn, useRowSelecti
 import { ItemTabs, type ItemTab } from "@/components/item-tabs"
 import { PageHeader } from "@/components/page-header"
 import { AddFilesButton, FileRow, ImageLightbox, UploadingRow } from "@/components/fields/file-row"
+import { RichTextEditor } from "@/components/fields/richtext-field"
 import { SwitchCard } from "@/components/switch-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
@@ -73,6 +74,7 @@ const sections = [
   { id: "records", title: "Records", file: "features/collections/items-table.tsx" },
   { id: "empty", title: "Empty", file: "components/ui/empty.tsx" },
   { id: "feedback", title: "Feedback", file: "components/ui/toast.tsx" },
+  { id: "rich-text", title: "Rich text", file: "components/fields/richtext-field.tsx" },
   { id: "files", title: "Files", file: "components/fields/file-row.tsx" },
   { id: "repeater", title: "Repeater", file: "components/item-tabs.tsx" },
 ] as const
@@ -138,6 +140,7 @@ export function UiKitPage() {
           <RecordsSection />
           <EmptySection />
           <FeedbackSection />
+          <RichTextSection />
           <FilesSection />
           <RepeaterSection />
         </div>
@@ -870,6 +873,21 @@ function FeedbackSection() {
         <Button variant="outline" onClick={() => toast.add({ title: "Couldn't save", description: "Try again.", type: "danger" })}>
           Danger
         </Button>
+      </Example>
+    </Specimen>
+  )
+}
+
+function RichTextSection() {
+  const [html, setHtml] = useState(
+    '<p>Read our <a href="https://example.com/terms.pdf" target="_blank" rel="noopener">Terms and Conditions</a> before you open an account, or <a href="/contact/">contact us</a>.</p>',
+  )
+  return (
+    <Specimen id="rich-text" title="Rich text" file="components/fields/richtext-field.tsx">
+      <Example label="Toolbar, HTML view; put the cursor in a link: its address with Open, Edit, Remove (Ctrl/Cmd+click opens it)" block>
+        <div className="max-w-2xl">
+          <RichTextEditor value={html} onChange={setHtml} id="kit-richtext" disabled={false} invalid={false} label="Text" />
+        </div>
       </Example>
     </Specimen>
   )

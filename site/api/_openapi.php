@@ -19,10 +19,10 @@ $website = [
 $route = [
 	'id' => 'integer', 'name' => 'string', 'template' => 'string', 'title' => 'string',
 	'path' => 'string', 'paths' => 'object', 'parentId' => 'integer', 'depth' => 'integer',
-	'modified' => 'string', 'link' => 'string', 'api' => 'string',
+	'published' => 'string', 'modified' => 'string', 'link' => 'string', 'api' => 'string',
 ];
 $page = $route + ['seo' => ['title' => 'string', 'description' => 'string', 'image' => 'object'], 'data' => 'object', 'blocks' => 'array', 'schema' => 'object'];
-$item = ['id' => 'integer', 'name' => 'string', 'template' => 'string', 'title' => 'string', 'modified' => 'string', 'data' => 'object', 'schema' => 'object'];
+$item = ['id' => 'integer', 'name' => 'string', 'template' => 'string', 'title' => 'string', 'published' => 'string', 'modified' => 'string', 'data' => 'object', 'schema' => 'object'];
 $tags = ['tags' => ['Websites']];
 
 return [
@@ -54,7 +54,7 @@ return [
 	],
 	'[website]/documents/[document]' => $tags + [
 		'parameters' => $query,
-		'responses' => [200 => ['id' => 'integer', 'name' => 'string', 'title' => 'string', 'summary' => 'string', 'body' => 'string', 'pdf' => 'object', 'seo' => 'object', 'modified' => 'string'], 404 => ['message' => 'string']],
+		'responses' => [200 => ['id' => 'integer', 'name' => 'string', 'title' => 'string', 'summary' => 'string', 'body' => 'string', 'pdf' => 'object', 'seo' => 'object', 'published' => 'string', 'modified' => 'string'], 404 => ['message' => 'string']],
 	],
 	'[website]/data-tables' => $tags + [
 		'parameters' => $query,

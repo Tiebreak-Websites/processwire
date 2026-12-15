@@ -49,6 +49,7 @@ returned, in the collection's order.
       "name": "what-is-example",
       "template": "faq_item",
       "title": "What is Example?",
+      "published": "2026-12-14T07:39:47+02:00",
       "modified": "2026-12-14T07:39:47+02:00",
       "data": { "body": "<p>A website to develop and test the CMS with.</p>" }
     }
@@ -58,6 +59,8 @@ returned, in the collection's order.
 
 - `total` counts every public item; page through with `start` and `limit`. The SDK's
   `getCollection()` without `limit` fetches them all.
+- `published`, `modified`: when the item was first published and last changed (ISO 8601),
+  e.g. an announcement's date. Migrated items keep their WordPress dates.
 - `data`: the values of the item template's fields besides `title`, by field name, in the
   shapes of the [field kinds](/content/blocks/#field-kinds).
 - With `?schema=1` the response adds `schema`, the item template's fields

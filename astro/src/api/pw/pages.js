@@ -1,6 +1,6 @@
 /**
  * Pages of the website.
- * A page: { id, name, template, title, path, parentId, depth, link, api, seo, data, blocks }
+ * A page: { id, name, template, title, path, parentId, depth, published, modified, link, api, seo, data, blocks }
  */
 import { pwGet } from "./processwire.js";
 

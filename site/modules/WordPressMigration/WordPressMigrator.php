@@ -89,7 +89,7 @@ class WordPressMigrator extends Wire {
 			$this->helper = $this->wire(new WordPressPlan($this->scan));
 			$this->wire()->files->mkdir($this->filesDir, true);
 			try {
-				foreach(['setupWebsite', 'createCollections', 'createBlockTypes', 'createPages', 'createCollectionItems', 'createBlocks', 'createGlobals', 'createMenus'] as $step) {
+				foreach(['setupWebsite', 'createCollections', 'createBlockTypes', 'createPages', 'createCollectionItems', 'createBlocks', 'createGlobals', 'createMenus', 'applyDates'] as $step) {
 					$this->log($step);
 					$this->$step();
 					if(count($this->errors)) break;
@@ -380,13 +380,39 @@ class WordPressMigrator extends Wire {
 		$this->setTexts($seo, 'summary', $this->texts($instance, ['acf', ...$map['description']]));
 	}
 
-	/** Created and published dates from WordPress */
+	/** @var array<int, array> Pages, documents and collection items => the WordPress item whose dates they get */
+	protected array $dates = [];
+
+	/**
+	 * Give a page, document or collection item the dates of a WordPress item (`date`,
+	 * `modified`): recorded here, written by applyDates() after the last save, which would set
+	 * `modified` to now
+	 */
 	protected function setDates(Page $page, array $wp): void {
-		$time = strtotime((string) ($wp['date'] ?? ''));
-		if(!$time) return;
-		$modified = strtotime((string) ($wp['modified'] ?? '')) ?: $time;
-		$this->wire()->database->prepare('UPDATE pages SET created=:c, published=:p, modified=:m WHERE id=:id')
-			->execute([':c' => date('Y-m-d H:i:s', $time), ':p' => date('Y-m-d H:i:s', $time), ':m' => date('Y-m-d H:i:s', $modified), ':id' => $page->id]);
+		if($page->id) $this->dates[$page->id] = $wp;
+	}
+
+	/**
+	 * The last step: created and published = the WordPress item's date, modified = its
+	 * modified date, written in the database (saving a page sets them to now). The UTC dates
+	 * (`date_gmt`, `modified_gmt`) when the scan has them, otherwise the local ones (`date`,
+	 * the WordPress site's time zone) read in ProcessWire's.
+	 */
+	protected function applyDates(): void {
+		$query = $this->wire()->database->prepare('UPDATE pages SET created=:c, published=:p, modified=:m WHERE id=:id');
+		$timeOf = function(array $wp, string $key): int {
+			$gmt = (string) ($wp["{$key}_gmt"] ?? '');
+			return ($gmt !== '' ? strtotime("$gmt UTC") : strtotime((string) ($wp[$key] ?? ''))) ?: 0;
+		};
+		foreach($this->dates as $id => $wp) {
+			$time = $timeOf($wp, 'date');
+			if(!$time) continue;
+			$modified = max($time, $timeOf($wp, 'modified'));
+			$query->execute([':c' => date('Y-m-d H:i:s', $time), ':p' => date('Y-m-d H:i:s', $time), ':m' => date('Y-m-d H:i:s', $modified), ':id' => $id]);
+		}
+		$this->wire()->pages->uncacheAll();
+		// The website API's cached responses were built with the dates of the saves
+		WebsiteApi::clearCache($this->website);
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -429,6 +455,8 @@ class WordPressMigrator extends Wire {
 					$title = (string) ($this->get(reset($rowInstance)['row'], ['title']) ?? '');
 					$id = $this->createItem($collection, $plan, $rowInstance, fn($item) => $item['row'], $title ?: "$name-" . ($i + 1), $names);
 					if(!$id) return;
+					// A row has no dates of its own: the WordPress page's
+					$this->dates[$id] = $wp;
 					$this->rowItems["{$wp['id']}." . implode('.', $path)][$i] = $id;
 				}
 			}

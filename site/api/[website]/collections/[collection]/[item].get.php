@@ -3,7 +3,7 @@
 /**
  * An item of a collection, by name
  *
- * { id, name, template, title, modified, data }, `data` its values keyed by field name. With
+ * { id, name, template, title, published, modified, data }, `data` its values keyed by field name. With
  * `?schema=1` also `schema`: its fields, in the block schema format.
  */
 return WebsiteApi::forRequest($params['website'])->cached(function (WebsiteApi $api) use ($params) {

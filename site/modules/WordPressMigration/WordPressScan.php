@@ -33,7 +33,7 @@ class WordPressScan extends Wire {
 		'wp_global_styles', 'wp_navigation', 'wp_font_family', 'wp_font_face'];
 
 	/** Keys kept from each page or item */
-	const itemKeys = ['id', 'date', 'modified', 'slug', 'status', 'type', 'link', 'title', 'content', 'excerpt',
+	const itemKeys = ['id', 'date', 'date_gmt', 'modified', 'modified_gmt', 'slug', 'status', 'type', 'link', 'title', 'content', 'excerpt',
 		'parent', 'menu_order', 'template', 'featured_media', 'acf'];
 
 	protected WordPressClient $client;

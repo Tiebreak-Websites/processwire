@@ -104,13 +104,13 @@ check "block types: name, title (no schema)" "all({'name', 'title'} <= set(t) an
 status "GET blocks/?schema=1" 200 "$(get "/blocks/?schema=1")"
 check "block types with their schema" "all(isinstance(t.get('schema', {}).get('fields'), list) for t in d['items'])"
 status "GET pages/?path=/" 200 "$(get "/pages/?path=/")"
-check "page: seo, data, blocks; no fields or schema; data without blocks and seo" "{'seo', 'data', 'blocks'} <= set(d) and 'fields' not in d and 'schema' not in d and not {'blocks', 'seo', 'title'} & set(d['data']) and all('schema' not in b for b in d['blocks'])"
+check "page: seo, data, blocks, published; no fields or schema; data without blocks and seo" "{'seo', 'data', 'blocks', 'published'} <= set(d) and 'fields' not in d and 'schema' not in d and not {'blocks', 'seo', 'title'} & set(d['data']) and all('schema' not in b for b in d['blocks'])"
 status "GET pages/?path=/&schema=1" 200 "$(get "/pages/?path=/&schema=1")"
 check "page with schema (its fields, each block's); its api keeps schema=1" "isinstance(d['schema'].get('fields'), list) and all(isinstance(b['schema'].get('fields'), list) for b in d['blocks']) and 'schema=1' in d['api']"
 if [[ -n "$(head -c 1 "$TMP/cols")" ]]; then
 	URL="$(head -n 1 "$TMP/cols")"
 	status "collection items" 200 "$(curl -sk -o "$TMP/body" -w '%{http_code}' "$URL")"
-	check "items hold data (no fields, no schema)" "'schema' not in d and all('data' in i and 'fields' not in i and 'schema' not in i for i in d['items'])"
+	check "items hold data (no fields, no schema), published and modified dates" "'schema' not in d and all('data' in i and 'fields' not in i and 'schema' not in i and i['published'][:2] in ('19', '20') and i['modified'] for i in d['items'])"
 	status "collection ?schema=1" 200 "$(curl -sk -o "$TMP/body" -w '%{http_code}' "$URL?schema=1")"
 	check "collection schema once, not per item" "isinstance(d['schema'].get('fields'), list) and all('schema' not in i for i in d['items'])"
 fi

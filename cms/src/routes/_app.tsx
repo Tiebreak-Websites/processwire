@@ -36,7 +36,8 @@ function AppLayout() {
       <SidebarInset>
         <HeaderActionsProvider>
           <AppHeader />
-          <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+          {/* --sticky-top: where sticky parts of the content stop, under the top bar (dialogs: 0) */}
+          <div className="flex flex-1 flex-col gap-6 p-4 [--sticky-top:3rem] md:p-6">
             <Outlet />
           </div>
         </HeaderActionsProvider>

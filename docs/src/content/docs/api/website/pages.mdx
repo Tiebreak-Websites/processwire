@@ -31,6 +31,7 @@ Only [public](/api/website/overview/#whats-public) pages are returned.
       "paths": { "default": "/about/team/", "es": "/about/team/" },
       "parentId": 1054,
       "depth": 1,
+      "published": "2026-12-11T16:08:46+02:00",
       "modified": "2026-12-11T16:08:46+02:00",
       "link": "https://example.com/about/team/",
       "api": "https://cms.example.com/api/example/pages/1056/"
@@ -45,6 +46,7 @@ Only [public](/api/website/overview/#whats-public) pages are returned.
 | `path` | Its path on the website, in the request language. The home page (`home`) is `/` |
 | `paths` | Its path in every language of the website |
 | `parentId`, `depth` | `null` and `0` at the top level |
+| `published`, `modified` | When it was first published and last changed (ISO 8601). Pages from the WordPress migration keep their WordPress dates |
 | `link` | Its full address on the website (from the **Website URL**); `null` without one |
 | `api` | Its endpoint, with its content and blocks |
 

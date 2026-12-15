@@ -6,7 +6,7 @@
  * `total` and `items`: every published, non-hidden page in tree order (hidden ones too in
  * development with ?env=dev: WebsiteApi::showsHidden()), each with id, name, template,
  * title, path (current language; the home page is "/"), paths (every language), parentId
- * (null for top-level pages), depth (0 = top level), modified, link (its address on the
+ * (null for top-level pages), depth (0 = top level), published, modified, link (its address on the
  * website, null when the website has no URL) and api (its endpoint).
  *
  * `?path=/about/team/` returns that one page instead, as `GET /api/{website}/pages/{id}/`:

@@ -23,6 +23,7 @@ can turn documents off; then both endpoints return nothing.
       "title": "Terms and conditions",
       "summary": "The terms of using our services.",
       "pdf": { "url": "https://cms.example.com/site/assets/files/1201/terms.pdf", "basename": "terms.pdf", "filesize": 182044, "…": "…" },
+      "published": "2026-12-12T10:15:00+02:00",
       "modified": "2026-12-12T10:15:00+02:00",
       "api": "https://cms.example.com/api/example/documents/terms/"
     }
@@ -46,6 +47,7 @@ The list's keys (without `api`), plus `body` and `seo`:
   "body": "<h2>1. Scope</h2><p>…</p>",
   "pdf": { "url": "https://cms.example.com/site/assets/files/1201/terms.pdf", "basename": "terms.pdf", "filesize": 182044, "…": "…" },
   "seo": { "title": "Terms and conditions", "description": "", "image": null },
+  "published": "2026-12-12T10:15:00+02:00",
   "modified": "2026-12-12T10:15:00+02:00"
 }
 ```
@@ -55,5 +57,6 @@ The list's keys (without `api`), plus `body` and `seo`:
 | `body` | Rich text (HTML), in the request language |
 | `pdf` | The PDF version, or `null`. The language's own PDF when it has one, else the default language's. The starter formats `filesize` with `formatFileSize()` |
 | `seo` | `{ title, description, image }`; `title` falls back to the document's title |
+| `published`, `modified` | When it was first published and last changed (ISO 8601); the WordPress dates for migrated documents |
 
 **404** `Document not found`, also when documents are turned off.
