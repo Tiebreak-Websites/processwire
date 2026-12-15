@@ -35,9 +35,11 @@ this skill.
   the same rule: `schema` only when `showsSchema()`.
 - **Language:** `?lang` must be one of the website's languages (400 otherwise); without it,
   the website's first language. A blank value is the default language's only when its
-  field inherits blank values (ProcessWire's "Blank behavior", `langBlankInherit`, inherit by
-  default; titles: the `title` field in the template's context; block text: the `json_data`
-  field, `WebsiteApi::inherits()`). Never hardcode a fallback of our own.
+  field inherits blank values (ProcessWire's "Blank behavior", `langBlankInherit`; titles: the
+  `title` field in the template's context; block text: the `json_data` field,
+  `WebsiteApi::inherits()`). Only `title` and `link_url` inherit; every other multi-language
+  field, block text included, remains blank (`Websites::inheritBlankFields`, new fields get it
+  from the hook `site/websites-blank-language-values`). Never hardcode a fallback of our own.
 - **Pages inactive in a language** (ProcessWire's "Active" checkbox next to each language's
   page name, JsonApi `languageStatus`) aren't public in it: `isPublic()` checks it for the
   page and its parents, and core `find()`/`children()` leave them out of lists.
@@ -93,7 +95,7 @@ return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) =>
 
 There is nothing to register. The website index (`GET /api/{website}/`) is name, title,
 url, language, languages, settings, then links: `pages`, `documents`, `menus`, `collections`,
-`globals`, `blocks`, `data-tables`, `static-paths`
+`globals`, `blocks`, `data-tables`, `sheet-and-costs`, `static-paths`
 and every other top-level GET endpoint (`site/api/[website]/{name}.get.php`) as a full URL,
 built from ApiRouter's route table (`WebsiteApi::links()`). Not linked: `route` (needs
 `?path`) and `common` (repeats the website); add names to `WebsiteApi::indexSkip` for
@@ -178,7 +180,8 @@ endpoint (copy, open the JSON), `fetch` examples, the `?lang` values and `?env=d
 | Endpoint summary is `null` | The file has no docblock before the code |
 | Block missing from `blocks` | Unpublished, empty placeholder, its `languages` don't include `?lang`, or its block type was deleted / has an invalid schema |
 | Page 404 in one language only | Inactive in that language (`languageStatus` in JsonApi, "Active" in the admin), itself or a parent |
-| Default language's text shows in another language | The field inherits blank values ("Blank behavior" in the field's settings); set it to inherit nothing to keep blanks blank |
+| Default language's text shows in another language | The field inherits blank values ("Blank behavior" in the field's settings: only `title` and `link_url` should); set it to inherit nothing to keep blanks blank |
+| A field is empty in another language | It remains blank (the default for every multi-language field but `title` and `link_url`): translate it in the CMS ("Copy from …"), or set its Blank behavior to inherit |
 | Old content after a change | A change that doesn't go through `$pages->save()`/`saveField()`/`sort()`/`delete()` (direct SQL, a field's table) doesn't clear the cache: call `WebsiteApi::clearCache($website)`. Cached responses expire after a day (`WebsiteApi::cacheExpire`). A new hook file needs Modules → Refresh in production |
 | Old response shape after deploying a change to it | Raise `WebsiteApi::cacheVersion` with every change to a response's shape: it's part of every cache key |
 | Website 404 | Unpublished website, or the name isn't a `website` page under the root |

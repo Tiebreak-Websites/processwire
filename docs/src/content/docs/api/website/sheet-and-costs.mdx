@@ -1,0 +1,61 @@
+---
+title: "Sheet and costs"
+description: "Website API: a trading website's product sheet and costs, one table per tab."
+---
+
+A website's product sheet and costs: one table per tab, each stored as CSV per language and
+returned as JSON ([Sheet and costs](/content/sheet-and-costs/)). A website can turn them off;
+then both endpoints return nothing.
+
+| Endpoint | Returns | SDK |
+|---|---|---|
+| `GET /api/{website}/sheet-and-costs/` | Every table, in tab order, in full | `getSheetAndCosts(Astro)` |
+| `GET /api/{website}/sheet-and-costs/{name}/` | One table | `getSheetAndCostsTable(name, Astro)` |
+
+### `GET /api/{website}/sheet-and-costs/`
+
+```json title="GET /api/example/sheet-and-costs/"
+{
+  "items": [
+    {
+      "name": "fx-spot",
+      "title": "FX Spot",
+      "columns": [{ "name": "instrument_symbol", "label": "Instrument Symbol" }, …],
+      "rows": [{ "instrument_symbol": "AUD/CAD", … }],
+      "api": "https://cms.example.com/api/example/sheet-and-costs/fx-spot/"
+    }
+  ]
+}
+```
+
+The tables in the order editors set (the front end's tabs), each as below, so one request is
+enough for a page with every tab. Empty when the website's sheet and costs are turned off (its
+`sheet-and-costs` page is unpublished).
+
+### `GET /api/{website}/sheet-and-costs/{name}/`
+
+```json title="GET /api/example/sheet-and-costs/fx-spot/"
+{
+  "name": "fx-spot",
+  "title": "FX Spot",
+  "columns": [
+    { "name": "instrument_symbol", "label": "Instrument Symbol" },
+    { "name": "spread_retail_clients", "label": "Spread (Retail Clients)" },
+    { "name": "markup", "label": "Markup" }
+  ],
+  "rows": [
+    { "instrument_symbol": "AUD/CAD", "spread_retail_clients": "0.001", "markup": "0.00045" },
+    { "instrument_symbol": "AUD/CHF", "spread_retail_clients": "0.0004", "markup": "0.00018" }
+  ]
+}
+```
+
+| Key | |
+|---|---|
+| `title` | The tab's label, in the request language |
+| `columns[].label` | The CSV's header in the request language (whitespace collapsed) |
+| `columns[].name` | From the default language's header, by position: the same in every language |
+| `rows` | Every row has every column; values are text (`""` when empty), trimmed, inner line breaks kept |
+
+The table comes from the request language's CSV. A language without one gets the table with
+empty `columns` and `rows` (the `csv` field remains blank). **404** `Table not found`, also when sheet and costs are turned off.

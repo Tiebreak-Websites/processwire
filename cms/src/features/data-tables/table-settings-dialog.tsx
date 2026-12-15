@@ -32,16 +32,19 @@ export function TableSettingsDialog({
   defaultLanguage,
   multilanguage,
   canRename,
+  pathPrefix = "data-tables",
   onClose,
   onRenamed,
 }: {
-  page: DataTablePageData
+  page: Pick<DataTablePageData, "id" | "name">
   titles: Translations
   language: string
   defaultLanguage: string
   /** The site has several languages: the title is written as { language: text } */
   multilanguage: boolean
   canRename: boolean
+  /** The start of its API path: data-tables, sheet-and-costs */
+  pathPrefix?: string
   onClose: () => void
   onRenamed: (name: string) => Promise<void>
 }) {
@@ -80,7 +83,7 @@ export function TableSettingsDialog({
         await onRenamed(saved.name)
         toast.add({
           title: "Table renamed",
-          description: `Its API path is now data-tables/${saved.name}/. Update front ends that use the old one.`,
+          description: `Its API path is now ${pathPrefix}/${saved.name}/. Update front ends that use the old one.`,
           type: "success",
         })
       } else {
@@ -145,7 +148,9 @@ export function TableSettingsDialog({
                   setErrors((e) => without(e, "name"))
                 }}
               />
-              <FieldDescription>Its API path: data-tables/{name || "…"}/. Front ends that use it need the new one.</FieldDescription>
+              <FieldDescription>
+                Its API path: {pathPrefix}/{name || "…"}/. Front ends that use it need the new one.
+              </FieldDescription>
               {shown("name") && <FieldError>{shown("name")}</FieldError>}
             </Field>
           )}

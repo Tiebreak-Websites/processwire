@@ -131,6 +131,15 @@ Columns are admin-only (the role from `/api/me/websites/`; Core enforces it). No
 `PageEditor`: a new column type is `COLUMN_TYPES` in `features/data-tables/api.ts`, its cell in
 `table-editor.tsx`, and `DataTablePage::types` in Core.
 
+## 3b2. Sheet and costs (a CSV grid)
+
+`features/sheet-and-costs/` and `routes/_app/$site/sheet-and-costs/`: the list is `ItemsTable`
+with `sheetAndCostsCollection(website)` (manual order = the front end's tabs; New table is
+`NewTableButton kind="sheet-and-costs"`), one table (`/sheet-and-costs/{id}`) is `SheetEditor`: a
+TablePress-like grid of the language's CSV (`csv` field), columns A, B, C… with insert / move /
+delete, row 1 the headers, cells edited in place (a plain bordered table with equal columns, no inputs), 50 rows per page, CSV import (replaces the grid) and export,
+saved as `{ language: csv }` in one PATCH. Off (no sidebar item) when `sheetAndCostsId` is null.
+
 ## 3c. Globals (a block form on its own page)
 
 `features/globals/` and `routes/_app/$site/globals/` (`cms/DESIGN.md` → "Globals"): the list

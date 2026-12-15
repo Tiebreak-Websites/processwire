@@ -8,10 +8,11 @@
  * Input, per language (API language names, the website's default first): the documents of
  * the public API: `common`, `blocks` (block types), `pages` (each as pages/{id}/), `menus`
  * (each as menus/{name}/, with `title`), `collections` (each as collections/{name}/, all
- * items), `dataTables` (each as data-tables/{name}/), `globals` (each as globals/{name}/, with
+ * items), `dataTables` (each as data-tables/{name}/), `sheetAndCosts` (each as
+ * sheet-and-costs/{name}/), `globals` (each as globals/{name}/, with
  * its `schema`), `documents` (each as documents/{name}/). Documents of one thing in several
  * languages are matched by their source ID (pages, blocks, menu items) or name (block types,
- * collections, items, menus, data tables, globals, documents; a data table's rows by position); the website's default language creates, the
+ * collections, items, menus, data tables, sheet and costs tables, globals, documents; a data table's rows by position); the website's default language creates, the
  * others add their translations.
  *
  * - Creates or updates; never deletes or trashes: CMS content without a document stays. A
@@ -87,7 +88,7 @@ class WebsiteImporter extends Wire {
 	/**
 	 * @param string $name Website name (its API path)
 	 * @param string[] $languages Language names, the website's default first
-	 * @param array $content Language name => { common, blocks, pages, menus, collections, dataTables, globals, documents }
+	 * @param array $content Language name => { common, blocks, pages, menus, collections, dataTables, sheetAndCosts, globals, documents }
 	 * @param array $files Uploaded files: local url => { name, data (base64) }
 	 * @param bool $dryRun Check everything, then roll back
 	 */
@@ -114,7 +115,7 @@ class WebsiteImporter extends Wire {
 		$database = $this->wire()->database;
 		$database->beginTransaction();
 		try {
-			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importCollections', 'importPages', 'importBlocks', 'importDocuments', 'importGlobals', 'importMenus'] as $step) {
+			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importSheetAndCosts', 'importCollections', 'importPages', 'importBlocks', 'importDocuments', 'importGlobals', 'importMenus'] as $step) {
 				$this->$step();
 				if($this->errors) break;
 			}
@@ -161,7 +162,7 @@ class WebsiteImporter extends Wire {
 		}
 	}
 
-	/** A list of documents of one language: pages, menus, collections, blocks, dataTables, globals, documents */
+	/** A list of documents of one language: pages, menus, collections, blocks, dataTables, sheetAndCosts, globals, documents */
 	protected function docs(string $language, string $key): array {
 		$docs = $this->content[$language][$key] ?? [];
 		return is_array($docs) && array_is_list($docs) ? $docs : [];
@@ -835,6 +836,45 @@ class WebsiteImporter extends Wire {
 			$table = $this->upsert($container, 'data_table', $name, $data, $where);
 			if(!$table) return;
 			$this->dataTableIds[$name] = $table->id;
+		}
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Sheet and costs                                                                    */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Sheet and costs tables from `sheetAndCosts` documents ({ name, title, columns, rows }, the
+	 * public API's): each language's CSV rebuilt from its columns' labels and its rows
+	 * (SheetAndCostsTablePage::fromTable()); a language whose table is the default language's
+	 * (the API's fallback) stays blank. New tables are added in the documents' order (the tabs').
+	 */
+	protected function importSheetAndCosts(): void {
+		$byName = $this->byKey('sheetAndCosts', fn($doc) => isset($doc['name']) ? $this->wire()->sanitizer->pageName((string) $doc['name']) ?: null : null);
+		if(!count($byName[$this->defaultLanguage()] ?? [])) return;
+		$container = $this->website->container('sheet-and-costs');
+		if(!$container->id) {
+			$this->warnings[] = 'sheet and costs: the website has no sheet-and-costs page (run the migrations), skipped';
+			return;
+		}
+		if($container->isUnpublished()) $this->warnings[] = 'sheet and costs: imported, but they are turned off for this website (its sheet-and-costs page is unpublished)';
+		$template = $this->wire()->templates->get('sheet_and_costs_table');
+		foreach(array_keys($byName[$this->defaultLanguage()]) as $name) {
+			$name = (string) $name;
+			$csvs = [];
+			$titles = [];
+			foreach($this->languages as $language) {
+				$doc = $byName[$language][$name] ?? null;
+				$csvs[$language] = is_array($doc) ? SheetAndCostsTablePage::fromTable((array) ($doc['columns'] ?? []), (array) ($doc['rows'] ?? [])) : null;
+				$titles[$language] = is_array($doc) ? ($doc['title'] ?? null) : null;
+			}
+			if(($titles[$this->defaultLanguage()] ?? '') === '') $titles[$this->defaultLanguage()] = ucfirst($name);
+			$data = [
+				'title' => $this->mergeText($titles, $this->inherits($template, 'title')),
+				'fields' => ['csv' => $this->mergeText($csvs, $this->inherits($template, 'csv'))],
+			];
+			if($this->languageStatusSupported()) $data['languageStatus'] = $this->languageStatus($byName, $name);
+			if(!$this->upsert($container, 'sheet_and_costs_table', $name, $data, "sheet and costs table $name")) return;
 		}
 	}
 

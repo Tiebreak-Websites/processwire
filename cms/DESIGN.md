@@ -139,7 +139,7 @@ every field.
   value in that language. An empty translation shows the default language's text under the
   field in small muted text, as a hint; it is never copied into the field on its own. Whether
   the website shows the default text for a blank translation is the field's Blank behavior in
-  ProcessWire.
+  ProcessWire: remain blank for every multi-language field but `title` and `link_url`.
 - **Copy from the default language**: while another language than the default is edited, a
   ghost button in the top bar next to the language switch ("Copy from English", copy icon,
   `CopyLanguageButton`) fills that language's **empty** translations with the default
@@ -377,6 +377,31 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   byte order mark for Excel.
 - Core's errors show under their cells; column errors in an alert above the card.
 
+
+## Sheet and costs
+
+- One sidebar item, **Sheet and costs**, below Data tables. Not shown when the website's sheet
+  and costs are off (its `sheet-and-costs` page unpublished in ProcessWire).
+- **The list** is the collection items table (`ItemsTable`): title, status badges, row menu,
+  drag and drop in manual order (the order of the front end's tabs). **New table** (website
+  admins) is the data tables' dialog; the table starts unpublished and empty.
+- **A table** is a spreadsheet like TablePress, not a data grid of inputs: one plain table with
+  1px borders, no padding or gaps between cells, **equal column widths** (at least 7rem; it
+  scrolls sideways when wider than the card). Columns are lettered A, B, C… in the top row
+  (click a letter: insert left / right, move, delete); row numbers on the left; a checkbox
+  column for row selection (duplicate, move up / down, delete in the floating bar). Gutters
+  and cells are white; only **row 1, the header row** (the CSV's headers), has a light primary
+  background, smaller bold text.
+- **Cells are edited in place**: a borderless textarea fills each cell and grows with its text
+  (line breaks allowed); the focused cell gets an inset ring. A click anywhere in a cell edits it.
+- **50 rows per page**; under the grid: Previous, page numbers, Next on the left, "Rows 2–51
+  of 120" on the right.
+- **Discard changes** and **Save changes** in the header (right, opposite the title) and again
+  on the right of the card's footer, with Add row and Add column on its left.
+- The gear menu next to the title: Edit title (and name), Publish / Hide, Import CSV (replaces
+  the language's grid), Export CSV, Delete. Each language has its own CSV; a language without
+  one says the website shows no table there, and starts from the default's with "Copy from …" or an
+  import.
 ## Collection builder
 
 - Developers only (sidebar: Website → Collections; the screen is titled Collections too). It uses the block builder's field list, with

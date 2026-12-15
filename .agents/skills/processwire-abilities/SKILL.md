@@ -11,7 +11,8 @@ description: Workflows for the Abilities module (site/modules/Abilities), the re
 - `site/modules/Abilities/API.md`: PHP API (`run`, `getAbility`, `getAllowed`, `register`, hooks).
 - Site abilities go in `site/abilities/`: `data-tables/` (`site/data-tables-list|get|create|update`,
   shared `_data-tables.php` for website/table lookup and error mapping, `_schema.php` for input
-  schemas), `globals/` (`site/globals-list|get|update`, shared `_globals.php`; update merges
+  schemas), `sheet-and-costs/` (`site/sheet-and-costs-list|get|create|update`, shared
+  `_sheet-and-costs.php`; a table is its CSV per language), `globals/` (`site/globals-list|get|update`, shared `_globals.php`; update merges
   values by field name) and `documents/` (`site/documents-list|get|create|update`, shared
   `_documents.php`; text only, the PDF is uploaded in the CMS). Module example:
   `site/modules/WebsiteSnapshots/abilities/` (list, create, restore; shared `_website.php` maps

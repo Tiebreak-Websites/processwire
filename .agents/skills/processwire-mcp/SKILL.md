@@ -12,7 +12,7 @@ description: Workflows for the Mcp module (site/modules/Mcp), the network's MCP 
 - `site/modules/Auth/AGENTS.md` → "API keys": personal keys (`pwk_…`).
 - `site/modules/Oauth/AGENTS.md`: OAuth (connectors), the consent screen in the CMS app.
 - Website tools: `site/abilities/pages/` (`_pages.php`: website scope, blocks format),
-  `site/abilities/websites/`, `site/abilities/blocks/`, documents, globals, data tables.
+  `site/abilities/websites/`, `site/abilities/blocks/`, documents, globals, data tables, sheet and costs.
 
 This skill covers workflows only. If it disagrees with those docs, the docs win; update this skill.
 

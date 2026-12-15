@@ -12,9 +12,10 @@ tree, blocks, access, APIs).
 | Logging in (password, passkeys, login links, 2FA step) and the Account screen (passkeys, 2FA) | `src/lib/login.ts` | `/api/auth/login/`, `/api/login/…` (Login module) |
 | AI apps: Account → AI apps (MCP address, steps, connected apps) and the OAuth consent screen (`routes/oauth.consent.tsx`) | `src/lib/mcp.ts` | `/api/mcp/connect/` (Mcp), `/api/oauth/…` (Oauth) |
 | Websites of the user (summaries for the website switcher) | `src/lib/cms.ts` (`websitesQueryOptions`) | `GET /api/me/websites/` (`site/api/me/`) |
-| The open website: role, containers, documents, collections, menus, data tables, globals, block types | `src/lib/cms.ts` (`websiteQueryOptions`, `useWebsite()`, `ensureWebsite()` in loaders) | `GET /api/me/websites/{name}/` |
+| The open website: role, containers, documents, collections, menus, data tables, sheet and costs, globals, block types | `src/lib/cms.ts` (`websiteQueryOptions`, `useWebsite()`, `ensureWebsite()` in loaders) | `GET /api/me/websites/{name}/` |
 | Dashboard: widgets hidden per website (`dashboardHidden`) | `src/features/dashboard/api.ts` | `GET /api/me/websites/{name}/`; `dashboard_hidden` through JsonApi |
 | Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/classes/DataTablePage.php` is the format) |
+| Sheet and costs: a table's CSV per language (`csv` of `sheet_and_costs_table` pages) | `src/features/sheet-and-costs/api.ts` | JsonApi (`site/classes/SheetAndCostsTablePage.php`) |
 | Pages, items, menu items, block types, settings: read and write | `src/lib/pw.ts` | JsonApi `/api/pw/` |
 | Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, `blocks` repeater) |
 | Block builder (developers): block types' title and schema | `src/features/blocks/api.ts` | `/api/blocks-builder/` (BlocksBuilder module) |
@@ -51,6 +52,10 @@ tree, blocks, access, APIs).
   cells per column type, paste from spreadsheets, column menus, row selection with bulk
   actions), the column dialog and New table; the list is `routes/_app/$site/data-tables/index.tsx`.
   Website admins change columns, editors the title, rows and labels (Core enforces it too).
+- `src/features/sheet-and-costs/`: a sheet and costs table's editor (`SheetEditor`): a
+  TablePress-like grid of the language's CSV (see DESIGN.md → "Sheet and costs"). The list is
+  `ItemsTable` (`sheetAndCostsCollection()` in `lib/cms.ts`); New table is the data tables'
+  `NewTableButton kind="sheet-and-costs"`, the title dialog their `TableSettingsDialog`.
 - `src/components/page-editor/`: the form for any page (`PageEditor`), from JsonApi's field
   descriptions (`?schema=1`).
 - `src/components/fields/`: one component per JsonApi field kind (`field-control.tsx`

@@ -19,9 +19,9 @@ $report = $import->import('acme', ['default', 'es'], $content, $files, dryRun: t
 | `canImport(?User $user = null)` | `bool` | Superuser with the `developer` role |
 
 `$languages`: language names, the website's default first. `$content`: language name =>
-`{ common, blocks, pages, menus, collections, dataTables, globals, documents }`, each as the public API returns it
+`{ common, blocks, pages, menus, collections, dataTables, sheetAndCosts, globals, documents }`, each as the public API returns it
 (`common/`, `blocks/?schema=1` items, `pages/{id}/` per page, `menus/{name}/` with `title`,
-`collections/{name}/` with all items, `data-tables/{name}/`, `globals/{name}/?schema=1`,
+`collections/{name}/` with all items, `data-tables/{name}/`, `sheet-and-costs/{name}/`, `globals/{name}/?schema=1`,
 `documents/{name}/`). Block types and globals need their `schema` (an error without it); a
 page's or item's values are its `data` (`fields` in content synced before the API renamed it
 is read too). A global's values replace its values and files on every import. A
@@ -82,6 +82,10 @@ template it created, listed under `created` in the report) in the admin.
   merged from every language. An existing table's columns keep their Translatable setting;
   new text columns are translatable. A reference to a table (a block's `datatable` field, a
   `data_table` field) is the embedded table or `{ "name": "prices" }`.
+- Sheet and costs tables (matched by name): each language's CSV is rebuilt from its document's
+  column labels and rows (`SheetAndCostsTablePage::fromTable()`); a language whose table equals
+  the default language's stays blank (it uses the default's). New tables are added in the
+  documents' order (the front end's tabs).
 - Pages, items, collections, menus and the website are written through JsonApi (its
   validation, the structure rules and access hooks apply). Block values are stored in
   `BlockSchema` form: text per language, page references as IDs (matched by website path,

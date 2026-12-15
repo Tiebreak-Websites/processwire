@@ -26,7 +26,15 @@ class Websites extends Wire {
 	const structureTemplates = [
 		'home', 'website', 'website_pages', 'website_documents', 'website_menus', 'website_data_tables', 'website_collections',
 		'website_globals', 'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'global', 'block', 'document',
+		'website_sheet_and_costs', 'sheet_and_costs_table',
 	];
+
+	/**
+	 * Multi-language fields that use the default language's value when a language has none
+	 * ("Blank behavior": inherit). Every other multi-language field remains blank: new ones get
+	 * it when they are created (hook site/websites-blank-language-values)
+	 */
+	const inheritBlankFields = ['title', 'link_url'];
 
 	/**
 	 * Tag of collection item templates (Setup → Templates → Basics → Tags): only templates with
@@ -42,9 +50,10 @@ class Websites extends Wire {
 
 	/**
 	 * Templates website editors edit but only website admins add, delete, sort or rename: data
-	 * tables (editors change rows and column labels, admins also the columns)
+	 * tables (editors change rows and column labels, admins also the columns) and sheet and
+	 * costs tables (editors change their CSV)
 	 */
-	const adminStructureTemplates = ['data_table'];
+	const adminStructureTemplates = ['data_table', 'sheet_and_costs_table'];
 
 	/**
 	 * Templates only superusers add, edit or delete: block types, built by developers in the
@@ -235,6 +244,7 @@ class Websites extends Wire {
 			case 'menu_item': return ['menu_item'];
 			case 'website_documents': return ['document'];
 			case 'website_data_tables': return ['data_table'];
+			case 'website_sheet_and_costs': return ['sheet_and_costs_table'];
 			case 'website_collections': return ['collection'];
 			case 'website_globals': return ['global'];
 			case 'collection':
@@ -494,7 +504,7 @@ class Websites extends Wire {
 
 	/**
 	 * Details of websites for the CMS app: role, containers, collections, menus, data tables,
-	 * documents, globals and block types
+	 * sheet and costs, documents, globals and block types
 	 *
 	 * @param WebsitePage[] $websites
 	 * @param string $role admin or editor
@@ -541,6 +551,9 @@ class Websites extends Wire {
 			if($tablesOn) foreach($children['data-tables'][$tablesContainer->id] ?? [] as $t) {
 				$dataTables[] = ['id' => $t->id, 'name' => $t->name, 'title' => $title($t), 'published' => !$t->isUnpublished(), 'hidden' => $t->isHidden()];
 			}
+			// Sheet and costs are optional too: an unpublished sheet-and-costs container turns them off
+			$sheet = $website->container('sheet-and-costs');
+			$sheetOn = $sheet->id && !$sheet->isUnpublished();
 			// Documents are optional too: an unpublished documents container turns them off. Their
 			// order is the container's "Children sorted by" (set in the admin)
 			$documents = $website->container('documents');
@@ -574,6 +587,8 @@ class Websites extends Wire {
 				'documentsSort' => $documentsOn ? (string) ($documents->sortfield() ?: 'sort') : 'sort',
 				// Null when the website has no data tables (its container is missing or unpublished)
 				'dataTablesId' => $tablesOn ? $tablesContainer->id : null,
+				// Null when the website has no sheet and costs (its container is missing or unpublished)
+				'sheetAndCostsId' => $sheetOn ? $sheet->id : null,
 				'collectionsId' => $website->container('collections')->id ?: null,
 				'globalsId' => $website->container('globals')->id ?: null,
 				'blocksId' => $website->container('blocks')->id ?: null,
@@ -933,6 +948,7 @@ class Websites extends Wire {
 		if($page->template->name === 'block') $this->checkBlockType($page);
 		if($page->template->name === 'global') $this->checkGlobal($page, $website);
 		if($page instanceof DataTablePage) $this->checkDataTable($page, $website);
+		if($page instanceof SheetAndCostsTablePage) $this->checkSheetAndCostsTable($page);
 		$this->checkReferences($page);
 	}
 
@@ -1108,6 +1124,36 @@ class Websites extends Wire {
 			}
 		}
 		$table->set('json_data', DataTablePage::encode($data));
+	}
+
+	/**
+	 * Sheet and costs table: only website admins rename it; new tables are active in every
+	 * language (their CSV is per language); its CSV in each language within the limits
+	 *
+	 * @param SheetAndCostsTablePage $table
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkSheetAndCostsTable(SheetAndCostsTablePage $table): void {
+		if($table->id && !$this->mayChangeStructure($table) && $table->isChanged('name')) {
+			throw new WebsiteRuleException('Only website admins can rename a table', ['name' => 'Only website admins can change this']);
+		}
+		$languages = $this->wire()->languages;
+		if(!$table->id && $languages && $this->wire()->modules->isInstalled('LanguageSupportPageNames')) {
+			foreach($languages as $language) if(!$language->isDefault()) $table->set("status$language->id", 1);
+		}
+		if($table->id && !$table->isChanged('csv')) return;
+		$value = $table->getUnformatted('csv');
+		$texts = [];
+		if($value instanceof LanguagesPageFieldValue && $languages) {
+			foreach($languages as $language) $texts[] = (string) $value->getLanguageValue($language);
+		} else {
+			$texts[] = (string) $value;
+		}
+		foreach($texts as $text) {
+			$problems = SheetAndCostsTablePage::problems($text);
+			if(count($problems)) throw new WebsiteRuleException('Invalid table: ' . implode('; ', $problems), ['csv' => implode('; ', $problems)]);
+		}
 	}
 
 	/**

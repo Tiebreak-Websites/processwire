@@ -72,7 +72,7 @@ import { TableSettingsDialog } from "./table-settings-dialog"
  * Page numbers to show (0-based), null for a gap: the first and last page and the pages next
  * to the current one: 0 … 4 5 6 … 11
  */
-function pageNumbers(current: number, count: number): (number | null)[] {
+export function pageNumbers(current: number, count: number): (number | null)[] {
   const pages = [...new Set([0, current - 1, current, current + 1, count - 1])].filter((n) => n >= 0 && n < count).sort((a, b) => a - b)
   // A gap of one page shows that page: an ellipsis would take its place anyway
   return pages.flatMap((n, i) => {
@@ -364,7 +364,8 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
       values: Object.fromEntries(
         Object.entries(texts).flatMap(([name, text]) => {
           const column = columns.find((c) => c.name === name)
-          return column && text.trim() !== "" ? [[name, cellValue(column, undefined, text)]] : []
+          // Spreadsheets often leave line breaks at the end of cells ("CFD Product\n")
+          return column && text.trim() !== "" ? [[name, cellValue(column, undefined, text.trim())]] : []
         }),
       ),
     }))

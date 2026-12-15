@@ -19,6 +19,7 @@ src/content/
   collections/{lang}/{name}.json
   globals/{lang}/{name}.json      data (values) + schema (fields), as ?schema=1
   data-tables/{lang}/{name}.json
+  sheet-and-costs/{lang}/{name}.json  one tab of the product sheet; sort = its position
   documents/{lang}/{name}.json    text, SEO and the PDF (public/files/cms/…)
 ```
 
@@ -52,7 +53,8 @@ npm run sync-up -- --out=bundle.json       # only write the request
 ```
 
 Creates or completes the website from `src/content/`, in every language of `languages.json`:
-the website, block types, data tables, collections (and missing item templates, from existing
+the website, block types, data tables, sheet and costs tables (each language's labels and rows
+become its CSV), collections (and missing item templates, from existing
 fields), pages with their data, SEO and blocks, globals, documents with their PDFs, menus, images
 and files.
 

@@ -9,6 +9,7 @@ import {
   IconHistory,
   IconLayoutDashboard,
   IconMenu2,
+  IconReportMoney,
   IconTable,
   IconWorld,
 } from "@tabler/icons-react"
@@ -140,6 +141,18 @@ export function AppSidebar() {
                       <Link to="/$site/data-tables" params={{ site: website.name }} />,
                       !!matchRoute({
                         to: "/$site/data-tables",
+                        params: { site: website.name },
+                        fuzzy: true,
+                      }),
+                    )}
+                  {website.sheetAndCostsId !== null &&
+                    item(
+                      "sheet-and-costs",
+                      "Sheet and costs",
+                      <IconReportMoney />,
+                      <Link to="/$site/sheet-and-costs" params={{ site: website.name }} />,
+                      !!matchRoute({
+                        to: "/$site/sheet-and-costs",
                         params: { site: website.name },
                         fuzzy: true,
                       }),

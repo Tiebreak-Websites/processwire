@@ -66,6 +66,14 @@ export const publicApi = {
     path: `/api/${site}/data-tables/${table}/`,
     what: "this table's columns and rows, text in the requested language",
   }),
+  sheetAndCosts: (site: string): ApiTarget => ({
+    path: `/api/${site}/sheet-and-costs/`,
+    what: "the website's sheet and costs tables in their order (one per tab), each with its columns and rows",
+  }),
+  sheetAndCostsTable: (site: string, table: string): ApiTarget => ({
+    path: `/api/${site}/sheet-and-costs/${table}/`,
+    what: "this table's columns and rows, from its CSV in the requested language",
+  }),
   collections: (site: string): ApiTarget => ({
     path: `/api/${site}/collections/`,
     what: "the website's collections, each with its item template and endpoint",

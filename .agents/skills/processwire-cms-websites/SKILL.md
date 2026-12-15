@@ -168,6 +168,30 @@ at most; items that need real fields, files or their own status are a collection
   builder). The public API embeds the referenced table.
 - Public: `GET /api/{website}/data-tables/` and `…/data-tables/{name}/`.
 
+## 5b. Sheet and costs
+
+A trading website's product sheet and costs (formerly TablePress): `sheet_and_costs_table` pages
+under the website's `sheet-and-costs/`, one per front-end tab, each holding its **CSV per
+language** in `csv` (first line the headers; `site/classes/SheetAndCostsTablePage.php`). Not a data
+table: no typed columns.
+
+- **Turn on or off per website:** publish or unpublish the website's `sheet-and-costs` page.
+- **Create:** CMS → Sheet and costs → New table (website admins), then Import CSV (the TablePress
+  export as is) and Save; publish it. Order: drag and drop in the list (the front end's tabs).
+- **Translate:** switch the language, "Copy from …" or import that language's CSV. A language
+  without its own CSV has no table on the website (the `csv` field remains blank).
+- **Agents (MCP):** `list_sheet_and_costs_tables`, `get_sheet_and_costs_table` (`csv` per
+  language + the default language's columns and rows), `create_sheet_and_costs_table` (website
+  admins; starts hidden), `update_sheet_and_costs_table` (send the whole `csv`: a string for the
+  default language or `{ language: csv }`; other languages stay). Abilities
+  `site/sheet-and-costs-*` (`site/abilities/sheet-and-costs/`).
+- **Astro starter:** `src/content/sheet-and-costs/{lang}/{name}.json` (`npm run sync` writes it,
+  `npm run sync-up` imports it: each language's CSV rebuilt from labels and rows); skill
+  `astro-sheet-and-costs` in the starter.
+- Public: `GET /api/{website}/sheet-and-costs/` (all tables in full, in order) and
+  `…/sheet-and-costs/{name}/`: `{ name, title, columns: [ { name, label } ], rows: [ { name: text } ] }`.
+  Column names come from the default language's headers (same in every language).
+
 ## 6. Users and access
 
 - Roles: **website-editor** (pages, collection items, menus of their websites) and
@@ -208,6 +232,8 @@ at most; items that need real fields, files or their own status are a collection
 | Page template not offered in New page | Not in the website's Page templates field |
 | Website name rejected | Reserved name or taken by an ApiRouter route |
 | No Documents in the CMS sidebar | The website's `documents` page is unpublished (turned off) or missing (run the migration) |
+| No Sheet and costs in the CMS sidebar | The website's `sheet-and-costs` page is unpublished (turned off) or missing (run the migration) |
+| 422 "Invalid table: At most …" saving a sheet and costs table | Its CSV has more than 2000 rows or 50 columns in some language |
 | No Data tables in the CMS sidebar | The website's `data-tables` page is unpublished (turned off) or missing (run the migration) |
 | 422 "Only developers can change the fields of a global" / "rename" | A website user sent `json_schema` or a new name; they edit `json_data` only |
 | 422 `json_data.x` saving a global | Its values don't match its schema (`BlockSchema::normalizeValue()`), e.g. a required field empty |

@@ -13,17 +13,25 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { ApiError } from "@/lib/api"
 import { toPageName } from "@/lib/blocks"
-import { cmsKeys, DATA_TABLE_TEMPLATE } from "@/lib/cms"
+import { cmsKeys, DATA_TABLE_TEMPLATE, SHEET_AND_COSTS_TABLE_TEMPLATE } from "@/lib/cms"
 import { pageNameSchema, pw, pwKeys } from "@/lib/pw"
 
 const createdSchema = z.object({ id: z.number(), name: z.string() }).loose()
 
+/** What the new table is: a data table, or a table of the sheet and costs */
+type TableKind = "data-tables" | "sheet-and-costs"
+
+const templates: Record<TableKind, string> = {
+  "data-tables": DATA_TABLE_TEMPLATE,
+  "sheet-and-costs": SHEET_AND_COSTS_TABLE_TEMPLATE,
+}
+
 /**
  * "New table" (website admins): a dialog with the title and the name (its API path
- * data-tables/{name}/, from the title until edited). OK creates the table, unpublished, and
- * opens it, where its columns and rows are added and it is published.
+ * data-tables/{name}/ or sheet-and-costs/{name}/, from the title until edited). OK creates the
+ * table, unpublished, and opens it, where its columns and rows are added and it is published.
  */
-export function NewTableButton({ site, parent }: { site: string; parent: number }) {
+export function NewTableButton({ site, parent, kind = "data-tables" }: { site: string; parent: number; kind?: TableKind }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -31,12 +39,12 @@ export function NewTableButton({ site, parent }: { site: string; parent: number 
         <IconPlus data-icon="inline-start" />
         New table
       </Button>
-      {open && <NewTableDialog site={site} parent={parent} onClose={() => setOpen(false)} />}
+      {open && <NewTableDialog site={site} parent={parent} kind={kind} onClose={() => setOpen(false)} />}
     </>
   )
 }
 
-function NewTableDialog({ site, parent, onClose }: { site: string; parent: number; onClose: () => void }) {
+function NewTableDialog({ site, parent, kind, onClose }: { site: string; parent: number; kind: TableKind; onClose: () => void }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [title, setTitle] = useState("")
@@ -54,19 +62,18 @@ function NewTableDialog({ site, parent, onClose }: { site: string; parent: numbe
   const shown = (key: string) => (submitted || errors[key] ? problems[key] : undefined)
 
   const create = useMutation({
-    mutationFn: () => pw.createPage({ template: DATA_TABLE_TEMPLATE, parent, title: title.trim(), name, published: false }, createdSchema),
+    mutationFn: () => pw.createPage({ template: templates[kind], parent, title: title.trim(), name, published: false }, createdSchema),
     onSuccess: async (created) => {
+      const next = kind === "sheet-and-costs" ? "Import its CSV, then publish it." : "Add its columns and rows, then publish it."
       await Promise.all([pwKeys.all, cmsKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
       toast.add({
         title: "Table created",
-        description:
-          created.name !== name
-            ? `Named "${created.name}": "${name}" is taken. Add its columns and rows, then publish it.`
-            : "Add its columns and rows, then publish it.",
+        description: created.name !== name ? `Named "${created.name}": "${name}" is taken. ${next}` : next,
         type: "success",
       })
       onClose()
-      await navigate({ to: "/$site/data-tables/$table", params: { site, table: created.name } })
+      if (kind === "sheet-and-costs") await navigate({ to: "/$site/sheet-and-costs/$id", params: { site, id: created.id } })
+      else await navigate({ to: "/$site/data-tables/$table", params: { site, table: created.name } })
     },
     onError: (error) => {
       if (error instanceof ApiError && Object.keys(error.errors).length) setErrors(error.errors)
@@ -120,7 +127,9 @@ function NewTableDialog({ site, parent, onClose }: { site: string; parent: numbe
                 setErrors({})
               }}
             />
-            <FieldDescription>Its API path: data-tables/{name || "pricing"}/</FieldDescription>
+            <FieldDescription>
+              Its API path: {kind}/{name || (kind === "sheet-and-costs" ? "fx-spot" : "pricing")}/
+            </FieldDescription>
             {shown("name") && <FieldError>{shown("name")}</FieldError>}
           </Field>
           <DialogFooter>

@@ -35,7 +35,7 @@ $rm->installModule('Login');
 $rm->installModule('Mcp');
 $rm->installModule('Oauth');
 
-// Containers added after websites were created (data-tables, globals and documents, 2026-12): every website gets
+// Containers added after websites were created (data-tables, globals, documents and sheet-and-costs, 2026-12): every website gets
 // the ones it misses. New websites get them when they are saved (create-containers hook)
 foreach (wire()->pages->find('parent=1, template=website, include=all') as $website) {
 	if (!$website instanceof WebsitePage) continue;
@@ -43,6 +43,20 @@ foreach (wire()->pages->find('parent=1, template=website, include=all') as $webs
 	// One-off (2026-12): data-tables containers made before containers were active in every
 	// language, so tables added to them are too. Remove once every environment has run it.
 	$website->activateInAllLanguages($website->container('data-tables'));
+}
+
+// One-off (2026-12-15): multi-language fields remain blank in a language without a value
+// (Websites::inheritBlankFields excepted), also those made in the admin before the
+// site/websites-blank-language-values hook. Once per environment, so a field set back to
+// inherit in the admin stays that way.
+if (!wire()->cache->get('migrations.blank-language-values')) {
+	foreach (wire()->fields as $field) {
+		if (!$field->type instanceof FieldtypeLanguageInterface || in_array($field->name, Websites::inheritBlankFields, true)) continue;
+		if ((int) $field->get('langBlankInherit') === LanguagesPageFieldValue::langBlankInheritNone) continue;
+		$field->set('langBlankInherit', LanguagesPageFieldValue::langBlankInheritNone);
+		$field->save();
+	}
+	wire()->cache->save('migrations.blank-language-values', 1, WireCache::expireNever);
 }
 
 // Collection item templates carry the "collections" tag (Websites::itemTemplateTag): only tagged

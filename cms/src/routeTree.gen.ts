@@ -27,6 +27,7 @@ import { Route as AppSiteGlobalsRouteRouteImport } from './routes/_app/$site/glo
 import { Route as AppSiteMenusRouteRouteImport } from './routes/_app/$site/menus/route'
 import { Route as AppSitePagesRouteRouteImport } from './routes/_app/$site/pages/route'
 import { Route as AppSiteSettingsRouteImport } from './routes/_app/$site/settings'
+import { Route as AppSiteSheetAndCostsRouteRouteImport } from './routes/_app/$site/sheet-and-costs/route'
 import { Route as AppSiteSnapshotsRouteRouteImport } from './routes/_app/$site/snapshots/route'
 import { Route as AppSiteBlocksIndexRouteImport } from './routes/_app/$site/blocks/index'
 import { Route as AppSiteBlocksIdRouteImport } from './routes/_app/$site/blocks/$id'
@@ -44,6 +45,8 @@ import { Route as AppSiteMenusIndexRouteImport } from './routes/_app/$site/menus
 import { Route as AppSiteMenusMenuRouteImport } from './routes/_app/$site/menus/$menu'
 import { Route as AppSitePagesIndexRouteImport } from './routes/_app/$site/pages/index'
 import { Route as AppSitePagesIdRouteImport } from './routes/_app/$site/pages/$id'
+import { Route as AppSiteSheetAndCostsIndexRouteImport } from './routes/_app/$site/sheet-and-costs/index'
+import { Route as AppSiteSheetAndCostsIdRouteImport } from './routes/_app/$site/sheet-and-costs/$id'
 import { Route as AppSiteSnapshotsIndexRouteImport } from './routes/_app/$site/snapshots/index'
 import { Route as AppSiteCollectionsCollectionIndexRouteImport } from './routes/_app/$site/collections/$collection/index'
 import { Route as AppSiteCollectionsCollectionIdRouteImport } from './routes/_app/$site/collections/$collection/$id'
@@ -139,6 +142,12 @@ const AppSiteSettingsRoute = AppSiteSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppSiteRouteRoute,
 } as any)
+const AppSiteSheetAndCostsRouteRoute =
+  AppSiteSheetAndCostsRouteRouteImport.update({
+    id: '/sheet-and-costs',
+    path: '/sheet-and-costs',
+    getParentRoute: () => AppSiteRouteRoute,
+  } as any)
 const AppSiteSnapshotsRouteRoute = AppSiteSnapshotsRouteRouteImport.update({
   id: '/snapshots',
   path: '/snapshots',
@@ -227,6 +236,17 @@ const AppSitePagesIdRoute = AppSitePagesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AppSitePagesRouteRoute,
 } as any)
+const AppSiteSheetAndCostsIndexRoute =
+  AppSiteSheetAndCostsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppSiteSheetAndCostsRouteRoute,
+  } as any)
+const AppSiteSheetAndCostsIdRoute = AppSiteSheetAndCostsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppSiteSheetAndCostsRouteRoute,
+} as any)
 const AppSiteSnapshotsIndexRoute = AppSiteSnapshotsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -267,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/$site/globals': typeof AppSiteGlobalsRouteRouteWithChildren
   '/$site/menus': typeof AppSiteMenusRouteRouteWithChildren
   '/$site/pages': typeof AppSitePagesRouteRouteWithChildren
+  '/$site/sheet-and-costs': typeof AppSiteSheetAndCostsRouteRouteWithChildren
   '/$site/snapshots': typeof AppSiteSnapshotsRouteRouteWithChildren
   '/$site/settings': typeof AppSiteSettingsRoute
   '/$site/': typeof AppSiteIndexRoute
@@ -279,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/$site/globals/$global': typeof AppSiteGlobalsGlobalRoute
   '/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/$site/pages/$id': typeof AppSitePagesIdRoute
+  '/$site/sheet-and-costs/$id': typeof AppSiteSheetAndCostsIdRoute
   '/$site/blocks/': typeof AppSiteBlocksIndexRoute
   '/$site/collection-builder/': typeof AppSiteCollectionBuilderIndexRoute
   '/$site/data-tables/': typeof AppSiteDataTablesIndexRoute
@@ -286,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/$site/globals/': typeof AppSiteGlobalsIndexRoute
   '/$site/menus/': typeof AppSiteMenusIndexRoute
   '/$site/pages/': typeof AppSitePagesIndexRoute
+  '/$site/sheet-and-costs/': typeof AppSiteSheetAndCostsIndexRoute
   '/$site/snapshots/': typeof AppSiteSnapshotsIndexRoute
   '/$site/collections/$collection/$id': typeof AppSiteCollectionsCollectionIdRoute
   '/$site/collections/$collection/new': typeof AppSiteCollectionsCollectionNewRoute
@@ -309,6 +332,7 @@ export interface FileRoutesByTo {
   '/$site/globals/$global': typeof AppSiteGlobalsGlobalRoute
   '/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/$site/pages/$id': typeof AppSitePagesIdRoute
+  '/$site/sheet-and-costs/$id': typeof AppSiteSheetAndCostsIdRoute
   '/$site/blocks': typeof AppSiteBlocksIndexRoute
   '/$site/collection-builder': typeof AppSiteCollectionBuilderIndexRoute
   '/$site/data-tables': typeof AppSiteDataTablesIndexRoute
@@ -316,6 +340,7 @@ export interface FileRoutesByTo {
   '/$site/globals': typeof AppSiteGlobalsIndexRoute
   '/$site/menus': typeof AppSiteMenusIndexRoute
   '/$site/pages': typeof AppSitePagesIndexRoute
+  '/$site/sheet-and-costs': typeof AppSiteSheetAndCostsIndexRoute
   '/$site/snapshots': typeof AppSiteSnapshotsIndexRoute
   '/$site/collections/$collection/$id': typeof AppSiteCollectionsCollectionIdRoute
   '/$site/collections/$collection/new': typeof AppSiteCollectionsCollectionNewRoute
@@ -339,6 +364,7 @@ export interface FileRoutesById {
   '/_app/$site/globals': typeof AppSiteGlobalsRouteRouteWithChildren
   '/_app/$site/menus': typeof AppSiteMenusRouteRouteWithChildren
   '/_app/$site/pages': typeof AppSitePagesRouteRouteWithChildren
+  '/_app/$site/sheet-and-costs': typeof AppSiteSheetAndCostsRouteRouteWithChildren
   '/_app/$site/snapshots': typeof AppSiteSnapshotsRouteRouteWithChildren
   '/_app/$site/settings': typeof AppSiteSettingsRoute
   '/_app/$site/': typeof AppSiteIndexRoute
@@ -351,6 +377,7 @@ export interface FileRoutesById {
   '/_app/$site/globals/$global': typeof AppSiteGlobalsGlobalRoute
   '/_app/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/_app/$site/pages/$id': typeof AppSitePagesIdRoute
+  '/_app/$site/sheet-and-costs/$id': typeof AppSiteSheetAndCostsIdRoute
   '/_app/$site/blocks/': typeof AppSiteBlocksIndexRoute
   '/_app/$site/collection-builder/': typeof AppSiteCollectionBuilderIndexRoute
   '/_app/$site/data-tables/': typeof AppSiteDataTablesIndexRoute
@@ -358,6 +385,7 @@ export interface FileRoutesById {
   '/_app/$site/globals/': typeof AppSiteGlobalsIndexRoute
   '/_app/$site/menus/': typeof AppSiteMenusIndexRoute
   '/_app/$site/pages/': typeof AppSitePagesIndexRoute
+  '/_app/$site/sheet-and-costs/': typeof AppSiteSheetAndCostsIndexRoute
   '/_app/$site/snapshots/': typeof AppSiteSnapshotsIndexRoute
   '/_app/$site/collections/$collection/$id': typeof AppSiteCollectionsCollectionIdRoute
   '/_app/$site/collections/$collection/new': typeof AppSiteCollectionsCollectionNewRoute
@@ -381,6 +409,7 @@ export interface FileRouteTypes {
     | '/$site/globals'
     | '/$site/menus'
     | '/$site/pages'
+    | '/$site/sheet-and-costs'
     | '/$site/snapshots'
     | '/$site/settings'
     | '/$site/'
@@ -393,6 +422,7 @@ export interface FileRouteTypes {
     | '/$site/globals/$global'
     | '/$site/menus/$menu'
     | '/$site/pages/$id'
+    | '/$site/sheet-and-costs/$id'
     | '/$site/blocks/'
     | '/$site/collection-builder/'
     | '/$site/data-tables/'
@@ -400,6 +430,7 @@ export interface FileRouteTypes {
     | '/$site/globals/'
     | '/$site/menus/'
     | '/$site/pages/'
+    | '/$site/sheet-and-costs/'
     | '/$site/snapshots/'
     | '/$site/collections/$collection/$id'
     | '/$site/collections/$collection/new'
@@ -423,6 +454,7 @@ export interface FileRouteTypes {
     | '/$site/globals/$global'
     | '/$site/menus/$menu'
     | '/$site/pages/$id'
+    | '/$site/sheet-and-costs/$id'
     | '/$site/blocks'
     | '/$site/collection-builder'
     | '/$site/data-tables'
@@ -430,6 +462,7 @@ export interface FileRouteTypes {
     | '/$site/globals'
     | '/$site/menus'
     | '/$site/pages'
+    | '/$site/sheet-and-costs'
     | '/$site/snapshots'
     | '/$site/collections/$collection/$id'
     | '/$site/collections/$collection/new'
@@ -452,6 +485,7 @@ export interface FileRouteTypes {
     | '/_app/$site/globals'
     | '/_app/$site/menus'
     | '/_app/$site/pages'
+    | '/_app/$site/sheet-and-costs'
     | '/_app/$site/snapshots'
     | '/_app/$site/settings'
     | '/_app/$site/'
@@ -464,6 +498,7 @@ export interface FileRouteTypes {
     | '/_app/$site/globals/$global'
     | '/_app/$site/menus/$menu'
     | '/_app/$site/pages/$id'
+    | '/_app/$site/sheet-and-costs/$id'
     | '/_app/$site/blocks/'
     | '/_app/$site/collection-builder/'
     | '/_app/$site/data-tables/'
@@ -471,6 +506,7 @@ export interface FileRouteTypes {
     | '/_app/$site/globals/'
     | '/_app/$site/menus/'
     | '/_app/$site/pages/'
+    | '/_app/$site/sheet-and-costs/'
     | '/_app/$site/snapshots/'
     | '/_app/$site/collections/$collection/$id'
     | '/_app/$site/collections/$collection/new'
@@ -613,6 +649,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSiteSettingsRouteImport
       parentRoute: typeof AppSiteRouteRoute
     }
+    '/_app/$site/sheet-and-costs': {
+      id: '/_app/$site/sheet-and-costs'
+      path: '/sheet-and-costs'
+      fullPath: '/$site/sheet-and-costs'
+      preLoaderRoute: typeof AppSiteSheetAndCostsRouteRouteImport
+      parentRoute: typeof AppSiteRouteRoute
+    }
     '/_app/$site/snapshots': {
       id: '/_app/$site/snapshots'
       path: '/snapshots'
@@ -731,6 +774,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$site/pages/$id'
       preLoaderRoute: typeof AppSitePagesIdRouteImport
       parentRoute: typeof AppSitePagesRouteRoute
+    }
+    '/_app/$site/sheet-and-costs/': {
+      id: '/_app/$site/sheet-and-costs/'
+      path: '/'
+      fullPath: '/$site/sheet-and-costs/'
+      preLoaderRoute: typeof AppSiteSheetAndCostsIndexRouteImport
+      parentRoute: typeof AppSiteSheetAndCostsRouteRoute
+    }
+    '/_app/$site/sheet-and-costs/$id': {
+      id: '/_app/$site/sheet-and-costs/$id'
+      path: '/$id'
+      fullPath: '/$site/sheet-and-costs/$id'
+      preLoaderRoute: typeof AppSiteSheetAndCostsIdRouteImport
+      parentRoute: typeof AppSiteSheetAndCostsRouteRoute
     }
     '/_app/$site/snapshots/': {
       id: '/_app/$site/snapshots/'
@@ -864,6 +921,22 @@ const AppSitePagesRouteRouteChildren: AppSitePagesRouteRouteChildren = {
 const AppSitePagesRouteRouteWithChildren =
   AppSitePagesRouteRoute._addFileChildren(AppSitePagesRouteRouteChildren)
 
+interface AppSiteSheetAndCostsRouteRouteChildren {
+  AppSiteSheetAndCostsIdRoute: typeof AppSiteSheetAndCostsIdRoute
+  AppSiteSheetAndCostsIndexRoute: typeof AppSiteSheetAndCostsIndexRoute
+}
+
+const AppSiteSheetAndCostsRouteRouteChildren: AppSiteSheetAndCostsRouteRouteChildren =
+  {
+    AppSiteSheetAndCostsIdRoute: AppSiteSheetAndCostsIdRoute,
+    AppSiteSheetAndCostsIndexRoute: AppSiteSheetAndCostsIndexRoute,
+  }
+
+const AppSiteSheetAndCostsRouteRouteWithChildren =
+  AppSiteSheetAndCostsRouteRoute._addFileChildren(
+    AppSiteSheetAndCostsRouteRouteChildren,
+  )
+
 interface AppSiteSnapshotsRouteRouteChildren {
   AppSiteSnapshotsIndexRoute: typeof AppSiteSnapshotsIndexRoute
 }
@@ -904,6 +977,7 @@ interface AppSiteRouteRouteChildren {
   AppSiteGlobalsRouteRoute: typeof AppSiteGlobalsRouteRouteWithChildren
   AppSiteMenusRouteRoute: typeof AppSiteMenusRouteRouteWithChildren
   AppSitePagesRouteRoute: typeof AppSitePagesRouteRouteWithChildren
+  AppSiteSheetAndCostsRouteRoute: typeof AppSiteSheetAndCostsRouteRouteWithChildren
   AppSiteSnapshotsRouteRoute: typeof AppSiteSnapshotsRouteRouteWithChildren
   AppSiteSettingsRoute: typeof AppSiteSettingsRoute
   AppSiteIndexRoute: typeof AppSiteIndexRoute
@@ -919,6 +993,7 @@ const AppSiteRouteRouteChildren: AppSiteRouteRouteChildren = {
   AppSiteGlobalsRouteRoute: AppSiteGlobalsRouteRouteWithChildren,
   AppSiteMenusRouteRoute: AppSiteMenusRouteRouteWithChildren,
   AppSitePagesRouteRoute: AppSitePagesRouteRouteWithChildren,
+  AppSiteSheetAndCostsRouteRoute: AppSiteSheetAndCostsRouteRouteWithChildren,
   AppSiteSnapshotsRouteRoute: AppSiteSnapshotsRouteRouteWithChildren,
   AppSiteSettingsRoute: AppSiteSettingsRoute,
   AppSiteIndexRoute: AppSiteIndexRoute,

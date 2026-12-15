@@ -15,8 +15,11 @@ website picks the ones it uses.
   language" in the builder (a PDF per language). A language without its own file uses the
   default language's.
 - **Everything else** (numbers, options, links, checkboxes) is the same in every language.
-- **Missing translations** fall back to the default language's text, so a page is never
-  empty.
+- **Missing translations remain blank:** untranslated text (body, summary, block text,
+  globals, data tables, sheet and costs) is empty in that language, not the default language's.
+  Only **titles** and **menu addresses** (`link_url`) use the default language's when a language
+  has none, so pages and menus always have a label and a link. Each field's "Blank behavior" in
+  the ProcessWire admin can change this; new fields remain blank too.
 
 ## Only in some languages
 

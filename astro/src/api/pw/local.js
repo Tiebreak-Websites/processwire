@@ -12,6 +12,7 @@
  *   menus/{lang}/{name}.json         = GET menus/{name}/
  *   collections/{lang}/{name}.json   = GET collections/{name}/ (all items)
  *   data-tables/{lang}/{name}.json   = GET data-tables/{name}/
+ *   sheet-and-costs/{lang}/{name}.json = GET sheet-and-costs/{name}/ (the list: all of them, in full)
  *   globals/{lang}/{name}.json       = GET globals/{name}/?schema=1 (header, footer…: data + schema)
  *
  * `npm run sync` writes these files from the API. A page's path comes from its
@@ -107,6 +108,11 @@ const routes = {
     name
       ? file("data-tables", lang, name)
       : { items: entries("data-tables", lang).map(({ name, data }) => ({ name, title: data.title ?? name })) },
+
+  "sheet-and-costs": (lang, [name]) =>
+    name
+      ? file("sheet-and-costs", lang, name)
+      : { items: entries("sheet-and-costs", lang).map(({ name, data }) => ({ ...data, name })) },
 
   globals: (lang, [name], query) =>
     name

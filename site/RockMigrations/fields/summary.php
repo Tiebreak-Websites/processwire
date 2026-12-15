@@ -15,4 +15,6 @@ return [
 		'TextformatterEntities',
 	],
 	'rows' => 3,
+	// An untranslated value stays blank in that language ("Blank behavior": inherit nothing)
+	'langBlankInherit' => LanguagesPageFieldValue::langBlankInheritNone,
 ];

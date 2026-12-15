@@ -1,6 +1,6 @@
 ---
 name: astro-content
-description: Content workflows of the Astro starter - the ProcessWire SDK in src/api/pw/ (pwFetch, pwGet, pages, collections, menus, data tables, globals, documents, static-paths, global), CONTENT_SOURCE=api|local and the local JSON content in src/content/, npm run sync (CMS → local content, images, files) and npm run sync-up (local content → a ProcessWire website through the WebsiteImport module), languages (languages.json, apiLang, ?lang). Use when fetching content in a page or component, adding an SDK function, switching between API and local content, editing or writing local JSON content by hand, syncing a website down or seeding one up, or debugging missing, wrong-language or 404 content.
+description: Content workflows of the Astro starter - the ProcessWire SDK in src/api/pw/ (pwFetch, pwGet, pages, collections, menus, data tables, sheet and costs, globals, documents, static-paths, global), CONTENT_SOURCE=api|local and the local JSON content in src/content/, npm run sync (CMS → local content, images, files) and npm run sync-up (local content → a ProcessWire website through the WebsiteImport module), languages (languages.json, apiLang, ?lang). Use when fetching content in a page or component, adding an SDK function, switching between API and local content, editing or writing local JSON content by hand, syncing a website down or seeding one up, or debugging missing, wrong-language or 404 content.
 ---
 
 # Content: SDK, local content, sync
@@ -33,6 +33,7 @@ import { getPage, getParent, getPages } from "@src/api/pw/pages";
 import { getCollection, getCollections } from "@src/api/pw/collections";
 import { getMenu, getMenus } from "@src/api/pw/menus";
 import { getDataTable, getDataTables } from "@src/api/pw/data-tables";
+import { getSheetAndCosts, getSheetAndCostsTable } from "@src/api/pw/sheet-and-costs";
 import { getGlobal, getGlobals } from "@src/api/pw/globals";
 import { getCommon } from "@src/api/pw/global";
 
@@ -42,14 +43,15 @@ const parent = await getParent(page, Astro);       // null for top-level pages
 const faq = await getCollection("faq", Astro);     // all items; { limit: 3 } for a slice
 const main = await getMenu("main", Astro);         // nested items: { title, url, page, external, newTab, children }
 const prices = await getDataTable("prices", Astro); // { name, title, columns, rows }; null when not found
+const tabs = await getSheetAndCosts(Astro);         // sheet and costs tables in tab order, each in full
 const footer = await getGlobal("footer", Astro);    // its data: { copyright, links, … }; null when not found
 const { website } = await getCommon(Astro);        // name, title, url, languages, settings
 ```
 
 Always pass `Astro`: it carries the request's language and API URL (server mode). Shapes:
 `/api/{website}/` endpoints (`pages/{id}/`: route + `seo`, `fields`, `blocks`). Showing
-collections, menus, data tables, globals and documents: `astro-collections`, `astro-menus`,
-`astro-data-tables`, `astro-globals`, `astro-documents`.
+collections, menus, data tables, sheet and costs, globals and documents: `astro-collections`,
+`astro-menus`, `astro-data-tables`, `astro-sheet-and-costs`, `astro-globals`, `astro-documents`.
 
 ### Add an SDK function
 
@@ -69,6 +71,7 @@ src/content/
   menus/{lang}/{name}.json                    menus/{name}/ + title
   collections/{lang}/{name}.json              collections/{name}/, all items
   data-tables/{lang}/{name}.json              data-tables/{name}/
+  sheet-and-costs/{lang}/{name}.json          sheet-and-costs/{name}/ (the list: all, in full)
   documents/{lang}/{name}.json                documents/{name}/ (the list: these without body and seo)
   globals/{lang}/{name}.json                  globals/{name}/ (schema + data)
 ```
@@ -167,6 +170,19 @@ The same `name`, columns and rows (in the same order) in every language; only te
 differ. Types: text, textarea, number, checkbox, url. A block or item that shows a table
 references it as `{ "name": "prices" }` (or the whole table, as sync writes it).
 
+**`sheet-and-costs/{lang}/{name}.json`**: a sheet and costs table (one tab), as the API
+returns it. `sort` is the tab's position.
+
+```json
+{ "sort": 0, "name": "fx-spot", "title": "FX Spot",
+  "columns": [ { "name": "instrument_symbol", "label": "Instrument Symbol" }, { "name": "spread_retail_clients", "label": "Spread (Retail Clients)" } ],
+  "rows": [ { "instrument_symbol": "AUD/CAD", "spread_retail_clients": "0.001" } ] }
+```
+
+The same `name` and column `name`s in every language (names are the default language's);
+labels and values may differ. Values are text. sync-up turns each language's labels and rows
+into that language's CSV in the CMS.
+
 **`globals/{lang}/{name}.json`**: a global (header, footer, contact details), as the API
 returns it: its `schema` (fields, as a block type's in `blocks.json`) and its `data` (as a
 block's). The same `name` and `schema` in every language; only text in `data` differs.
@@ -205,7 +221,8 @@ In DDEV: `ddev exec -d /var/www/html/astro npm run sync` (`ddev astro sync` runs
   written unless every request succeeds. Your own files outside those `cms/` folders are kept.
 - **sync-up** sends everything in one request to `POST /api/website-import/import/` (the
   WebsiteImport module must be installed on that ProcessWire): website, block types,
-  data tables, collections, pages, blocks, globals (with their schema), menus, and the files of
+  data tables, sheet and costs tables, collections, pages, blocks, globals (with their schema),
+  menus, and the files of
   local urls (base64). Needs `PW_API_KEY`
   of a developer (superuser with the `developer` role). Creates and updates, never deletes;
   all or nothing. For seeding a website; afterwards the CMS is the source.

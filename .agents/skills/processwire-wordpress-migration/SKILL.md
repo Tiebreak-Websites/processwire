@@ -78,4 +78,4 @@ are reused (a reused item template must already have every planned field).
 | "links in text point to WordPress uploads" | Rich text keeps WordPress upload URLs: they break when WordPress goes away |
 | Migrate error `…itemTemplate`: exists without the fields | Another website's item template of that name: add the fields in the admin, or another name |
 | A menu item separate per language instead of translated | No default item links to the same page or a similar address (after removing language codes): it stays active only in its language. Addresses per language are in `link_url` (translatable) |
-| Content missing in a language | The WordPress item isn't in that language (WPML), or the text equals the default (stored blank, inherits) |
+| Content missing in a language | The WordPress item isn't in that language (WPML), or the text equals the default in a field that inherits (`title`, `link_url`: stored blank, shows the default's); other fields remain blank when WordPress has no translation |

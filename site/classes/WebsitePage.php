@@ -19,6 +19,7 @@ class WebsitePage extends Page {
 		'documents' => 'website_documents',
 		'menus' => 'website_menus',
 		'data-tables' => 'website_data_tables',
+		'sheet-and-costs' => 'website_sheet_and_costs',
 		'collections' => 'website_collections',
 		'globals' => 'website_globals',
 		'blocks' => 'website_blocks',
@@ -27,7 +28,7 @@ class WebsitePage extends Page {
 	/**
 	 * Titles of new containers (default: the name, capitalized)
 	 */
-	const containerTitles = ['data-tables' => 'Data tables'];
+	const containerTitles = ['data-tables' => 'Data tables', 'sheet-and-costs' => 'Sheet and costs'];
 
 	/**
 	 * Fields of the website page only superusers may change (set in the ProcessWire admin)
@@ -40,7 +41,7 @@ class WebsitePage extends Page {
 	/**
 	 * A container of this website
 	 *
-	 * @param string $name One of the keys of self::containers: pages, documents, menus, data-tables, collections, globals, blocks
+	 * @param string $name One of the keys of self::containers: pages, documents, menus, data-tables, sheet-and-costs, collections, globals, blocks
 	 * @return Page|NullPage
 	 *
 	 */
@@ -77,7 +78,7 @@ class WebsitePage extends Page {
 	/**
 	 * Create the containers that are missing (idempotent)
 	 *
-	 * An unpublished container is not missing: unpublishing data-tables or documents turns them off.
+	 * An unpublished container is not missing: unpublishing data-tables, sheet-and-costs or documents turns them off.
 	 *
 	 * @return int Number of containers created
 	 *

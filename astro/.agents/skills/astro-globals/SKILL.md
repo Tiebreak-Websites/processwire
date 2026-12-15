@@ -58,8 +58,8 @@ own fields, like a block type, and exactly one set of values.
 - `data` has every field of the schema, like a block's `data`: text `""` when empty, page
   references `{ title, url, … }` or `null`, images and files as in blocks (one, or a list unless
   `maxFiles` is 1), repeaters as lists of objects, field groups as objects.
-- Text is in the page's language (`?lang`, set by `pwGet`). A blank translation is the default
-  language's text when ProcessWire's `json_data` field inherits blank values.
+- Text is in the page's language (`?lang`, set by `pwGet`). An untranslated text is `""`
+  (it remains blank: the `json_data` field's Blank behavior in ProcessWire).
 - **Read fields with `?.` and fall back:** editors may leave fields empty and developers may
   add or remove fields; a page must not break.
 
@@ -106,6 +106,6 @@ uploaded ones (see `astro-content`).
 |---|---|
 | `getGlobal()` is `null` | Name (its API path, not the title); unpublished, or hidden without dev mode; not active in that language; local content not synced |
 | A field is missing from `data` | Not in the global's schema (a developer removed or renamed it): check `schema.fields` |
-| A field is `""` / `null` | Empty in the CMS; in another language only: its translation is blank and the field doesn't inherit |
+| A field is `""` / `null` | Empty in the CMS; in another language only: it isn't translated (text remains blank) |
 | sync-up: 422 `global x.json_schema.fields.N…` | The local `schema` isn't a valid block schema (name, kind) |
 | sync-up: 422 `global x.json_data.y` | A value doesn't fit its field (required empty, option not in the list, unknown file) |

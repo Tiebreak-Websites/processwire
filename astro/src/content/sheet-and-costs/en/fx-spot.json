@@ -1,0 +1,71 @@
+{
+  "sort": 0,
+  "name": "fx-spot",
+  "title": "FX Spot",
+  "columns": [
+    {
+      "name": "instrument_symbol",
+      "label": "Instrument Symbol"
+    },
+    {
+      "name": "spread_retail_clients",
+      "label": "Spread (Retail Clients)"
+    },
+    {
+      "name": "max_product_leverage_retail_clients",
+      "label": "Max. Product Leverage (Retail Clients)"
+    },
+    {
+      "name": "default_margin_retail_clients",
+      "label": "Default Margin (Retail Clients)"
+    },
+    {
+      "name": "pip_point_cost",
+      "label": "Pip / Point Cost"
+    },
+    {
+      "name": "minimum_trade_size",
+      "label": "Minimum Trade Size"
+    },
+    {
+      "name": "base_currency",
+      "label": "Base Currency"
+    },
+    {
+      "name": "trading_hours_gmt_summer",
+      "label": "Trading Hours (GMT) SUMMER"
+    }
+  ],
+  "rows": [
+    {
+      "instrument_symbol": "AUD/CAD",
+      "spread_retail_clients": "0.001",
+      "max_product_leverage_retail_clients": "1:20",
+      "default_margin_retail_clients": "5%",
+      "pip_point_cost": "0.1",
+      "minimum_trade_size": "1000",
+      "base_currency": "AUD",
+      "trading_hours_gmt_summer": "24hr, Sunday 21:00 – Friday 21:00"
+    },
+    {
+      "instrument_symbol": "EUR/USD",
+      "spread_retail_clients": "0.0004",
+      "max_product_leverage_retail_clients": "1:30",
+      "default_margin_retail_clients": "3.33%",
+      "pip_point_cost": "0.1",
+      "minimum_trade_size": "1000",
+      "base_currency": "EUR",
+      "trading_hours_gmt_summer": "24hr, Sunday 21:00 – Friday 21:00"
+    },
+    {
+      "instrument_symbol": "USD/JPY",
+      "spread_retail_clients": "0.04",
+      "max_product_leverage_retail_clients": "1:30",
+      "default_margin_retail_clients": "3.33%",
+      "pip_point_cost": "10",
+      "minimum_trade_size": "1000",
+      "base_currency": "USD",
+      "trading_hours_gmt_summer": "24hr, Sunday 21:00 – Friday 21:00"
+    }
+  ]
+}

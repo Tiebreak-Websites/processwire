@@ -1,0 +1,76 @@
+---
+title: "Sheet and costs"
+description: "A trading website's product sheet and costs: one CSV table per tab, edited like TablePress."
+---
+
+Sheet and costs is a trading website's **product sheet and costs** (it was TablePress on the
+WordPress sites): one table per tab of the front end, such as FX Spot, Commodity, Shares,
+Indices, ETF and Cryptocurrency. Each table is the **CSV** it was exported as, a CSV per
+language. The CMS edits it as a spreadsheet; the API returns it as JSON.
+
+**Sheet and costs or data table?** Tables that come from a spreadsheet export, with whatever
+columns that export has, shown as tabs: sheet and costs. Tables an editor designs, with typed
+columns (numbers, checkboxes, links): a [data table](/content/data-tables/).
+
+## In the CMS
+
+**Sheet and costs** (below Data tables) lists the tables in the order of the tabs: drag and
+drop to reorder, publish or hide each one. A table opens as a spreadsheet:
+
+- Columns are lettered A, B, C…; click a letter to insert, move or delete a column.
+- **Row 1 holds the column headers.** The other rows are the data.
+- Click a cell to edit it; cells may hold line breaks. Paste cells copied from Excel.
+- The gear menu: **Import CSV** (replaces the table in the language being edited: import the
+  TablePress or Excel export as it is), **Export CSV**, title and name, publish, delete.
+- **Save changes** at the top or under the table.
+
+Each language has its own CSV. A language without one has **no table** on the website (the
+`csv` field remains blank); to translate it, switch the language and click **Copy from …**,
+or import that language's CSV.
+
+Admins create, rename, reorder and delete tables; editors change their CSV and titles. A
+website that doesn't need them turns them off
+([Websites](/content/websites/#turning-features-off)).
+
+## What the API returns
+
+`GET /api/{website}/sheet-and-costs/{name}/` ([Website API](/api/website/sheet-and-costs/)):
+
+```json
+{
+  "name": "fx-spot",
+  "title": "FX Spot",
+  "columns": [
+    { "name": "instrument_symbol", "label": "Instrument Symbol" },
+    { "name": "spread_retail_clients", "label": "Spread (Retail Clients)" },
+    { "name": "pip_point_cost", "label": "Pip / Point Cost" }
+  ],
+  "rows": [
+    { "instrument_symbol": "AUD/CAD", "spread_retail_clients": "0.001", "pip_point_cost": "0.1" }
+  ]
+}
+```
+
+- `label` is the CSV's header in the request's language, line breaks turned into spaces.
+- `name` is made from the **default language's** header, so it is the same in every language.
+  The front end picks columns by name. Renaming a header in the default language's CSV
+  changes its name: change the front end too.
+- Values are text, spaces and line breaks at the ends removed; line breaks inside a cell stay.
+
+```astro
+---
+import { getSheetAndCosts } from "@src/api/pw/sheet-and-costs";
+const tables = await getSheetAndCosts(Astro);   // the tabs, in order, each in full
+---
+```
+
+The starter's `astro-sheet-and-costs` skill shows tabs and rows with expandable details.
+Local content: `src/content/sheet-and-costs/{lang}/{name}.json`, with `npm run sync` and
+`npm run sync-up` ([Local content and sync](/astro/local-content/)).
+
+## AI agents
+
+Through the [MCP server](/access/mcp/): `list_sheet_and_costs_tables`,
+`get_sheet_and_costs_table` (the CSV per language), `create_sheet_and_costs_table` (admins) and
+`update_sheet_and_costs_table`. To change cells, an agent reads the CSV, changes it and sends
+the whole CSV back.

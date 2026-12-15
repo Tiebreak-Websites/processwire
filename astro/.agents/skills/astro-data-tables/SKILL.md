@@ -40,8 +40,8 @@ If this skill disagrees with those files, the files win; update this skill.
 - **Every row has every column**, in the columns' order. Empty values: text and textarea `""`,
   number and url `null`, checkbox `false`.
 - **Text and labels are in the page's language** (`?lang`, set by `pwGet`). A blank
-  translation is the default language's text when ProcessWire's `json_data` field inherits
-  blank values.
+  translation stays `""`: untranslated text remains blank (the `json_data` field's Blank
+  behavior in ProcessWire).
 - **Key values by `name`, show `label`.** Editors may rename labels and reorder columns;
   names stay. Never index rows by column position.
 - `getDataTable()` returns `null` when the table doesn't exist, is unpublished or hidden (hidden
@@ -127,6 +127,6 @@ updates tables by name; see `astro-content`).
 | Symptom | Look at |
 |---|---|
 | `getDataTable()` is `null` | Name (its API path, not the title); the table unpublished, or hidden without dev mode; data tables off for the website (`getDataTables()` is `[]`); local content not synced |
-| Values in the wrong language | `?lang` comes from the page (`getLang`); a blank translation shows the default language's text only when the field inherits blank values |
+| Values in the wrong language | `?lang` comes from the page (`getLang`); an untranslated cell or label is `""` (text remains blank): translate it in the CMS |
 | A column moved or was renamed in the CMS and the page broke | Code that indexes by position or by label: use `column.name` |
 | Checkbox column says "yes" / "no" in the wrong language | `yes` / `no` in `src/data/i18n.json` |

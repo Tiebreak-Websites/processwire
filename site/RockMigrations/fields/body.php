@@ -34,4 +34,6 @@ return [
 	],
 	'rows' => 15,
 	'height' => 500,
+	// An untranslated value stays blank in that language ("Blank behavior": inherit nothing)
+	'langBlankInherit' => LanguagesPageFieldValue::langBlankInheritNone,
 ];

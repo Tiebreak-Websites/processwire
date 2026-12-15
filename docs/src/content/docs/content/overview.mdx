@@ -14,6 +14,7 @@ what editors can do and how the front end reads it.
 | [Menu](/content/menus/) | Nested navigation links | `getMenu()` | None |
 | [Global](/content/globals/) | Site-wide content: contact details, footer texts | `getGlobal()` | None |
 | [Data table](/content/data-tables/) | Rows and columns: prices, specs, hours | `getDataTable()` | None |
+| [Sheet and costs](/content/sheet-and-costs/) | A trading website's product sheet: one CSV table per tab | `getSheetAndCosts()` | None |
 | [Document](/content/documents/) | A text with an optional PDF: terms, privacy | `getDocument()` | `/documents/{name}/` |
 
 ## Which one?
@@ -22,6 +23,7 @@ what editors can do and how the front end reads it.
 - **A section of a page?** A block. Most of a website is pages made of blocks.
 - **Many items of the same shape** (team, FAQ, testimonials, products)? A collection.
 - **Simple rows of text and numbers shown as a table?** A data table.
+- **Product sheet and costs tables from a spreadsheet export, shown as tabs?** Sheet and costs.
 - **The same on every page** (phone number, social links, a cookie text)? A global.
 - **Links in the header or footer?** A menu.
 - **A legal or reference text, maybe with a PDF?** A document.

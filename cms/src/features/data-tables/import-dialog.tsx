@@ -32,7 +32,7 @@ function guessType(values: string[]): ColumnType {
   if (!filled.length) return "text"
   if (filled.every((v) => /^(yes|no|true|false|y|n|x|✓|✔)$/i.test(v))) return "checkbox"
   if (filled.every((v) => /^-?\d+([.,]\d+)?$/.test(v))) return "number"
-  return values.some((v) => v.includes("\n")) ? "textarea" : "text"
+  return filled.some((v) => v.includes("\n")) ? "textarea" : "text"
 }
 
 /**

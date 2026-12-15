@@ -27,7 +27,7 @@ Its settings:
 | Accent color | Tells websites apart in the CMS | Admins |
 
 Saving a new website creates its containers: `pages`, `documents`, `menus`, `data-tables`,
-`collections`, `globals` and `blocks`. Then add a page named **home** under `pages`: it is
+`sheet-and-costs`, `collections`, `globals` and `blocks`. Then add a page named **home** under `pages`: it is
 the start page (`/`).
 
 ## What the front end gets
@@ -44,13 +44,14 @@ website-wide options that aren't content.
 
 ## Turning features off
 
-A website that doesn't need **documents** or **data tables** can turn them off: a superuser
-unpublishes its `documents` or `data-tables` page in the admin. The CMS then hides them and
+A website that doesn't need **documents**, **data tables** or **sheet and costs** can turn them
+off: a superuser unpublishes its `documents`, `data-tables` or `sheet-and-costs` page in the admin. The CMS then hides them and
 the API returns empty lists.
 
 ## Snapshots
 
 A snapshot saves one website as it is now: its pages, blocks, collections, menus, data tables,
+sheet and costs,
 globals and files. Restoring it brings that website back; other websites don't change.
 
 Superusers take them in the CMS app (**Snapshots**). Nothing is saved automatically: take one

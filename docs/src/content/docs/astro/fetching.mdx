@@ -1,6 +1,6 @@
 ---
 title: "Fetching content"
-description: "The starter's SDK for pages, collections, menus, globals, data tables and documents."
+description: "The starter's SDK for pages, collections, menus, globals, data tables, sheet and costs and documents."
 ---
 
 Never `fetch()` the API directly. Use the SDK in `src/api/pw/`: it adds the language, caches
@@ -13,6 +13,7 @@ import { getCollection, getCollections } from "@src/api/pw/collections";
 import { getMenu, getMenus } from "@src/api/pw/menus";
 import { getGlobal, getGlobals } from "@src/api/pw/globals";
 import { getDataTable, getDataTables } from "@src/api/pw/data-tables";
+import { getSheetAndCosts, getSheetAndCostsTable } from "@src/api/pw/sheet-and-costs";
 import { getDocument, getDocuments, formatFileSize } from "@src/api/pw/documents";
 import { getCommon } from "@src/api/pw/global";
 ```
@@ -29,6 +30,8 @@ import { getCommon } from "@src/api/pw/global";
 | `getGlobals(Astro)` | Every global: `{ name, title, data }` | |
 | `getDataTable("prices", Astro)` | `{ name, title, columns, rows }` | `null` |
 | `getDataTables(Astro)` | Every data table: `{ name, title, api }` | |
+| `getSheetAndCosts(Astro)` | Every [sheet and costs](/content/sheet-and-costs/) table, in tab order, each `{ name, title, columns, rows }` | `[]` |
+| `getSheetAndCostsTable("fx-spot", Astro)` | One table: `{ name, title, columns, rows }` | `null` |
 | `getDocuments(Astro)` | Every document, without its body | `[]` |
 | `getDocument("terms", Astro)` | The document with `body` and `seo` | `null` |
 | `getCommon(Astro)` | `{ website, … }`: title, URL, languages, settings | |

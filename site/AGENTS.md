@@ -32,6 +32,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
         {item}/                menu_item            nested for submenus
     data-tables/               website_data_tables  optional: unpublish to turn data tables off
       {table}/                 data_table           columns and rows in json_data
+    sheet-and-costs/           website_sheet_and_costs  optional: unpublish to turn sheet and costs off
+      {table}/                 sheet_and_costs_table    CSV per language in csv; one per front-end tab
     collections/               website_collections
       {collection}/            collection           holds items of ONE template
         {item}/                {item template}
@@ -126,7 +128,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - Translatable values are stored in the one JSON as `{"default": "…", "de": "…"}`, limited to
   the website's languages. The API returns the requested language; a blank one is the
   default language's text only when the `json_data` field inherits blank values (ProcessWire's
-  "Blank behavior", `langBlankInherit`, inherit by default). Non-translatable values are
+  "Blank behavior", `langBlankInherit`; set to remain blank in `fields/json_data.php`, so
+  untranslated block text is blank). Non-translatable values are
   stored once, shared by all languages. One schema per block type for all languages.
 - The server checks a block type's schema when it is saved, and checks and normalizes a
   block's values against its schema on every save, whoever writes them (CMS, API, MCP).
@@ -206,6 +209,34 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   through JsonApi, so access and the structure rules are the CMS's.
 - In **snapshots** (rows included) and **website import** (`dataTables` documents, `npm run
   sync-up`). The CMS imports and exports CSV in the browser (an import is saved with Save).
+
+## Sheet and costs
+
+- A website's **product sheet and costs** (trading websites, formerly TablePress): tables under
+  `{website}/sheet-and-costs/` (`website_sheet_and_costs`), one `sheet_and_costs_table` page per
+  tab of the front end (FX Spot, Shares…), in the container's order (manual: drag and drop in the
+  CMS). Not data tables: no typed columns, each table is the **CSV** it was exported as.
+- A table: `title` and `csv` (multi-language textarea: a CSV per language, its first line the
+  column headers; a language without its own CSV has no table: the field remains blank). `SheetAndCostsTablePage`
+  converts it (`table()`): labels the headers with whitespace collapsed, names made from them
+  (`spread_retail_clients`), values trimmed text (line breaks inside cells stay). Limits checked on
+  save (`Websites::checkSheetAndCostsTable()`): 2000 rows, 50 columns.
+- Column **names** come from the default language's headers (by position), so they are the
+  same in every language; labels are each language's headers. Front ends key values by name.
+- Edited in the CMS app (Sheet and costs, below Data tables) as a TablePress-like grid of the CSV
+  (columns A, B, C…, row 1 the headers), with CSV import and export; as the raw CSV in the
+  ProcessWire admin. Website admins add, rename, sort and delete tables; editors change their
+  CSV and titles (`Websites::adminStructureTemplates`).
+- **Optional per website:** unpublishing the website's `sheet-and-costs` page turns them off
+  (`sheetAndCostsId` null in `/api/me/websites/{name}/`, none in the public API).
+- **Abilities** (`site/abilities/sheet-and-costs/`, MCP tools `list_sheet_and_costs_tables`,
+  `get_sheet_and_costs_table`, `create_sheet_and_costs_table` (website admins),
+  `update_sheet_and_costs_table`): a table is `csv` per language (`{ language: csv }`; a string
+  is the default language's; languages left out stay) plus the default language's
+  columns and rows to read. Changing cells = get, edit the CSV, update with the whole CSV.
+- In **snapshots** (as any page) and **website import** (`sheetAndCosts` documents, the public
+  API's JSON: each language's CSV rebuilt from labels and rows; Astro starter
+  `src/content/sheet-and-costs/{lang}/{name}.json`, `npm run sync` / `sync-up`).
 
 ## Users and access
 
@@ -288,6 +319,8 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   | `GET /api/{website}/menus/` | the menus { name, title, api } (`api`: the menu's endpoint) |
   | `GET /api/{website}/menus/{menu}/` | nested items { title, url, page, external, children } |
   | `GET /api/{website}/data-tables/` | the data tables { name, title, api } (none when data tables are off) |
+  | `GET /api/{website}/sheet-and-costs/` | the sheet and costs tables in their order, each in full { name, title, columns, rows, api } (none when turned off) |
+  | `GET /api/{website}/sheet-and-costs/{table}/` | { name, title, columns [ { name, label } ], rows [ { column: text } ] }: the table's CSV in `?lang` (blank: the default language's) |
   | `GET /api/{website}/data-tables/{table}/` | { name, title, columns [ { name, label, type } ], rows [ { column: value } ] }: every row has every column; text and textarea in `?lang`, numbers and urls null when empty, checkboxes true/false |
   | `GET /api/{website}/collections/` | the collections { name, title, itemTemplate, api } |
   | `GET /api/{website}/collections/{c}/` | items { id, name, template, title, published, modified, data } (`published`: when it was first published, ISO 8601), `?start&limit` (max 500), in the collection's order |
@@ -313,7 +346,9 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   request's `lang`, `env=dev` and `schema=1`.
   Languages follow ProcessWire: a blank value is the default language's only when its field
   inherits blank values ("Blank behavior", `langBlankInherit`; block text: the `json_data`
-  field's setting), and a page inactive in a language (the "Active" checkbox of
+  field's setting). **Remain blank is the default**: every multi-language field except
+  `title` and `link_url` (`Websites::inheritBlankFields`), new ones too (hook
+  `site/websites-blank-language-values`); change it per field in the admin. A page inactive in a language (the "Active" checkbox of
   LanguageSupportPageNames, JsonApi's `languageStatus`) is a 404 and left out of lists in it.
   Responses are cached per website (`WebsiteApi::cached()`, WireCache); saving, sorting or
   deleting a page of a website clears its cache. A field, template or language change clears
@@ -397,7 +432,7 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Hooks | `site/hooks/` (AutoloadHooks, one hook per file) |
 | Public and CMS endpoints | `site/api/` (ApiRouter) |
 | Structure, access, page classes | `site/classes/` (`Websites`, `WebsitePage`, `CollectionPage`, `DataTablePage`) |
-| Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`; `globals/`: `site/globals-list|get|update`; `documents/`: `site/documents-list|get|create|update`) |
+| Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`; `globals/`: `site/globals-list|get|update`; `documents/`: `site/documents-list|get|create|update`; `sheet-and-costs/`: `site/sheet-and-costs-list|get|create|update`) |
 | Development seed | `site/seeds/example.php` |
 | CMS app | `cms/` |
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |

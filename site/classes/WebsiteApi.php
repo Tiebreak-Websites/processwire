@@ -1116,6 +1116,65 @@ class WebsiteApi extends Wire {
 	}
 
 	/* ---------------------------------------------------------------------------------- */
+	/* Sheet and costs                                                                    */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Does the website show sheet and costs? Its sheet-and-costs container exists and is
+	 * published (unpublishing it turns them off) and not hidden (or showsHidden()), as data tables.
+	 */
+	protected function sheetAndCostsOn(): bool {
+		$container = $this->website->container('sheet-and-costs');
+		return $container->id && !$container->isUnpublished() && !$container->isTrash() && (!$container->isHidden() || $this->showsHidden());
+	}
+
+	/**
+	 * The website's public sheet and costs tables in their order (the container's "Children
+	 * sorted by"), each in full (sheetAndCostsTable()) with `api`, its endpoint. None when they
+	 * are turned off.
+	 *
+	 * @return array
+	 *
+	 */
+	public function sheetAndCostsList(): array {
+		$out = [];
+		if($this->sheetAndCostsOn()) foreach($this->publicChildren($this->website->container('sheet-and-costs'), 'template=sheet_and_costs_table') as $table) {
+			$out[] = $this->sheetAndCostsTable($table) + ['api' => $this->endpoint("sheet-and-costs/$table->name")];
+		}
+		return $out;
+	}
+
+	/**
+	 * Find a public sheet and costs table by name
+	 */
+	public function findSheetAndCostsTable(string $name): ?Page {
+		$name = $this->wire()->sanitizer->pageName($name);
+		if($name === '' || !$this->sheetAndCostsOn()) return null;
+		return $this->publicChild($this->website->container('sheet-and-costs'), "name=$name, template=sheet_and_costs_table");
+	}
+
+	/**
+	 * A sheet and costs table: { name, title, columns: [ { name, label } ], rows: [ { column name: text } ] }
+	 *
+	 * Its CSV in the request language (a blank one: the website's default language's, as other
+	 * text), converted by SheetAndCostsTablePage::table(). Column names come from the default
+	 * language's headers (by position), labels from the request language's. Every row has every
+	 * column; values are text ("" when empty).
+	 *
+	 * @param Page $table
+	 * @return array
+	 *
+	 */
+	public function sheetAndCostsTable(Page $table): array {
+		// Column names from the website's default language (the same in every language)
+		$default = $this->wire()->languages?->get($this->website->languageNames()[0] ?? 'default');
+		$names = $table instanceof SheetAndCostsTablePage ? $table->columnNames($default && $default->id ? $default : null) : [];
+		$data = SheetAndCostsTablePage::table($this->textOf($table, 'csv'), $names);
+		$rows = array_map(fn(array $row) => (object) $row, $data['rows']);
+		return ['name' => $table->name, 'title' => $this->titleOf($table), 'columns' => $data['columns'], 'rows' => $rows];
+	}
+
+	/* ---------------------------------------------------------------------------------- */
 	/* Documents                                                                          */
 	/* ---------------------------------------------------------------------------------- */
 
