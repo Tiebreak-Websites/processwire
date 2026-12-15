@@ -65,6 +65,21 @@ export const KIND_LABELS: Record<BlockKind, string> = {
 
 export const TEXT_KINDS: BlockKind[] = ["text", "textarea", "richtext"]
 
+/**
+ * What happens to a field's content when it changes from one text kind to another (the server
+ * converts it: BlockSchema::convertText()); null when nothing changes
+ */
+export function textKindChangeNote(from: BlockKind, to: BlockKind): string | null {
+  if (from === to || !TEXT_KINDS.includes(from) || !TEXT_KINDS.includes(to)) return null
+  if (to === "richtext") return "Its content becomes formatted text: blank lines start paragraphs, line breaks stay."
+  if (from === "richtext")
+    return to === "text"
+      ? "Its content becomes one line of plain text: formatting, links and line breaks are removed."
+      : "Its content becomes plain text: formatting and links are removed, paragraphs become blank lines."
+  if (to === "text") return "Its content becomes one line: line breaks become spaces."
+  return null
+}
+
 export type BlockFieldDef = {
   name: string
   kind: BlockKind
@@ -73,7 +88,11 @@ export type BlockFieldDef = {
   notes?: string
   required?: boolean
   columnWidth?: number
-  /** Text kinds; default true */
+  /**
+   * Text kinds: translatable, default true. Image and file: files per language, default false
+   * (`{ default: "a.pdf", de: "a-de.pdf" }`; a language without files uses the default's). In a
+   * collection, a file field per language is ProcessWire's language alternates (pdf, pdf_de…)
+   */
   multilanguage?: boolean
   maxlength?: number
   min?: number
@@ -147,6 +166,9 @@ export function parseValues(json: unknown): Record<string, unknown> {
 
 /** Whether a text field is multi-language (the default) */
 export const isMultilanguage = (def: BlockFieldDef) => TEXT_KINDS.includes(def.kind) && def.multilanguage !== false
+
+/** Whether an image or file field has its files per language (off by default) */
+export const isPerLanguageFiles = (def: BlockFieldDef) => (def.kind === "image" || def.kind === "file") && def.multilanguage === true
 
 /** "Button label" → "button_label" (schema field names: [a-z][a-z0-9_]*) */
 export function toFieldName(label: string): string {

@@ -230,6 +230,23 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
+	 * A value per language (`{ default: …, de: … }`, e.g. a block's files per language): the
+	 * request language's, else the website default language's (as ProcessWire's language
+	 * alternate fields: an empty one uses the default's), null when neither has one
+	 *
+	 * @param array $values Keyed by language name
+	 * @return mixed
+	 *
+	 */
+	public function firstValue(array $values): mixed {
+		foreach($this->fallback as $name) {
+			$value = $values[$name] ?? null;
+			if($value !== null && $value !== '' && $value !== []) return $value;
+		}
+		return null;
+	}
+
+	/**
 	 * Does a blank multi-language value of this field use the default language's value?
 	 *
 	 * ProcessWire's "Blank behavior" of the field (`langBlankInherit`), in the template's

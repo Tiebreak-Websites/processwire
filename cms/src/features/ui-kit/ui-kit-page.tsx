@@ -20,6 +20,7 @@ import { BulkActionBar } from "@/components/bulk-actions"
 import { columnHelper, DataTable, dataTableFeatures, selectColumn, useRowSelection } from "@/components/data-table"
 import { ItemTabs, type ItemTab } from "@/components/item-tabs"
 import { PageHeader } from "@/components/page-header"
+import { PickerDialog } from "@/components/picker-dialog"
 import { AddFilesButton, FileRow, ImageLightbox, UploadingRow } from "@/components/fields/file-row"
 import { RichTextEditor } from "@/components/fields/richtext-field"
 import { SwitchCard } from "@/components/switch-card"
@@ -55,6 +56,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { useTheme } from "@/components/theme-provider"
 import { toast } from "@/components/ui/toast"
+import { KIND_INFO } from "@/features/blocks/kind-info"
+import { AddFieldDialog } from "@/features/field-builder/add-field-dialog"
+import { FIELD_KINDS } from "@/lib/blocks"
 import type { PwFile } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
@@ -70,6 +74,7 @@ const sections = [
   { id: "choice", title: "Choice", file: "components/ui/checkbox.tsx, components/switch-card.tsx" },
   { id: "tabs", title: "Tabs", file: "components/ui/tabs.tsx" },
   { id: "dialog", title: "Dialog", file: "components/ui/dialog.tsx" },
+  { id: "pickers", title: "Pickers", file: "components/picker-dialog.tsx, components/tabbed-picker-dialog.tsx" },
   { id: "table", title: "Table", file: "components/ui/table.tsx" },
   { id: "records", title: "Records", file: "features/collections/items-table.tsx" },
   { id: "empty", title: "Empty", file: "components/ui/empty.tsx" },
@@ -136,6 +141,7 @@ export function UiKitPage() {
           <ChoiceSection />
           <TabsSection />
           <DialogSection />
+          <PickersSection />
           <TableSection />
           <RecordsSection />
           <EmptySection />
@@ -617,6 +623,57 @@ function DialogSection() {
           </SheetHeader>
         </SheetContent>
       </Sheet>
+    </Specimen>
+  )
+}
+
+function PickersSection() {
+  const [palette, setPalette] = useState(false)
+  const [tabbed, setTabbed] = useState(false)
+  return (
+    <Specimen id="pickers" title="Pickers" file="components/picker-dialog.tsx, components/tabbed-picker-dialog.tsx">
+      <Example label="Command palette (Add block), tabbed picker (Add field)">
+        <Button variant="outline" onClick={() => setPalette(true)}>
+          <IconPlus data-icon="inline-start" />
+          Add block
+        </Button>
+        <Button variant="outline" onClick={() => setTabbed(true)}>
+          <IconPlus data-icon="inline-start" />
+          Add field
+        </Button>
+      </Example>
+      <PickerDialog
+        open={palette}
+        onOpenChange={setPalette}
+        title="Add block"
+        placeholder="Search blocks…"
+        sections={[
+          {
+            label: "Blocks",
+            items: [
+              { key: "hero", icon: KIND_INFO.image.icon, title: "Hero" },
+              { key: "text", icon: KIND_INFO.richtext.icon, title: "Text" },
+              { key: "faq", icon: KIND_INFO.repeater.icon, title: "FAQ" },
+            ],
+          },
+        ]}
+        onSelect={(key) => toast.add({ title: `Chose ${key}` })}
+      />
+      <AddFieldDialog
+        open={tabbed}
+        onOpenChange={setTabbed}
+        existing={[
+          { key: "field:summary", icon: KIND_INFO.textarea.icon, title: "Summary", description: "summary · Textarea · used by 2 templates" },
+          { key: "field:date", icon: KIND_INFO.datetime.icon, title: "Date", description: "date · Date · not used" },
+        ]}
+        groups={[
+          { key: "group:button", icon: KIND_INFO.group.icon, title: "Button", description: "Label, Link, Open in a new tab" },
+          { key: "group:seo", icon: KIND_INFO.group.icon, title: "SEO", description: "Title, Description, Image" },
+        ]}
+        kinds={FIELD_KINDS}
+        layout
+        onSelect={(key) => toast.add({ title: `Chose ${key}` })}
+      />
     </Specimen>
   )
 }

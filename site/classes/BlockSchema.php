@@ -19,6 +19,8 @@
  * - name: [a-z][a-z0-9_]*, unique, never changes once content exists
  * - kind: text, textarea, richtext, integer, decimal, checkbox, toggle, options, datetime,
  *   email, url, page, datatable, image, file, repeater (a list of items with sub-`fields`, one level)
+ *   Between text, textarea and richtext a kind may change with content: the values are
+ *   converted (textKindChanges(), convertValues())
  * - label, description, notes, columnWidth (10-100): form only
  * - required: a value is needed (the default language for multi-language text), once the block
  *   has any content (an empty block is a placeholder). For image and file only enforced by the
@@ -30,6 +32,9 @@
  * - datatable: one data table of the website (`data_table` page, DataTablePage); the public API
  *   returns the table itself ({ name, title, columns, rows }), null when it isn't public
  * - maxFiles (image, file): 1 for a single file; 0 for any number
+ * - multilanguage (image, file): a file per language; default false (one for all languages).
+ *   Values are { "default": "a.pdf", "de": "a-de.pdf" } (lists when maxFiles isn't 1); a
+ *   language without files uses the default language's
  * - group: a field group, `field` = the name of a FieldsetPage field (e.g. "button"). Its
  *   fields are that FieldsetPage's fields, mapped to these kinds (groupDef()), repeaters and
  *   nested groups included, so a group is defined once in ProcessWire and reused by page
@@ -43,7 +48,8 @@
  * by field name. Stored forms: text kinds a string or { language: string }; integer/decimal a
  * number; checkbox/toggle a boolean; options a value or list; datetime an ISO 8601 string;
  * page an ID or list of IDs; datatable an ID; image/file a basename or list of basenames of files in the
- * item's `images` / `files` field; repeater a list of objects.
+ * item's `images` / `files` field (per language: { language: basename or list }); repeater a list
+ * of objects.
  *
  * Globals (`global` pages under a website's `globals/`) use the same formats: the schema in their
  * `json_schema`, the values in their `json_data`, files in their own `images` / `files`.
@@ -173,6 +179,7 @@ class BlockSchema extends Wire {
 			}
 			if($kind === 'image' || $kind === 'file') {
 				$field['maxFiles'] = max(0, (int) ($def['maxFiles'] ?? 0));
+				if(!empty($def['multilanguage'])) $field['multilanguage'] = true;
 			}
 			if($kind === 'repeater') {
 				$sub = $def['fields'] ?? [];
@@ -238,10 +245,16 @@ class BlockSchema extends Wire {
 	 *
 	 */
 	protected static function mapFields(Template $template): array {
+		// A file field with language alternates (pdf, pdf_de) is one field, per language
+		$perLanguage = wire(new LanguageAlternates())->of($template);
+		$alternateNames = array_merge([], ...array_values($perLanguage));
 		$fields = [];
 		foreach($template->fieldgroup as $sub) {
+			if(in_array($sub->name, $alternateNames, true)) continue;
 			$def = self::fieldDef($template->fieldgroup->getFieldContext($sub) ?: $sub);
-			if($def) $fields[] = $def;
+			if(!$def) continue;
+			if(isset($perLanguage[$sub->name]) && in_array($def['kind'], ['image', 'file'], true)) $def['multilanguage'] = true;
+			$fields[] = $def;
 		}
 		return $fields;
 	}
@@ -407,17 +420,7 @@ class BlockSchema extends Wire {
 			case 'text':
 			case 'textarea':
 			case 'richtext':
-				$clean = function($text) use ($kind, $def, $sanitizer) {
-					if(!is_scalar($text)) return null;
-					$text = (string) $text;
-					$max = (int) ($def['maxlength'] ?? 0);
-					$text = match($kind) {
-						'text' => $sanitizer->text($text, ['maxLength' => $max ?: 4096]),
-						'textarea' => $sanitizer->textarea($text, ['maxLength' => $max ?: 65535]),
-						default => $sanitizer->purify($text),
-					};
-					return $text;
-				};
+				$clean = fn($text) => is_scalar($text) ? $this->cleanText($def, (string) $text) : null;
 				if(!empty($def['multilanguage'])) {
 					// A plain string is the website's default language
 					if(!is_array($value)) $value = [$languages[0] => $value];
@@ -499,9 +502,25 @@ class BlockSchema extends Wire {
 
 			case 'image':
 			case 'file':
+				if(!empty($def['multilanguage'])) {
+					// Per language: a plain value (a basename or a list) is the default language's
+					if(!is_array($value) || array_is_list($value)) $value = [$languages[0] => $value];
+					$one = ['multilanguage' => false] + $def;
+					$out = [];
+					foreach($value as $language => $files) {
+						if(!in_array($language, $languages, true)) continue;
+						$files = $this->normalizeValue($one, $files, $item, $website, $languages, "$path.$language", $errors);
+						if($files !== null && $files !== []) $out[$language] = $files;
+					}
+					return $out ?: null;
+				}
+				// One for all languages: per-language values (the field was per language) keep
+				// the default language's
+				if(is_array($value) && !array_is_list($value) && !isset($value['basename'])) $value = $value[$languages[0]] ?? null;
+				if($value === null || $value === '' || $value === []) return null;
 				$fieldName = $kind === 'image' ? 'images' : 'files';
 				$files = $item->getUnformatted($fieldName);
-				$list = is_array($value) ? $value : [$value];
+				$list = is_array($value) && array_is_list($value) ? $value : [$value];
 				$out = [];
 				foreach($list as $basename) {
 					if(is_array($basename)) $basename = $basename['basename'] ?? '';
@@ -538,11 +557,146 @@ class BlockSchema extends Wire {
 
 	/**
 	 * Is a normalized value empty? Multi-language text: the default language is what counts.
+	 * Files per language: any language's.
 	 */
 	protected function isEmpty(array $def, mixed $value, array $languages): bool {
 		if($value === null || $value === '' || $value === []) return true;
+		if(in_array($def['kind'], ['image', 'file'], true)) return false;
 		if(!empty($def['multilanguage']) && is_array($value)) return !isset($value[$languages[0]]) || $value[$languages[0]] === '';
 		return false;
+	}
+
+	/**
+	 * A text kind's value as stored: one line (text), plain text (textarea) or purified HTML
+	 * (richtext), within its max length
+	 */
+	public function cleanText(array $def, string $text): string {
+		$sanitizer = $this->wire()->sanitizer;
+		$max = (int) ($def['maxlength'] ?? 0);
+		return match($def['kind']) {
+			'text' => $sanitizer->text($text, ['maxLength' => $max ?: 4096]),
+			'textarea' => $sanitizer->textarea($text, ['maxLength' => $max ?: 65535]),
+			default => $sanitizer->purify($text),
+		};
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Values: when a field changes between text kinds                                    */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Fields that changed from one text kind to another (text, textarea, richtext): their
+	 * values are converted (convertValues()), so the content stays. Other kind changes aren't
+	 * listed (their values no longer match and are left out of the API).
+	 *
+	 * @param array $old The schema before ({ fields })
+	 * @param array $new The schema after
+	 * @return array { name: { from, to, def } } and for repeaters { name: { fields: { … } } }
+	 *
+	 */
+	public static function textKindChanges(array $old, array $new): array {
+		return self::textKindChangesLevel($old['fields'] ?? [], $new['fields'] ?? []);
+	}
+
+	protected static function textKindChangesLevel(array $oldDefs, array $newDefs): array {
+		$before = [];
+		foreach($oldDefs as $def) if(is_array($def) && isset($def['name'])) $before[$def['name']] = $def;
+		$out = [];
+		foreach($newDefs as $def) {
+			$was = is_array($def) ? ($before[$def['name'] ?? ''] ?? null) : null;
+			if(!$was) continue;
+			$from = (string) ($was['kind'] ?? '');
+			$to = (string) ($def['kind'] ?? '');
+			if($from !== $to && in_array($from, self::textKinds, true) && in_array($to, self::textKinds, true)) {
+				$out[$def['name']] = ['from' => $from, 'to' => $to, 'def' => $def];
+			} else if($from === 'repeater' && $to === 'repeater') {
+				$sub = self::textKindChangesLevel($was['fields'] ?? [], $def['fields'] ?? []);
+				if($sub) $out[$def['name']] = ['fields' => $sub];
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Values (a block's or global's json_data) with the text of changed fields converted to
+	 * their new kind (textKindChanges())
+	 *
+	 * @param array $values
+	 * @param array $changes
+	 * @return array
+	 *
+	 */
+	public function convertValues(array $values, array $changes): array {
+		foreach($changes as $name => $change) {
+			if(!array_key_exists($name, $values) || $values[$name] === null) continue;
+			$value = $values[$name];
+			if(isset($change['fields'])) {
+				if(!is_array($value) || !array_is_list($value)) continue;
+				foreach($value as $i => $row) {
+					if(is_array($row)) $value[$i] = $this->convertValues($row, $change['fields']);
+				}
+			} else if(is_array($value)) {
+				// { language: text }
+				foreach($value as $language => $text) {
+					if(is_scalar($text)) $value[$language] = $this->convertText((string) $text, $change['from'], $change['def']);
+				}
+			} else if(is_scalar($value)) {
+				$value = $this->convertText((string) $value, $change['from'], $change['def']);
+			}
+			$values[$name] = $value;
+		}
+		return $values;
+	}
+
+	/**
+	 * Text of one text kind as another: plain text to HTML gets paragraphs (blank lines) and
+	 * line breaks; HTML to plain text keeps paragraphs as blank lines (textarea) or spaces
+	 * (text), without tags; textarea to text joins the lines
+	 *
+	 * @param string $text
+	 * @param string $from text, textarea or richtext
+	 * @param array $def The field's new definition (kind, maxlength)
+	 * @return string
+	 *
+	 */
+	public function convertText(string $text, string $from, array $def): string {
+		$to = $def['kind'];
+		if($from === 'richtext' && $to !== 'richtext') {
+			$text = self::htmlToText($text);
+			if($to === 'text') $text = preg_replace('/\s+/u', ' ', $text);
+		} else if($from !== 'richtext' && $to === 'richtext') {
+			$text = self::textToHtml($text);
+		}
+		return $this->cleanText($def, $text);
+	}
+
+	/**
+	 * HTML as plain text: blocks (paragraphs, headings, lists) end with a blank line, <br> and
+	 * list items with a line break (items start with "- "), no tags, entities decoded
+	 */
+	public static function htmlToText(string $html): string {
+		$text = preg_replace('/\s+/u', ' ', $html); // whitespace in HTML is a space
+		$text = preg_replace('!<br\s*/?>\s*!i', "\n", $text);
+		$text = preg_replace('!<li(?:\s[^>]*)?>\s*!i', '- ', $text);
+		$text = preg_replace('!\s*</li>\s*!i', "\n", $text);
+		$text = preg_replace('!\s*</(?:p|h[1-6]|div|ul|ol|blockquote|pre|table|tr)>\s*!i', "\n\n", $text);
+		$text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$text = implode("\n", array_map('trim', explode("\n", $text)));
+		return trim(preg_replace("/\n{3,}/", "\n\n", $text));
+	}
+
+	/**
+	 * Plain text as HTML: paragraphs at blank lines, <br> at single line breaks
+	 */
+	public static function textToHtml(string $text): string {
+		$text = trim(str_replace(["\r\n", "\r"], "\n", $text));
+		if($text === '') return '';
+		$out = [];
+		foreach(preg_split('/\n\s*\n/', $text) as $paragraph) {
+			$lines = array_map(fn($line) => htmlspecialchars(trim($line), ENT_QUOTES | ENT_HTML5, 'UTF-8'), explode("\n", trim($paragraph)));
+			$out[] = '<p>' . implode('<br>', $lines) . '</p>';
+		}
+		return implode("\n", $out);
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -589,10 +743,19 @@ class BlockSchema extends Wire {
 				}
 				if(!array_key_exists($name, $values)) continue;
 				$files = $item ? $item->getUnformatted($kind === 'image' ? 'images' : 'files') : null;
-				$kept = array_values(array_filter((array) $values[$name], fn($basename) => $files instanceof Pagefiles && is_string($basename) && $files->get($basename)));
-				if(is_array($values[$name])) $values[$name] = $kept;
-				elseif(count($kept)) $values[$name] = $kept[0];
-				else unset($values[$name]);
+				$keep = function($value) use ($files) {
+					$kept = array_values(array_filter((array) $value, fn($basename) => $files instanceof Pagefiles && is_string($basename) && $files->get($basename)));
+					return is_array($value) ? $kept : ($kept[0] ?? null);
+				};
+				$value = $values[$name];
+				if(is_array($value) && !array_is_list($value)) {
+					// Per language
+					$value = array_filter(array_map($keep, $value), fn($v) => $v !== null && $v !== []);
+				} else {
+					$value = $keep($value);
+				}
+				if($value === null || (is_array($value) && !array_is_list($value) && !count($value))) unset($values[$name]);
+				else $values[$name] = $value;
 				continue;
 			}
 
@@ -698,6 +861,12 @@ class BlockSchema extends Wire {
 			case 'image':
 			case 'file':
 				$files = $item->getUnformatted($kind === 'image' ? 'images' : 'files');
+				if(is_array($value) && !array_is_list($value)) {
+					// Per language: the request language's, else the default language's (as
+					// ProcessWire's language alternate fields). Stored before the field was one
+					// for all languages: the default language's.
+					$value = !empty($def['multilanguage']) ? $api->firstValue($value) : ($value[$api->website()->languageNames()[0] ?? 'default'] ?? null);
+				}
 				$out = [];
 				foreach((array) $value as $basename) {
 					$file = $files instanceof Pagefiles ? $files->get((string) $basename) : null;

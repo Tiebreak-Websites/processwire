@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { FIELD_KINDS, KIND_LABELS, TEXT_KINDS, toFieldName, type BlockFieldDef, type BlockKind } from "@/lib/blocks"
+import { FIELD_KINDS, KIND_LABELS, TEXT_KINDS, textKindChangeNote, toFieldName, type BlockFieldDef, type BlockKind } from "@/lib/blocks"
 import { KIND_INFO } from "@/features/blocks/kind-info"
 
 /**
@@ -34,6 +34,8 @@ export type Draft = Omit<BlockFieldDef, "kind" | "fields"> & {
   shared?: string[]
   /** Collection builder: labels of a field group's fields */
   groupFields?: string[]
+  /** The kind it was saved with (none: a new row) */
+  savedKind?: BuilderKind
 }
 
 /** What a builder allows, and its Add field picker */
@@ -44,6 +46,11 @@ export type FieldPolicy = {
   nameLock: (draft: Draft, depth: number) => string | null
   /** Why the kind can't change, or null */
   kindLock: (draft: Draft, depth: number) => string | null
+  /**
+   * Kinds a field with a kind lock may still change to (text, textarea and rich text: the
+   * server converts the content), or null
+   */
+  compatibleKinds?: (draft: Draft, depth: number) => BlockKind[] | null
   /** Why Translatable can't change (default: as the kind; a ProcessWire field's fieldtype) */
   translatableLock?: (draft: Draft, depth: number) => string | null
   /** Why the field's own settings (length, options, files, a repeater's fields) can't change, or null */
@@ -68,6 +75,7 @@ export const toDrafts = (defs: (BlockFieldDef | Draft)[]): Draft[] =>
     ...(def as Draft),
     key: newKey(),
     nameEdited: true,
+    savedKind: def.kind,
     fields: def.fields ? toDrafts(def.fields) : undefined,
   }))
 
@@ -125,7 +133,10 @@ export function toDefs(drafts: Draft[]): BlockFieldDef[] {
       if (d.templates?.length) def.templates = d.templates
       if (d.multiple) def.multiple = true
     }
-    if (d.kind === "image" || d.kind === "file") def.maxFiles = d.maxFiles ?? 0
+    if (d.kind === "image" || d.kind === "file") {
+      def.maxFiles = d.maxFiles ?? 0
+      if (d.multilanguage) def.multilanguage = true
+    }
     if (d.kind === "repeater") {
       def.fields = toDefs(d.fields ?? [])
       if (d.maxItems) def.maxItems = d.maxItems
@@ -293,7 +304,9 @@ function DraftSettings({
   const kindLock = readOnly ? "Shared: edited in ProcessWire." : policy.kindLock(draft, depth)
   const settingsLock = readOnly ? "Shared: edited in ProcessWire." : policy.settingsLock(draft, depth)
   const translatableLock = readOnly ? "Shared: edited in ProcessWire." : (policy.translatableLock ?? policy.kindLock)(draft, depth)
-  const kinds = FIELD_KINDS.filter((k) => (depth === 0 || k !== "repeater") && !policy.excludeKinds?.includes(k))
+  const compatible = !readOnly && kindLock ? (policy.compatibleKinds?.(draft, depth) ?? null) : null
+  const kinds = compatible ?? FIELD_KINDS.filter((k) => (depth === 0 || k !== "repeater") && !policy.excludeKinds?.includes(k))
+  const kindNote = draft.savedKind ? textKindChangeNote(draft.savedKind as BlockKind, draft.kind as BlockKind) : null
   const group = draft.kind === "group" ? policy.groupInfo(draft) : null
   const pageTarget = !draft.templates?.length
     ? "pages"
@@ -388,7 +401,7 @@ function DraftSettings({
             <Select
               items={kinds.map((k) => ({ value: k, label: KIND_LABELS[k] }))}
               value={draft.kind}
-              disabled={!!kindLock}
+              disabled={!!kindLock && !compatible}
               onValueChange={(v) =>
                 v &&
                 patch({
@@ -410,7 +423,9 @@ function DraftSettings({
                 </SelectGroup>
               </SelectContent>
             </Select>
-            {kindLock && <FieldDescription>{kindLock}</FieldDescription>}
+            {kindLock && !compatible && <FieldDescription>{kindLock}</FieldDescription>}
+            {compatible && !kindNote && <FieldDescription>It can change to another text kind; its content is kept.</FieldDescription>}
+            {kindNote && <FieldDescription>{kindNote}</FieldDescription>}
           </Field>
         )}
         <Field>
@@ -477,7 +492,21 @@ function DraftSettings({
             onChange={(v) => patch({ maxFiles: v ? 1 : 0 })}
           />
         )}
+        {(draft.kind === "image" || draft.kind === "file") && (
+          <Toggle
+            id={id("per-language")}
+            label={draft.kind === "image" ? "Image per language" : "File per language"}
+            checked={!!draft.multilanguage}
+            disabled={readOnly}
+            onChange={(v) => patch({ multilanguage: v })}
+          />
+        )}
       </div>
+      {(draft.kind === "image" || draft.kind === "file") && draft.multilanguage && (
+        <FieldDescription>
+          Each language gets its own {draft.kind === "image" ? "images" : "files"}; a language without them uses the default language&apos;s.
+        </FieldDescription>
+      )}
       {TEXT_KINDS.includes(draft.kind as BlockKind) && (
         <Field className="max-w-48">
           <FieldLabel htmlFor={id("maxlength")}>Maximum length</FieldLabel>

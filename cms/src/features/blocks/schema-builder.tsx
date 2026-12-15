@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
+import { IconBoxMultiple } from "@tabler/icons-react"
 
-import { AddFieldDialog } from "./add-field-dialog"
 import { ActionBar } from "@/components/page-editor"
 import {
   AlertDialog,
@@ -20,9 +20,10 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
+import { AddFieldDialog } from "@/features/field-builder/add-field-dialog"
 import { checkDrafts, FieldListEditor, newDraft, toDefs, toDrafts, type Draft, type FieldPolicy } from "@/features/field-builder/field-list-editor"
 import { ApiError } from "@/lib/api"
-import { blockGroupsQueryOptions, KIND_LABELS, type BlockFieldDef } from "@/lib/blocks"
+import { blockGroupsQueryOptions, FIELD_KINDS, KIND_LABELS, TEXT_KINDS, type BlockFieldDef, type BlockKind } from "@/lib/blocks"
 import type { Website } from "@/lib/cms"
 
 /** Names of fields (top level, the ones that hold content) */
@@ -31,13 +32,15 @@ const names = (defs: BlockFieldDef[]) => new Set(defs.filter((d) => d.kind !== "
 /**
  * What a schema builder allows: names (and kinds) of fields that hold content are locked
  * (renaming would lose it; `lockReason` says why); every setting can change. Add field:
- * kinds, tab and field groups.
+ * Layout (tab), field groups and custom fields (kinds).
  */
 function useSchemaPolicy(locked: (name: string) => boolean, lockReason: string): FieldPolicy {
   const { data: groups = [] } = useQuery(blockGroupsQueryOptions)
   return {
     nameLock: (d, depth) => (depth === 0 && locked(d.name) ? `${lockReason}: its name can't change.` : null),
     kindLock: (d, depth) => (depth === 0 && locked(d.name) ? `${lockReason}: remove it and add a new one to change its kind.` : null),
+    // Text, textarea and rich text: the server converts the content of every block or the global
+    compatibleKinds: (d) => (d.savedKind && TEXT_KINDS.includes(d.savedKind as BlockKind) ? TEXT_KINDS : null),
     translatableLock: () => null,
     settingsLock: () => null,
     nameHint: "The key in the API. Can't change once it has content.",
@@ -49,11 +52,21 @@ function useSchemaPolicy(locked: (name: string) => boolean, lockReason: string):
       <AddFieldDialog
         open={open}
         onOpenChange={onOpenChange}
-        groups={groups}
-        allowRepeater={depth === 0}
-        onSelect={(kind, group) =>
-          add(group ? newDraft(drafts, "group", group.label, { field: group.name }, group.name) : newDraft(drafts, kind, KIND_LABELS[kind]))
-        }
+        groups={groups.map((group) => ({
+          key: `group:${group.name}`,
+          icon: IconBoxMultiple,
+          title: group.label,
+          description: group.fields.map((f) => f.label).join(", ") || group.description,
+          keywords: [group.name],
+        }))}
+        kinds={FIELD_KINDS.filter((k) => depth === 0 || k !== "repeater")}
+        layout={depth === 0}
+        onSelect={(key) => {
+          const [type, name] = key.split(":")
+          const group = type === "group" ? groups.find((g) => g.name === name) : undefined
+          if (group) add(newDraft(drafts, "group", group.label, { field: group.name }, group.name))
+          else if (type === "kind") add(newDraft(drafts, name as BlockKind, KIND_LABELS[name as BlockKind]))
+        }}
       />
     ),
   }

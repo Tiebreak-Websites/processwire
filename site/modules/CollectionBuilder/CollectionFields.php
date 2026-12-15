@@ -10,10 +10,16 @@
  *
  * - `new: true`: create the field (a field of that name must not exist). Its kind and
  *   whether it is translatable never change after that.
- * - Otherwise the field must exist with that kind. Label, description, notes, required and
+ * - Otherwise the field must exist with that kind, or another text kind (text, textarea,
+ *   richtext) when no other template uses it: its fieldtype changes and its values are
+ *   converted between plain text and HTML (changeTextKind()). Label, description, notes, required and
  *   width are set for this template only (ProcessWire's field context). The field's own
  *   settings (max length, options, min/max, page templates, files, a repeater's fields)
  *   change only when no other template uses it (`shared` is empty).
+ * - `multilanguage` on a file or image field: a file per language. Its language alternates
+ *   (`pdf_de`, `pdf_es`: LanguageAlternates) are added after it, created when missing; off,
+ *   they are removed from the template. They are never listed on their own: read() folds them
+ *   into their field, available() leaves them out.
  * - `tab`: a ProcessWire tab (FieldsetTabOpen); its close field is placed before the next tab
  *   or at the end. `group`: an existing FieldsetPage field. `other`: a field the builder
  *   can't edit (a fieldset, comments…), kept where it is listed.
@@ -49,6 +55,13 @@ class CollectionFields extends Wire {
 	/** Field names checked by check() and not yet created, so names are unique in one request */
 	protected array $reserved = [];
 
+	protected ?LanguageAlternates $alternates = null;
+
+	/** Language alternates of file and image fields */
+	public function alternates(): LanguageAlternates {
+		return $this->alternates ??= $this->wire(new LanguageAlternates());
+	}
+
 	/* ---------------------------------------------------------------------------------- */
 	/* Reading                                                                            */
 	/* ---------------------------------------------------------------------------------- */
@@ -63,12 +76,16 @@ class CollectionFields extends Wire {
 	 */
 	public function read(Template $template): array {
 		$fieldgroup = $template->fieldgroup;
+		// Language alternates are their field's value in a language: one field, per language
+		$perLanguage = $this->alternates()->of($template);
+		$alternateNames = array_merge([], ...array_values($perLanguage));
 		$out = [];
 		foreach($fieldgroup as $field) {
 			/** @var Field $field */
-			if($this->isTabClose($field)) continue;
+			if($this->isTabClose($field) || in_array($field->name, $alternateNames, true)) continue;
 			$ctx = $fieldgroup->getFieldContext($field) ?: $field;
 			$def = $this->def($ctx);
+			if($def['kind'] === 'image' || $def['kind'] === 'file') $def['multilanguage'] = isset($perLanguage[$field->name]);
 			$def['type'] = $field->type->className();
 			$def['shared'] = $this->sharedWith($field, $template);
 			if($def['kind'] === 'repeater') {
@@ -115,6 +132,8 @@ class CollectionFields extends Wire {
 		foreach($this->wire()->fields as $field) {
 			/** @var Field $field */
 			if(!$this->isOffered($field) || $field->name === 'title') continue;
+			// A language alternate (pdf_de) comes with its field (Per language)
+			if($this->alternates()->parentOf($field->name)) continue;
 			$def = $this->def($field);
 			if($def['kind'] === 'other') continue;
 			$def['type'] = $field->type->className();
@@ -194,8 +213,11 @@ class CollectionFields extends Wire {
 			$seen[$name] = true;
 
 			if($new) {
+				$parent = $this->alternates()->parentOf($name);
 				if(!preg_match(self::namePattern, $name)) {
 					$errors["$at.name"] = 'Lowercase letters, digits and _, starting with a letter';
+				} else if($parent) {
+					$errors["$at.name"] = "\"$name\" is the name of \"$parent->name\" in another language: turn on “File per language” on \"$parent->name\", or choose another name";
 				} else if($fields->get($name) || $fields->isNative($name) || isset($this->reserved[$name])) {
 					$errors["$at.name"] = "A field named \"$name\" exists: add it from the existing fields, or choose another name";
 				} else if($kind === 'tab' && $fields->get($name . FieldtypeFieldsetOpen::fieldsetCloseIdentifier)) {
@@ -224,8 +246,11 @@ class CollectionFields extends Wire {
 					continue;
 				}
 				if($kind !== $actual) {
-					$errors["$at.kind"] = "\"$name\" is a field of kind $actual";
-					continue;
+					$switch = $this->textKindSwitch($field, $actual, $kind, $template);
+					if($switch !== null) {
+						$errors["$at.kind"] = $switch;
+						continue;
+					}
 				}
 			}
 
@@ -238,6 +263,15 @@ class CollectionFields extends Wire {
 			$width = $def['columnWidth'] ?? null;
 			if($width !== null && (!is_numeric($width) || $width < 10 || $width > 100)) {
 				$errors["$at.columnWidth"] = 'From 10 to 100';
+			}
+			if(($kind === 'image' || $kind === 'file') && !empty($def['multilanguage'])) {
+				$conflict = $this->alternates()->conflict($name, $kind === 'image' ? 'FieldtypeImage' : 'FieldtypeFile');
+				if($new && $conflict === null) {
+					foreach($this->alternates()->names($name) as $altName) {
+						if($fields->get($altName) || isset($this->reserved[$altName])) $conflict = "A field named \"$altName\" exists: choose another name";
+					}
+				}
+				if($conflict !== null) $errors["$at.multilanguage"] = $conflict;
 			}
 			if(!$new && !$this->settingsEditable($fields->get($name), $template)) continue;
 
@@ -269,6 +303,112 @@ class CollectionFields extends Wire {
 			}
 		}
 		return $errors;
+	}
+
+	/**
+	 * Why an existing field can't change from one kind to another, or null when it can: between
+	 * text, textarea and richtext, when no other template uses it (not `title`)
+	 *
+	 * @param Field $field
+	 * @param string $from Its kind
+	 * @param string $to The kind asked for
+	 * @param Template|null $template
+	 * @return string|null
+	 *
+	 */
+	protected function textKindSwitch(Field $field, string $from, string $to, ?Template $template): ?string {
+		$fixed = "\"$field->name\" is a field of kind $from";
+		if(!in_array($from, self::textKinds, true) || !in_array($to, self::textKinds, true)) return $fixed;
+		if($field->name === 'title') return '"title" stays a text field';
+		if(!$this->textFieldtype($field, $to)) return "$fixed: its fieldtype can't change in the CMS";
+		if(!$this->settingsEditable($field, $template)) {
+			return "$fixed and other templates use it: change it in ProcessWire";
+		}
+		return null;
+	}
+
+	/**
+	 * The core fieldtype a text field gets for a text kind (keeping whether it is translatable),
+	 * or null when its fieldtype isn't one of the core text fieldtypes
+	 */
+	protected function textFieldtype(Field $field, string $kind): ?string {
+		$types = [
+			'FieldtypeText' => false, 'FieldtypeTextLanguage' => true,
+			'FieldtypeTextarea' => false, 'FieldtypeTextareaLanguage' => true,
+		];
+		$class = $field->type->className();
+		if(!isset($types[$class])) return null;
+		$language = $types[$class] ? 'Language' : '';
+		return ($kind === 'text' ? 'FieldtypeText' : 'FieldtypeTextarea') . $language;
+	}
+
+	/**
+	 * Change an existing field from one text kind to another (check() allowed it): its
+	 * fieldtype (text ↔ textarea, ProcessWire keeps the values) and input settings, and its
+	 * values on every page converted between plain text and HTML (BlockSchema::convertText())
+	 *
+	 * @param Field $field
+	 * @param array $def Its definition, with the new kind
+	 *
+	 */
+	protected function changeTextKind(Field $field, array $def): void {
+		$from = $this->def($field)['kind'];
+		$to = (string) $def['kind'];
+		$type = $this->textFieldtype($field, $to);
+		if($from === $to || !$type) return;
+		if($field->type->className() !== $type) {
+			// ProcessWire copies the values to the new type's table and clears the field's
+			// settings: they come back (language fallback, text formatters, tags, max length)
+			$settings = $field->getArray();
+			$field->type = $this->wire()->modules->get($type);
+			$field->save();
+			$field = $this->wire()->fields->get($field->id);
+			foreach($settings as $key => $value) {
+				if($field->get($key) === null) $field->set($key, $value);
+			}
+		}
+		switch($to) {
+			case 'text':
+				$field->set('inputfieldClass', '');
+				break;
+			case 'textarea':
+				$field->set('inputfieldClass', 'InputfieldTextarea');
+				$field->set('contentType', FieldtypeTextarea::contentTypeUnknown);
+				$field->set('rows', 5);
+				break;
+			case 'richtext':
+				$field->set('inputfieldClass', 'InputfieldTinyMCE');
+				$field->set('contentType', FieldtypeTextarea::contentTypeHTML);
+				// Entities would show the HTML as text
+				$field->set('textformatters', array_values(array_diff((array) $field->get('textformatters'), ['TextformatterEntities', 'TextformatterNewlineBR', 'TextformatterNewlineUL'])));
+				break;
+		}
+		$field->save();
+		if($from !== 'richtext' && $to !== 'richtext') return;
+
+		// Values in every language column (data, data1012…) of every page
+		$database = $this->wire()->database;
+		$table = $database->escapeTable($field->getTable());
+		$columns = array_values(array_filter($database->getColumns($table), fn($c) => preg_match('/^data\d*$/', $c)));
+		$schema = $this->wire(new BlockSchema());
+		$query = $database->query("SELECT pages_id, `" . implode('`, `', $columns) . "` FROM `$table`");
+		$rows = $query->fetchAll(\PDO::FETCH_ASSOC);
+		$query->closeCursor();
+		foreach($rows as $row) {
+			$set = [];
+			foreach($columns as $column) {
+				$text = $row[$column];
+				if($text === null || $text === '') continue;
+				$converted = $schema->convertText((string) $text, $from, ['kind' => $to, 'maxlength' => (int) $field->get('maxlength')]);
+				if($converted !== $text) $set[$column] = $converted;
+			}
+			if(!$set) continue;
+			$update = $database->prepare("UPDATE `$table` SET " . implode(', ', array_map(fn($c) => "`$c`=:$c", array_keys($set))) . ' WHERE pages_id=:id');
+			foreach($set as $column => $text) $update->bindValue(":$column", $text);
+			$update->bindValue(':id', (int) $row['pages_id'], \PDO::PARAM_INT);
+			$update->execute();
+		}
+		$this->wire()->pages->uncacheAll();
 	}
 
 	/**
@@ -309,6 +449,13 @@ class CollectionFields extends Wire {
 			array_unshift($defs, $title);
 		}
 
+		// A field per language brings its alternates: they aren't listed on their own
+		$alternateNames = [];
+		foreach($defs as $def) {
+			if($this->perLanguage($def)) $alternateNames = array_merge($alternateNames, array_values($this->alternates()->names((string) $def['name'])));
+		}
+		$defs = array_values(array_filter($defs, fn($def) => !in_array((string) ($def['name'] ?? ''), $alternateNames, true)));
+
 		// The fields, created or updated, in order, with tab closes
 		$order = [];
 		$tabOpen = null;
@@ -316,6 +463,10 @@ class CollectionFields extends Wire {
 			$kind = (string) $def['kind'];
 			$field = !empty($def['new']) ? $this->create($def) : $fields->get((string) $def['name']);
 			if(!$field) continue;
+			if(empty($def['new']) && in_array($kind, self::textKinds, true) && $this->def($field)['kind'] !== $kind) {
+				$this->changeTextKind($field, $def);
+				$field = $fields->get($field->id);
+			}
 			if(empty($def['new']) && $this->settingsEditable($field, $template) && !in_array($kind, ['tab', 'group', 'other'], true)) {
 				$this->updateSettings($field, $def);
 			}
@@ -324,6 +475,10 @@ class CollectionFields extends Wire {
 				$tabOpen = $field;
 			}
 			$order[] = $field;
+			// Per language: its alternates right after it (created when missing, its settings)
+			if($this->perLanguage($def) && $this->alternates()->supports($field)) {
+				foreach($this->alternates()->fields($field) as $alt) $order[] = $alt;
+			}
 			if($kind === 'repeater' && empty($def['new']) && $this->settingsEditable($field, $template) && is_array($def['fields'] ?? null)) {
 				$this->apply($field->type->getRepeaterTemplate($field), $def['fields'], true);
 				$this->syncRepeaterFields($field);
@@ -368,7 +523,15 @@ class CollectionFields extends Wire {
 				$ctx->columnWidth = $width > 0 && $width < 100 ? $width : 100;
 			}
 			$fieldgroup->saveFieldContext($ctx);
+			if($this->perLanguage($def)) $this->alternates()->label($template, $field);
 		}
+	}
+
+	/**
+	 * Is a definition a file or image field per language (with language alternates)?
+	 */
+	protected function perLanguage(array $def): bool {
+		return in_array($def['kind'] ?? '', ['image', 'file'], true) && !empty($def['multilanguage']) && $this->alternates()->languages() !== [];
 	}
 
 	/**

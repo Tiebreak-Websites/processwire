@@ -11,8 +11,10 @@ website picks the ones it uses.
 
 - **Text** (titles, text, rich text, labels, page names) has a value per language. Fields can
   opt out with `"multilanguage": false` (a phone number, a product code).
-- **Everything else** (images, numbers, options, links, checkboxes) is the same in every
-  language.
+- **Files and images** are the same in every language unless the field is set to "File per
+  language" in the builder (a PDF per language). A language without its own file uses the
+  default language's.
+- **Everything else** (numbers, options, links, checkboxes) is the same in every language.
 - **Missing translations** fall back to the default language's text, so a page is never
   empty.
 

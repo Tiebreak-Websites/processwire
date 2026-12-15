@@ -1,81 +1,58 @@
-import { IconBoxMultiple } from "@tabler/icons-react"
+import type { PickerItem } from "@/components/picker-dialog"
+import { TabbedPickerDialog, type PickerTab } from "@/components/tabbed-picker-dialog"
+import { KIND_INFO } from "@/features/blocks/kind-info"
+import { KIND_LABELS, type BlockKind } from "@/lib/blocks"
 
-import { PickerDialog } from "@/components/picker-dialog"
-import { FIELD_KINDS, KIND_LABELS, type BlockGroup, type BlockKind } from "@/lib/blocks"
-import { KIND_INFO } from "./kind-info"
+/** A field kind as a row of Custom fields (key `kind:{kind}`) */
+export const kindItem = (kind: BlockKind): PickerItem => ({
+  key: `kind:${kind}`,
+  icon: KIND_INFO[kind].icon,
+  title: KIND_LABELS[kind],
+  description: KIND_INFO[kind].description,
+  keywords: [kind],
+})
 
 /**
- * Add a field to a block type: field kinds, layout (tab) and field groups (FieldsetPage
- * fields of ProcessWire) in a command palette (PickerDialog). Choosing one adds it.
+ * Add field, for every field builder (block types, globals, collections): a tabbed picker
+ * (TabbedPickerDialog) with Existing fields (reuse before creating; collections only),
+ * Custom fields (new fields of a kind), Field groups and Layout (tab; not inside a repeater).
+ * It opens on the first tab: Existing fields when there are any, otherwise Custom fields. Keys: the
+ * items' own; Layout's is `kind:tab`, Custom fields' `kind:{kind}`.
  */
 export function AddFieldDialog({
   open,
   onOpenChange,
+  existing = [],
   groups,
-  allowRepeater,
+  kinds,
+  layout,
   onSelect,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  groups: BlockGroup[]
-  /** False inside a repeater (no repeaters or tabs inside repeaters) */
-  allowRepeater: boolean
-  onSelect: (kind: BlockKind, group?: BlockGroup) => void
+  /** Fields that exist already (ProcessWire fields not in this list yet) */
+  existing?: PickerItem[]
+  groups: PickerItem[]
+  /** Kinds a new field can have */
+  kinds: BlockKind[]
+  /** Offer a tab (false inside a repeater) */
+  layout: boolean
+  onSelect: (key: string) => void
 }) {
-  const kinds = FIELD_KINDS.filter((k) => allowRepeater || k !== "repeater")
+  const tabs: PickerTab[] = [
+    { value: "existing", label: "Existing fields", items: existing, empty: "No existing field matches." },
+    { value: "custom", label: "Custom fields", items: kinds.map(kindItem), empty: "No field type matches." },
+    { value: "groups", label: "Field groups", items: groups, empty: "No field group matches." },
+    { value: "layout", label: "Layout", items: layout ? [{ ...kindItem("tab"), keywords: ["tab", "layout"] }] : [] },
+  ]
   return (
-    <PickerDialog
+    <TabbedPickerDialog
       open={open}
       onOpenChange={onOpenChange}
       title="Add field"
-      placeholder="Search field types…"
-      sections={[
-        {
-          label: "Fields",
-          items: kinds.map((kind) => ({
-            key: `kind:${kind}`,
-            icon: KIND_INFO[kind].icon,
-            title: KIND_LABELS[kind],
-            description: KIND_INFO[kind].description,
-            keywords: [kind],
-          })),
-        },
-        ...(allowRepeater
-          ? [
-              {
-                label: "Layout",
-                items: [
-                  {
-                    key: "kind:tab",
-                    icon: KIND_INFO.tab.icon,
-                    title: KIND_LABELS.tab,
-                    description: KIND_INFO.tab.description,
-                    keywords: ["tab", "layout"],
-                  },
-                ],
-              },
-            ]
-          : []),
-        {
-          label: "Field groups",
-          items: groups.map((group) => ({
-            key: `group:${group.name}`,
-            icon: IconBoxMultiple,
-            title: group.label,
-            description: group.fields.map((f) => f.label).join(", ") || group.description,
-            keywords: [group.name],
-          })),
-        },
-      ]}
-      onSelect={(key) => {
-        const [type, name] = key.split(":")
-        if (type === "group")
-          onSelect(
-            "group",
-            groups.find((g) => g.name === name),
-          )
-        else onSelect(name as BlockKind)
-      }}
+      placeholder={existing.length ? "Search fields, field groups and field types…" : "Search field groups and field types…"}
+      tabs={tabs}
+      onSelect={onSelect}
     />
   )
 }

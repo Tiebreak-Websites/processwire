@@ -2,7 +2,6 @@ import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { IconBoxMultiple, IconColumns } from "@tabler/icons-react"
 
-import { PickerDialog } from "@/components/picker-dialog"
 import { ActionBar } from "@/components/page-editor"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
@@ -38,9 +37,10 @@ import {
   type BuilderCollection,
   type BuilderFieldDef,
 } from "@/features/collection-builder/api"
+import { AddFieldDialog } from "@/features/field-builder/add-field-dialog"
 import { checkDrafts, FieldListEditor, newDraft, toDefs, toDrafts, type Draft, type FieldPolicy } from "@/features/field-builder/field-list-editor"
 import { ApiError } from "@/lib/api"
-import { FIELD_KINDS, KIND_LABELS, type BlockKind } from "@/lib/blocks"
+import { FIELD_KINDS, KIND_LABELS, TEXT_KINDS, type BlockKind } from "@/lib/blocks"
 import { cmsKeys } from "@/lib/cms"
 import { pwKeys } from "@/lib/pw"
 
@@ -94,7 +94,8 @@ export function CollectionBuilder({ collection }: { collection: BuilderCollectio
   const defs = toDefs(drafts)
   const problems = { ...checkDrafts(drafts, (d) => !!d.new), ...serverProblems }
   for (const d of drafts) {
-    if (d.new && libraryNames.has(d.name)) problems[d.key] ??= `A field named "${d.name}" exists: add it from Existing fields, or choose another name`
+    if (d.new && libraryNames.has(d.name))
+      problems[d.key] ??= `A field named "${d.name}" exists: add it from Add field → Existing fields, or choose another name`
   }
   const dirty =
     title !== collection.title ||
@@ -113,6 +114,10 @@ export function CollectionBuilder({ collection }: { collection: BuilderCollectio
     excludeKinds: ["datatable"],
     nameLock: (d) => (d.new ? null : "An existing ProcessWire field: its name is the same everywhere."),
     kindLock: (d) => (d.new ? null : "An existing field's kind can't change: add a new field instead."),
+    // Text, textarea and rich text, on fields only this collection uses (not title): the server
+    // changes the fieldtype and converts the content
+    compatibleKinds: (d, depth) =>
+      !d.new && !d.shared?.length && !(depth === 0 && d.name === "title") && TEXT_KINDS.includes(d.savedKind as BlockKind) ? TEXT_KINDS : null,
     settingsLock: (d) =>
       !d.new && d.shared?.length
         ? `Also used by ${d.shared.join(", ")}: its other settings are changed in ProcessWire. Label, help text, required and width are this collection's own.`
@@ -121,64 +126,30 @@ export function CollectionBuilder({ collection }: { collection: BuilderCollectio
     nameHint: "The field's name in ProcessWire and the API. Fields are shared by all websites: name them for what they hold.",
     groupInfo: (d) => (d.groupFields ? { label: d.label, fields: d.groupFields } : null),
     picker: ({ open, onOpenChange, depth, drafts: list, add }) => (
-      <PickerDialog
+      <AddFieldDialog
         open={open}
         onOpenChange={onOpenChange}
-        title="Add field"
-        placeholder="Search fields and field types…"
-        sections={[
-          {
-            label: "Existing fields",
-            items: library
-              .filter((f) => f.kind !== "group" && f.kind !== "other" && !list.some((d) => d.name === f.name))
-              .filter((f) => depth === 0 || (f.kind !== "tab" && f.kind !== "repeater"))
-              .map((f) => ({
-                key: `field:${f.name}`,
-                icon: KIND_INFO[f.kind as BlockKind].icon,
-                title: f.label,
-                description: `${f.name} · ${KIND_LABELS[f.kind as BlockKind]}${f.usedBy?.length ? ` · used by ${f.usedBy.length} template${f.usedBy.length === 1 ? "" : "s"}` : " · not used"}`,
-                keywords: [f.name, f.kind],
-              })),
-          },
-          {
-            label: "New field",
-            items: FIELD_KINDS.filter((k) => !policy.excludeKinds?.includes(k) && (depth === 0 || k !== "repeater")).map((kind) => ({
-              key: `kind:${kind}`,
-              icon: KIND_INFO[kind].icon,
-              title: KIND_LABELS[kind],
-              description: KIND_INFO[kind].description,
-              keywords: [kind, "new"],
-            })),
-          },
-          ...(depth === 0
-            ? [
-                {
-                  label: "Layout",
-                  items: [
-                    {
-                      key: "kind:tab",
-                      icon: KIND_INFO.tab.icon,
-                      title: `New ${KIND_LABELS.tab.toLowerCase()}`,
-                      description: KIND_INFO.tab.description,
-                      keywords: ["tab", "layout"],
-                    },
-                  ],
-                },
-              ]
-            : []),
-          {
-            label: "Field groups",
-            items: library
-              .filter((f) => f.kind === "group" && !list.some((d) => d.name === f.name))
-              .map((f) => ({
-                key: `field:${f.name}`,
-                icon: IconBoxMultiple,
-                title: f.label,
-                description: f.groupFields?.join(", ") || f.name,
-                keywords: [f.name],
-              })),
-          },
-        ]}
+        existing={library
+          .filter((f) => f.kind !== "group" && f.kind !== "other" && !list.some((d) => d.name === f.name))
+          .filter((f) => depth === 0 || (f.kind !== "tab" && f.kind !== "repeater"))
+          .map((f) => ({
+            key: `field:${f.name}`,
+            icon: KIND_INFO[f.kind as BlockKind].icon,
+            title: f.label,
+            description: `${f.name} · ${KIND_LABELS[f.kind as BlockKind]}${f.usedBy?.length ? ` · used by ${f.usedBy.length} template${f.usedBy.length === 1 ? "" : "s"}` : " · not used"}`,
+            keywords: [f.name, f.kind],
+          }))}
+        groups={library
+          .filter((f) => f.kind === "group" && !list.some((d) => d.name === f.name))
+          .map((f) => ({
+            key: `field:${f.name}`,
+            icon: IconBoxMultiple,
+            title: f.label,
+            description: f.groupFields?.join(", ") || f.name,
+            keywords: [f.name],
+          }))}
+        kinds={FIELD_KINDS.filter((k) => !policy.excludeKinds?.includes(k) && (depth === 0 || k !== "repeater"))}
+        layout={depth === 0}
         onSelect={(key) => {
           const [type, name] = key.split(":")
           if (type === "field") {

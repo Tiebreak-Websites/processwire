@@ -80,9 +80,13 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 8. **Files per language are language alternate fields.** File fields have no values per
    language. A field named `{field}_{language}` (`pdf_es`) next to `{field}` in a template is
    that field in that language (ProcessWire's LanguageSupportFields): used when it holds a
-   file, else `{field}`. Created per language by `site/RockMigrations/afterData.php`
-   (`$alternates`); the public API returns it as `{field}` in `?lang` (never `pdf_es` itself),
-   the CMS shows it as one field following the language switch.
+   file, else `{field}`. Made by `site/classes/LanguageAlternates.php`: the document's `pdf` by
+   `site/RockMigrations/afterData.php`, other file and image fields by the collection builder
+   ("File per language": `multilanguage: true`, never listed on their own); every migration
+   adds a later language's. The public API returns it as `{field}` in `?lang` (never `pdf_es`
+   itself), the CMS shows it as one field following the language switch. In block schemas
+   (json_data, no ProcessWire fields) a file per language is `multilanguage: true` on the
+   image/file field, its value `{ language: files }`.
 9. **Field groups are FieldsetPage fields** (e.g. `button`: label, page or address, new tab;
    a `slider`: a repeater of slides). Page templates use them as fields; every FieldsetPage
    is offered in the block builder as a field type (`group` fields,
@@ -100,7 +104,9 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   email, url, page, datatable (one of the website's data tables), image, file, repeater (a list
   of sub-fields, one level).
 - Each schema field has a stable `name` that never changes once content exists (the label
-  may). Text kinds are `multilanguage` unless set false.
+  may). Text kinds are `multilanguage` unless set false; image and file are one for all
+  languages unless `multilanguage: true` (files per language, the default language's used
+  where a language has none).
 - **Block on a page** (item of the `blocks` repeater): `block` (reference to a block type of
   the same website), `json_data` (the values, keyed by schema field name), `images` and
   `files` (media the values reference by file name).

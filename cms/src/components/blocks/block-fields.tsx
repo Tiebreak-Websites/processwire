@@ -17,7 +17,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ApiError } from "@/lib/api"
 import { cn } from "@/lib/utils"
-import { blockGroupsQueryOptions, isMultilanguage, type BlockFieldDef } from "@/lib/blocks"
+import { blockGroupsQueryOptions, isMultilanguage, isPerLanguageFiles, type BlockFieldDef } from "@/lib/blocks"
 import type { Website } from "@/lib/cms"
 import { useEditLanguage } from "@/lib/edit-language"
 import { fileSchema, pw, type FieldDescriptor, type PwFile } from "@/lib/pw"
@@ -116,7 +116,7 @@ function descriptor(def: BlockFieldDef): FieldDescriptor {
     notes: def.notes ?? null,
     required: !!def.required,
     columnWidth: def.columnWidth ?? null,
-    multilanguage: isMultilanguage(def),
+    multilanguage: isMultilanguage(def) || isPerLanguageFiles(def),
     maxlength: def.maxlength ?? null,
     min: def.min ?? null,
     max: def.max ?? null,
@@ -146,7 +146,11 @@ function BlockField(props: FieldProps) {
       return <DataTableControl {...props} field={field} path={path} />
     case "image":
     case "file":
-      return <MediaControl {...props} field={field} path={path} />
+      return isPerLanguageFiles(def) ? (
+        <PerLanguageMediaControl {...props} field={field} path={path} />
+      ) : (
+        <MediaControl {...props} field={field} path={path} />
+      )
     case "repeater":
       return <ListControl {...props} field={field} path={path} />
     case "group":
@@ -369,7 +373,7 @@ function MediaControl({ def, field, path, value, onChange, editable, ctx, media 
   const target = isImage ? "images" : "files"
   const pool = isImage ? media.images : media.files
   const single = def.maxFiles === 1
-  const names = (Array.isArray(value) ? value : value ? [value] : []).filter((v): v is string => typeof v === "string")
+  const names = basenames(value)
   const files = names.flatMap((name) => pool.filter((f) => f.basename === name))
   const canAdd = editable && media.itemId !== null && (single || !def.maxFiles || names.length < def.maxFiles)
 
@@ -444,6 +448,51 @@ function MediaControl({ def, field, path, value, onChange, editable, ctx, media 
       </div>
       {isImage && <ImageLightbox images={files} index={viewing} onIndexChange={setViewing} />}
     </FieldShell>
+  )
+}
+
+/** Basenames of a file value (a basename or a list) */
+const basenames = (value: unknown) => (Array.isArray(value) ? value : value ? [value] : []).filter((v): v is string => typeof v === "string")
+
+/**
+ * Image or file per language: `{ default: "a.pdf", de: "a-de.pdf" }`, the files of the language
+ * being edited (the language switch). A language without files uses the default language's,
+ * as ProcessWire's language alternate fields do: a hint says which. A plain value (stored while
+ * the field was for all languages) is the default language's.
+ */
+function PerLanguageMediaControl(props: ControlProps) {
+  const { value, onChange, ctx } = props
+  const edit = useEditLanguage()
+  const first = ctx.languages[0]?.name ?? "default"
+  const stored: Record<string, unknown> =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : basenames(value).length
+        ? { [first]: value }
+        : {}
+  const language = edit?.language ?? null
+  const current = language?.name ?? first
+  const own = stored[current] ?? null
+  const fallback = current !== first && !basenames(own).length ? basenames(stored[first]) : []
+
+  const change = (next: unknown) => {
+    const out = { ...stored }
+    if (basenames(next).length) out[current] = next
+    else delete out[current]
+    onChange(Object.keys(out).length ? out : null)
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <MediaControl {...props} value={own} onChange={change} />
+      {language && current !== first && !basenames(own).length && (
+        <p className="text-muted-foreground text-xs">
+          {fallback.length
+            ? `Nothing in ${language.title || language.name}: the website uses the default language's, ${fallback.join(", ")}.`
+            : `Nothing in ${language.title || language.name} or the default language.`}
+        </p>
+      )}
+    </div>
   )
 }
 

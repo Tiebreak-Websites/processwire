@@ -70,6 +70,9 @@ class Websites extends Wire {
 
 	protected static ?Websites $instance = null;
 
+	/** Block types being saved whose fields changed between text kinds: id => BlockSchema::textKindChanges() */
+	protected array $textKindChanges = [];
+
 	/**
 	 * The shared instance
 	 *
@@ -944,6 +947,80 @@ class Websites extends Wire {
 		if($blockType->id && !$blockType->isChanged('json_data')) return;
 		$schema = BlockSchema::parseSchema((string) $blockType->getUnformatted('json_data'));
 		$blockType->set('json_data', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+		// Fields changed between text kinds: their blocks' values are converted once it is saved
+		if($blockType->id) {
+			$changes = BlockSchema::textKindChanges($this->storedSchema($blockType, 'json_data'), $schema);
+			if($changes) $this->textKindChanges[$blockType->id] = $changes;
+			else unset($this->textKindChanges[$blockType->id]);
+		}
+	}
+
+	/**
+	 * After a page is saved (Pages::saved, site/hooks/websites/convert-text-kinds.php): when it
+	 * is a block type whose fields changed between text kinds (text, textarea, richtext),
+	 * convert those fields' values in every block of that type (also unpublished ones and in
+	 * the trash), so their content stays
+	 *
+	 * @param Page $page
+	 *
+	 */
+	public function afterSave(Page $page): void {
+		$changes = $this->textKindChanges[$page->id] ?? null;
+		if(!$changes || $page->template->name !== 'block') return;
+		unset($this->textKindChanges[$page->id]);
+		$template = $this->wire()->templates->get('repeater_blocks');
+		$blockField = $this->wire()->fields->get('block');
+		$dataField = $this->wire()->fields->get('json_data');
+		if(!$template || !$blockField || !$dataField) return;
+		$database = $this->wire()->database;
+		$blockTable = $blockField->getTable();
+		$dataTable = $dataField->getTable();
+		$query = $database->prepare(
+			"SELECT d.pages_id, d.data FROM `$dataTable` AS d " .
+			"JOIN `$blockTable` AS b ON b.pages_id=d.pages_id " .
+			"JOIN pages ON pages.id=d.pages_id " .
+			"WHERE pages.templates_id=:template AND b.data=:type"
+		);
+		$query->bindValue(':template', $template->id, \PDO::PARAM_INT);
+		$query->bindValue(':type', $page->id, \PDO::PARAM_INT);
+		$query->execute();
+		$rows = $query->fetchAll(\PDO::FETCH_NUM);
+		$query->closeCursor();
+		$schema = $this->wire(new BlockSchema());
+		$update = $database->prepare("UPDATE `$dataTable` SET data=:data WHERE pages_id=:id");
+		foreach($rows as [$id, $json]) {
+			$values = json_decode((string) $json, true);
+			if(!is_array($values) || array_is_list($values)) continue;
+			$converted = $schema->convertValues($values, $changes);
+			if($converted === $values) continue;
+			$update->bindValue(':data', json_encode($converted, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+			$update->bindValue(':id', (int) $id, \PDO::PARAM_INT);
+			$update->execute();
+		}
+		if($rows) $this->wire()->pages->uncacheAll();
+	}
+
+	/**
+	 * A page's schema as it is stored (before the changes being saved); empty when invalid
+	 *
+	 * @param Page $page
+	 * @param string $fieldName json_data (block types) or json_schema (globals)
+	 * @return array { fields }
+	 *
+	 */
+	protected function storedSchema(Page $page, string $fieldName): array {
+		$field = $this->wire()->fields->get($fieldName);
+		if(!$field || !$page->id) return ['fields' => []];
+		$query = $this->wire()->database->prepare("SELECT data FROM `{$field->getTable()}` WHERE pages_id=:id");
+		$query->bindValue(':id', $page->id, \PDO::PARAM_INT);
+		$query->execute();
+		$json = (string) $query->fetchColumn();
+		$query->closeCursor();
+		try {
+			return $json === '' ? ['fields' => []] : BlockSchema::parseSchema($json);
+		} catch(WebsiteRuleException $e) {
+			return ['fields' => []];
+		}
 	}
 
 	/**
@@ -979,6 +1056,15 @@ class Websites extends Wire {
 			throw new WebsiteRuleException($e->getMessage(), $errors);
 		}
 		if($schemaChanged) $global->set('json_schema', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+		// Fields changed between text kinds: their values are converted, so the content stays
+		// (not when the values change in the same save: they are already in the new kinds)
+		if($global->id && $schemaChanged && !$global->isChanged('json_data')) {
+			$changes = BlockSchema::textKindChanges($this->storedSchema($global, 'json_schema'), $schema);
+			$stored = json_decode((string) $global->getUnformatted('json_data'), true);
+			if($changes && is_array($stored) && !array_is_list($stored)) {
+				$global->set('json_data', json_encode($this->wire(new BlockSchema())->convertValues($stored, $changes), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+			}
+		}
 		if($global->id && !$global->isChanged('json_data')) return;
 		$json = trim((string) $global->getUnformatted('json_data'));
 		$data = $json === '' ? [] : json_decode($json, true);

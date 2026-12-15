@@ -255,12 +255,17 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 ## Pickers
 
-- Choosing one of several kinds of thing to add (a field in the block builder, a block on a
-  page) is a **command palette**: shadcn `Command` in a dialog (`PickerDialog`,
-  `components/picker-dialog.tsx`). Type to filter, ↑/↓ and Enter to choose, or click. Rows
-  have an icon and a name, plus a short description where it helps choose (field types;
-  field groups list their fields); block types are icon and title. Sections are the list's
-  groups. Choosing one adds it and closes the palette.
+- Choosing one of several kinds of thing to add (a block on a page) is a **command
+  palette**: shadcn `Command` in a dialog (`PickerDialog`, `components/picker-dialog.tsx`).
+  Type to filter, ↑/↓ and Enter to choose, or click. Rows have an icon and a name, plus a
+  short description where it helps choose; block types are icon and title. Sections are the
+  list's groups. Choosing one adds it and closes the palette.
+- When there are many to choose from, in kinds of their own (Add field), it is a **tabbed
+  picker**: a dialog with a title, a search, tabs and the open tab's list
+  (`TabbedPickerDialog`, `components/tabbed-picker-dialog.tsx`). The search filters every
+  tab; while searching, each tab shows its number of matches, and when the open tab has none
+  the first tab with matches opens. Tabs with nothing to choose aren't shown. Rows as in the
+  command palette; choosing one adds it and closes the dialog.
 
 ## Creating pages
 
@@ -271,8 +276,15 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 ## Block builder
 
-- "Add field" is a picker: field types (`features/blocks/kind-info.ts`) and field groups.
+- "Add field" (block types, globals and collections: `features/field-builder/add-field-dialog.tsx`)
+  is a tabbed picker with, in this order: **Existing fields** (collections only), **Custom
+  fields** (field types, `features/blocks/kind-info.ts`), **Field groups** and **Layout**
+  (tab; not inside a repeater). It opens on the first tab: Existing fields when there are
+  any, otherwise Custom fields.
 - The field list shows each field's kind with its icon.
+- A field with content keeps its name; its kind changes only between text, textarea and rich
+  text (the Kind select offers just those), with a line under it saying what happens to the
+  content (the server converts it).
 
 ## Dashboard
 
@@ -369,11 +381,12 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 - Developers only (sidebar: Website → Collections; the screen is titled Collections too). It uses the block builder's field list, with
   **Fields | Settings** tabs above it (Settings: title, item label, table columns).
-- Add field is a picker with existing fields first (reuse before creating), then new field
-  types, Layout (tab) and field groups. A data table reference is the existing `data_table`
+- Add field is the builders' tabbed picker (Block builder), opening on Existing fields
+  (reuse before creating). A data table reference is the existing `data_table`
   field, not a new field type (the `datatable` kind is for blocks).
-- An existing field's name and kind are locked. Its own settings are disabled when other
-  templates use it, with a line naming them. The title row stays first.
+- An existing field's name and kind are locked, except a kind change between text, textarea
+  and rich text when no other template uses it (not the title). Its own settings are disabled
+  when other templates use it, with a line naming them. The title row stays first.
 - Removing fields from a collection with items asks first: their values are deleted.
 
 ## Snapshots

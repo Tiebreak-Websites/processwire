@@ -48,13 +48,22 @@ These use the block schema's format (`site/classes/BlockSchema.php`): `name`, `k
   textarea, richtext, integer, decimal, checkbox, toggle, options, datetime, email, url, page,
   image, file, repeater (one level) and tab. Text kinds are language fields when
   `multilanguage` isn't false. New fields are tagged `collections`.
+- **Files per language:** `multilanguage: true` on an image or file field (new or existing)
+  adds its language alternates (`pdf_de`, `pdf_es`… `site/classes/LanguageAlternates.php`)
+  after it in the template, created when missing with the field's settings; false removes them
+  from the template. `read()` folds alternates into their field (`multilanguage: true`) and the
+  field library leaves them out; a new field can't take an alternate's name.
 - **Without `new`** the field must exist with that kind. System and core CMS fields
-  (`json_data`, `blocks`, `templates`, `websites`…) are refused.
+  (`json_data`, `blocks`, `templates`, `websites`…) are refused. One exception: a field no
+  other template uses may change between `text`, `textarea` and `richtext` (not `title`).
+  Its fieldtype changes the way ProcessWire's compatible fieldtypes do (Text ↔ Textarea,
+  translatable stays, its settings are kept), and its values on every page, in every language,
+  are converted between plain text and HTML (`BlockSchema::convertText()`).
 - **Per template** (ProcessWire field context, never the field itself): label, description,
   notes, required and width.
 - **The field's own settings** (max length, options, min/max, page templates, files, a
-  repeater's fields) change only when no other template uses it (`shared` is empty). Its kind
-  and whether it's translatable never change.
+  repeater's fields) change only when no other template uses it (`shared` is empty). Whether
+  it's translatable never changes; its kind only between text kinds (above).
 - **Options** keep their IDs by value, so items keep their values when options are reordered or
   retitled.
 - **`tab`**: a FieldsetTabOpen. Its `_END` field is placed before the next tab or at the end.

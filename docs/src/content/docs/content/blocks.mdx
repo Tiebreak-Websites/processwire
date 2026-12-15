@@ -52,7 +52,7 @@ or to generate types.
 | `options` | `options: [{ value, title }]`, `multiple` | The value, or a list with `multiple` |
 | `datetime` | | ISO 8601 string or `null` |
 | `page` | `templates`, `multiple` | `{ id, name, template, title, path }` or `null` (a list with `multiple`) |
-| `image`, `file` | `maxFiles` (1 = single, 0 = any number) | `{ url, basename, description, ext, filesize, … }` (images also `width`, `height`, `focus`) or `null`; a list unless `maxFiles: 1` |
+| `image`, `file` | `maxFiles` (1 = single, 0 = any number), `multilanguage` (files per language) | `{ url, basename, description, ext, filesize, … }` (images also `width`, `height`, `focus`) or `null`; a list unless `maxFiles: 1` |
 | `datatable` | | The whole [data table](/content/data-tables/) `{ name, title, columns, rows }` or `null` |
 | `repeater` | `fields` (one level), `maxItems` | A list of objects |
 | `group` | `field`: a field group's name | An object of the group's fields |
@@ -60,7 +60,9 @@ or to generate types.
 
 Every field also takes `name`, `label`, `description`, `notes`, `columnWidth` (10–100) and
 `required`. Text kinds are translated unless `"multilanguage": false`; the API returns them in
-the request's language.
+the request's language. Images and files are the same in every language unless
+`"multilanguage": true` (a PDF per language): the API returns the request language's, or the
+default language's when that language has none.
 
 - **`name`:** `[a-z][a-z0-9_]*`, unique in the block type. It can't change once a block has
   content in it.
@@ -93,6 +95,7 @@ schema: removed fields disappear, new fields are missing on old blocks until edi
 | Add a field | Old blocks don't have it | Read it with a fallback: `data.subtitle ?? ""` |
 | Remove a field | Its values disappear from the API | Update the component first |
 | Rename a field | Not possible once it has content | Add a new field, move the content, remove the old one |
+| Change a field's kind | Only between text, textarea and rich text once it has content. The content is converted: plain text gets paragraphs and line breaks as HTML; rich text loses its formatting (text: one line) | Check the component renders the new kind (HTML or plain text) |
 | Delete a block type | Only when no page uses it | |
 
 Front end side: [Block components](/astro/blocks/).

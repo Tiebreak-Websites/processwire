@@ -55,35 +55,24 @@ foreach (wire()->pages->find('template=collection, templates!=, include=all') as
 	$template->save();
 }
 
-// Language alternate fields (LanguageSupportFields): a field per language, named
-// {field}_{language} (pdf_es), that ProcessWire uses instead of {field} in that language when it
-// holds a value, else {field} (the default language's). For files, which have no language
-// values of their own. One per non-default language, after its field in the template; a
-// language added later gets its fields on the next migration. Read by WebsiteApi, shown by the
-// CMS app as one field following the language switch.
-$alternates = ['pdf' => ['document']];
-foreach (wire()->languages ?? [] as $language) {
-	if ($language->isDefault()) continue;
-	$suffix = str_replace(['-', '.'], '_', $language->name);
-	$languageTitle = (string) $language->getLanguageValue(wire()->languages->getDefault(), 'title') ?: $language->name;
-	foreach ($alternates as $fieldName => $templateNames) {
-		$options = require __DIR__ . "/fields/$fieldName.php";
-		$altName = "{$fieldName}_$suffix";
-		$rm->createField($altName, array_merge($options, [
-			'label' => "{$options['label']} ($languageTitle)",
-			'description' => "The {$options['label']} in $languageTitle. Empty: the default language's is used.",
-			'tags' => 'language-alternates',
-		]));
-		foreach ($templateNames as $templateName) {
+// Language alternate fields (LanguageSupportFields, site/classes/LanguageAlternates.php): a field
+// per language, named {field}_{language} (pdf_es), that ProcessWire uses instead of {field} in that
+// language when it holds a value, else {field} (the default language's). For files, which have no
+// language values of their own. The document's PDF is per language; the CMS builders make other
+// file fields per language (collections, field groups). Every field that is per language in a
+// template gets the alternates it misses (a language added later), their settings the field's.
+$alternates = wire(new LanguageAlternates());
+if ($alternates->languages()) {
+	$perLanguage = ['pdf' => ['document']];
+	foreach (wire()->templates as $template) {
+		foreach (array_keys($alternates->of($template)) as $fieldName) $perLanguage[$fieldName][] = $template->name;
+	}
+	foreach ($perLanguage as $fieldName => $templateNames) {
+		$field = wire()->fields->get($fieldName);
+		if (!$field) continue;
+		foreach (array_unique($templateNames) as $templateName) {
 			$template = wire()->templates->get($templateName);
-			if (!$template) continue;
-			// After the field and the alternates before it, in the languages' order
-			$after = $fieldName;
-			foreach ($template->fieldgroup as $f) if (str_starts_with($f->name, "{$fieldName}_") && $f->name !== $altName) $after = $f->name;
-			if (!$template->hasField($altName)) $rm->addFieldToTemplate($altName, $template, $after);
-			$context = $template->fieldgroup->getFieldContext($fieldName);
-			$label = ($context ? $context->label : '') ?: $options['label'];
-			$rm->setFieldData($altName, ['label' => "$label ($languageTitle)", 'description' => "Empty: the default language's is used."], $template);
+			if ($template) $alternates->add($template, $field);
 		}
 	}
 }

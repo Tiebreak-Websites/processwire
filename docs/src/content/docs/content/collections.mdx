@@ -24,6 +24,8 @@ Then add fields:
   `image`, `summary` when they fit. Label, help text and width can differ per collection.
 - **New fields** take the same [kinds as block fields](/content/blocks/#field-kinds). Name them
   for what they hold (`price`), never for a website (`acme_price`).
+- **Kind:** an existing field's kind is fixed, except between text, textarea and rich text when
+  no other template uses it. Its content is converted (as for [block fields](/content/blocks/#changing-a-block-type-in-use)).
 - **Data table:** add `data_table` to let each item hold a [data table](/content/data-tables/).
 
 Every item has a **title**, always first; relabel it (e.g. *Name*) if needed. **Settings →
