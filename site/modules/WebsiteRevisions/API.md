@@ -8,8 +8,8 @@ environment by `site/RockMigrations/afterData.php`.
 
 | Where | What |
 |---|---|
-| ProcessWire admin | A **Revisions** tab in the page editor, after the template's tabs (Content, SEO): when, who, what changed, and **Compare and restore…**, which opens the comparison with a Restore button (`hooks/page-editor-tab.php`, `hooks/compare-in-admin.php`, `hooks/restore-from-admin.php`) |
-| CMS app | A **Revisions** tab after Content and SEO in the page and document editors (`PageEditor revisions`, `cms/src/features/revisions/`); **Restore…** opens the comparison in a wide dialog with Restore. Through the endpoints below |
+| ProcessWire admin | A **Revisions** tab in the page editor, after the template's tabs (Content, SEO): when, who, what changed, and **Compare and restore…**, which opens the comparison with a Restore button; superusers also get **Delete** (`hooks/page-editor-tab.php`, `hooks/compare-in-admin.php`, `hooks/restore-from-admin.php`, `hooks/delete-from-admin.php`) |
+| CMS app | A **Revisions** tab after Content and SEO in the page and document editors (`PageEditor revisions`, `cms/src/features/revisions/`); **Restore…** opens the comparison in a wide dialog with Restore; superusers also get Delete (asks first). Through the endpoints below |
 | Abilities | `website-revisions/list`, `compare`, `restore` (MCP tools `list_page_revisions`, `compare_page_revision`, `restore_page_revision`; restore is destructive: the model shows the comparison and asks first) |
 | PHP | The methods below |
 
@@ -107,27 +107,31 @@ refused restore throws `JsonApiException` (422, errors by field path) and change
 | `capture(Page $page, string $note = '')` | `?array` | Take a revision now if the content changed (null otherwise) and prune |
 | `compare(Page $page, int $id)` | `array` | What restoring it would change: `{ revision, fields, warnings }` (see Comparing). Changes nothing |
 | `restore(Page $page, int $id)` | `array` | `{ revision, current, warnings }`: `current` the newest revision after the restore, null when nothing changed |
+| `canDelete(Page $page)` | `bool` | Whether the current user may delete single revisions: a superuser who may edit it |
+| `delete(Page $page, int $id)` | `void` | Delete one revision (any, the current one too; the content doesn't change). `WirePermissionException` for non-superusers, `Wire404Exception` |
 | `deleteFor(int $pageId)` | `int` | Delete a page's revisions |
 
 ## Endpoints
 
 Under `/api/website-revisions/`, for logged-in users who may edit the page (session +
-`X-CSRF-Token` for POST, or an API key). 401 when not logged in, 403 when the user may not
+`X-CSRF-Token` for POST and DELETE, or an API key). 401 when not logged in, 403 when the user may not
 edit the page, 404 for pages without revisions and unknown revisions.
 
 | Method | Path | |
 |---|---|---|
-| GET | `{page}/` | `{ items, keep }`: the revisions as `all()`, and how many are kept |
+| GET | `{page}/` | `{ items, keep, canDelete }`: the revisions as `all()`, how many are kept, whether the user may delete them |
 | GET | `{page}/{revision}/` | One revision with its `values` |
 | GET | `{page}/{revision}/compare/` | What restoring it would change (`compare()`) |
 | POST | `{page}/{revision}/restore/` | Restore it: the report of `restore()`; 422 with `errors` when JsonApi refuses the values |
+| DELETE | `{page}/{revision}/` | Delete it (superusers; 403 for others): `{ deleted: true }` |
 
 ## Files
 
 ```
 WebsiteRevisions.module.php   the logic and the module setting
 WebsiteRevisionsCompare.php   the differences between now and a revision, as text
-hooks/                        capture-on-save, delete-with-page, page-editor-tab, compare-in-admin, restore-from-admin
+hooks/                        capture-on-save, delete-with-page, page-editor-tab, compare-in-admin, restore-from-admin,
+                              delete-from-admin
 api/                          the endpoints (_revisions.php: access and errors; _openapi.php)
 abilities/                    list, compare, restore (_page.php: the page and errors)
 ```

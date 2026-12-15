@@ -17,6 +17,7 @@ import {
 } from "@tabler/icons-react"
 
 import { BulkActionBar } from "@/components/bulk-actions"
+import { grid } from "@/components/grid"
 import { columnHelper, DataTable, dataTableFeatures, selectColumn, useRowSelection } from "@/components/data-table"
 import { ItemTabs, type ItemTab } from "@/components/item-tabs"
 import { PageHeader } from "@/components/page-header"
@@ -51,12 +52,13 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { useTheme } from "@/components/theme-provider"
 import { toast } from "@/components/ui/toast"
 import { KIND_INFO } from "@/features/blocks/kind-info"
+import { columnTypeInfo, type Column, type Row } from "@/features/data-tables/api"
+import { DataTableCell } from "@/features/data-tables/table-editor"
 import { AddFieldDialog } from "@/features/field-builder/add-field-dialog"
 import { FIELD_KINDS } from "@/lib/blocks"
 import type { PwFile } from "@/lib/pw"
@@ -75,7 +77,7 @@ const sections = [
   { id: "tabs", title: "Tabs", file: "components/ui/tabs.tsx" },
   { id: "dialog", title: "Dialog", file: "components/ui/dialog.tsx" },
   { id: "pickers", title: "Pickers", file: "components/picker-dialog.tsx, components/tabbed-picker-dialog.tsx" },
-  { id: "table", title: "Table", file: "components/ui/table.tsx" },
+  { id: "table", title: "Data table", file: "components/grid.ts, features/data-tables/table-editor.tsx" },
   { id: "records", title: "Records", file: "features/collections/items-table.tsx" },
   { id: "empty", title: "Empty", file: "components/ui/empty.tsx" },
   { id: "feedback", title: "Feedback", file: "components/ui/toast.tsx" },
@@ -678,27 +680,127 @@ function PickersSection() {
   )
 }
 
+const kitColumns: Column[] = [
+  { name: "plan", label: { default: "Plan" }, type: "text" },
+  { name: "price", label: { default: "Price" }, type: "number" },
+  { name: "notes", label: { default: "Notes" }, type: "textarea" },
+  { name: "link", label: { default: "Link" }, type: "url" },
+  { name: "included", label: { default: "Included" }, type: "checkbox" },
+]
+
+/** A data table's grid (also the look of sheet and costs): typed columns, cells edited in place. */
 function TableSection() {
+  const [rows, setRows] = useState<Row[]>([
+    { key: "a", values: { plan: { default: "Basic" }, price: 9, notes: { default: "Monthly" }, link: "/basic", included: true } },
+    { key: "b", values: { plan: { default: "Pro" }, price: 29, notes: { default: "Monthly\nUp to 5 users" }, link: "/pro", included: true } },
+    { key: "c", values: { plan: { default: "Team" }, price: "abc", notes: { default: "" }, link: "", included: false } },
+  ])
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const setValue = (row: number, column: Column, value: unknown) =>
+    setRows((prev) => prev.map((r, i) => (i === row ? { ...r, values: { ...r.values, [column.name]: value } } : r)))
+  const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.key))
+
   return (
-    <Specimen id="table" title="Table" file="components/ui/table.tsx">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Status</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow>
-            <TableCell>About</TableCell>
-            <TableCell>Published</TableCell>
-          </TableRow>
-          <TableRow>
-            <TableCell>Contact</TableCell>
-            <TableCell>Hidden</TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
+    <Specimen id="table" title="Data table" file="components/grid.ts, features/data-tables/table-editor.tsx">
+      <Card className="gap-0 py-0">
+        <div className="overflow-x-auto">
+          <table className={grid.table}>
+            <thead>
+              <tr className={grid.headerRow}>
+                <th className={cn(grid.cell, "w-8")}>
+                  <div className={grid.gutter}>
+                    <Checkbox
+                      aria-label="Select all rows"
+                      checked={allSelected}
+                      indeterminate={!allSelected && rows.some((r) => selected.has(r.key))}
+                      onCheckedChange={(checked) => setSelected(checked ? new Set(rows.map((r) => r.key)) : new Set())}
+                    />
+                  </div>
+                </th>
+                <th className={cn(grid.cell, "w-10")}>
+                  <span className="sr-only">Row</span>
+                </th>
+                {kitColumns.map((column) => {
+                  const Icon = columnTypeInfo[column.type].icon
+                  return (
+                    <th
+                      key={column.name}
+                      scope="col"
+                      className={cn(
+                        grid.cell,
+                        "text-left",
+                        column.type === "checkbox" ? "w-20" : column.type === "textarea" ? "min-w-64" : "min-w-44",
+                      )}
+                    >
+                      <div className="flex h-8 items-center gap-1.5 pr-1 pl-2">
+                        <Icon className="text-muted-foreground size-3.5 shrink-0" aria-label={columnTypeInfo[column.type].label} />
+                        <span className="truncate">{column.label.default}</span>
+                        <Button variant="ghost" size="icon-xs" className="ml-auto" aria-label={`Actions for column ${column.label.default}`}>
+                          <IconDots />
+                        </Button>
+                      </div>
+                    </th>
+                  )
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={row.key} className={cn(selected.has(row.key) && "bg-accent/50")}>
+                  <td className={grid.cell}>
+                    <div className={grid.gutter}>
+                      <Checkbox
+                        aria-label={`Select row ${rowIndex + 1}`}
+                        checked={selected.has(row.key)}
+                        onCheckedChange={(checked) =>
+                          setSelected((prev) => {
+                            const next = new Set(prev)
+                            if (checked) next.add(row.key)
+                            else next.delete(row.key)
+                            return next
+                          })
+                        }
+                      />
+                    </div>
+                  </td>
+                  <th scope="row" className={grid.rowNumber}>
+                    {rowIndex + 1}
+                  </th>
+                  {kitColumns.map((column) => (
+                    <DataTableCell
+                      key={column.name}
+                      column={column}
+                      value={row.values[column.name]}
+                      label={`${column.label.default}, row ${rowIndex + 1}`}
+                      language="default"
+                      defaultLanguage="default"
+                      disabled={false}
+                      error={row.key === "c" && column.name === "price" ? "Enter a number" : undefined}
+                      onChange={(value) => setValue(rowIndex, column, value)}
+                      onText={(text) => setValue(rowIndex, column, column.type === "text" || column.type === "textarea" ? { default: text } : text)}
+                      onPaste={() => {}}
+                    />
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <CardFooter className="flex-wrap gap-2 py-3">
+          <Button type="button" variant="outline" onClick={() => setRows((prev) => [...prev, { key: `n${prev.length}-${Date.now()}`, values: {} }])}>
+            <IconPlus data-icon="inline-start" />
+            Add row
+          </Button>
+          <div className="ml-auto flex gap-2">
+            <Button type="button" variant="outline" size="sm">
+              Discard changes
+            </Button>
+            <Button type="button" size="sm">
+              Save changes
+            </Button>
+          </div>
+        </CardFooter>
+      </Card>
     </Specimen>
   )
 }

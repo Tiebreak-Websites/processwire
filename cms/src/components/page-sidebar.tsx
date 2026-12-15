@@ -1,11 +1,9 @@
 import { useState, type ReactNode } from "react"
 import type { QueryKey } from "@tanstack/react-query"
-import { IconTrash, IconUser } from "@tabler/icons-react"
+import { IconUser } from "@tabler/icons-react"
 
 import { EditActionsContext } from "@/components/edit-actions"
 import { PageStatus } from "@/components/page-status"
-import { HeaderActions } from "@/components/header-actions"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatDateTime } from "@/lib/format"
@@ -40,33 +38,23 @@ function When({ date, user }: { date: string; user?: UserRef | null }) {
  * The right column of an edit screen, for pages and collection items:
  * - Status: Published and Hidden, saved right away
  * - Details (the ID in its header): URL, template, created and modified (with their authors), published
- * - an optional Settings card (pages: name, parent, template; items: name)
- * - Delete, in the top bar on the right (HeaderActions, DESIGN.md → "Actions and feedback")
+ *
+ * Name, parent, template and Delete are in the editor's Settings tab (DeleteCard).
  */
 export function PageSidebar({
   page,
   url,
   templateLabel,
-  noun = "page",
-  onDelete,
   invalidates,
-  settings,
   lockPublished,
-  canDelete = true,
 }: {
   page: PageWithSchema
   /** The page's URL on the website, when it has one */
   url?: string
   templateLabel: string
-  /** For the Delete button: "page", "item"… */
-  noun?: string
-  onDelete?: () => void
   invalidates?: QueryKey[]
-  settings?: ReactNode
   /** Keep the page published in the CMS (the home page): the reason shown under the switch */
   lockPublished?: string
-  /** False hides Delete even when Core allows it (the home page) */
-  canDelete?: boolean
 }) {
   return (
     <>
@@ -114,32 +102,14 @@ export function PageSidebar({
           </dl>
         </CardContent>
       </Card>
-
-      {settings && (
-        <Card size="sm">
-          <CardHeader>
-            <CardTitle>Settings</CardTitle>
-          </CardHeader>
-          <CardContent>{settings}</CardContent>
-        </Card>
-      )}
-
-      {onDelete && canDelete && page.access.delete && (
-        <HeaderActions>
-          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" aria-label={`Delete ${noun}`} onClick={onDelete}>
-            <IconTrash data-icon="inline-start" />
-            <span className="hidden sm:inline">Delete {noun}</span>
-          </Button>
-        </HeaderActions>
-      )}
     </>
   )
 }
 
 /**
- * Edit screen layout: the form, and the sidebar on the right (below it on small screens). On
- * large screens the form's Discard / Save card is the sidebar's first card (PageEditor renders
- * it into the slot, components/edit-actions.tsx); the sidebar stays in view while scrolling.
+ * Edit screen layout: the form, and the sidebar on the right (below it on small screens). The
+ * form's Discard / Save are at the bottom of the sidebar (PageEditor renders them into the
+ * slot, components/edit-actions.tsx); the sidebar stays in view while scrolling.
  */
 export function EditLayout({ children, sidebar }: { children: ReactNode; sidebar: ReactNode }) {
   const [actions, setActions] = useState<HTMLElement | null>(null)
@@ -148,8 +118,8 @@ export function EditLayout({ children, sidebar }: { children: ReactNode; sidebar
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0">{children}</div>
         <aside className="flex flex-col gap-4 lg:sticky lg:top-16">
-          <div ref={setActions} className="hidden lg:contents" />
           {sidebar}
+          <div ref={setActions} className="flex flex-col gap-2 empty:hidden" />
         </aside>
       </div>
     </EditActionsContext>

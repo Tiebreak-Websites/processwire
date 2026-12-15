@@ -52,10 +52,12 @@ export function ItemNameForm({
           spellCheck={false}
           description={description}
         />
-        <Button type="submit" variant="outline" disabled={save.isPending || !form.formState.isDirty}>
-          {save.isPending && <Spinner data-icon="inline-start" />}
-          Save name
-        </Button>
+        <div className="flex justify-end">
+          <Button type="submit" variant="outline" disabled={save.isPending || !form.formState.isDirty}>
+            {save.isPending && <Spinner data-icon="inline-start" />}
+            Save name
+          </Button>
+        </div>
       </FieldGroup>
     </form>
   )

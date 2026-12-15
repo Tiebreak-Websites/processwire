@@ -27,7 +27,12 @@ const revisionSchema = z.object({
 
 export type Revision = z.infer<typeof revisionSchema>
 
-const listSchema = z.object({ items: z.array(revisionSchema), keep: z.number() })
+const listSchema = z.object({
+  items: z.array(revisionSchema),
+  keep: z.number(),
+  /** The user may delete single revisions (superusers) */
+  canDelete: z.boolean().default(false),
+})
 
 const restoreSchema = z.object({
   revision: z.number(),
@@ -102,3 +107,6 @@ export const compareRevisionQueryOptions = (page: number, id: number) =>
   })
 
 export const restoreRevision = (page: number, id: number) => api.post(`${BASE}/${page}/${id}/restore/`, {}, restoreSchema)
+
+/** Delete one revision (superusers); the page's content doesn't change */
+export const deleteRevision = (page: number, id: number) => api.delete(`${BASE}/${page}/${id}/`)

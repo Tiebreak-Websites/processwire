@@ -4,9 +4,11 @@ import { useState } from "react"
 import { z } from "zod"
 
 import { publicApi } from "@/components/api-links"
+import { DeleteCard } from "@/components/delete-card"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageEditor } from "@/components/page-editor"
 import { PageHeader } from "@/components/page-header"
+import { Card, CardContent } from "@/components/ui/card"
 import { IconHome } from "@tabler/icons-react"
 import { EditLayout, PageSidebar } from "@/components/page-sidebar"
 import { isHomePage, pagesRootQueryOptions, useTemplateLabels, websiteUrl } from "@/features/pages/api"
@@ -52,22 +54,51 @@ function EditPage() {
             page={page}
             url={url}
             templateLabel={labels[page.template]}
-            onDelete={() => setDeleting(true)}
             lockPublished={isHomePage(page, root) ? "The home page is always published." : undefined}
-            canDelete={!isHomePage(page, root)}
-            settings={
-              <PageSettingsForm
-                website={website}
-                root={root}
-                page={page}
-                formId="page-settings"
-                footer={(pending, dirty) => <SettingsSaveButton pending={pending} dirty={dirty} label="Save settings" />}
-              />
-            }
           />
         }
       >
-        <PageEditor key={page.id} page={page} languages={website.languages} copyLanguage revisions title="Page" />
+        <PageEditor
+          key={page.id}
+          page={page}
+          languages={website.languages}
+          copyLanguage
+          revisions
+          title="Page"
+          extraTabs={[
+            {
+              value: "_settings",
+              label: "Settings",
+              content: (
+                <>
+                  <Card>
+                    <CardContent>
+                      <PageSettingsForm
+                        website={website}
+                        root={root}
+                        page={page}
+                        formId="page-settings"
+                        footer={(pending, dirty) => (
+                          <div className="flex justify-end">
+                            <SettingsSaveButton pending={pending} dirty={dirty} label="Save settings" />
+                          </div>
+                        )}
+                      />
+                    </CardContent>
+                  </Card>
+                  {page.access.delete && (
+                    <DeleteCard
+                      noun="page"
+                      numChildren={page.numChildren}
+                      cannotDelete={isHomePage(page, root) ? "The home page can't be deleted: it is the website's /." : undefined}
+                      onDelete={() => setDeleting(true)}
+                    />
+                  )}
+                </>
+              ),
+            },
+          ]}
+        />
       </EditLayout>
       <DeletePageDialog
         page={deleting ? page : null}

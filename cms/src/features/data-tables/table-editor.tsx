@@ -24,6 +24,7 @@ import { z } from "zod"
 import { BulkActionBar, BulkActionButton } from "@/components/bulk-actions"
 import { CopyLanguageButton } from "@/components/copy-language-button"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
+import { focusCellField, grid } from "@/components/grid"
 import { PageHeader } from "@/components/page-header"
 import { hasStatusItems, PageStatusMenuItems } from "@/components/page-status-menu"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -33,11 +34,8 @@ import { Card, CardFooter } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem } from "@/components/ui/pagination"
 import { Spinner } from "@/components/ui/spinner"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
 import { ApiError } from "@/lib/api"
 import { cmsKeys, useWebsite } from "@/lib/cms"
@@ -520,31 +518,40 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
         ) : (
           <>
             <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
+              <table className={grid.table}>
+                <thead>
+                  <tr className={grid.headerRow}>
                     {canEdit && (
-                      <TableHead className="w-10 pl-4">
-                        <Checkbox
-                          aria-label="Select all rows on this page"
-                          checked={allSelected}
-                          indeterminate={!allSelected && pageRows.some((r) => selected.has(r.key))}
-                          disabled={!pageRows.length}
-                          onCheckedChange={(checked) => (checked ? setSelected(new Set(pageRows.map((r) => r.key))) : clearSelection())}
-                        />
-                      </TableHead>
+                      <th className={cn(grid.cell, "w-8")}>
+                        <div className={grid.gutter}>
+                          <Checkbox
+                            aria-label="Select all rows on this page"
+                            checked={allSelected}
+                            indeterminate={!allSelected && pageRows.some((r) => selected.has(r.key))}
+                            disabled={!pageRows.length}
+                            onCheckedChange={(checked) => (checked ? setSelected(new Set(pageRows.map((r) => r.key))) : clearSelection())}
+                          />
+                        </div>
+                      </th>
                     )}
-                    <TableHead className={cn("text-muted-foreground w-10 text-right", !canEdit && "pl-4")}>#</TableHead>
+                    <th className={cn(grid.cell, "w-10")}>
+                      <span className="sr-only">Row</span>
+                    </th>
                     {data.columns.map((column, index) => {
                       const Icon = columnTypeInfo[column.type].icon
                       const { text, fallback } = label(column)
                       return (
-                        <TableHead
+                        <th
                           key={column.name}
-                          className={cn("last:pr-4", column.type === "checkbox" ? "w-24" : column.type === "textarea" ? "min-w-64" : "min-w-44")}
+                          scope="col"
+                          className={cn(
+                            grid.cell,
+                            "text-left",
+                            column.type === "checkbox" ? "w-20" : column.type === "textarea" ? "min-w-64" : "min-w-44",
+                          )}
                         >
-                          <div className="flex items-center gap-1.5">
-                            <Icon className="text-muted-foreground size-4 shrink-0" aria-label={columnTypeInfo[column.type].label} />
+                          <div className="flex h-8 items-center gap-1.5 pr-1 pl-2">
+                            <Icon className="text-muted-foreground size-3.5 shrink-0" aria-label={columnTypeInfo[column.type].label} />
                             <span className={cn("truncate", fallback && "text-muted-foreground")}>{text}</span>
                             {otherLanguage && isTextType(column.type) && column.multilanguage === false && (
                               <Badge variant="outline" className="font-normal">
@@ -554,7 +561,7 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
                             {canEdit && (
                               <DropdownMenu>
                                 <DropdownMenuTrigger
-                                  render={<Button variant="ghost" size="icon-sm" className="ml-auto" aria-label={`Actions for column ${text}`} />}
+                                  render={<Button variant="ghost" size="icon-xs" className="ml-auto" aria-label={`Actions for column ${text}`} />}
                                 >
                                   <IconDots />
                                 </DropdownMenuTrigger>
@@ -584,26 +591,26 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
                               </DropdownMenu>
                             )}
                           </div>
-                        </TableHead>
+                        </th>
                       )
                     })}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+                  </tr>
+                </thead>
+                <tbody>
                   {data.rows.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={data.columns.length + (canEdit ? 2 : 1)} className="text-muted-foreground py-6 text-center">
+                    <tr>
+                      <td colSpan={data.columns.length + (canEdit ? 2 : 1)} className="text-muted-foreground border-b py-6 text-center">
                         No rows yet. Add one, or paste cells copied from a spreadsheet into the first cell of a new row.
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   )}
                   {pageRows.map((row, i) => {
                     const rowIndex = start + i
                     return (
-                      <TableRow key={row.key} data-state={selected.has(row.key) ? "selected" : undefined}>
+                      <tr key={row.key} className={cn(selected.has(row.key) && "bg-accent/50")}>
                         {canEdit && (
-                          <TableCell className="pl-4 align-top">
-                            <div className="flex h-9 items-center">
+                          <td className={grid.cell}>
+                            <div className={grid.gutter}>
                               <Checkbox
                                 aria-label={`Select row ${rowIndex + 1}`}
                                 checked={selected.has(row.key)}
@@ -612,35 +619,34 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
                                 }
                               />
                             </div>
-                          </TableCell>
+                          </td>
                         )}
-                        <TableCell className={cn("text-muted-foreground text-right align-top leading-9 tabular-nums", !canEdit && "pl-4")}>
+                        <th scope="row" className={grid.rowNumber}>
                           {rowIndex + 1}
-                        </TableCell>
+                        </th>
                         {data.columns.map((column, columnIndex) => (
-                          <TableCell key={column.name} className="align-top last:pr-4">
-                            <Cell
-                              column={column}
-                              value={row.values[column.name]}
-                              label={`${label(column).text}, row ${rowIndex + 1}`}
-                              language={language}
-                              defaultLanguage={defaultLanguage}
-                              disabled={!canEdit}
-                              error={errors[`rows.${rowIndex}.${column.name}`]}
-                              onChange={(value) => setCell(rowIndex, column, value)}
-                              onText={(text) => setCell(rowIndex, column, cellValue(column, row.values[column.name], text))}
-                              onPaste={(event) => onPaste(event, rowIndex, columnIndex)}
-                            />
-                          </TableCell>
+                          <DataTableCell
+                            key={column.name}
+                            column={column}
+                            value={row.values[column.name]}
+                            label={`${label(column).text}, row ${rowIndex + 1}`}
+                            language={language}
+                            defaultLanguage={defaultLanguage}
+                            disabled={!canEdit}
+                            error={errors[`rows.${rowIndex}.${column.name}`]}
+                            onChange={(value) => setCell(rowIndex, column, value)}
+                            onText={(text) => setCell(rowIndex, column, cellValue(column, row.values[column.name], text))}
+                            onPaste={(event) => onPaste(event, rowIndex, columnIndex)}
+                          />
                         ))}
-                      </TableRow>
+                      </tr>
                     )
                   })}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
             </div>
             {pageCount > 1 && (
-              <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-sm">
+              <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                 <Pagination className="mx-0 w-auto">
                   <PaginationContent>
                     <PaginationItem>
@@ -686,7 +692,7 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
           </>
         )}
         {canEdit && (
-          <CardFooter className="flex-wrap gap-2 border-t py-3">
+          <CardFooter className="flex-wrap gap-2 py-3">
             {data.columns.length > 0 && addRowButton}
             {data.columns.length > 0 && addColumnButton}
             <div className="ml-auto flex gap-2">
@@ -770,8 +776,12 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
   )
 }
 
-/** One cell's control: an input for text, numbers and links, a checkbox for checkboxes */
-function Cell({
+/**
+ * One cell, edited in place as in the sheet: a borderless field fills the cell (a growing
+ * textarea for textarea columns), the focused cell gets an inset ring, a cell with an error a
+ * red one. Checkbox columns hold a centered checkbox.
+ */
+export function DataTableCell({
   column,
   value,
   label,
@@ -796,9 +806,12 @@ function Cell({
 }) {
   if (column.type === "checkbox") {
     return (
-      <div className="flex h-9 items-center" onPaste={onPaste}>
-        <Checkbox aria-label={label} checked={value === true} disabled={disabled} onCheckedChange={(checked) => onChange(checked === true)} />
-      </div>
+      <td className={grid.cell} onPaste={onPaste}>
+        <div className={grid.gutter}>
+          <Checkbox aria-label={label} checked={value === true} disabled={disabled} onCheckedChange={(checked) => onChange(checked === true)} />
+        </div>
+        {error && <p className={grid.error}>{error}</p>}
+      </td>
     )
   }
   const translated = isTranslated(column)
@@ -809,32 +822,35 @@ function Cell({
       : String(value ?? "")
   // An empty translation shows the default language's text as a hint, never copied into it
   const placeholder = translated && language !== defaultLanguage ? textIn(value, defaultLanguage, defaultLanguage) : undefined
+  const field = cn(grid.field, error && grid.invalidField)
   return (
-    <div className="flex flex-col gap-1">
+    <td className={grid.editableCell} onMouseDown={focusCellField}>
       {column.type === "textarea" ? (
-        <Textarea
+        <textarea
+          rows={1}
           value={text}
           aria-label={label}
           aria-invalid={!!error || undefined}
           disabled={disabled}
           placeholder={placeholder}
+          className={cn(field, grid.textarea)}
           onChange={(e) => onText(e.target.value)}
           onPaste={onPaste}
         />
       ) : (
-        <Input
+        <input
           value={text}
           aria-label={label}
           aria-invalid={!!error || undefined}
           disabled={disabled}
           placeholder={placeholder}
           inputMode={column.type === "number" ? "decimal" : column.type === "url" ? "url" : undefined}
-          className={cn(column.type === "number" && "text-right tabular-nums")}
+          className={cn(field, "h-8", column.type === "number" && "text-right tabular-nums")}
           onChange={(e) => onText(e.target.value)}
           onPaste={onPaste}
         />
       )}
-      {error && <p className="text-destructive text-xs">{error}</p>}
-    </div>
+      {error && <p className={grid.error}>{error}</p>}
+    </td>
   )
 }

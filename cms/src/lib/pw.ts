@@ -262,6 +262,8 @@ export type PageWithSchema = {
   /** Who created / last changed the page (logged-in requests) */
   createdBy?: UserRef | null
   modifiedBy?: UserRef | null
+  /** Pages under it, any status (JsonApi) */
+  numChildren?: number
   access: PageAccess
   fields: Record<string, unknown>
   schema: FieldSet

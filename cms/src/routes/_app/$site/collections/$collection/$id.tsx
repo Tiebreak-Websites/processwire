@@ -4,9 +4,11 @@ import { useState } from "react"
 import { z } from "zod"
 
 import { publicApi } from "@/components/api-links"
+import { DeleteCard } from "@/components/delete-card"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageEditor } from "@/components/page-editor"
 import { PageHeader } from "@/components/page-header"
+import { Card, CardContent } from "@/components/ui/card"
 import { EditLayout, PageSidebar } from "@/components/page-sidebar"
 import { collectionKeys } from "@/features/collections/api"
 import { ItemNameForm } from "@/features/collections/item-name-form"
@@ -34,19 +36,31 @@ function EditItem() {
   return (
     <>
       <PageHeader title={page.title} description={collection.title} language page={page} />
-      <EditLayout
-        sidebar={
-          <PageSidebar
-            page={page}
-            templateLabel={template?.label || page.template}
-            noun="item"
-            invalidates={[collectionKeys.all]}
-            onDelete={() => setDeleting(true)}
-            settings={<ItemNameForm item={page} />}
-          />
-        }
-      >
-        <PageEditor key={page.id} page={page} languages={website.languages} copyLanguage title={page.title} invalidates={[collectionKeys.all]} />
+      <EditLayout sidebar={<PageSidebar page={page} templateLabel={template?.label || page.template} invalidates={[collectionKeys.all]} />}>
+        <PageEditor
+          key={page.id}
+          page={page}
+          languages={website.languages}
+          copyLanguage
+          title={page.title}
+          invalidates={[collectionKeys.all]}
+          extraTabs={[
+            {
+              value: "_settings",
+              label: "Settings",
+              content: (
+                <>
+                  <Card>
+                    <CardContent>
+                      <ItemNameForm item={page} />
+                    </CardContent>
+                  </Card>
+                  {page.access.delete && <DeleteCard noun="item" onDelete={() => setDeleting(true)} />}
+                </>
+              ),
+            },
+          ]}
+        />
       </EditLayout>
       <DeletePageDialog
         page={deleting ? page : null}

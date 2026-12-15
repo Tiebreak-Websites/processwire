@@ -1,14 +1,13 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from "react"
-import { createPortal } from "react-dom"
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
 import { useBlocker } from "@tanstack/react-router"
+import { createPortal } from "react-dom"
 import { z } from "zod"
 
 import { FieldList, emptyValue, isEditable, isEmptyValue, isVisible, ordered, splitTabs, toWriteValue, withCreateAccess } from "@/components/fields"
 import { useEditActionsTarget } from "@/components/edit-actions"
 import { CopyLanguageButton } from "@/components/copy-language-button"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
@@ -24,6 +23,7 @@ import {
   languagesQueryOptions,
   pw,
   pwKeys,
+  type FieldDescriptor,
   type FieldSet,
   type Language,
   type PageTarget,
@@ -73,6 +73,12 @@ export type PageEditorProps = {
    * the page. Restoring one reloads the form.
    */
   revisions?: boolean
+  /**
+   * Edit, `page` variant: tabs of their own after the template's (before Revisions), e.g. a
+   * page's Settings. Each has its own form and save: they're outside the editor's form. A
+   * template without tabs gets a Content tab for its fields.
+   */
+  extraTabs?: { value: string; label: string; content: ReactNode }[]
 }
 
 /** Value of the Revisions tab (template tabs are field names, which never start with "_r") */
@@ -107,6 +113,7 @@ export function PageEditor({
   exclude,
   copyLanguage,
   revisions,
+  extraTabs = [],
 }: PageEditorProps) {
   if (!page === !create) throw new Error("PageEditor needs either `page` (edit) or `create` (new page)")
 
@@ -165,13 +172,27 @@ export function PageEditor({
   }
 
   // Top-level tabs above the fields; inside dialogs (`plain`) they stay in the form
-  const layout = useMemo(() => (variant === "page" ? splitTabs(set) : { rest: set, tabs: [] }), [set, variant])
+  const hasExtraTabs = variant === "page" && extraTabs.length > 0
+  const layout = useMemo(() => {
+    if (variant !== "page") return { rest: set, tabs: [] }
+    const split = splitTabs(set)
+    // Extra tabs need the fields in a tab of their own
+    if (hasExtraTabs && !split.tabs.length && split.rest.order.length) {
+      const content: FieldDescriptor = { name: "_content", kind: "tabOpen", type: "FieldtypeFieldsetTabOpen", label: "Content" }
+      return { rest: { order: [], fields: set.fields }, tabs: [{ field: content, set: split.rest }] }
+    }
+    return split
+  }, [set, variant, hasExtraTabs])
   const formId = useId()
-  const actionsTarget = useEditActionsTarget()
   const [tab, setTab] = useState<string | null>(null)
   const revisionsTab = !!(revisions && page && page.access.edit && layout.tabs.length)
   const activeTab =
-    tab && (layout.tabs.some((t) => t.field.name === tab) || (revisionsTab && tab === REVISIONS_TAB)) ? tab : (layout.tabs[0]?.field.name ?? "")
+    tab &&
+    (layout.tabs.some((t) => t.field.name === tab) ||
+      (revisionsTab && tab === REVISIONS_TAB) ||
+      (hasExtraTabs && extraTabs.some((t) => t.value === tab)))
+      ? tab
+      : (layout.tabs[0]?.field.name ?? "")
   const tabOf = (errorKey: string) => layout.tabs.find((t) => t.set.order.includes(errorKey.split(".")[0]))
 
   const fieldLabels = useMemo(() => Object.fromEntries(ordered(set).map((f) => [f.name, f.label || f.name])), [set])
@@ -318,7 +339,7 @@ export function PageEditor({
         )
       )}
       {canSave && (
-        // Through `form`: in the sidebar's card the button is outside the form element
+        // Through `form`: in the sidebar or the bottom bar the button is outside the form element
         <Button type="submit" form={formId} disabled={save.isPending || (!isCreate && !dirty)}>
           {save.isPending && <Spinner data-icon="inline-start" />}
           {submitLabel ?? (isCreate ? `Add ${title.toLowerCase()}` : "Save changes")}
@@ -327,15 +348,24 @@ export function PageEditor({
     </>
   )
 
-  // With a sidebar (EditLayout), large screens show the actions as its first card
-  const sidebarActions = variant === "page" && actionsTarget
-  const actionBar = <ActionBar className={sidebarActions ? "lg:hidden" : undefined}>{actions}</ActionBar>
+  // `page`: the actions are at the bottom of an EditLayout's sidebar (else in the bottom bar),
+  // only on the fields' tabs (Settings and Revisions have their own)
+  const tabbed = variant === "page" && layout.tabs.length > 0
+  // In an EditLayout: again at the bottom of the sidebar, Save above Discard, full width
+  const sidebarActions = useEditActionsTarget()
+  const onFieldTab = !tabbed || layout.tabs.some((t) => t.field.name === activeTab)
+  // On an extra tab the fields' form stays mounted (unsaved values survive) but takes no room:
+  // empty, it would still add the tabs' gap
+  const onExtraTab = hasExtraTabs && extraTabs.some((t) => t.value === activeTab)
 
-  return (
+  // The fields' form; the tab list, extra tabs and actions are outside it (actions submit it
+  // through `form`), so extra tabs can hold forms of their own
+  const form = (
     <form
       id={formId}
       noValidate
       aria-label={title}
+      hidden={onExtraTab}
       onSubmit={(event) => {
         event.preventDefault()
         save.mutate()
@@ -347,7 +377,13 @@ export function PageEditor({
         }
       }}
     >
-      {variant === "page" && layout.tabs.length ? (
+      {body}
+    </form>
+  )
+
+  return (
+    <>
+      {tabbed ? (
         <Tabs value={activeTab} onValueChange={(v) => setTab(String(v))} className="gap-6">
           <TabsList className="max-w-full justify-start overflow-x-auto">
             {layout.tabs.map((t) => {
@@ -359,36 +395,67 @@ export function PageEditor({
                 </TabsTrigger>
               )
             })}
+            {hasExtraTabs &&
+              extraTabs.map((t) => (
+                <TabsTrigger key={t.value} value={t.value}>
+                  {t.label}
+                </TabsTrigger>
+              ))}
             {revisionsTab && <TabsTrigger value={REVISIONS_TAB}>Revisions</TabsTrigger>}
           </TabsList>
-          {body}
-          {actionBar}
+          {form}
+          {hasExtraTabs &&
+            extraTabs.map((t) => (
+              <TabsContent key={t.value} value={t.value} className="flex flex-col gap-6">
+                {t.content}
+              </TabsContent>
+            ))}
+          {!sidebarActions && onFieldTab && <ActionBar>{actions}</ActionBar>}
         </Tabs>
       ) : variant === "page" ? (
         <div className="flex flex-col gap-6">
-          {body}
-          {actionBar}
+          {form}
+          {!sidebarActions && <ActionBar>{actions}</ActionBar>}
         </div>
       ) : (
         <div className="flex flex-col gap-6">
-          {body}
+          {form}
           <div className="flex justify-end gap-2">{actions}</div>
         </div>
       )}
       {canCopy && <CopyLanguageButton onCopy={copyFrom} />}
-      {sidebarActions &&
+      {variant === "page" &&
+        onFieldTab &&
+        sidebarActions &&
         createPortal(
-          <Card size="sm">
-            <CardContent className="flex flex-col gap-3">
-              <p className="text-muted-foreground text-xs" aria-live="polite">
-                {isCreate ? "Not saved yet" : dirty ? "Unsaved changes" : "All changes saved"}
-              </p>
-              <div className="flex flex-wrap justify-end gap-2 [&>button]:flex-1">{actions}</div>
-            </CardContent>
-          </Card>,
-          actionsTarget,
+          <>
+            <p className="text-muted-foreground text-xs" aria-live="polite">
+              {isCreate ? "Not saved yet" : dirty ? "Unsaved changes" : "All changes saved"}
+            </p>
+            {canSave && (
+              <Button type="submit" form={formId} className="w-full" disabled={save.isPending || (!isCreate && !dirty)}>
+                {save.isPending && <Spinner data-icon="inline-start" />}
+                {submitLabel ?? (isCreate ? `Add ${title.toLowerCase()}` : "Save changes")}
+              </Button>
+            )}
+            {!isCreate && !onCancel && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={!dirty || save.isPending}
+                onClick={() => {
+                  setValues(baseline)
+                  setErrors({})
+                }}
+              >
+                Discard changes
+              </Button>
+            )}
+          </>,
+          sidebarActions,
         )}
-    </form>
+    </>
   )
 }
 

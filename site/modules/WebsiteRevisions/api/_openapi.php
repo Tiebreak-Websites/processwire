@@ -9,11 +9,12 @@ $revision = ['id' => 'integer', 'page' => 'integer', 'created' => 'string', 'cre
 $message = ['message' => 'string'];
 return [
 	'[page]' => [
-		'get' => ['auth' => true, 'responses' => [200 => ['items' => 'array', 'keep' => 'integer'], 403 => $message, 404 => $message]],
+		'get' => ['auth' => true, 'responses' => [200 => ['items' => 'array', 'keep' => 'integer', 'canDelete' => 'boolean'], 403 => $message, 404 => $message]],
 		'pathParameters' => ['page' => 'integer'],
 	],
 	'[page]/[revision]' => [
 		'get' => ['auth' => true, 'responses' => [200 => $revision + ['values' => 'object'], 403 => $message, 404 => $message]],
+		'delete' => ['auth' => true, 'responses' => [200 => ['deleted' => 'boolean'], 403 => $message, 404 => $message]],
 		'pathParameters' => ['page' => 'integer', 'revision' => 'integer'],
 	],
 	'[page]/[revision]/compare' => [

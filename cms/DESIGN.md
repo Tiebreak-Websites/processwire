@@ -102,6 +102,12 @@ The page editor does this with `FieldList grouped` (`components/fields/field-lis
   Revisions), as the ProcessWire page editor: the revisions as a list (when, who, what
   changed, Current badge) with Restore… for the others: a wide dialog comparing the content
   now with the revision's (Now | This revision, blocks with a status badge), then Restore.
+  Superusers also get a Delete icon button on each revision (destructive, asks first).
+- A page's **Settings** (name, parent, template) are a tab after the template's tabs, before
+  Revisions (Content | SEO | Settings | Revisions): a card with its own Save settings, not a
+  card in the sidebar, then Delete (see "Actions and feedback"). Collection items
+  (Content | Settings) and documents (Content | SEO | Settings | Revisions) do the same with
+  Name (slug).
 - Tabs inside a form (ProcessWire tabs in a dialog or field group) stay in the form.
 - Several things of one kind on one screen get a tab each above it, with its own URL: the
   Menus screen (one sidebar item under Pages) has a tab per menu.
@@ -239,14 +245,19 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 - A screen's form actions (Discard changes, Save) are in the sticky `ActionBar` at the bottom
   (`components/page-editor`); Ctrl/Cmd+S saves.
-- Edit screens with a sidebar (a page, a collection item: `EditLayout`) have them in the
-  sidebar's **first card**, above Status, with a line saying whether there are unsaved changes.
-  The card isn't sticky on its own. On small screens the sidebar is below the form,
-  so they stay in the bottom bar there.
+- Edit screens with a sidebar (`EditLayout`: pages, documents, collection items) have them at
+  the **bottom of the sidebar** (it stays in view while scrolling): a line saying whether there
+  are unsaved changes, then Save above Discard, full width. Only on the fields' tabs: Settings
+  and Revisions have their own. Not in the top bar, not under the fields. Screens without a
+  sidebar (new item, website settings) keep the bottom bar.
 - A data table has them in its grid card's footer, opposite Add row and Add column.
-- Actions on the edited thing itself (Delete page, Delete item) are in the top bar on the
-  right (`HeaderActions`), as a ghost button in the destructive color; the label hides on
-  small screens (it keeps an `aria-label`). Deleting asks first.
+- Deleting the edited thing (pages, documents, collection items) is at the **bottom of its
+  Settings tab** (`DeleteCard`): an outlined `Item` (trash icon, "Delete page", what deleting
+  does in muted text: to the trash, with N pages under it; off the website and the API; a
+  superuser can restore it) with a small **Delete page…** (`destructive`) on the right, which
+  asks first (`DeletePageDialog`). Only the button is red. Not in the
+  sidebar or the top bar: out of the way so nothing is deleted by accident. The home page shows
+  why it can't be deleted instead of the button.
 - Leaving with unsaved changes asks first.
 - Results are toasts (`components/ui/toast`); Core's field errors show on their fields.
   Default is white. `primary`, `success`, `warning` and `danger` (`error` is the same) are a
@@ -310,7 +321,7 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   Page controls sit on the left and the row count on the right. **New document** in the
   header.
 - **A document** is edited like a collection item: the document template's form (Content |
-  SEO tabs: title, summary, rich text, PDF), status, details and Name (slug) in the sidebar.
+  SEO tabs: title, summary, rich text, PDF), status and details in the sidebar, Name (slug) and Delete in a Settings tab.
 - **A PDF per language:** the PDF field follows the language switch (its language alternate
   field, `pdf_es`, in Spanish, labelled "PDF version (Spanish)"); while it's empty a hint names
   the default language's file the website uses. Generic: any `{field}_{language}` alternate
@@ -352,8 +363,13 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   menu: Edit column / Edit label, Move left / right, Remove column). Rows have no menu of their
   own: what is done to rows is a bulk action. Add row adds one at the end. Ctrl/Cmd+S saves
   the grid.
-- Cells follow the column type: an input (text, number, link), a growing textarea (textarea),
-  a checkbox (checkbox).
+- The grid looks like the sheet and costs' (`components/grid.ts`): a plain table with 1px
+  borders and no padding between cells, the header row (type icon, label, column menu) on a light
+  primary background, white gutters. Column widths follow the type (checkbox narrow, textarea
+  wide), not equal widths. **Cells are edited in place**: a borderless input (text, number, link;
+  numbers right-aligned) or growing textarea (textarea) fills the cell, the focused cell gets an
+  inset ring, a cell with an error a red one with its message under it; checkbox cells hold a
+  centered checkbox. A click anywhere in a cell edits it.
 - The settings menu also has the table's **Publish / Unpublish** and **Hide / Unhide** (saved
   right away) and **Delete table** (destructive, last). Unpublished / Hidden badges show next
   to the title. Nothing of the table's is in the top bar.

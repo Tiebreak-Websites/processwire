@@ -10,10 +10,11 @@ require_once __DIR__ . '/WebsiteRevisionsCompare.php';
  * files and images are never part of a revision (anywhere: page, SEO group, blocks), so a
  * restore leaves them as they are.
  *
- *   WebsiteRevisions.module.php   all(), revision(), compare(), capture(), restore(), deleteFor()
+ *   WebsiteRevisions.module.php   all(), revision(), compare(), capture(), restore(), delete(),
+ *                                 deleteFor()
  *   WebsiteRevisionsCompare.php   the differences between now and a revision, as text
  *   hooks/                        capture after saves, delete with the page, the admin's
- *                                 Revisions tab, its comparison screen and restore
+ *                                 Revisions tab, its comparison screen, restore and delete
  *   api/                          /api/website-revisions/… (the CMS app's Revisions tab)
  *   abilities/                    website-revisions/list, compare, restore (MCP tools)
  *
@@ -30,7 +31,8 @@ require_once __DIR__ . '/WebsiteRevisionsCompare.php';
  *   options that no longer exist, pages no longer there and fields the user may not edit
  *   are left out (warnings); blocks deleted since come back as new blocks, without images.
  *   Blocks added since are removed. The restored content becomes the newest revision.
- * - Who: users who may edit the page see its revisions and may restore them.
+ * - Who: users who may edit the page see its revisions and may restore them. Superusers may
+ *   also delete single revisions.
  *
  * Copyright 2026 by Ivan Milincic
  *
@@ -92,6 +94,13 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 	 */
 	public function canEdit(Page $page): bool {
 		return $this->isRevisioned($page) && $page->editable();
+	}
+
+	/**
+	 * May the current user delete single revisions of the page? Superusers who may edit it
+	 */
+	public function canDelete(Page $page): bool {
+		return $this->canEdit($page) && $this->wire()->user->isSuperuser();
 	}
 
 	/**
@@ -247,6 +256,27 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 			$this->wire()->log->save('website-revisions', "Restored page $page->id ($page->path) to revision $id");
 		}
 		return ['revision' => $id, 'current' => $current, 'warnings' => array_values(array_unique($warnings))];
+	}
+
+	/**
+	 * Delete one revision of a page (superusers)
+	 *
+	 * Any revision, the current one too: the page's content doesn't change, and the next save
+	 * or restore takes a revision of it again.
+	 *
+	 * @throws Wire404Exception Unknown revision
+	 * @throws WirePermissionException Not a superuser who may edit the page
+	 *
+	 */
+	public function delete(Page $page, int $id): void {
+		if(!$this->canDelete($page)) throw new WirePermissionException('Only superusers may delete revisions');
+		$this->row($page, $id);
+		$table = self::table;
+		$query = $this->wire()->database->prepare("DELETE FROM `$table` WHERE id=:id AND pages_id=:page");
+		$query->bindValue(':id', $id, \PDO::PARAM_INT);
+		$query->bindValue(':page', $page->id, \PDO::PARAM_INT);
+		$query->execute();
+		$this->wire()->log->save('website-revisions', "Deleted revision $id of page $page->id ($page->path)");
 	}
 
 	/**

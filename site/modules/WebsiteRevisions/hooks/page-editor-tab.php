@@ -8,7 +8,7 @@ namespace ProcessWire;
  * A "Revisions" tab in the page editor of pages with revisions, after the template's tabs
  * (Content, SEO): the page's revisions, newest first, with when, who and what changed. The
  * same list as the CMS app's Revisions tab. "Compare and restore…" opens the comparison
- * (compare-in-admin.php), which restores.
+ * (compare-in-admin.php), which restores. Superusers also get Delete (delete-from-admin.php).
  */
 
 return [
@@ -36,6 +36,8 @@ return [
 			$table->setSortable(false);
 			$table->headerRow([__('Saved'), __('By'), __('Changes'), '']);
 			$compareUrl = $page->editUrl() . '&revision_compare=';
+			$canDelete = $revisions->canDelete($page);
+			$confirm = $e(json_encode(__('Delete this revision? This cannot be undone. Unsaved changes in the editor are lost.')));
 			foreach ($items as $item) {
 				$when = $e(wireDate('j M Y H:i', strtotime($item['created']))) . ' <span class="detail">' . $e(wireRelativeTimeStr($item['created'])) . '</span>';
 				$changes = $item['changes'] === null
@@ -46,6 +48,12 @@ return [
 					? '<span class="detail">' . $e(__('Current')) . '</span>'
 					: '<a class="ui-button ui-state-default ui-priority-secondary" href="' . $e($compareUrl . $item['id']) . '">'
 						. '<span class="ui-button-text"><i class="fa fa-columns"></i> ' . $e(__('Compare and restore…')) . '</span></a>';
+				// Posts the editor's form (with its CSRF token): delete-from-admin.php handles it before a save
+				if ($canDelete) {
+					$action .= ' <button type="submit" name="_revision_delete" value="' . $item['id'] . '" formnovalidate'
+						. ' class="ui-button ui-state-default ui-priority-secondary" onclick="return confirm(' . $confirm . ')">'
+						. '<span class="ui-button-text"><i class="fa fa-trash"></i> ' . $e(__('Delete')) . '</span></button>';
+				}
 				$table->row([$when, $e((string) $item['createdBy']), $changes, $action]);
 			}
 			$html = $table->render();

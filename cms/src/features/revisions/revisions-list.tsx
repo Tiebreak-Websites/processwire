@@ -1,8 +1,18 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { IconAlertTriangle, IconHistory, IconRestore } from "@tabler/icons-react"
+import { IconAlertTriangle, IconHistory, IconRestore, IconTrash } from "@tabler/icons-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -11,7 +21,15 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
-import { compareRevisionQueryOptions, restoreRevision, revisionsQueryOptions, type CompareRow, type Revision } from "@/features/revisions/api"
+import {
+  compareRevisionQueryOptions,
+  deleteRevision,
+  restoreRevision,
+  revisionKeys,
+  revisionsQueryOptions,
+  type CompareRow,
+  type Revision,
+} from "@/features/revisions/api"
 import { ApiError } from "@/lib/api"
 import { formatDateTime } from "@/lib/format"
 import { pwKeys } from "@/lib/pw"
@@ -21,12 +39,23 @@ const errorText = (error: unknown) => (error instanceof ApiError ? Object.values
 /**
  * The Revisions tab of a page or document (PageEditor `revisions`): its revisions, newest
  * first, with who saved them and what changed, and Restore… for each but the current one,
- * which compares it with the content now first. As the Revisions tab of the ProcessWire page
- * editor.
+ * which compares it with the content now first; superusers also get Delete (asks first). As
+ * the Revisions tab of the ProcessWire page editor.
  */
 export function RevisionsList({ pageId, labels, dirty }: { pageId: number; labels: Record<string, string>; dirty: boolean }) {
   const { data, isPending, isError, error } = useQuery(revisionsQueryOptions(pageId))
   const [restoring, setRestoring] = useState<Revision | null>(null)
+  const [deleting, setDeleting] = useState<Revision | null>(null)
+  const queryClient = useQueryClient()
+  const remove = useMutation({
+    mutationFn: (id: number) => deleteRevision(pageId, id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: revisionKeys.list(pageId) })
+      toast.add({ title: "Revision deleted", type: "success" })
+      setDeleting(null)
+    },
+    onError: (error) => toast.add({ title: "Couldn't delete the revision", description: errorText(error), type: "error" }),
+  })
 
   if (isPending) {
     return (
@@ -67,6 +96,18 @@ export function RevisionsList({ pageId, labels, dirty }: { pageId: number; label
                   Restore…
                 </Button>
               )}
+              {data.canDelete && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="text-destructive hover:text-destructive"
+                  aria-label={`Delete the revision of ${formatDateTime(revision.created)}`}
+                  onClick={() => setDeleting(revision)}
+                >
+                  <IconTrash />
+                </Button>
+              )}
             </li>
           ))}
         </ul>
@@ -86,6 +127,23 @@ export function RevisionsList({ pageId, labels, dirty }: { pageId: number; label
         they are.
       </p>
       <RestoreRevisionDialog pageId={pageId} revision={restoring} dirty={dirty} onClose={() => setRestoring(null)} />
+      <AlertDialog open={!!deleting} onOpenChange={(open) => !open && !remove.isPending && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this revision?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The revision of {deleting ? formatDateTime(deleting.created) : ""} can't be restored after this. The content doesn't change.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" disabled={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>
+              {remove.isPending && <Spinner data-icon="inline-start" />}
+              Delete revision
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
