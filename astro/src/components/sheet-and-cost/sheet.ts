@@ -81,8 +81,10 @@ export function renderSheet(tables: SheetTable[], options: SheetOptions): string
         })
         .join("");
 
+      // relative: the scroll box contains the rows' sr-only text (position: absolute); without it,
+      // those spans are placed on the page and stretch it to the whole table's height
       return `<div role="tabpanel" id="${id}-panel-${i}" aria-labelledby="${id}-tab-${i}" tabindex="0" ${i === 0 ? "" : "hidden"}
-          class="max-h-[32rem] overflow-auto border border-border">
+          class="relative max-h-[32rem] overflow-auto border border-border">
           <table class="w-full min-w-[40rem] border-collapse text-sm text-muted-foreground">
             <thead class="sticky top-0 z-[1] bg-background">
               <tr>${head
