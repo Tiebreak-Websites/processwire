@@ -102,7 +102,6 @@ that component's `<script>` the same way.
 | `table/` | Table | — |
 | `tabs/` | Tabs | tabs |
 | `textarea/` | Textarea | — |
-| `theme-switcher/` | ThemeScript, ThemeSwitcher | runtime |
 | `toast/` | Toast, Toaster | toast |
 | `toggle/` | Toggle | — |
 | `toggle-group/` | ToggleGroup | — |

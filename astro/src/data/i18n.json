@@ -22,8 +22,6 @@
     "next_slide": "Next slide",
     "slides": "Slides",
     "notifications": "Notifications",
-    "switch_to_dark": "Switch to dark mode",
-    "switch_to_light": "Switch to light mode",
     "code": "Code",
     "copy_code": "Copy code",
     "wrap_lines": "Wrap lines",
@@ -39,7 +37,11 @@
     "skip": "Skip",
     "answer_required": "Choose an answer before continuing.",
     "question_progress": "Question progress",
-    "activity": "Activity"
+    "activity": "Activity",
+    "sheet_and_costs": "Product Sheet & Costs",
+    "no_sheet_and_costs": "No product sheet yet.",
+    "details": "details",
+    "sheet_and_costs_unavailable": "The product sheet couldn't be loaded. Please try again later."
   },
   "es": {
     "title": "Spanish",
@@ -64,8 +66,6 @@
     "next_slide": "Diapositiva siguiente",
     "slides": "Diapositivas",
     "notifications": "Notificaciones",
-    "switch_to_dark": "Cambiar al modo oscuro",
-    "switch_to_light": "Cambiar al modo claro",
     "code": "Código",
     "copy_code": "Copiar código",
     "wrap_lines": "Ajustar líneas",
@@ -81,6 +81,10 @@
     "skip": "Omitir",
     "answer_required": "Elige una respuesta para continuar.",
     "question_progress": "Progreso de las preguntas",
-    "activity": "Actividad"
+    "activity": "Actividad",
+    "sheet_and_costs": "Hoja de producto y costes",
+    "no_sheet_and_costs": "Todavía no hay hoja de producto.",
+    "details": "detalles",
+    "sheet_and_costs_unavailable": "No se ha podido cargar la hoja de producto. Inténtalo de nuevo más tarde."
   }
 }

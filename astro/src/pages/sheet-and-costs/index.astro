@@ -1,0 +1,25 @@
+---
+/**
+ * The product sheet and costs (/sheet-and-costs/): one tab per table of the CMS's Sheet and
+ * costs, live (LiveTable: read from the CMS in the browser on every visit, so changes show
+ * without a new build). Markup is internal, so hidden as on the old site. For tables of the
+ * build instead (no JavaScript needed), use Table with the same options. Rename the folder for
+ * another URL (and the menu item's address in the CMS).
+ */
+import Layout from "@src/layouts/Layout.astro";
+import Container from "@src/components/ui/Container.astro";
+import LiveTable from "@src/components/sheet-and-cost/LiveTable.astro";
+import { getLang, i18n } from "@src/api/utility/util.js";
+
+const lang = getLang(Astro);
+const title = i18n("sheet_and_costs", lang);
+---
+
+<Layout title={title}>
+  <section class="py-12 md:py-24">
+    <Container class="space-y-10">
+      <h1 class="text-3xl font-bold md:text-5xl">{title}</h1>
+      <LiveTable hide={["markup"]} />
+    </Container>
+  </section>
+</Layout>

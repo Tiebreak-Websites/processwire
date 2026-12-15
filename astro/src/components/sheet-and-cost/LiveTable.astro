@@ -1,0 +1,58 @@
+---
+/**
+ * Sheet and costs, live: fetched from the CMS in the browser on every page view, so a change in
+ * the CMS shows without a new build. Same look and options as Table.astro (./sheet.ts). Shows
+ * "Loading" until the data is there, "No product sheet yet" when there are no tables (or none
+ * in this language), a message when the CMS can't be reached; without JavaScript, nothing.
+ * Always reads the CMS (also with CONTENT_SOURCE=local), in the page's language; PW_ENV=dev
+ * adds ?env=dev (hidden tables). The starter's /sheet-and-costs/ page uses it.
+ *
+ * <LiveTable />
+ * <LiveTable main={4} hide={["markup"]} />
+ *
+ * The public website API allows any origin (WebsiteApi::allowAnyOrigin() in the CMS).
+ */
+import { apiLang, getApiUrl } from "@src/api/pw/processwire";
+import { getLang, i18n } from "@src/api/utility/util";
+
+const { main, hide, id = "live-sheet", class: className } = Astro.props;
+const lang = getLang(Astro);
+const url = new URL("sheet-and-costs/", getApiUrl(Astro).replace(/\/?$/, "/"));
+url.searchParams.set("lang", apiLang(lang));
+if (import.meta.env.PW_ENV === "dev") url.searchParams.set("env", "dev");
+const options = { id, main, hide, labels: { tabs: i18n("sheet_and_costs", lang), details: i18n("details", lang) } };
+---
+
+<div class:list={["sheet-and-cost-live", className]} data-src={url.href} data-options={JSON.stringify(options)} aria-busy="true">
+  <p class="py-8 text-center text-muted-foreground" data-status>{i18n("loading", lang)}…</p>
+  <p class="py-8 text-center text-muted-foreground" data-empty hidden>{i18n("no_sheet_and_costs", lang)}</p>
+  <p class="py-8 text-center text-muted-foreground" data-error hidden>{i18n("sheet_and_costs_unavailable", lang)}</p>
+</div>
+
+<script>
+  import { initSheet, renderSheet, usableTables, type SheetOptions } from "./sheet";
+
+  for (const root of document.querySelectorAll<HTMLElement>(".sheet-and-cost-live")) {
+    const status = root.querySelector<HTMLElement>("[data-status]");
+    const error = root.querySelector<HTMLElement>("[data-error]");
+    const empty = root.querySelector<HTMLElement>("[data-empty]");
+    const options: SheetOptions = JSON.parse(root.dataset.options ?? "{}");
+    fetch(root.dataset.src!, { headers: { Accept: "application/json" } })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((data) => {
+        const tables = usableTables(data?.items);
+        status?.remove();
+        if (!tables.length) {
+          if (empty) empty.hidden = false;
+          return;
+        }
+        root.insertAdjacentHTML("beforeend", renderSheet(tables, options));
+        initSheet(root);
+      })
+      .catch(() => {
+        status?.remove();
+        if (error) error.hidden = false;
+      })
+      .finally(() => root.removeAttribute("aria-busy"));
+  }
+</script>

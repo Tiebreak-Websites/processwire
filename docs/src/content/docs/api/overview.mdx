@@ -35,7 +35,7 @@ The **Auth** module checks every request to JsonApi and ApiRouter before it runs
 | **Personal API key** | `Authorization: Bearer pwk_…`: acts as that user, no session, no CSRF. Generated per user in the admin (Access → Users → API key), shown once |
 | **OAuth token** | `Authorization: Bearer pwo_…`: only for the MCP server ([Connecting AI apps](/access/connectors/)) |
 | **Require login** | Per API: JsonApi needs a login, ApiRouter doesn't (endpoints check it themselves). **Public paths** never need one: the website API is listed there |
-| **CORS** | Allowed origins, methods and headers, and credentials, in the module settings |
+| **CORS** | Allowed origins, methods and headers, and credentials, in the module settings. The public website API (`/api/{website}/`) is readable from any origin, without credentials |
 
 `GET /api/auth/me/` returns the current user with their roles, permissions, and template and
 field access.

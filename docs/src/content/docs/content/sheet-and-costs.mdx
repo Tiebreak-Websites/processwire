@@ -57,14 +57,31 @@ website that doesn't need them turns them off
   changes its name: change the front end too.
 - Values are text, spaces and line breaks at the ends removed; line breaks inside a cell stay.
 
+## On the website
+
+The starter shows it at `/sheet-and-costs/` (main menu: Features → Sheet and Costs) with one
+of two components from `src/components/sheet-and-cost/`, both laid out like the old WordPress
+page: tab buttons, the selected table below, the first six columns in each row and the others
+behind the row's info button.
+
+| Component | Data |
+|---|---|
+| `LiveTable.astro` | **The default:** read from the CMS in the browser on every visit, so changes show at once |
+| `Table.astro` | Read at build time: no JavaScript needed; changes show after the next build |
+
 ```astro
 ---
-import { getSheetAndCosts } from "@src/api/pw/sheet-and-costs";
-const tables = await getSheetAndCosts(Astro);   // the tabs, in order, each in full
+import Table from "@src/components/sheet-and-cost/Table.astro";
+import LiveTable from "@src/components/sheet-and-cost/LiveTable.astro";
 ---
+<Table main={6} hide={["markup"]} />
+<LiveTable main={6} hide={["markup"]} />
 ```
 
-The starter's `astro-sheet-and-costs` skill shows tabs and rows with expandable details.
+`main` is how many columns (or which, by name) are in the row; `hide` lists columns never
+shown. The public website API can be read from any website's browser (CORS), so `LiveTable`
+needs no setup. The data alone: `getSheetAndCosts(Astro)`. Details: the starter's
+`astro-sheet-and-costs` skill.
 Local content: `src/content/sheet-and-costs/{lang}/{name}.json`, with `npm run sync` and
 `npm run sync-up` ([Local content and sync](/astro/local-content/)).
 

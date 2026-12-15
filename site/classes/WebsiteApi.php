@@ -59,6 +59,7 @@ class WebsiteApi extends Wire {
 	 *
 	 */
 	public static function forRequest(string $name): WebsiteApi {
+		self::allowAnyOrigin();
 		$wire = wire();
 		$name = $wire->sanitizer->pageName($name);
 		$website = $name !== '' ? $wire->pages->get("parent=1, template=website, name=$name") : null;
@@ -68,6 +69,21 @@ class WebsiteApi extends Wire {
 		$api = $wire->wire(new WebsiteApi($website));
 		$api->applyLanguage();
 		return $api;
+	}
+
+	/**
+	 * Let browsers on any website read the response (Access-Control-Allow-Origin: *): the public
+	 * website API is read-only public content without cookies, so front ends may fetch it live
+	 * in the browser (the Astro starter's LiveTable). Not when Auth's CORS settings (Allowed
+	 * Origins) already allowed the request's origin. Simple GETs need no preflight; development
+	 * mode in the browser is ?env=dev (the Env header would need one).
+	 */
+	protected static function allowAnyOrigin(): void {
+		if(headers_sent()) return;
+		foreach(headers_list() as $header) {
+			if(stripos($header, 'Access-Control-Allow-Origin:') === 0) return;
+		}
+		header('Access-Control-Allow-Origin: *');
 	}
 
 	public function website(): WebsitePage {

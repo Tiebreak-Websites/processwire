@@ -4,8 +4,7 @@
  * Style with Tailwind classes in the markup; components in src/components/basecoatui/.
  *
  * Theme: shadcn/ui tokens (--background, --primary, --muted-foreground…) below. Each is a
- * Tailwind color too: --primary → bg-primary, text-primary… A token set in :root must also
- * be set in .dark (same specificity: the later rule wins).
+ * Tailwind color too: --primary → bg-primary, text-primary… Light only: no dark mode.
  * Breakpoint md (48rem): header menu goes inline.
  */
 @import "tailwindcss";
@@ -37,21 +36,6 @@
   --primary: #2550d9;
   --primary-foreground: #ffffff;
   --ring: #2550d9;
-}
-
-/* Dark mode: html.dark (Theme Switcher). Basecoat's dark values for the tokens not set here. */
-.dark {
-  color-scheme: dark;
-
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --primary: #7b9bff;
-  --primary-foreground: #0b1a4a;
-  --ring: #7b9bff;
 }
 
 @layer base {

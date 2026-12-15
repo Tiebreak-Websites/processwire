@@ -1,0 +1,29 @@
+---
+/**
+ * Sheet and costs, rendered at build time (static): one tab per table of the CMS's Sheet and
+ * costs, the selected table below; a row's other columns open with its info button. The data
+ * is the one of the last build: use LiveTable.astro for values that change between builds.
+ *
+ * <Table />                                 all tables, the first 6 columns in the row
+ * <Table main={4} hide={["markup"]} />      4 columns in the row, never show Markup
+ * <Table main={["instrument_symbol", "spread_retail_clients"]} />
+ * <Table tables={tables} />                 tables you fetched (getSheetAndCosts)
+ *
+ * Markup and behaviour: ./sheet.ts (shared with LiveTable).
+ */
+import { getSheetAndCosts } from "@src/api/pw/sheet-and-costs";
+import { getLang, i18n } from "@src/api/utility/util";
+import { renderSheet } from "./sheet";
+
+const { tables: given, main, hide, id = "sheet", class: className } = Astro.props;
+const lang = getLang(Astro);
+const tables = given ?? (await getSheetAndCosts(Astro));
+const html = renderSheet(tables, { id, main, hide, labels: { tabs: i18n("sheet_and_costs", lang), details: i18n("details", lang) } });
+---
+
+{html && <div class:list={["sheet-and-cost", className]} set:html={html} />}
+
+<script>
+  import { initSheet } from "./sheet";
+  document.querySelectorAll<HTMLElement>(".sheet-and-cost").forEach(initSheet);
+</script>

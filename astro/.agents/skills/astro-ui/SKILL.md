@@ -26,7 +26,7 @@ If this skill disagrees with those files, the files win; update this skill.
   can do.
 - **Use the theme tokens**, not raw colors: `bg-background`, `text-foreground`,   `bg-muted`, `text-muted-foreground`, `border-border`, `bg-primary`, `hover:bg-primary/90`,
   `text-primary-foreground`, `text-destructive`, `min-h-header` / `scroll-mt-header`. A new design = new values in
-  `:root` (and `.dark`) in `tailwind.css` (shadcn token names), not new classes everywhere.
+  `:root` in `tailwind.css` (shadcn token names), not new classes everywhere.
 - **A `<style>` block only for what classes can't express:** popover and anchor positioning
   (`anchor()`, `position-area`), pseudo-elements of inputs (range thumbs), `define:vars`.
   Component `<style>` is unlayered and beats Tailwind classes: never style one property both ways.

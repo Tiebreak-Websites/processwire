@@ -33,6 +33,7 @@ this skill.
   (`WebsiteApi::showsSchema()`): a page's template and each block, a collection once, an item,
   a global, block types. `endpoint()` links keep it. A new endpoint returning values follows
   the same rule: `schema` only when `showsSchema()`.
+- **CORS:** every public website endpoint sends `Access-Control-Allow-Origin: *` (`WebsiteApi::allowAnyOrigin()` in `forRequest()`), unless Auth's Allowed Origins already matched: front ends may read it live in the browser (the Astro starter's `LiveTable`). Read-only public content, no credentials; in the browser use `?env=dev`, not the `Env` header (it needs a preflight).
 - **Language:** `?lang` must be one of the website's languages (400 otherwise); without it,
   the website's first language. A blank value is the default language's only when its
   field inherits blank values (ProcessWire's "Blank behavior", `langBlankInherit`; titles: the

@@ -53,11 +53,11 @@ A website front end for the headless ProcessWire CMS: content from its public we
 | Collections: lists of items (FAQ, team…) in blocks and templates | `src/api/pw/collections.js` | `astro-collections` |
 | Menus: header, footer, other CMS menus | `src/api/pw/menus.js`, `src/components/global/` | `astro-menus` |
 | Data tables: CMS rows and columns (prices, specs), `DataTable` | `src/api/pw/data-tables.js`, `src/components/ui/DataTable.astro` | `astro-data-tables` |
-| Sheet and costs: a trading website's product sheet, one table per tab (FX Spot, Shares…) | `src/api/pw/sheet-and-costs.js` | `astro-sheet-and-costs` |
+| Sheet and costs: a trading website's product sheet, one table per tab (FX Spot, Shares…), `LiveTable` (live from the CMS, the default on `/sheet-and-costs/`) or static `Table` | `src/api/pw/sheet-and-costs.js`, `src/components/sheet-and-cost/`, `src/pages/sheet-and-costs/` | `astro-sheet-and-costs` |
 | Documents: terms, privacy policy… with a PDF version; `/documents/` routes | `src/api/pw/documents.js`, `src/pages/documents/`, `src/components/documents/` | `astro-documents` |
 | Globals: site-wide content (contact details, footer texts, social links) | `src/api/pw/globals.js` | `astro-globals` |
 | UI: Tailwind 4, tokens, Container, RichText, header, footer | `src/assets/css/tailwind.css`, `src/components/` | `astro-ui` |
-| Basecoat UI components, their CSS, theme, dark mode | `src/components/basecoatui/`, `src/assets/css/basecoatui.css` | `astro-basecoatui` |
+| Basecoat UI components, their CSS, theme | `src/components/basecoatui/`, `src/assets/css/basecoatui.css` | `astro-basecoatui` |
 | Images and files: AstroImage, CMS images, `cms-files` | `src/components/ui/image/`, `scripts/cms-files.mjs` | `astro-images` |
 | Static strings: `i18n.json`, `i18n()` | `src/data/i18n.json`, `src/api/utility/util.js` | `astro-i18n` |
 | Building a website: from a URL, HTML files or scratch | everything above | `astro-site-build` |

@@ -1,6 +1,6 @@
 ---
 name: astro-basecoatui
-description: Basecoat UI in the Astro starter - shadcn/ui components as semantic HTML + Tailwind 4 + small vanilla scripts (basecoat-css), as Astro components in src/components/basecoatui/<name>/ (Button, Card, Dialog, Tabs, Accordion, Select, Combobox, Navigation Menu, Toast, Sidebar, Field and form controls, Theme Switcher, Typography…), their per-component script imports, the shadcn theme tokens and style pack in src/assets/css/tailwind.css, dark mode. Use when building UI for a website made from scratch, using or adding a Basecoat component, changing the theme, style pack or dark mode, choosing which components' CSS a site includes (src/assets/css/basecoatui.css), or debugging a component that doesn't open, switch or look right. Not for websites rebuilt from provided HTML/CSS/JS (they keep their own code).
+description: Basecoat UI in the Astro starter - shadcn/ui components as semantic HTML + Tailwind 4 + small vanilla scripts (basecoat-css), as Astro components in src/components/basecoatui/<name>/ (Button, Card, Dialog, Tabs, Accordion, Select, Combobox, Navigation Menu, Toast, Sidebar, Field and form controls, Typography…), their per-component script imports, the shadcn theme tokens and style pack in src/assets/css/tailwind.css (light only, no dark mode). Use when building UI for a website made from scratch, using or adding a Basecoat component, changing the theme or style pack, choosing which components' CSS a site includes (src/assets/css/basecoatui.css), or debugging a component that doesn't open, switch or look right. Not for websites rebuilt from provided HTML/CSS/JS (they keep their own code).
 ---
 
 # Basecoat UI
@@ -36,12 +36,12 @@ If this skill disagrees with those files, the files win; update this skill.
   needs JS (a dropdown in a block) imports the same two modules in its component's `<script>`.
   Scripts: accordion, carousel, code-block, combobox, command, context-menu, drawer (also
   sheet), dropdown-menu, input-otp, menubar, navigation-menu, popover, range (slider),
-  resizable, select, sidebar, tabs, toast; the runtime alone for the theme switcher.
+  resizable, select, sidebar, tabs, toast.
 - **Dialogs** are native `<dialog>` + `showModal()` (DialogTrigger opens one by id).
 - **Toasts:** one `<Toaster />` per page; from JS:
   `document.querySelector(".toaster").toast({ title, description, category })`.
-- **Dark mode:** `html.dark`. `ThemeScript` in `BaseHead` (no flash) + `ThemeSwitcher` in the
-  header. A light-only site removes both.
+- **Light only:** the starter has no dark mode (no theme switcher, no `.dark` tokens). Don't
+  add `dark:` classes.
 
 ## Rules
 
@@ -49,8 +49,8 @@ If this skill disagrees with those files, the files win; update this skill.
   markup before writing a pattern yourself. Keep Basecoat's documented elements, classes,
   roles and ARIA.
 - **Style through tokens, not overrides.** The site's look is the shadcn tokens in `:root`
-  and `.dark` (`--primary`, `--background`, `--muted-foreground`, `--radius`, `--border`…) and
-  `--font-sans` / `--font-heading`; every token set in `:root` is also set in `.dark`. A whole
+  (`--primary`, `--background`, `--muted-foreground`, `--radius`, `--border`…) and
+  `--font-sans` / `--font-heading`. A whole
   different feel: another style pack (swap `styles/vega.css` in `basecoatui.css` for `styles/nova.css`, `maia`, `lyra`, `mira`, `luma`,
   `sera`, `rhea`; never two). One-off adjustments: Tailwind classes on the element
   (`class="btn rounded-full"`).
@@ -91,6 +91,5 @@ imports if it needs JS. Add its row to the README table.
 |---|---|
 | Dropdown, select, tabs… don't react | The component's `<script>` imports (runtime first); hand-written markup without them; ids / `aria-controls` that don't match |
 | Component unstyled or broken layout | Its line is commented out in `basecoatui.css`; markup differs from Basecoat's (classes, element order, `data-*`); old `btn-*` classes |
-| Colors wrong in dark mode | A token set in `:root` but not in `.dark` |
 | Rich text styles a component | Add `not-typeset` to the component |
 | Class has no effect on a component | Basecoat sets it in `@layer components`: utilities win, so check the class name; a component `<style>` (unlayered) wins over both |

@@ -20,29 +20,26 @@
     },
     {
       "id": 1068,
-      "title": "About",
-      "url": "/about/",
-      "page": {
-        "id": 1054,
-        "name": "about",
-        "template": "blocks-page",
-        "title": "About",
-        "path": "/about/"
-      },
+      "title": "Funciones",
+      "url": null,
+      "page": null,
       "external": false,
       "newTab": false,
       "children": [
         {
           "id": 1069,
-          "title": "Team",
-          "url": "/about/team/",
-          "page": {
-            "id": 1056,
-            "name": "team",
-            "template": "blocks-page",
-            "title": "Team",
-            "path": "/about/team/"
-          },
+          "title": "Documentos",
+          "url": "/documents/",
+          "page": null,
+          "external": false,
+          "newTab": false,
+          "children": []
+        },
+        {
+          "id": 7123,
+          "title": "Hoja de producto y costes",
+          "url": "/sheet-and-costs/",
+          "page": null,
           "external": false,
           "newTab": false,
           "children": []
