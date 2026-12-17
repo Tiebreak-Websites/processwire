@@ -352,6 +352,9 @@ class WebsiteSnapshots extends WireData implements Module {
 				$this->restoreFiles($zip, $manifest, $replace, $report);
 				$pages->uncacheAll();
 				$this->rebuildIndexes($restore['pages']['rows']);
+				// A snapshot from before definitions moved to json_schema (2026-12-16): block types'
+				// schemas and data tables' columns are moved, as the migration did
+				Websites::instance()->moveSchemas($snapshotIds);
 				// A snapshot from before a container existed (data-tables, globals: 2026-12) has removed it:
 				// it comes back empty, as on a new website
 				$restored = $pages->get($website->id);

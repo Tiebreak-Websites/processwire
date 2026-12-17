@@ -40,7 +40,7 @@ class CollectionFields extends Wire {
 
 	/** Core fields of the CMS structure: never offered or added */
 	const coreFields = [
-		'json_data', 'block', 'blocks', 'templates', 'columns', 'languages', 'websites',
+		'json_data', 'json_schema', 'block', 'blocks', 'templates', 'columns', 'languages', 'websites',
 		'api_key', 'accent_color', 'pass', 'roles', 'permissions', 'admin_theme', 'process',
 	];
 

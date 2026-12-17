@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-blocks
-description: Workflows for blocks in the headless multisite CMS - block types (`block` pages under a website's blocks/ container, their schema in json_data, documented in site/classes/BlockSchema.php), the CMS app's block builder, field groups (FieldsetPage fields used as `group` fields), tabs in block forms, and blocks on pages (items of the `blocks` repeater - block, json_data, images, files, languages - added with POST /api/blocks/, published/unpublished with the repeater item's status, shown in the languages of its `languages` field, none = all). Use when creating or changing a block type or its schema, adding a new block field kind, adding or changing a field group, changing how blocks are edited, validated, stored, published or output in the public API, or debugging a 422 on a block value, a missing block, or a block field that doesn't render.
+description: Workflows for blocks in the headless multisite CMS - block types (`block` pages under a website's blocks/ container, their schema in json_schema, documented in site/classes/BlockSchema.php), the CMS app's block builder, field groups (FieldsetPage fields used as `group` fields), tabs in block forms, and blocks on pages (items of the `blocks` repeater - block, json_data, images, files, languages - added with POST /api/blocks/, published/unpublished with the repeater item's status, shown in the languages of its `languages` field, none = all). Use when creating or changing a block type or its schema, adding a new block field kind, adding or changing a field group, changing how blocks are edited, validated, stored, published or output in the public API, or debugging a 422 on a block value, a missing block, or a block field that doesn't render.
 ---
 
 # Block workflows
@@ -24,7 +24,7 @@ this skill.
 
 | Thing | Where | Holds |
 |---|---|---|
-| Block type | `block` page under `{website}/blocks/` | `title`, `json_data` = `{ "fields": [ … ] }` |
+| Block type | `block` page under `{website}/blocks/` | `title`, `json_schema` = `{ "fields": [ … ] }` |
 | Block on a page | item of the page's `blocks` repeater | `block` (type), `json_data` (values by field name), `images`, `files` |
 | Global | `global` page under `{website}/globals/` (one template for all globals) | `json_schema` = `{ "fields": [ … ] }` (developers), `json_data` (values, as a block's), `images`, `files`; `Websites::checkGlobal()` |
 | Field group | a FieldsetPage field (e.g. `button`), made in the ProcessWire admin | its sub-fields, offered as kind `group` |
@@ -55,7 +55,7 @@ code (seeds, migrations of content), as a superuser or with access checks off:
 
 ```php
 $type = $pages->newPage(['template' => 'block', 'parent' => $website->container('blocks'), 'name' => 'hero', 'title' => 'Hero']);
-$type->json_data = json_encode(['fields' => [
+$type->json_schema = json_encode(['fields' => [
 	['name' => 'headline', 'kind' => 'text', 'label' => 'Headline', 'required' => true],
 	['name' => 'image', 'kind' => 'image', 'maxFiles' => 1],
 	['name' => 'button', 'kind' => 'group', 'field' => 'button'],
@@ -127,7 +127,7 @@ the page in the public API, and run the CMS checks (`processwire-cms-app`).
 
 | Symptom | Look at |
 |---|---|
-| 422 `json_data` on a block type | `parseSchema()` errors keyed `fields.N.…`: bad name, unknown kind, nested repeater, unknown group |
+| 422 `json_schema` on a block type | `parseSchema()` errors keyed `fields.N.…`: bad name, unknown kind, nested repeater, unknown group |
 | 422 `blocks.N.json_data.x` | `normalizeValue()`: wrong type, required missing, option not in the list, page of another website, unknown file basename |
 | Block missing in the public API | Unpublished, empty placeholder, type deleted or schema invalid (`WebsiteApi::blocks()`) |
 | Block disappeared after a CMS save | It wasn't in the list the CMS sent (JsonApi deletes items left out); JsonApi now returns unpublished items to editors, so they're kept |

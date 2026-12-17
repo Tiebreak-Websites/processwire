@@ -258,7 +258,7 @@ class WebsiteImporter extends Wire {
 			if($new) $page = $this->wire()->pages->newPage(['template' => $template, 'parent' => $container, 'name' => $name]);
 			$page->of(false);
 			$this->setText($page, 'title', $this->mergeText($titles, $this->inherits($template, 'title')));
-			$page->set('json_data', json_encode($doc['schema'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+			$page->set('json_schema', json_encode($doc['schema'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 			if($this->languageStatusSupported()) $this->activate($page);
 			if(!$this->save($page, $where)) return;
 			$this->blockTypes[$name] = $page;
@@ -830,8 +830,12 @@ class WebsiteImporter extends Wire {
 			$titles = [];
 			foreach($this->languages as $language) $titles[$language] = $byName[$language][$name]['title'] ?? null;
 			if(($titles[$this->defaultLanguage()] ?? '') === '') $titles[$this->defaultLanguage()] = ucfirst($name);
-			$json = json_encode(['columns' => array_map(fn($c) => array_replace($c, ['label' => $c['label'] ?: new \stdClass()]), $columns), 'rows' => $rows], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-			$data = ['title' => $this->mergeText($titles, $this->inherits($template, 'title')), 'fields' => ['json_data' => $json]];
+			// Columns in json_schema, rows in json_data (DataTablePage)
+			$fields = [
+				'json_schema' => json_encode(['columns' => array_map(fn($c) => array_replace($c, ['label' => $c['label'] ?: new \stdClass()]), $columns)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+				'json_data' => json_encode(['rows' => $rows], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+			];
+			$data = ['title' => $this->mergeText($titles, $this->inherits($template, 'title')), 'fields' => $fields];
 			if($this->languageStatusSupported()) $data['languageStatus'] = $this->languageStatus($byName, $name);
 			$table = $this->upsert($container, 'data_table', $name, $data, $where);
 			if(!$table) return;

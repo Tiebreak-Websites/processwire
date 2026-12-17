@@ -11,7 +11,7 @@ import { pw, type FieldDescriptor } from "@/lib/pw"
  * site/classes/BlockSchema.php, which checks everything again on save).
  *
  * - A block type is a `block` page under the website's `blocks/` container: `title` and
- *   `json_data` = its schema `{ fields: BlockFieldDef[] }`.
+ *   `json_schema` = its schema `{ fields: BlockFieldDef[] }`.
  * - A block on a page is an item of the page's `blocks` repeater: `block` (the type),
  *   `json_data` (its values, keyed by field name), `images` and `files` (its media, referenced
  *   from the values by basename).
@@ -139,7 +139,7 @@ const fieldDefSchema: z.ZodType<BlockFieldDef> = z.lazy(() =>
     .loose(),
 )
 
-/** A block type's json_data → its schema ({ fields: [] } when empty or unreadable) */
+/** A block type's or global's json_schema → its schema ({ fields: [] } when empty or unreadable) */
 export function parseSchema(json: unknown): BlockSchema {
   if (typeof json !== "string" || !json.trim()) return { fields: [] }
   try {
@@ -252,7 +252,7 @@ const blockTypeListSchema = z.object({
         title: z.string(),
         published: z.boolean(),
         access: z.object({ edit: z.boolean(), delete: z.boolean() }).loose(),
-        fields: z.object({ json_data: z.unknown().optional() }).loose().optional(),
+        fields: z.object({ json_schema: z.unknown().optional() }).loose().optional(),
       })
       .loose(),
   ),
@@ -269,7 +269,7 @@ export const blockTypesQueryOptions = (blocksId: number) =>
           template: BLOCK_TYPE_TEMPLATE,
           status: "all",
           sort: "sort",
-          fields: "json_data",
+          fields: "json_schema",
           limit: 500,
         },
         blockTypeListSchema,
@@ -280,7 +280,7 @@ export const blockTypesQueryOptions = (blocksId: number) =>
         title: item.title,
         published: item.published,
         access: item.access,
-        schema: parseSchema(item.fields?.json_data),
+        schema: parseSchema(item.fields?.json_schema),
       }))
     },
     enabled: blocksId > 0,

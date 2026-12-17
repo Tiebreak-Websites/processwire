@@ -22,7 +22,7 @@ return [
 		$website = $pages->website($input['website']);
 		$items = [];
 		foreach ($website->container('blocks')->children('template=block, include=all') as $type) {
-			$schema = json_decode((string) $type->getUnformatted('json_data'), true);
+			$schema = json_decode((string) $type->getUnformatted('json_schema'), true);
 			$fields = array_values(array_filter((array) ($schema['fields'] ?? []), fn($f) => ($f['kind'] ?? '') !== 'tab'));
 			$items[] = ['name' => $type->name, 'title' => (string) $type->getUnformatted('title'), 'fields' => $fields];
 		}

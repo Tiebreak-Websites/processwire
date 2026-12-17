@@ -130,7 +130,8 @@ if(!\$c->id) { echo '{}'; return; }
 	if(!\$t->id) \$t = \$pages->newPage(['template' => 'data_table', 'parent' => \$c, 'name' => \$name, 'title' => \$name]);
 	\$t->of(false); \$t->status = \$status;
 	\$cell = [\$names[0] => 'def'] + (isset(\$names[1]) ? [\$names[1] => 'other'] : []);
-	\$t->json_data = json_encode(['columns' => [['name' => 'plan', 'label' => 'Plan', 'type' => 'text'], ['name' => 'price', 'label' => 'Price', 'type' => 'number'], ['name' => 'on', 'label' => 'On', 'type' => 'checkbox']], 'rows' => [['plan' => \$cell, 'price' => 9]]]);
+	\$t->json_schema = json_encode(['columns' => [['name' => 'plan', 'label' => 'Plan', 'type' => 'text'], ['name' => 'price', 'label' => 'Price', 'type' => 'number'], ['name' => 'on', 'label' => 'On', 'type' => 'checkbox']]]);
+	\$t->json_data = json_encode(['rows' => [['plan' => \$cell, 'price' => 9]]]);
 	\$t->save(); return \$t;
 };
 \$mk('zz-api-test-table', 1); \$mk('zz-api-test-table-hidden', Page::statusHidden);

@@ -1,17 +1,21 @@
 <?php namespace ProcessWire;
 
 /**
- * Page class of the `data_table` template: a table of a website, its columns and rows in
- * `json_data` (see site/AGENTS.md, "Data tables")
+ * Page class of the `data_table` template: a table of a website, its columns in `json_schema`
+ * and its rows in `json_data` (see site/AGENTS.md, "Data tables")
  *
  * ~~~~~
+ * json_schema:
  * {
  *   "columns": [
  *     { "name": "plan", "label": { "default": "Plan", "de": "Tarif" }, "type": "text" },
  *     { "name": "price", "label": { "default": "Price" }, "type": "number" },
  *     { "name": "support", "label": { "default": "Support" }, "type": "checkbox" },
  *     { "name": "sku", "label": { "default": "SKU" }, "type": "text", "multilanguage": false }
- *   ],
+ *   ]
+ * }
+ * json_data:
+ * {
  *   "rows": [
  *     { "plan": { "default": "Basic", "de": "Basis" }, "price": 9, "sku": "B-1" },
  *     { "plan": { "default": "Pro" }, "price": 29, "support": true }
@@ -28,10 +32,13 @@
  * - Translatable text is stored per language of the website ({ "default": …, "de": … }), as
  *   block text; a plain string is the website's default language.
  * - Hundreds of rows at most: larger data belongs in a collection.
+ * - A json_data of the layout before 2026-12-16 ({ columns, rows }, json_schema empty) is still
+ *   read: its columns are the table's until it is saved.
  *
- * The data is checked and stored normalized on every save (Websites::checkSave()).
+ * Columns and rows are checked and stored normalized on every save (Websites::checkSave()).
  *
  * @property string $title
+ * @property string $json_schema
  * @property string $json_data
  *
  */
@@ -47,7 +54,7 @@ class DataTablePage extends Page {
 	const maxRows = 2000;
 
 	/**
-	 * The table's data, normalized ({ columns, rows }); empty when it is invalid
+	 * The table's columns and rows, normalized; empty when they are invalid
 	 *
 	 * @return array{columns: array, rows: array}
 	 *
@@ -55,53 +62,78 @@ class DataTablePage extends Page {
 	public function tableData(): array {
 		$website = Websites::instance()->websiteOf($this);
 		try {
-			return self::parse((string) $this->getUnformatted('json_data'), $website ? $website->languageNames() : []);
+			return self::parse((string) $this->getUnformatted('json_schema'), (string) $this->getUnformatted('json_data'), $website ? $website->languageNames() : []);
 		} catch(WebsiteRuleException $e) {
 			return ['columns' => [], 'rows' => []];
 		}
 	}
 
 	/**
-	 * Parse, check and normalize a table's json_data
+	 * Parse, check and normalize a table's columns (json_schema) and rows (json_data)
 	 *
-	 * @param string $json
+	 * @param string $schemaJson json_schema: { columns }
+	 * @param string $dataJson json_data: { rows } ({ columns, rows } before 2026-12-16: its columns
+	 *   are used when json_schema is empty)
 	 * @param string[] $languages The website's language names, default first
 	 * @return array{columns: array, rows: array}
-	 * @throws WebsiteRuleException With errors keyed "json_data.columns.2.name", "json_data.rows.0.price"
+	 * @throws WebsiteRuleException With errors keyed "json_schema.columns.2.name", "json_data.rows.0.price"
 	 *
 	 */
-	public static function parse(string $json, array $languages): array {
+	public static function parse(string $schemaJson, string $dataJson, array $languages): array {
 		$languages = $languages ?: ['default'];
-		$json = trim($json);
-		if($json === '') return ['columns' => [], 'rows' => []];
-		$data = json_decode($json, true);
-		if(!is_array($data) || (array_is_list($data) && $data !== [])) {
-			throw new WebsiteRuleException('Table data must be a JSON object', ['json_data' => 'Must be a JSON object with "columns" and "rows"']);
-		}
+		$schema = self::decode($schemaJson, 'json_schema', 'columns');
+		$data = self::decode($dataJson, 'json_data', 'rows');
+		if(!$schema && array_key_exists('columns', $data)) $schema = ['columns' => $data['columns']];
 		$errors = [];
-		$columns = self::parseColumns($data['columns'] ?? [], $languages, $errors);
+		$columns = self::parseColumns($schema['columns'] ?? [], $languages, $errors);
 		$rows = self::parseRows($data['rows'] ?? [], $columns, $languages, $errors);
 		if(count($errors)) {
 			$keyed = [];
-			foreach($errors as $path => $message) $keyed["json_data.$path"] = $message;
+			foreach($errors as $path => $message) $keyed[(str_starts_with($path, 'columns') ? 'json_schema.' : 'json_data.') . $path] = $message;
 			throw new WebsiteRuleException('Invalid table: ' . implode('; ', array_map(fn($k, $v) => "$k: $v", array_keys($errors), $errors)), $keyed);
 		}
 		return ['columns' => $columns, 'rows' => $rows];
 	}
 
 	/**
-	 * JSON to store (rows without values stay objects)
+	 * A JSON object, [] when empty
+	 *
+	 * @throws WebsiteRuleException
+	 */
+	protected static function decode(string $json, string $fieldName, string $key): array {
+		$json = trim($json);
+		if($json === '') return [];
+		$data = json_decode($json, true);
+		if(!is_array($data) || (array_is_list($data) && $data !== [])) {
+			throw new WebsiteRuleException("The table's $fieldName must be a JSON object", [$fieldName => "Must be a JSON object with \"$key\""]);
+		}
+		return $data;
+	}
+
+	/**
+	 * json_schema to store: { columns } (empty labels stay objects: {} not [])
 	 *
 	 * @param array{columns: array, rows: array} $data From parse()
-	 * @return string
+	 * @return string Empty when there are no columns
 	 *
 	 */
-	public static function encode(array $data): string {
-		if(!count($data['columns']) && !count($data['rows'])) return '';
-		// Empty labels and rows stay objects: {} not []
+	public static function encodeSchema(array $data): string {
+		if(!count($data['columns'])) return '';
 		$columns = array_map(fn($column) => array_replace($column, ['label' => $column['label'] ?: new \stdClass()]), $data['columns']);
+		return json_encode(['columns' => $columns], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+	}
+
+	/**
+	 * json_data to store: { rows } (rows without values stay objects)
+	 *
+	 * @param array{columns: array, rows: array} $data From parse()
+	 * @return string Empty when there are no rows
+	 *
+	 */
+	public static function encodeData(array $data): string {
+		if(!count($data['rows'])) return '';
 		$rows = array_map(fn($row) => $row ?: new \stdClass(), $data['rows']);
-		return json_encode(['columns' => $columns, 'rows' => $rows], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+		return json_encode(['rows' => $rows], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
 	}
 
 	/**

@@ -729,7 +729,7 @@ class Websites extends Wire {
 		if(!count($names)) return [];
 		$database = $this->wire()->database;
 		$pageIds = [];
-		foreach(['json_data', 'json_schema'] as $fieldName) {
+		foreach(['json_schema'] as $fieldName) {
 			$field = $this->wire()->fields->get($fieldName);
 			if(!$field) continue;
 			$table = $field->getTable();
@@ -953,19 +953,19 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Block type: its json_data is a valid schema (BlockSchema), stored normalized
+	 * Block type: its json_schema is a valid schema (BlockSchema), stored normalized
 	 *
 	 * @param Page $blockType
 	 * @throws WebsiteRuleException
 	 *
 	 */
 	protected function checkBlockType(Page $blockType): void {
-		if($blockType->id && !$blockType->isChanged('json_data')) return;
-		$schema = BlockSchema::parseSchema((string) $blockType->getUnformatted('json_data'));
-		$blockType->set('json_data', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+		if($blockType->id && !$blockType->isChanged('json_schema')) return;
+		$schema = BlockSchema::parseSchema((string) $blockType->getUnformatted('json_schema'));
+		$blockType->set('json_schema', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 		// Fields changed between text kinds: their blocks' values are converted once it is saved
 		if($blockType->id) {
-			$changes = BlockSchema::textKindChanges($this->storedSchema($blockType, 'json_data'), $schema);
+			$changes = BlockSchema::textKindChanges($this->storedSchema($blockType), $schema);
 			if($changes) $this->textKindChanges[$blockType->id] = $changes;
 			else unset($this->textKindChanges[$blockType->id]);
 		}
@@ -1017,15 +1017,15 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * A page's schema as it is stored (before the changes being saved); empty when invalid
+	 * A block type's or global's schema (json_schema) as it is stored (before the changes being
+	 * saved); empty when invalid
 	 *
 	 * @param Page $page
-	 * @param string $fieldName json_data (block types) or json_schema (globals)
 	 * @return array { fields }
 	 *
 	 */
-	protected function storedSchema(Page $page, string $fieldName): array {
-		$field = $this->wire()->fields->get($fieldName);
+	protected function storedSchema(Page $page): array {
+		$field = $this->wire()->fields->get('json_schema');
 		if(!$field || !$page->id) return ['fields' => []];
 		$query = $this->wire()->database->prepare("SELECT data FROM `{$field->getTable()}` WHERE pages_id=:id");
 		$query->bindValue(':id', $page->id, \PDO::PARAM_INT);
@@ -1068,14 +1068,14 @@ class Websites extends Wire {
 		} catch(WebsiteRuleException $e) {
 			if(!$schemaChanged) return; // a stored invalid schema: values can't be checked until it is fixed
 			$errors = [];
-			foreach($e->errors as $key => $message) $errors[$key === 'json_data' ? 'json_schema' : "json_schema.$key"] = $message;
+			foreach($e->errors as $key => $message) $errors[$key === 'json_schema' ? $key : "json_schema.$key"] = $message;
 			throw new WebsiteRuleException($e->getMessage(), $errors);
 		}
 		if($schemaChanged) $global->set('json_schema', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 		// Fields changed between text kinds: their values are converted, so the content stays
 		// (not when the values change in the same save: they are already in the new kinds)
 		if($global->id && $schemaChanged && !$global->isChanged('json_data')) {
-			$changes = BlockSchema::textKindChanges($this->storedSchema($global, 'json_schema'), $schema);
+			$changes = BlockSchema::textKindChanges($this->storedSchema($global), $schema);
 			$stored = json_decode((string) $global->getUnformatted('json_data'), true);
 			if($changes && is_array($stored) && !array_is_list($stored)) {
 				$global->set('json_data', json_encode($this->wire(new BlockSchema())->convertValues($stored, $changes), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
@@ -1086,13 +1086,15 @@ class Websites extends Wire {
 		$data = $json === '' ? [] : json_decode($json, true);
 		if(!$website) return;
 		$values = $this->wire(new BlockSchema())->normalizeValues($schema, $data, $global, $website);
-		$global->set('json_data', $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '');
+		$json = $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
+		$global->set('json_data', $json);
+		$this->deleteUnusedFiles($global, $json);
 	}
 
 	/**
-	 * Data table: its json_data is valid (DataTablePage::parse()), stored normalized. Website
-	 * editors change rows and column labels only: not the columns' names, types, order or
-	 * translatability, nor the table's name.
+	 * Data table: its columns (json_schema) and rows (json_data) are valid (DataTablePage::parse()),
+	 * stored normalized. Website editors change rows and column labels only: not the columns'
+	 * names, types, order or translatability, nor the table's name.
 	 *
 	 * @param DataTablePage $table
 	 * @param WebsitePage|null $website
@@ -1111,19 +1113,20 @@ class Websites extends Wire {
 		if(!$table->id && $languages && $this->wire()->modules->isInstalled('LanguageSupportPageNames')) {
 			foreach($languages as $language) if(!$language->isDefault()) $table->set("status$language->id", 1);
 		}
-		if($table->id && !$table->isChanged('json_data')) return;
+		if($table->id && !$table->isChanged('json_data') && !$table->isChanged('json_schema')) return;
 		$languages = $website ? $website->languageNames() : [];
-		$data = DataTablePage::parse((string) $table->getUnformatted('json_data'), $languages);
+		$data = DataTablePage::parse((string) $table->getUnformatted('json_schema'), (string) $table->getUnformatted('json_data'), $languages);
 		if($table->id && !$structure) {
 			$stored = $this->wire()->pages->getFresh($table->id);
 			$before = $stored instanceof DataTablePage ? $stored->tableData()['columns'] : [];
 			if(DataTablePage::structure($before) !== DataTablePage::structure($data['columns'])) {
 				throw new WebsiteRuleException('Only website admins can add, remove, reorder or change columns', [
-					'json_data.columns' => 'Only website admins can change the columns',
+					'json_schema.columns' => 'Only website admins can change the columns',
 				]);
 			}
 		}
-		$table->set('json_data', DataTablePage::encode($data));
+		$table->set('json_schema', DataTablePage::encodeSchema($data));
+		$table->set('json_data', DataTablePage::encodeData($data));
 	}
 
 	/**
@@ -1265,7 +1268,102 @@ class Websites extends Wire {
 			foreach($e->errors as $key => $message) $errors[$prefix . $key] = $message;
 			throw new WebsiteRuleException($e->getMessage(), $errors);
 		}
-		$item->set('json_data', $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '');
+		$json = $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
+		$item->set('json_data', $json);
+		$this->deleteUnusedFiles($item, $json);
+	}
+
+	/**
+	 * Delete the files of a block's or global's `images` and `files` fields that its values
+	 * no longer reference: removed in the CMS app, or uploaded and then left unsaved. They go
+	 * with the page's save (Pagefiles::delete()).
+	 *
+	 * A file is kept when its basename occurs anywhere in the values (file fields of any
+	 * language, inside groups and repeaters, or a URL in rich text). Revisions don't bring
+	 * back files (BlockSchema::revisionValues() keeps the current file values).
+	 *
+	 * @param Page $page Block (repeater item) or global
+	 * @param string $json Its normalized json_data
+	 *
+	 */
+	protected function deleteUnusedFiles(Page $page, string $json): void {
+		foreach(['images', 'files'] as $fieldName) {
+			if(!$page->hasField($fieldName)) continue;
+			$files = $page->getUnformatted($fieldName);
+			if(!$files instanceof Pagefiles || !$files->count()) continue;
+			foreach($files->getArray() as $file) {
+				if($json !== '' && str_contains($json, $file->basename)) continue;
+				$files->delete($file);
+			}
+		}
+	}
+
+	/**
+	 * Move definitions stored in json_data to json_schema (the layout before 2026-12-16): a block
+	 * type's schema, a data table's columns ({ columns, rows } becomes json_schema { columns } and
+	 * json_data { rows }). Definitions are in json_schema, content in json_data.
+	 *
+	 * In SQL, so it also works on rows a template no longer has a field for: run by the migration
+	 * (site/RockMigrations/afterData.php) and after a website snapshot from before is restored.
+	 * Changes nothing a second time.
+	 *
+	 * @param int[]|null $pageIds Only these pages (null: every block type and data table)
+	 * @return int Pages changed
+	 *
+	 */
+	public function moveSchemas(?array $pageIds = null): int {
+		$fields = $this->wire()->fields;
+		$templates = $this->wire()->templates;
+		$database = $this->wire()->database;
+		$dataField = $fields->get('json_data');
+		$schemaField = $fields->get('json_schema');
+		$blockTemplate = $templates->get('block');
+		$tableTemplate = $templates->get('data_table');
+		if(!$dataField || !$schemaField) return 0;
+		$templateIds = array_values(array_filter([$blockTemplate?->id, $tableTemplate?->id]));
+		if(!count($templateIds) || ($pageIds !== null && !count($pageIds))) return 0;
+		$dataTable = $dataField->getTable();
+		$schemaTable = $schemaField->getTable();
+		$sql = "SELECT p.id, p.templates_id, d.data, s.data AS `schema` FROM pages AS p " .
+			"JOIN `$dataTable` AS d ON d.pages_id=p.id LEFT JOIN `$schemaTable` AS s ON s.pages_id=p.id " .
+			"WHERE p.templates_id IN(" . implode(',', array_map('intval', $templateIds)) . ")";
+		if($pageIds !== null) $sql .= " AND p.id IN(" . implode(',', array_map('intval', $pageIds)) . ")";
+		$rows = $database->query($sql)->fetchAll(\PDO::FETCH_ASSOC);
+		$setSchema = $database->prepare("INSERT INTO `$schemaTable` (pages_id, data) VALUES(:id, :data) ON DUPLICATE KEY UPDATE data=VALUES(data)");
+		$setData = $database->prepare("UPDATE `$dataTable` SET data=:data WHERE pages_id=:id");
+		$deleteData = $database->prepare("DELETE FROM `$dataTable` WHERE pages_id=:id");
+		$flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION;
+		$changed = 0;
+		foreach($rows as $row) {
+			$id = (int) $row['id'];
+			$hasSchema = trim((string) $row['schema']) !== '';
+			$schema = null;
+			$data = null; // null: delete the json_data row
+			if((int) $row['templates_id'] === $blockTemplate?->id) {
+				// A block type has no json_data any more
+				if(!$hasSchema && trim((string) $row['data']) !== '') $schema = (string) $row['data'];
+			} else {
+				$decoded = json_decode((string) $row['data'], true);
+				if(!is_array($decoded) || !array_key_exists('columns', $decoded)) continue;
+				if(!$hasSchema && is_array($decoded['columns']) && count($decoded['columns'])) {
+					$schema = json_encode(['columns' => $decoded['columns']], $flags);
+				}
+				$tableRows = $decoded['rows'] ?? [];
+				if(is_array($tableRows) && count($tableRows)) $data = json_encode(['rows' => array_map(fn($r) => $r ?: new \stdClass(), $tableRows)], $flags);
+			}
+			if($schema !== null) {
+				$setSchema->bindValue(':id', $id, \PDO::PARAM_INT);
+				$setSchema->bindValue(':data', $schema);
+				$setSchema->execute();
+			}
+			$statement = $data === null ? $deleteData : $setData;
+			if($data !== null) $statement->bindValue(':data', $data);
+			$statement->bindValue(':id', $id, \PDO::PARAM_INT);
+			$statement->execute();
+			$changed++;
+		}
+		if($changed) $this->wire()->pages->uncacheAll();
+		return $changed;
 	}
 
 	/**

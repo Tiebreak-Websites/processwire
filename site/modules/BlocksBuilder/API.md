@@ -2,7 +2,7 @@
 
 Builds the block types and the globals of the CMS websites from the CMS app's block builder
 (Website → Blocks; Globals → a global's Fields tab). A block type is a `block` page under a
-website's `blocks/`, with its schema in `json_data`. A global is a `global` page under a
+website's `blocks/`, with its schema in `json_schema`. A global is a `global` page under a
 website's `globals/`, with its schema in `json_schema` and its values (edited by website users
 through JsonApi) in `json_data`. `site/classes/BlockSchema.php` checks and normalizes every
 save. Only

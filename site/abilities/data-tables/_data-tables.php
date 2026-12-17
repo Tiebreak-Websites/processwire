@@ -63,7 +63,7 @@ return new class {
 			'title' => $this->titles($table),
 			'published' => !$table->isUnpublished(),
 			'hidden' => $table->isHidden(),
-			// An empty label as {}, as in json_data
+			// An empty label as {}, as stored (json_schema)
 			'columns' => array_map(fn($c) => array_replace($c, ['label' => $c['label'] ?: new \stdClass()]), $data['columns']),
 			'rows' => $data['rows'],
 		];

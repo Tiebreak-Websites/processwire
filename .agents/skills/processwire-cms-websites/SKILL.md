@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-websites
-description: Workflows for the structure of the headless multisite CMS - websites (`website` pages under the root) and their containers (pages, documents, menus, data-tables, collections, globals, blocks), page templates (blocks-page, basic-page), documents (document pages: rich text with an optional PDF, ordered by the documents page, turned off per website by unpublishing it), collections (one item template, table columns), data tables (data_table pages, columns and rows in json_data, turned off per website by unpublishing its data-tables page), menus and menu items, globals (header, footer, contact details: one `global` template, fields in json_schema, values in json_data), website users and access (website-admin / website-editor roles, the `websites` user field, access hooks in site/hooks/access/), structure rules (Websites::checkSave, WebsiteRuleException 422s), published and hidden status, and what is core schema versus schema made in the admin. Use when adding a website, page template, document, collection, data table, global or menu, deciding where new content or a new field belongs, giving a user access to a website, changing access or structure rules, or debugging a 403/422 when saving pages, a page or collection missing from the CMS, or a user who sees too much or too little.
+description: Workflows for the structure of the headless multisite CMS - websites (`website` pages under the root) and their containers (pages, documents, menus, data-tables, collections, globals, blocks), page templates (blocks-page, basic-page), documents (document pages: rich text with an optional PDF, ordered by the documents page, turned off per website by unpublishing it), collections (one item template, table columns), data tables (data_table pages, columns in json_schema and rows in json_data, turned off per website by unpublishing its data-tables page), menus and menu items, globals (header, footer, contact details: one `global` template, fields in json_schema, values in json_data), website users and access (website-admin / website-editor roles, the `websites` user field, access hooks in site/hooks/access/), structure rules (Websites::checkSave, WebsiteRuleException 422s), published and hidden status, and what is core schema versus schema made in the admin. Use when adding a website, page template, document, collection, data table, global or menu, deciding where new content or a new field belongs, giving a user access to a website, changing access or structure rules, or debugging a 403/422 when saving pages, a page or collection missing from the CMS, or a user who sees too much or too little.
 ---
 
 # Website structure workflows
@@ -152,8 +152,8 @@ the page tree. Not a page template, not a collection.
 
 ## 5. Data tables
 
-A data table is one `data_table` page under the website's `data-tables/`: columns and rows in
-`json_data` (format: `site/classes/DataTablePage.php`). For tabular data with hundreds of rows
+A data table is one `data_table` page under the website's `data-tables/`: columns in
+`json_schema`, rows in `json_data` (format: `site/classes/DataTablePage.php`). For tabular data with hundreds of rows
 at most; items that need real fields, files or their own status are a collection.
 
 - **Turn on or off per website:** publish or unpublish the website's `data-tables` page in the

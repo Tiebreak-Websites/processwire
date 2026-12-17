@@ -29,16 +29,17 @@ return [
 	'execute' => function (array $input) use ($tables) {
 		$website = $tables->website($input['website']);
 		$container = $tables->container($website);
-		$json = isset($input['columns']) || isset($input['rows'])
-			? json_encode(['columns' => $input['columns'] ?? [], 'rows' => $input['rows'] ?? []], JSON_UNESCAPED_UNICODE)
-			: '';
+		// Columns in json_schema, rows in json_data (DataTablePage): checked on save
+		$fields = ['title' => $input['title']];
+		if (isset($input['columns'])) $fields['json_schema'] = json_encode(['columns' => $input['columns']], JSON_UNESCAPED_UNICODE);
+		if (isset($input['rows'])) $fields['json_data'] = json_encode(['rows' => $input['rows']], JSON_UNESCAPED_UNICODE);
 		$page = $tables->write(fn(JsonApi $api) => $api->createPage(array_filter([
 			'template' => 'data_table',
 			'parent' => $container->id,
 			'name' => $input['name'] ?? null,
 			'published' => $input['published'],
 			'hidden' => $input['hidden'],
-			'fields' => ['title' => $input['title']] + ($json !== '' ? ['json_data' => $json] : []),
+			'fields' => $fields,
 		], fn($v) => $v !== null)));
 		return $tables->data(wire()->pages->getFresh($page->id));
 	},

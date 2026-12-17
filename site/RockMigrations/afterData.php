@@ -59,6 +59,13 @@ if (!wire()->cache->get('migrations.blank-language-values')) {
 	wire()->cache->save('migrations.blank-language-values', 1, WireCache::expireNever);
 }
 
+// One-off (2026-12-16): definitions are in json_schema, content in json_data. Block types had
+// their schema in json_data and data tables their columns next to their rows: moved
+// (Websites::moveSchemas()), then block types lose json_data. Remove once every environment
+// has run it (snapshots from before are moved when they are restored).
+Websites::instance()->moveSchemas();
+if (wire()->templates->get('block')?->hasField('json_data')) $rm->removeFieldFromTemplate('json_data', 'block');
+
 // Collection item templates carry the "collections" tag (Websites::itemTemplateTag): only tagged
 // templates can be item templates. Templates collections use already get it, so collections
 // made before the tag existed (2026-12) stay valid.

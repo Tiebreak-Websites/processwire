@@ -104,7 +104,7 @@ $website->ensureContainers();
 $blocks = $website->container('blocks');
 // Block types: their schemas are always reset to these (BlockSchema format, see site/classes/BlockSchema.php)
 $blockType = function(string $name, string $title, array $fields) use ($page, $blocks, $json): Page {
-	return $page($blocks, 'block', $name, ['title' => $title, 'json_data' => $json(['fields' => $fields])], true);
+	return $page($blocks, 'block', $name, ['title' => $title, 'json_schema' => $json(['fields' => $fields])], true);
 };
 $hero = $blockType('hero', 'Hero', [
 	['name' => 'headline', 'kind' => 'text', 'label' => 'Headline', 'required' => true],

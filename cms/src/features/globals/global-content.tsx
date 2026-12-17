@@ -23,7 +23,8 @@ import type { GlobalPage } from "./api"
 /**
  * A global's values: the form of its schema (BlockFields, as a block's), saved as its
  * json_data in one PATCH (Ctrl/Cmd+S too). Images and files upload to the global right away;
- * the values reference them by name. Core's 422 errors ("json_data.tagline") land on the fields.
+ * the values reference them by name, and saving values without a file deletes it. Core's 422
+ * errors ("json_data.tagline") land on the fields.
  * `active`: the Content tab is shown (the Copy from … button in the top bar is only for it);
  * copying fills the values' empty translations, not file descriptions (saved right away).
  */

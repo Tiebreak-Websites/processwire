@@ -256,7 +256,7 @@ class WordPressMigrator extends Wire {
 			$page = $this->wire()->pages->newPage(['template' => 'block', 'parent' => $container, 'name' => $name]);
 			$page->of(false);
 			$this->setTexts($page, 'title', [$this->default => $type['title']]);
-			$page->set('json_data', $this->json(['fields' => WordPressPlan::schemaFields($type['fields'])]));
+			$page->set('json_schema', $this->json(['fields' => WordPressPlan::schemaFields($type['fields'])]));
 			$this->activate($page);
 			if(!$this->save($page, "block type $name")) return;
 			$this->blockTypes[$name] = $page;
@@ -816,7 +816,8 @@ class WordPressMigrator extends Wire {
 		$pageTitle = $this->context['page']['title'] ?? $page;
 		$title = $this->decode((string) (is_array($pageTitle) ? ($pageTitle['rendered'] ?? $page) : $pageTitle)) . ': ' . $node['label'];
 		$this->setTexts($table, 'title', [$this->default => $title]);
-		$table->set('json_data', $this->json(['columns' => $columns, 'rows' => $rows]));
+		$table->set('json_schema', $this->json(['columns' => $columns]));
+		$table->set('json_data', $this->json(['rows' => $rows]));
 		$this->activate($table);
 		if(!$this->save($table, "$where (data table $name)")) return null;
 		$this->count('data tables');

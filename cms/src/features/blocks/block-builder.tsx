@@ -10,7 +10,7 @@ import { cmsKeys, type Website } from "@/lib/cms"
 import { pwKeys, type Language } from "@/lib/pw"
 
 /**
- * The block builder: a block type's title and fields, saved as its schema (json_data). The
+ * The block builder: a block type's title and fields, saved as its schema (json_schema). The
  * names of fields that blocks use are locked (renaming would lose their content); removing
  * such a field asks first. Preview shows the form editors get.
  */

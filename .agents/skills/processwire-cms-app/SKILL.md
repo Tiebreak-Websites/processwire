@@ -125,8 +125,9 @@ while that language is edited, and hides alternates otherwise. Turned off (no si
 the list (like a collection), then one table: header with the gear menu (title and name
 dialog, publish / hide, CSV import / export, delete), the grid in a card with Add row / Add
 column and Discard / Save in its footer, 10 rows per page, row selection with icon bulk
-actions (`BulkActionButton`). The grid edits `json_data` in the browser (`TableEditor`) and saves
-it in one PATCH; Core checks it (`DataTablePage`) and reports `json_data.rows.2.price`.
+actions (`BulkActionButton`). The grid edits the columns (`json_schema`) and rows (`json_data`) in
+the browser (`TableEditor`) and saves both in one PATCH; Core checks them (`DataTablePage`) and
+reports `json_data.rows.2.price` / `json_schema.columns.1.name`.
 Columns are admin-only (the role from `/api/me/websites/`; Core enforces it). Not
 `PageEditor`: a new column type is `COLUMN_TYPES` in `features/data-tables/api.ts`, its cell in
 `table-editor.tsx`, and `DataTablePage::types` in Core.

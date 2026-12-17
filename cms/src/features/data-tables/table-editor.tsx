@@ -121,7 +121,7 @@ function pastedGrid(text: string): string[][] | null {
 /**
  * A data table's screen: the header (its title in the language being edited, a menu next to
  * it with Edit title and name, a dialog saved right away) and the grid of its columns and rows
- * in a card, saved as the page's json_data. The card's footer has Add row and Add column on
+ * in a card, saved as the page's json_schema (columns) and json_data (rows). The card's footer has Add row and Add column on
  * the left, Discard and Save on the right (Ctrl/Cmd+S saves too). Text is edited in the language of the language switch;
  * an empty translation shows the default language's text as a placeholder; "Copy from …" in the
  * top bar fills the empty translations of cells and column labels with it (unsaved). Cells
@@ -130,7 +130,7 @@ function pastedGrid(text: string): string[][] | null {
  * Rows have a checkbox (shift-click for a range) for bulk actions in the floating bar:
  * duplicate, move up or down, to the top or bottom, delete. Add row adds one at the end. Website admins add, edit, move and remove
  * columns; editors edit the title, rows and column labels. Core checks the data again and
- * reports bad cells (json_data.rows.2.price).
+ * reports bad cells (json_data.rows.2.price) and columns (json_schema.columns.1.name).
  */
 export function TableEditor({ page, languages, canEditColumns }: { page: DataTablePageData; languages: string[]; canEditColumns: boolean }) {
   const queryClient = useQueryClient()
@@ -143,8 +143,8 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
   const language = edit?.language.name ?? defaultLanguage
   const otherLanguage = language !== defaultLanguage
 
-  const [data, setData] = useState<TableData>(() => parseTable(page.fields.json_data, defaultLanguage))
-  const [baseline, setBaseline] = useState(() => serializeTable(data))
+  const [data, setData] = useState<TableData>(() => parseTable(page.fields, defaultLanguage))
+  const [baseline, setBaseline] = useState(() => JSON.stringify(serializeTable(data)))
   const [settings, setSettings] = useState(false)
   const [importing, setImporting] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -154,7 +154,8 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
   const [pageIndex, setPageIndex] = useState(0)
   const [anchor, setAnchor] = useState<string | null>(null)
 
-  const json = serializeTable(data)
+  const stored = serializeTable(data)
+  const json = JSON.stringify(stored)
   const dirty = json !== baseline
   const canEdit = page.access.edit
   const titles = fromJsonApiText(page.fields.title ?? page.title, defaultLanguage)
@@ -173,7 +174,7 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
   })
 
   const save = useMutation({
-    mutationFn: () => pw.updatePage(page.id, { fields: { json_data: json } }, z.unknown()),
+    mutationFn: () => pw.updatePage(page.id, { fields: stored }, z.unknown()),
     onSuccess: async () => {
       setBaseline(json)
       setErrors({})
@@ -183,7 +184,9 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
     onError: (error) => {
       const fieldErrors = error instanceof ApiError ? error.errors : {}
       const keyed = Object.fromEntries(
-        Object.entries(fieldErrors).flatMap(([key, message]) => (key.startsWith("json_data.") ? [[key.slice(10), message]] : [])),
+        Object.entries(fieldErrors).flatMap(([key, message]) =>
+          /^json_(data|schema)\./.test(key) ? [[key.replace(/^json_(data|schema)\./, ""), message]] : [],
+        ),
       )
       setErrors(keyed)
       // Show the page with the first bad cell
@@ -702,7 +705,7 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
                 size="sm"
                 disabled={!dirty || save.isPending}
                 onClick={() => {
-                  setData(parseTable(baseline, defaultLanguage))
+                  setData(parseTable(JSON.parse(baseline), defaultLanguage))
                   setErrors({})
                   clearSelection()
                 }}

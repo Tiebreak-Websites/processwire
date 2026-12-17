@@ -38,7 +38,11 @@ return [
 		if (isset($input['appendRows'])) $data['rows'] = array_merge($data['rows'], $input['appendRows']);
 		$fields = [];
 		if (isset($input['title'])) $fields['title'] = $input['title'];
-		if ($changesData) $fields['json_data'] = json_encode(['columns' => $data['columns'], 'rows' => array_map(fn($r) => $r ?: new \stdClass(), $data['rows'])], JSON_UNESCAPED_UNICODE);
+		if ($changesData) {
+			// Columns in json_schema, rows in json_data (DataTablePage): checked on save
+			$fields['json_schema'] = json_encode(['columns' => $data['columns']], JSON_UNESCAPED_UNICODE);
+			$fields['json_data'] = json_encode(['rows' => array_map(fn($r) => $r ?: new \stdClass(), $data['rows'])], JSON_UNESCAPED_UNICODE);
+		}
 		$body = array_filter([
 			'name' => $input['name'] ?? null,
 			'published' => $input['published'] ?? null,

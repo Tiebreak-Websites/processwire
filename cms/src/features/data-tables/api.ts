@@ -6,9 +6,10 @@ import { api } from "@/lib/api"
 import { childrenQueryOptions, pageSchema, pwKeys, type PageListItem } from "@/lib/pw"
 
 /**
- * A data table (`data_table` page): its columns and rows in `json_data`, the format of
- * site/classes/DataTablePage.php, which checks and normalizes it again on save. Rows are keyed
- * by column name; translatable text is `{ language: text }` (the website's language names).
+ * A data table (`data_table` page): its columns in `json_schema` (`{ columns }`) and its rows in
+ * `json_data` (`{ rows }`), the format of site/classes/DataTablePage.php, which checks and
+ * normalizes them again on save. Rows are keyed by column name; translatable text is
+ * `{ language: text }` (the website's language names).
  */
 
 export const COLUMN_TYPES = ["text", "textarea", "number", "checkbox", "url"] as const
@@ -50,7 +51,7 @@ export const COLUMN_NAME = /^[a-z][a-z0-9_]{0,63}$/
 let lastKey = 0
 export const rowKey = () => `r${++lastKey}`
 
-const storedSchema = z
+const storedColumns = z
   .object({
     columns: z
       .array(
@@ -64,9 +65,28 @@ const storedSchema = z
           .loose(),
       )
       .catch([]),
+  })
+  .loose()
+
+const storedRows = z
+  .object({
     rows: z.array(z.record(z.string(), z.unknown()).catch({})).catch([]),
   })
   .loose()
+
+/** A JSON field's object, null when it is empty or unreadable */
+function readJson<T>(json: unknown, schema: z.ZodType<T>): T | null {
+  if (typeof json !== "string" || !json.trim()) return null
+  try {
+    const parsed = schema.safeParse(JSON.parse(json))
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+/** The page fields a table is stored in */
+export type TableFields = { json_schema?: unknown; json_data?: unknown }
 
 /** Text in its stored form → translations (a plain string is the default language's) */
 export function toTranslations(value: unknown, defaultLanguage: string): Translations {
@@ -77,23 +97,18 @@ export function toTranslations(value: unknown, defaultLanguage: string): Transla
   return {}
 }
 
-/** A table's json_data → columns and rows (empty when it is empty or unreadable) */
-export function parseTable(json: unknown, defaultLanguage: string): TableData {
-  if (typeof json !== "string" || !json.trim()) return { columns: [], rows: [] }
-  try {
-    const parsed = storedSchema.safeParse(JSON.parse(json))
-    if (!parsed.success) return { columns: [], rows: [] }
-    return {
-      columns: parsed.data.columns.map((c) => ({
-        name: c.name,
-        label: toTranslations(c.label, defaultLanguage),
-        type: c.type,
-        ...(isTextType(c.type) ? { multilanguage: c.multilanguage !== false } : {}),
-      })),
-      rows: parsed.data.rows.map((values) => ({ key: rowKey(), values })),
-    }
-  } catch {
-    return { columns: [], rows: [] }
+/** A table's json_schema and json_data → columns and rows (empty when empty or unreadable) */
+export function parseTable(fields: TableFields | undefined, defaultLanguage: string): TableData {
+  const columns = readJson(fields?.json_schema, storedColumns)?.columns ?? []
+  const rows = readJson(fields?.json_data, storedRows)?.rows ?? []
+  return {
+    columns: columns.map((c) => ({
+      name: c.name,
+      label: toTranslations(c.label, defaultLanguage),
+      type: c.type,
+      ...(isTextType(c.type) ? { multilanguage: c.multilanguage !== false } : {}),
+    })),
+    rows: rows.map((values) => ({ key: rowKey(), values })),
   }
 }
 
@@ -112,25 +127,26 @@ function writeValue(column: Column, value: unknown): unknown {
   return typeof value === "string" ? value.trim() : value
 }
 
-/** Columns and rows → json_data. Empty values are left out, as Core stores them. */
-export function serializeTable(data: TableData): string {
-  if (!data.columns.length && !data.rows.length) return ""
-  return JSON.stringify({
-    columns: data.columns.map((c) => ({
-      name: c.name,
-      label: c.label,
-      type: c.type,
-      ...(isTextType(c.type) ? { multilanguage: c.multilanguage !== false } : {}),
-    })),
-    rows: data.rows.map((row) =>
-      Object.fromEntries(
-        data.columns.flatMap((c) => {
-          const value = writeValue(c, row.values[c.name])
-          return isEmpty(value) ? [] : [[c.name, value]]
-        }),
-      ),
+/** Columns and rows → json_schema and json_data. Empty values are left out, as Core stores them. */
+export function serializeTable(data: TableData): { json_schema: string; json_data: string } {
+  const columns = data.columns.map((c) => ({
+    name: c.name,
+    label: c.label,
+    type: c.type,
+    ...(isTextType(c.type) ? { multilanguage: c.multilanguage !== false } : {}),
+  }))
+  const rows = data.rows.map((row) =>
+    Object.fromEntries(
+      data.columns.flatMap((c) => {
+        const value = writeValue(c, row.values[c.name])
+        return isEmpty(value) ? [] : [[c.name, value]]
+      }),
     ),
-  })
+  )
+  return {
+    json_schema: columns.length ? JSON.stringify({ columns }) : "",
+    json_data: rows.length ? JSON.stringify({ rows }) : "",
+  }
 }
 
 /** A translatable value from JsonApi (`?translations=1`: { language: text | null }) → translations */
@@ -157,11 +173,12 @@ export function toColumnName(label: string): string {
 /** Checkbox values pasted from a spreadsheet */
 export const truthy = (text: string) => /^(1|true|yes|y|x|✓|✔|on|ja|sí|si|oui)$/i.test(text.trim())
 
-/** The data_table page: status, access, its title (translations: `{ default, es }`) and json_data */
+/** The data_table page: status, access, its title (translations: `{ default, es }`), json_schema and json_data */
 export const dataTablePageSchema = pageSchema(
   z
     .object({
       title: z.union([z.string(), z.record(z.string(), z.string().nullable())]).optional(),
+      json_schema: z.string().nullable().optional(),
       json_data: z.string().nullable().optional(),
     })
     .loose(),
@@ -174,11 +191,11 @@ export const dataTableQueryOptions = (id: number) =>
     queryFn: () => api.get(`/api/pw/pages/${id}/`, dataTablePageSchema, { translations: 1 }),
   })
 
-/** The website's tables (children of its data-tables page) with their json_data, for the list */
-export const dataTableListQueryOptions = (containerId: number) => childrenQueryOptions(containerId, { fields: "json_data" })
+/** The website's tables (children of its data-tables page) with their columns and rows, for the list */
+export const dataTableListQueryOptions = (containerId: number) => childrenQueryOptions(containerId, { fields: "json_schema,json_data" })
 
 /** Columns and rows of a listed table */
 export function tableSize(item: PageListItem): { columns: number; rows: number } {
-  const data = parseTable(item.fields?.json_data, "default")
+  const data = parseTable(item.fields, "default")
   return { columns: data.columns.length, rows: data.rows.length }
 }

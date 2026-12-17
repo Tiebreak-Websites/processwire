@@ -6,7 +6,7 @@
  * Builds the block types and the globals of the headless multisite CMS from the CMS app's
  * block builder:
  *
- * - a block type: a `block` page under a website's `blocks/` with its schema in `json_data`
+ * - a block type: a `block` page under a website's `blocks/` with its schema in `json_schema`
  * - a global: a `global` page under a website's `globals/` with its schema in `json_schema`
  *   (its values, edited by website users, are in its `json_data`)
  *
@@ -102,7 +102,7 @@ class BlocksBuilder extends WireData implements Module {
 	public function type(Page $type, ?int $usage = null): array {
 		$schema = ['fields' => []];
 		try {
-			$schema = BlockSchema::parseSchema((string) $type->getUnformatted('json_data'));
+			$schema = BlockSchema::parseSchema((string) $type->getUnformatted('json_schema'));
 		} catch(WebsiteRuleException) {
 			// An invalid stored schema shows as empty; saving replaces it
 		}
@@ -147,7 +147,7 @@ class BlocksBuilder extends WireData implements Module {
 
 		$type = $this->wire()->pages->newPage(['template' => 'block', 'parent' => $container, 'name' => $name]);
 		$type->title = $title;
-		$type->set('json_data', json_encode(['fields' => []]));
+		$type->set('json_schema', json_encode(['fields' => []]));
 		$type->save();
 		return $type;
 	}
@@ -169,7 +169,7 @@ class BlocksBuilder extends WireData implements Module {
 		if(array_key_exists('fields', $data)) {
 			if(!is_array($data['fields'])) throw new WebsiteRuleException('Check the fields', ['fields' => 'Must be a list of field definitions']);
 			// Checked and normalized on save (Websites::checkBlockType → BlockSchema::parseSchema)
-			$type->set('json_data', json_encode(['fields' => array_values($data['fields'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+			$type->set('json_schema', json_encode(['fields' => array_values($data['fields'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 		}
 		$type->save();
 	}

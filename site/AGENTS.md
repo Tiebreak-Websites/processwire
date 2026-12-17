@@ -31,7 +31,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
       {menu}/                  menu
         {item}/                menu_item            nested for submenus
     data-tables/               website_data_tables  optional: unpublish to turn data tables off
-      {table}/                 data_table           columns and rows in json_data
+      {table}/                 data_table           columns in json_schema, rows in json_data
     sheet-and-costs/           website_sheet_and_costs  optional: unpublish to turn sheet and costs off
       {table}/                 sheet_and_costs_table    CSV per language in csv; one per front-end tab
     collections/               website_collections
@@ -40,7 +40,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
     globals/                   website_globals
       {global}/                global               header, footer…: json_schema + values in json_data
     blocks/                    website_blocks
-      {block}/                 block                a block type: title + json_data schema
+      {block}/                 block                a block type: title + json_schema
 ```
 
 - A website is a child of the root with the `website` template. Its name is its API path
@@ -70,7 +70,9 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 4. **A collection holds items of exactly one template**, set in the collection's `templates`
    field. Never mix item templates in one collection. Collections are data shown as tables
    in the CMS; anything that needs its own URL in the site belongs under `pages/`.
-5. **Block types belong to a website.** A block page holds its schema in `json_data`.
+5. **Block types belong to a website.** A block page holds its schema in `json_schema`.
+   Everywhere: definitions (block and global schemas, data table columns) are in `json_schema`,
+   the content they shape in `json_data`.
 6. **Globals: one template for all.** Content used across a whole website (header, footer,
    contact details) is a `global` page under `globals/`. Every global uses the `global`
    template; its own fields are a block schema in `json_schema`, never a new template, so 50
@@ -97,7 +99,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 
 ## Blocks
 
-- **Block type** (`block` template under `{website}/blocks/`): `title` and `json_data`, which
+- **Block type** (`block` template under `{website}/blocks/`): `title` and `json_schema`, which
   holds the block's schema `{ "fields": [ … ] }`, built in the CMS app's block builder. The
   format is documented in `site/classes/BlockSchema.php`: field definitions use JsonApi's
   field description keys (`name`, `kind`, `label`, `required`, `multilanguage`, `options`,
@@ -188,8 +190,9 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 ## Data tables
 
 - A **data table** (`data_table` template, `DataTablePage`, under `{website}/data-tables/`):
-  `title` and `json_data` = `{ "columns": [ { name, label, type, multilanguage } ], "rows": [ {
-  column name: value } ] }`, documented in `site/classes/DataTablePage.php`. Types: text,
+  `title`, `json_schema` = `{ "columns": [ { name, label, type, multilanguage } ] }` and
+  `json_data` = `{ "rows": [ { column name: value } ] }`, documented in
+  `site/classes/DataTablePage.php`. Types: text,
   textarea (several lines of plain text), number, checkbox, url. Rows are keyed by the column's `name`, so labels and the column order
   can change freely. Labels and text cells (unless `multilanguage: false`) are translated like
   block text: `{ "default": "…", "es": "…" }`, the website's languages.
@@ -284,7 +287,8 @@ save that breaks the structure with `WebsiteRuleException` (JsonApi: `422` with 
   they aren't offered as page templates. The collection builder tags the templates it makes; tag
   a template made in the admin by hand. Collections may share an item template: prefer that to
   a new one per collection, so hundreds of websites don't flood the shared schema.
-- A data table's `json_data` is valid (`DataTablePage::parse()`); website editors don't change
+- A data table's `json_schema` (columns) and `json_data` (rows) are valid
+  (`DataTablePage::parse()`); website editors don't change
   its columns (names, types, order, translatable) or its name.
 - Website names can't be API paths (`/api/{name}/` taken by a module or `site/api/`).
 - Page references only point to pages of the same website (or outside websites).

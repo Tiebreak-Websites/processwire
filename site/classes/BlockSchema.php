@@ -3,7 +3,7 @@
 /**
  * Block schemas and block values (see site/AGENTS.md, "Blocks")
  *
- * A block type (`block` page) holds its schema in `json_data`:
+ * A block type (`block` page) holds its schema in `json_schema`:
  *
  * ~~~~~
  * { "fields": [
@@ -73,7 +73,7 @@ class BlockSchema extends Wire {
 	/**
 	 * Parse, check and normalize a block type's schema
 	 *
-	 * @param string $json The block type's json_data
+	 * @param string $json The block type's or global's json_schema
 	 * @return array{fields: array} Normalized schema
 	 * @throws WebsiteRuleException With errors keyed by path ("fields.2.kind")
 	 *
@@ -83,7 +83,7 @@ class BlockSchema extends Wire {
 		if($json === '') return ['fields' => []];
 		$data = json_decode($json, true);
 		if(!is_array($data) || (array_is_list($data) && $data !== [])) {
-			throw new WebsiteRuleException('The block schema must be a JSON object', ['json_data' => 'Must be a JSON object with "fields"']);
+			throw new WebsiteRuleException('The block schema must be a JSON object', ['json_schema' => 'Must be a JSON object with "fields"']);
 		}
 		$errors = [];
 		$defs = $data['fields'] ?? [];
@@ -106,7 +106,7 @@ class BlockSchema extends Wire {
 	public static function schemaOf(Page $blockType): ?array {
 		if(!$blockType->id) return null;
 		try {
-			return self::parseSchema((string) $blockType->getUnformatted('json_data'));
+			return self::parseSchema((string) $blockType->getUnformatted('json_schema'));
 		} catch(WebsiteRuleException $e) {
 			return null;
 		}

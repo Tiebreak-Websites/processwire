@@ -363,7 +363,8 @@ function DataTableControl({ field, path, value, onChange, editable, ctx, website
 
 /**
  * Image or file: uploaded to the block's `images` / `files` field right away; the value is
- * the basename (one file) or a list of basenames. Needs a saved block.
+ * the basename (one file) or a list of basenames. Needs a saved block. Saving values that no
+ * longer reference a file deletes it (Websites::deleteUnusedFiles()).
  */
 function MediaControl({ def, field, path, value, onChange, editable, ctx, media }: ControlProps) {
   const inputRef = useRef<HTMLInputElement>(null)
