@@ -277,7 +277,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   `implements WebsiteModule`, `site/classes/WebsiteModule.php`) plus its CMS screen in
   `cms/src/modules/{name}/`. Self-contained: everything it needs is in those two folders.
   Blueprint (`site/modules/Blueprint/API.md`) is the one to copy; SheetAndCosts
-  (`site/modules/SheetAndCosts/API.md`) is a real one.
+  (`site/modules/SheetAndCosts/API.md`) is a real one. How to build one: skill
+  `processwire-website-modules`.
 - Its section is a **container** under each website (`{website}/{name}/`, next to `pages/`),
   with the pages it makes inside (`pages` in `websiteModule()`) and the children its templates
   allow (`children`). `Websites` finds installed website modules on its own (`modules()`) and
@@ -491,8 +492,8 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 `processwire-cms-websites` (structure, collections, menus, access),
 `processwire-cms-blocks` (block types, field groups, blocks on pages),
-`processwire-cms-api` (public website API, with a smoke test) and `processwire-cms-app`
-(the React app). Module skills: `processwire-json-api`, `processwire-api-router`,
+`processwire-cms-api` (public website API, with a smoke test), `processwire-website-modules`
+(building a website module, PHP and CMS) and `processwire-cms-app` (the React app). Module skills: `processwire-json-api`, `processwire-api-router`,
 `processwire-auth`, `processwire-migrations` and others.
 
 ## Code locations

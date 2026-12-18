@@ -139,7 +139,8 @@ come from a theme in `src/themes/` (`VITE_CMS_THEME`, build time;
 ## Skills
 
 `processwire-cms-app` (workflows for this app), `processwire-cms-blocks`,
-`processwire-cms-websites`, `processwire-cms-api`, `processwire-website-snapshots` in `.agents/skills/`.
+`processwire-cms-websites`, `processwire-cms-api`, `processwire-website-modules` (modules in
+`src/modules/`), `processwire-website-snapshots` in `.agents/skills/`.
 
 ## Checks
 
