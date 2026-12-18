@@ -9,7 +9,7 @@ use Abilities\AbilityException;
  */
 return [
 	'label' => 'Get a website',
-	'description' => 'What one of your websites has: your role, its front-end address, languages (default first), page templates new pages may use, the ID of its page tree, collections (with the template of their items), menus, globals, data tables (null when turned off), whether it has documents and sheet and costs (a trading website's product sheet: list_sheet_and_costs_tables), and block types. Website names come from list_websites.',
+	'description' => 'What one of your websites has: your role, its front-end address, languages (default first), page templates new pages may use, the ID of its page tree, collections (with the template of their items), menus, globals, data tables (null when turned off), whether it has documents and sheet and costs (a trading website\'s product sheet: list_sheet_and_costs_tables), and block types. Website names come from list_websites.',
 	'permission' => fn(User $user) => $user->isSuperuser() || Websites::instance()->isWebsiteUser($user),
 	'annotations' => ['readOnly' => true, 'idempotent' => true],
 	'mcp' => ['name' => 'get_website', 'title' => 'Get a website'],

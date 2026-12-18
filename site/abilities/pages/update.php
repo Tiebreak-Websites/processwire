@@ -30,7 +30,7 @@ return [
 	'execute' => function (array $input) use ($pages) {
 		$website = $pages->website($input['website']);
 		$page = $pages->page($website, (int) $input['page']);
-		$fields = $pages->fieldsIn($website, (array) ($input['fields'] ?? []));
+		$fields = $pages->fieldsIn($website, (array) ($input['fields'] ?? []), $page);
 		if (array_key_exists('title', $input)) $fields['title'] = $input['title'];
 		$body = array_filter([
 			'name' => $input['name'] ?? null,

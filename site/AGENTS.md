@@ -24,7 +24,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 /                              home (root, not a website)
   {website}/                   website              settings, options, info
     pages/                     website_pages        page tree of the website
-      home/                    blocks-page or basic-page (the website's page templates)
+      home/                    blocks-page, basic-page or custom-page (the website's page templates)
     documents/                 website_documents    optional: unpublish to turn documents off
       {document}/              document             title, summary, body, pdf; SEO tab
     menus/                     website_menus
@@ -57,8 +57,9 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
    field context (label, description, columnWidth) instead of creating a copy. Name fields
    for what they hold (`summary`, `image`, `link_url`, `json_data`), never for a website
    (no `acme_faq`).
-2. **Page templates: `blocks-page` and `basic-page`.** `blocks-page` is built from blocks
-   (`title`, `blocks` repeater); `basic-page` is `title` and rich text (`body`). Both have the
+2. **Page templates: `blocks-page`, `basic-page` and `custom-page`.** `blocks-page` is built
+   from blocks (`title`, `blocks` repeater); `basic-page` is `title` and rich text (`body`);
+   `custom-page` has fields of its own, as a global (see "Custom pages"). All have the
    SEO tab (`tab_seo` + `seo`: a field group reusing `title`, `summary` and `image`); the
    fields before it are the Content tab (ProcessWire's own, mirrored by the CMS). Prefer a
    new block type (a `block` page under the website's `blocks/`) over a new page template;
@@ -71,7 +72,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
    field. Never mix item templates in one collection. Collections are data shown as tables
    in the CMS; anything that needs its own URL in the site belongs under `pages/`.
 5. **Block types belong to a website.** A block page holds its schema in `json_schema`.
-   Everywhere: definitions (block and global schemas, data table columns) are in `json_schema`,
+   Everywhere: definitions (block, global and custom page schemas, data table columns) are in `json_schema`,
    the content they shape in `json_data`.
 6. **Globals: one template for all.** Content used across a whole website (header, footer,
    contact details) is a `global` page under `globals/`. Every global uses the `global`
@@ -150,7 +151,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   values only (Content tab, JsonApi `json_data`): they can't add, delete, sort or rename
   globals or change `json_schema` (`Websites::superuserStructureTemplates`,
   `superuserTemplateFields`).
-- Checked on every save (`Websites::checkGlobal()`): the schema is parsed and stored
+- Checked on every save (`Websites::checkGlobal()`, `checkSchemaValues()`): the schema is parsed and stored
   normalized; values are checked and normalized against it when they change, as a block's.
   A schema change leaves stored values as they are: the API filters them through the schema.
 - Published, unpublished or hidden like a page. Active in every language; text values are
@@ -162,6 +163,27 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   and the rules are the CMS's. No create or schema ability: developers build globals in the CMS.
 - In **snapshots** (values and files included) and **website import** (`globals` documents
   with their `schema`, `npm run sync-up`; the Astro starter's `src/content/globals/`).
+
+## Custom pages
+
+- A **custom page** (`custom-page` template, under `{website}/pages/`): a unique page with
+  fields of its own, for a page no other page shares (pricing, a campaign), instead of block
+  types used on one page only. Like a global: `json_schema` holds its fields (block schema
+  format), `json_data` its values, `images` and `files` the files they reference; then the SEO
+  tab. Every custom page uses this one template. Offered where the website's Page templates
+  include it.
+- **Website users** create custom pages (without fields) and edit their values; only
+  **developers** change `json_schema` (`Websites::superuserTemplateFields`,
+  `checkCustomPage()`: also on a new page). Developers build the fields in the CMS (the page's
+  Fields tab; BlocksBuilder module, `/api/blocks-builder/custom-pages/`) or copy another
+  custom page's (the Fields tab's "Copy fields from", or "Fields from" in New page).
+- Checked on every save as a global (`Websites::checkSchemaValues()`).
+- Public: the page as any page (`pages/{id}/`, `route/`, static-paths): `data` holds its
+  values through its schema, as a global's; `schema` (with `?schema=1`) its own; `blocks` empty.
+- **MCP / abilities:** `get_page` returns `json_data` and `json_schema` as objects;
+  `update_page` merges `json_data` by field name, as `update_global`.
+- In **revisions** (values; files stay the current ones), **snapshots** and **website import**
+  (the page document's `schema`, synced with `?schema=1`; values after all pages).
 
 ## Documents
 
@@ -385,7 +407,7 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   (`website-snapshots/list|create|restore`, MCP tools).
   Installed only where websites are seeded.
 - **Revisions:** the WebsiteRevisions module (`site/modules/WebsiteRevisions/API.md`): the
-  content of pages and documents (`blocks-page`, `basic-page`, `document`) is a revision after
+  content of pages and documents (`blocks-page`, `basic-page`, `custom-page`, `document`) is a revision after
   each save (the newest 5 per page kept; deleted with the page). Content only: files and images
   are never part of a revision, so a restore leaves them as they are. A Revisions tab in the
   ProcessWire page editor and the CMS app's page and document editors,
@@ -394,9 +416,10 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   (now next to the revision, field by field).
 - **Block builder:** the BlocksBuilder module (`site/modules/BlocksBuilder/API.md`),
   `/api/blocks-builder/…` (developers), behind the CMS app's Website → Blocks and Globals
-  (Fields tab): creates, changes (title, schema) and deletes block types and globals. Website
-  users can't write block types or globals' schemas anywhere; editors read block types
-  (JsonApi) to add blocks to pages, and write globals' values.
+  (Fields tab), and a custom page's Fields tab: creates, changes (title, schema) and deletes
+  block types and globals, and changes custom pages' schemas. Website users can't write
+  block types' or globals' or custom pages' schemas anywhere; editors read block types
+  (JsonApi) to add blocks to pages, and write the values of globals and custom pages.
 - **Collection builder:** the CollectionBuilder module (`site/modules/CollectionBuilder/API.md`),
   `/api/collection-builder/…` (developers: superuser + `developer` role), behind the CMS app's
   Website → Collections. It creates a collection with its own, new item template (only under

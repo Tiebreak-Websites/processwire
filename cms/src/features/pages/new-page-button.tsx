@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { IconPlus } from "@tabler/icons-react"
 import { z } from "zod"
@@ -13,7 +13,9 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { pagesKeys, useTemplateIcons } from "@/features/pages/api"
+import { CUSTOM_PAGE, customPagesQueryOptions, updateCustomPageFields } from "@/features/pages/custom-page"
 import { ApiError } from "@/lib/api"
+import { isDeveloper, meQueryOptions } from "@/lib/auth"
 import { toPageName } from "@/lib/blocks"
 import { cmsKeys } from "@/lib/cms"
 import { pageNameSchema, pw, pwKeys } from "@/lib/pw"
@@ -27,7 +29,8 @@ const without = (errors: Record<string, string>, ...keys: string[]) =>
 /**
  * "New page", step 1 of 2: a dialog with the title, template and name (URL segment, from the
  * title until edited). OK creates the page, unpublished, and opens it in the editor (step 2),
- * where its content is filled in and it is published.
+ * where its content is filled in and it is published. A custom page starts without fields;
+ * developers may start it with another custom page's ("Fields from").
  */
 export function NewPageButton({
   site,
@@ -74,6 +77,13 @@ function NewPageDialog({
   const [nameEdited, setNameEdited] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitted, setSubmitted] = useState(false)
+  // A custom page (developers): another custom page's fields to start from
+  const [fieldsFrom, setFieldsFrom] = useState("")
+  const { data: me } = useQuery(meQueryOptions)
+  const offerFields = template === CUSTOM_PAGE && isDeveloper(me)
+  const { data: customPages = [] } = useQuery({ ...customPagesQueryOptions(site), enabled: offerFields })
+  const sources = offerFields ? customPages.filter((p) => p.schema.fields.length > 0) : []
+  const source = sources.find((p) => String(p.id) === fieldsFrom)
 
   const nameCheck = pageNameSchema.safeParse(name)
   const problems: Record<string, string> = {
@@ -84,7 +94,17 @@ function NewPageDialog({
   const shown = (key: string) => (submitted || errors[key] ? problems[key] : undefined)
 
   const create = useMutation({
-    mutationFn: () => pw.createPage({ template, parent, title: title.trim(), name, published: false }, createdSchema),
+    mutationFn: async () => {
+      const created = await pw.createPage({ template, parent, title: title.trim(), name, published: false }, createdSchema)
+      if (source) {
+        try {
+          await updateCustomPageFields(created.id, source.schema.fields)
+        } catch {
+          toast.add({ title: `Couldn't copy the fields of ${source.title}`, description: "Add them in the page's Fields tab.", type: "error" })
+        }
+      }
+      return created
+    },
     onSuccess: async (created) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: pwKeys.all }),
@@ -164,6 +184,31 @@ function NewPageDialog({
                 </SelectContent>
               </Select>
               <FieldDescription>Decides which fields the page has.</FieldDescription>
+            </Field>
+          )}
+          {sources.length > 0 && (
+            <Field>
+              <FieldLabel htmlFor="new-page-fields-from">Fields from</FieldLabel>
+              <Select
+                items={[{ value: "", label: "None" }, ...sources.map((p) => ({ value: String(p.id), label: `${p.title} (${p.path})` }))]}
+                value={fieldsFrom}
+                onValueChange={(v) => setFieldsFrom(v ?? "")}
+              >
+                <SelectTrigger id="new-page-fields-from" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="">None</SelectItem>
+                    {sources.map((p) => (
+                      <SelectItem key={p.id} value={String(p.id)}>
+                        {p.title} ({p.path})
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <FieldDescription>Starts with a copy of that custom page's fields; change them in its Fields tab.</FieldDescription>
             </Field>
           )}
           <Field data-invalid={!!shown("name") || undefined}>

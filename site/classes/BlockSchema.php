@@ -51,8 +51,9 @@
  * item's `images` / `files` field (per language: { language: basename or list }); repeater a list
  * of objects.
  *
- * Globals (`global` pages under a website's `globals/`) use the same formats: the schema in their
- * `json_schema`, the values in their `json_data`, files in their own `images` / `files`.
+ * Globals (`global` pages under a website's `globals/`) and custom pages (`custom-page` pages
+ * under its `pages/`) use the same formats: the schema in their `json_schema`, the values in
+ * their `json_data`, files in their own `images` / `files`.
  *
  */
 class BlockSchema extends Wire {

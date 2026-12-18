@@ -1,6 +1,7 @@
 import type { ComponentType } from "react"
 
 import { BlocksField } from "@/components/blocks/blocks-field"
+import { SchemaDataField } from "@/components/blocks/schema-data-field"
 import { isBlocksField } from "@/lib/blocks"
 
 import { CheckboxField, ToggleField } from "./checkbox-field"
@@ -43,6 +44,8 @@ export const fieldComponents: Record<string, ComponentType<FieldProps>> = {
   fieldsetPage: FieldsetPageField,
   pageTable: PageTableField,
   comments: CommentsField,
+  /** A custom page's json_data: the form of its own schema (features/pages/custom-page.ts) */
+  schemaData: SchemaDataField,
 }
 
 /** One field, rendered by the component for its kind (a page's `blocks` repeater: the block editor) */

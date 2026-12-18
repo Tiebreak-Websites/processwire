@@ -85,18 +85,18 @@ $home = $pages->get(1);
 $website = $page($home, 'website', 'example', [
 	'title' => 'Example',
 	'link_url' => 'https://example.com',
-	'templates' => 'blocks-page basic-page',
+	'templates' => 'blocks-page basic-page custom-page',
 ]);
 if(!$website->languages->count()) {
 	$website->languages->add($wire->languages->getDefault());
 	$website->save('languages');
 }
 /** @var WebsitePage $website */
-// Page templates: both, also when the website exists from an earlier run
+// Page templates: all three, also when the website exists from an earlier run
 $names = Websites::splitNames((string) $website->getUnformatted('templates'));
-if(array_diff(['blocks-page', 'basic-page'], $names)) {
+if(array_diff(['blocks-page', 'basic-page', 'custom-page'], $names)) {
 	$website->of(false);
-	$website->templates = implode(' ', array_unique(array_merge($names, ['blocks-page', 'basic-page'])));
+	$website->templates = implode(' ', array_unique(array_merge($names, ['blocks-page', 'basic-page', 'custom-page'])));
 	$website->save('templates');
 }
 $website->ensureContainers();
@@ -210,6 +210,27 @@ $basicPage = $page($pagesRoot, 'basic-page', 'basic-page', [
 	'title' => 'Basic page',
 	'body' => '<p>This page shows the basic page template: a title and rich text. For terms, privacy policies and other documents with a PDF version, see the documents.</p>',
 ]);
+// A custom page: fields of its own (json_schema, built by developers) and their values (json_data)
+$pricing = $page($pagesRoot, Websites::customPageTemplate, 'pricing', ['title' => 'Pricing']);
+$pricing->of(false);
+$pricing->json_schema = $json(['fields' => [
+	['name' => 'intro', 'kind' => 'textarea', 'label' => 'Intro'],
+	['name' => 'plans', 'kind' => 'repeater', 'label' => 'Plans', 'fields' => [
+		['name' => 'name', 'kind' => 'text', 'label' => 'Name', 'required' => true],
+		['name' => 'price', 'kind' => 'text', 'label' => 'Price'],
+		['name' => 'features', 'kind' => 'textarea', 'label' => 'Features'],
+	]],
+	['name' => 'contact', 'kind' => 'page', 'label' => 'Contact page'],
+]]);
+$pricing->json_data = $json([
+	'intro' => ['default' => 'This page shows the custom page template: fields of its own, without block types.'],
+	'plans' => [
+		['name' => ['default' => 'Starter'], 'price' => ['default' => '€9 / month'], 'features' => ['default' => "1 website\nEmail support"]],
+		['name' => ['default' => 'Pro'], 'price' => ['default' => '€29 / month'], 'features' => ['default' => "5 websites\nPriority support"]],
+	],
+	'contact' => $contact->id,
+]);
+$pricing->save();
 
 $setBlocks($homePage, [
 	[$hero, [
@@ -247,6 +268,7 @@ $aboutItem = $page($main, 'menu_item', 'about', ['title' => 'About', 'link_page'
 $page($aboutItem, 'menu_item', 'team', ['title' => 'Team', 'link_page' => $team]);
 $page($main, 'menu_item', 'contact', ['title' => 'Contact', 'link_page' => $contact]);
 $page($main, 'menu_item', 'basic-page', ['title' => 'Basic page', 'link_page' => $basicPage]);
+$page($main, 'menu_item', 'pricing', ['title' => 'Pricing', 'link_page' => $pricing]);
 $footer = $page($menus, 'menu', 'footer', ['title' => 'Footer menu']);
 $page($footer, 'menu_item', 'processwire', ['title' => 'Built with ProcessWire', 'link_url' => 'https://processwire.com', 'new_tab' => 1]);
 // Documents have no page to link to: a custom link to the front end's documents section

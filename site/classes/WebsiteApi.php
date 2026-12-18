@@ -703,13 +703,20 @@ class WebsiteApi extends Wire {
 	 * A page: { …route, seo, data, blocks }, with `schema` when asked (showsSchema())
 	 *
 	 * `data`: the values of its own fields (body…) keyed by name; title, seo and blocks have
-	 * their own keys. `schema`: the fields of `data` (templateSchema()).
+	 * their own keys. `schema`: the fields of `data` (templateSchema()). A custom page's `data`
+	 * and `schema` are its own (json_data through json_schema, as a global's: schemaValues()).
 	 *
 	 * @param Page $page
 	 * @return array
 	 *
 	 */
 	public function page(Page $page): array {
+		if($page->template->name === Websites::customPageTemplate) {
+			[$schema, $data] = $this->schemaValues($page);
+			$out = $this->route($page) + ['seo' => $this->seo($page), 'data' => (object) $data, 'blocks' => []];
+			if($this->showsSchema()) $out['schema'] = BlockSchema::expand($schema);
+			return $out;
+		}
 		$names = $this->ownFieldNames($page->template);
 		$out = $this->route($page) + [
 			'seo' => $this->seo($page),
@@ -718,6 +725,28 @@ class WebsiteApi extends Wire {
 		];
 		if($this->showsSchema()) $out['schema'] = $this->templateSchema($page->template, $names);
 		return $out;
+	}
+
+	/**
+	 * A page's own schema and its values through it (global, custom page): [ schema, data ]
+	 *
+	 * `data`: its values (json_data) as a block's `data` (BlockSchema::resolveValues()): every
+	 * field of the schema, text in the request language, page references, files. Both empty
+	 * when the stored schema is invalid.
+	 *
+	 * @param Page $page
+	 * @return array [ { fields }, { name: value } ]
+	 *
+	 */
+	public function schemaValues(Page $page): array {
+		try {
+			$schema = BlockSchema::parseSchema((string) $page->getUnformatted('json_schema'));
+			$values = json_decode((string) $page->getUnformatted('json_data'), true);
+			return [$schema, $this->wire(new BlockSchema())->resolveValues($schema, is_array($values) ? $values : [], $page, $this)];
+		} catch(WebsiteRuleException) {
+			// An invalid stored schema: no values until a developer fixes it
+			return [['fields' => []], []];
+		}
 	}
 
 	/**
@@ -849,26 +878,16 @@ class WebsiteApi extends Wire {
 	/**
 	 * A global: { name, title, data }, with `schema` when asked (showsSchema())
 	 *
-	 * `data`: its values (json_data) through its schema, as a block's `data`
-	 * (BlockSchema::resolveValues()): every field of the schema, text in the request
-	 * language, page references, files. `schema`: its fields `{ fields: [ … ] }`, groups
-	 * expanded, as a block type's in blocks/ (BlockSchema::expand()). Both empty when the
-	 * stored schema is invalid.
+	 * `data`: its values (json_data) through its schema (schemaValues()). `schema`: its fields
+	 * `{ fields: [ … ] }`, groups expanded, as a block type's in blocks/ (BlockSchema::expand()).
+	 * Both empty when the stored schema is invalid.
 	 *
 	 * @param Page $global
 	 * @return array
 	 *
 	 */
 	public function globalData(Page $global): array {
-		$schema = ['fields' => []];
-		$data = [];
-		try {
-			$schema = BlockSchema::parseSchema((string) $global->getUnformatted('json_schema'));
-			$values = json_decode((string) $global->getUnformatted('json_data'), true);
-			$data = $this->wire(new BlockSchema())->resolveValues($schema, is_array($values) ? $values : [], $global, $this);
-		} catch(WebsiteRuleException) {
-			// An invalid stored schema: no values until a developer fixes it
-		}
+		[$schema, $data] = $this->schemaValues($global);
 		$out = ['name' => $global->name, 'title' => $this->titleOf($global), 'data' => (object) $data];
 		if($this->showsSchema()) $out['schema'] = BlockSchema::expand($schema);
 		return $out;

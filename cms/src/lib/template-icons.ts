@@ -1,5 +1,6 @@
 import {
   IconAddressBook,
+  IconAdjustmentsHorizontal,
   IconArticle,
   IconBook,
   IconBriefcase,
@@ -87,6 +88,7 @@ const templateIcons: Record<string, Icon> = {
   "question-circle": IconQuestionMark,
   search: IconSearch,
   "shopping-cart": IconShoppingCart,
+  sliders: IconAdjustmentsHorizontal,
   star: IconStar,
   "star-o": IconStar,
   store: IconBuildingStore,

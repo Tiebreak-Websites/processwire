@@ -11,8 +11,8 @@ import type { FieldDescriptor, FieldSet } from "@/lib/pw"
  *
  * - Page forms (copyFromDefault): multi-language fields, file and image descriptions, and the
  *   same inside repeaters, FieldsetPages and blocks. Fields the user can't edit are left alone.
- * - Values of a block schema (copyBlockValues: blocks, globals): multi-language text, its lists
- *   and field groups.
+ * - Values of a block schema (copyBlockValues: blocks, globals; in page forms also a custom
+ *   page's own fields): multi-language text, its lists and field groups.
  * - One translated value (copyTranslation: data table cells and column labels).
  *
  * The button: components/copy-language-button.tsx.
@@ -92,6 +92,14 @@ function copyField(field: FieldDescriptor, value: unknown, opts: CopyLanguage, s
     case "fieldsetPage":
       if (!isObj(value) || !isObj(value.fields)) return value
       return { ...value, fields: copyFields(subFields(field), value.fields, opts, true, state) }
+    case "schemaData": {
+      // A custom page's json_data (JSON) by its own schema, as a global's values
+      const schema = isObj(field.schemaData) ? (field.schemaData.schema as BlockSchema | undefined) : undefined
+      if (!schema) return value
+      const before = state.count
+      const next = copyDefs(schema.fields, parseValues(value), opts, state)
+      return state.count !== before ? JSON.stringify(next) : value
+    }
     default:
       return field.multilanguage && isObj(value) ? copyText(value, opts, state) : value
   }

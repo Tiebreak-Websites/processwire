@@ -70,8 +70,9 @@ WordPressMigration module, Setup → WordPress migration or its `cli.php`
 
 ## 2. Add a page template (rare)
 
-Prefer a new **block type** (`processwire-cms-blocks`). Add a page template only when the
-page's data must be real fields.
+Prefer a new **block type** (`processwire-cms-blocks`), or for a unique page whose fields no
+other page shares, a **custom page** (section 2b). Add a page template only when the page's
+data must be real fields.
 
 1. Admin → Setup → Templates: new template with `title`, its fields (reuse existing ones),
    then `tab_seo` and `seo` at the end (the fields before the tab are the Content tab).
@@ -79,6 +80,22 @@ page's data must be real fields.
    `pages/` (structure rules), and the CMS offers only those in New page.
 3. Nothing else: the CMS renders the template's fields and tabs from JsonApi's schema; the
    public API returns their values in `data` (their definitions in `schema` with `?schema=1`).
+
+## 2b. Custom pages
+
+A custom page (`custom-page` template) is a unique page with fields of its own, as a global:
+schema in `json_schema`, values in `json_data`, files in `images` / `files`, then the SEO tab.
+Use it instead of block types that only one page would use. Never a new template per page.
+
+1. Add `custom-page` to the website's **Page templates** (the example seed has it).
+2. Anyone who may add pages: New page → template **Custom page**. It starts without fields;
+   developers may pick **Fields from** another custom page.
+3. Developers: the page's **Fields** tab (block builder field list; **Copy fields from**
+   another custom page, then change and save). BlocksBuilder `/api/blocks-builder/custom-pages/`.
+4. Editors fill in the Content tab (the schema's form). Website users never change
+   `json_schema`, also not on a new page (`Websites::checkCustomPage()`, 422).
+5. Public: as any page, `data` = its values through its schema, `schema` its own with
+   `?schema=1`, `blocks` empty. Front ends pick a component by `template` and page name or path.
 
 ## 3. Add a collection
 
@@ -237,6 +254,8 @@ table: no typed columns.
 | No Data tables in the CMS sidebar | The website's `data-tables` page is unpublished (turned off) or missing (run the migration) |
 | 422 "Only developers can change the fields of a global" / "rename" | A website user sent `json_schema` or a new name; they edit `json_data` only |
 | 422 `json_data.x` saving a global | Its values don't match its schema (`BlockSchema::normalizeValue()`), e.g. a required field empty |
+| 422 "Only developers can change the fields of a page" | A website user sent `json_schema` for a custom page (also on create); a developer builds its fields in the Fields tab |
+| Custom page shows "no fields yet" | Its `json_schema` is empty: a developer adds fields (Fields tab) or copies another custom page's |
 | Data table 404 in one language | The table is inactive in it ("Active" next to the language's page name); tables are created active in every language |
 | 422 "Only website admins can change the columns" | A website editor changed a column's name, type, order or Translatable; editors change rows and labels only |
 | Editor sees nothing in the CMS | No websites in their `websites` field |

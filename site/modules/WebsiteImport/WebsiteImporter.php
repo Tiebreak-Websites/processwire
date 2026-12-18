@@ -15,6 +15,9 @@
  * collections, items, menus, data tables, sheet and costs tables, globals, documents; a data table's rows by position); the website's default language creates, the
  * others add their translations.
  *
+ * - A custom page (template custom-page) is imported as a global: its schema from the
+ *   default language's document (synced with ?schema=1), its values from every language's
+ *   `data`, after all pages, so references between pages resolve.
  * - Creates or updates; never deletes or trashes: CMS content without a document stays. A
  *   page's published blocks are replaced by the imported ones; unpublished or hidden blocks
  *   stay.
@@ -115,7 +118,7 @@ class WebsiteImporter extends Wire {
 		$database = $this->wire()->database;
 		$database->beginTransaction();
 		try {
-			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importSheetAndCosts', 'importCollections', 'importPages', 'importBlocks', 'importDocuments', 'importGlobals', 'importMenus'] as $step) {
+			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importSheetAndCosts', 'importCollections', 'importPages', 'importBlocks', 'importCustomPages', 'importDocuments', 'importGlobals', 'importMenus'] as $step) {
 				$this->$step();
 				if($this->errors) break;
 			}
@@ -390,9 +393,17 @@ class WebsiteImporter extends Wire {
 				$titles[$language] = $byId[$language][$id]['title'] ?? null;
 				$fields[$language] = $this->valuesOf($byId[$language][$id] ?? []);
 			}
+			// A custom page: its schema now, its values once every page exists (importCustomPages())
+			$custom = $template->name === Websites::customPageTemplate;
+			if($custom && !is_array($doc['schema'] ?? null)) {
+				$this->errors[$where] = 'No schema: the content was synced without ?schema=1 (npm run sync asks for it)';
+				return;
+			}
 			$data = [
 				'title' => $this->mergeText($titles, $this->inherits($template, 'title')),
-				'fields' => $this->fieldValues($template, $fields, $where),
+				'fields' => $custom
+					? ['json_schema' => json_encode($doc['schema'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]
+					: $this->fieldValues($template, $fields, $where),
 			];
 			if($this->languageStatusSupported()) $data['languageStatus'] = $this->languageStatus($byId, $id);
 			$page = $this->upsert($parent, $template->name, $name, $data, $where);
@@ -740,27 +751,63 @@ class WebsiteImporter extends Wire {
 			}
 			// Saved first: files are added to the saved global, and its schema is checked (stored normalized)
 			if(!$this->save($page, $where)) return;
-			$defs = BlockSchema::parseSchema((string) $page->getUnformatted('json_schema'))['fields'];
-			// The imported values replace the global's: so do their files (not in a dry run, whose
-			// rollback wouldn't bring removed files back)
-			if(!$new && !$this->dryRun) {
-				foreach(['images', 'files'] as $fieldName) {
-					$files = $page->getUnformatted($fieldName);
-					if(!$files instanceof Pagefiles || !$files->count()) continue;
-					$files->removeAll();
-					if(!$this->save($page, $where, $fieldName)) return;
-				}
-			}
 			$dataByLanguage = [];
 			foreach($this->languages as $language) {
 				$data = $byName[$language][$name]['data'] ?? null;
 				$dataByLanguage[$language] = is_array($data) ? $data : null;
 			}
-			$values = $this->blockValues($defs, $dataByLanguage, $page, $where);
-			$page->set('json_data', $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '');
-			if(!$this->save($page, $where)) return;
+			if(!$this->importSchemaValues($page, $dataByLanguage, $where)) return;
 			$new ? $this->created[] = $where : $this->updated[] = $where;
 		}
+	}
+
+	/**
+	 * Values of custom pages (created by importPages() with their schema) from every
+	 * language's `data`, as a global's
+	 */
+	protected function importCustomPages(): void {
+		$byId = $this->byKey('pages', fn($doc) => $doc['id'] ?? null);
+		foreach($byId[$this->defaultLanguage()] ?? [] as $id => $doc) {
+			if(($doc['template'] ?? '') !== Websites::customPageTemplate) continue;
+			$path = $this->normalizePath((string) ($doc['path'] ?? '/'));
+			$where = "page $path";
+			$page = $this->wire()->pages->get($this->pageIds[$path] ?? 0);
+			if(!$page->id) continue;
+			$page->of(false);
+			$dataByLanguage = [];
+			foreach($this->languages as $language) {
+				$data = $byId[$language][$id]['data'] ?? null;
+				$dataByLanguage[$language] = is_array($data) ? $data : null;
+			}
+			if(!$this->importSchemaValues($page, $dataByLanguage, $where)) return;
+		}
+	}
+
+	/**
+	 * A saved page's values by its own schema (global, custom page) from every language's
+	 * `data`, as a block's (page references by path, files uploaded to the page). The imported
+	 * values replace its own, and so do their files (not in a dry run, whose rollback wouldn't
+	 * bring removed files back).
+	 *
+	 * @param Page $page Saved, with its schema
+	 * @param array $dataByLanguage language => `data` (null: none in that language)
+	 * @param string $where
+	 * @return bool Saved
+	 *
+	 */
+	protected function importSchemaValues(Page $page, array $dataByLanguage, string $where): bool {
+		$defs = BlockSchema::parseSchema((string) $page->getUnformatted('json_schema'))['fields'];
+		if(!$this->dryRun) {
+			foreach(['images', 'files'] as $fieldName) {
+				$files = $page->getUnformatted($fieldName);
+				if(!$files instanceof Pagefiles || !$files->count()) continue;
+				$files->removeAll();
+				if(!$this->save($page, $where, $fieldName)) return false;
+			}
+		}
+		$values = $this->blockValues($defs, $dataByLanguage, $page, $where);
+		$page->set('json_data', $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '');
+		return $this->save($page, $where);
 	}
 
 	/* ---------------------------------------------------------------------------------- */

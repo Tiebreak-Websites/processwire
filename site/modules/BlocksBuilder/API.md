@@ -1,10 +1,13 @@
 # BlocksBuilder
 
-Builds the block types and the globals of the CMS websites from the CMS app's block builder
-(Website → Blocks; Globals → a global's Fields tab). A block type is a `block` page under a
-website's `blocks/`, with its schema in `json_schema`. A global is a `global` page under a
-website's `globals/`, with its schema in `json_schema` and its values (edited by website users
-through JsonApi) in `json_data`. `site/classes/BlockSchema.php` checks and normalizes every
+Builds the block types, the globals and the custom pages' fields of the CMS websites from the
+CMS app's block builder (Website → Blocks; Globals → a global's Fields tab; a custom page's
+Fields tab). A block type is a `block` page under a website's `blocks/`, with its schema in
+`json_schema`. A global is a `global` page under a website's `globals/`, with its schema in
+`json_schema` and its values (edited by website users through JsonApi) in `json_data`. A
+custom page is a `custom-page` page under a website's `pages/`, schema and values as a
+global's; website users create it (without fields) and fill it in, developers build its fields
+here or copy another custom page's. `site/classes/BlockSchema.php` checks and normalizes every
 save. Only
 developers (superuser + `developer` role) can use it, because a type's fields decide what
 every block of that type holds. Website users can't add, edit or delete block types anywhere
@@ -41,6 +44,10 @@ $builder->update($type, ['fields' => [
 | `createGlobal(WebsitePage $w, string $title, string $name = '')` | `Page` | New global without fields; `name` defaults to one made from the title |
 | `updateGlobal(Page $global, array $data)` | `void` | `{ title?, name?, fields? }`: `fields` is the whole schema; values stay |
 | `deleteGlobal(Page $global)` | `void` | To the trash, with its values |
+| `getCustomPage(int $id)` | `Page` | A custom page by ID (not in the trash); `Wire404Exception` if unknown |
+| `customPages(WebsitePage $website)` | `array` | `customPageInfo()` of each, in page tree order |
+| `customPageInfo(Page $page)` | `array` | `{ id, name, title, path, published, hidden, website, filled, schema: { fields } }`; `path` in the website (`/pricing/`) |
+| `updateCustomPage(Page $page, array $data)` | `void` | `{ fields? }`: the whole schema; values stay. Title, name and status are the page's (JsonApi) |
 
 Rule errors are `WebsiteRuleException`s with `errors` keyed by input path (`fields.2.kind`,
 `name`).
@@ -49,7 +56,7 @@ A field that changes between `text`, `textarea` and `richtext` (also inside a re
 its content: the values are converted between plain text and HTML (`BlockSchema::convertValues()`)
 in every block of the type, after the type is saved (`Websites::afterSave()`, hook
 `site/hooks/websites/convert-text-kinds.php`), and in a global's values as its schema is
-saved (`Websites::checkGlobal()`). The CMS's builders offer only these kind changes for fields
+saved (`Websites::checkSchemaValues()`), and the same in a custom page's. The CMS's builders offer only these kind changes for fields
 with content.
 
 ## Endpoints (`api/`, developers only)
@@ -66,6 +73,9 @@ with content.
 | `GET /api/blocks-builder/globals/{id}/` | | the global |
 | `PATCH /api/blocks-builder/globals/{id}/` | `{ title?, name?, fields? }` | the global |
 | `DELETE /api/blocks-builder/globals/{id}/` | | `{ deleted: true }` |
+| `GET /api/blocks-builder/custom-pages/` | `?website=` | `{ items: [custom pages] }` (to copy fields from) |
+| `GET /api/blocks-builder/custom-pages/{id}/` | | the custom page |
+| `PATCH /api/blocks-builder/custom-pages/{id}/` | `{ fields }` | the custom page |
 
 401 for guests, 403 for anyone but developers, 422 with `errors` keyed by path. Field groups
 for the builder's picker come from the Blocks module (`GET /api/blocks/groups/`), which

@@ -90,10 +90,14 @@ export type SchemaBuilderProps = {
   /** The Preview tab, with the form as it is being built; none: no tabs */
   preview?: (defs: BlockFieldDef[], title: string) => ReactNode
   website: Website
+  /** false: no Title card (a custom page's title is the page's own, edited in its form) */
+  showTitle?: boolean
+  /** Above the fields: e.g. copying another page's fields; `apply` replaces the drafts (unsaved) */
+  tools?: (apply: (fields: BlockFieldDef[]) => void) => ReactNode
 }
 
 /**
- * A block schema builder (block types, globals): the title and the fields, saved as a schema
+ * A block schema builder (block types, globals, custom pages): the title and the fields, saved as a schema
  * (site/classes/BlockSchema.php). The names of fields that hold content are locked; removing
  * such a field asks first.
  */
@@ -108,6 +112,8 @@ export function SchemaBuilder({
   onSave,
   preview,
   website,
+  showTitle = true,
+  tools,
 }: SchemaBuilderProps) {
   const [title, setTitle] = useState(savedTitle)
   const [drafts, setDrafts] = useState<Draft[]>(() => toDrafts(fields))
@@ -150,7 +156,7 @@ export function SchemaBuilder({
     else save.mutate()
   }
 
-  const titleCard = (
+  const titleCard = !showTitle ? null : (
     <Card>
       <CardContent>
         <Field>
@@ -222,6 +228,7 @@ export function SchemaBuilder({
       ) : (
         <div className="flex flex-col gap-6">
           {titleCard}
+          {tools?.((next) => setDrafts(toDrafts(next)))}
           {fieldList}
           {actions}
         </div>

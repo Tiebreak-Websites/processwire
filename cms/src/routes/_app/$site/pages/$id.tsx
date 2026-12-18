@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { z } from "zod"
@@ -12,14 +12,22 @@ import { Card, CardContent } from "@/components/ui/card"
 import { IconHome } from "@tabler/icons-react"
 import { EditLayout, PageSidebar } from "@/components/page-sidebar"
 import { isHomePage, pagesRootQueryOptions, useTemplateLabels, websiteUrl } from "@/features/pages/api"
+import { builderCustomPageQueryOptions, CUSTOM_PAGE } from "@/features/pages/custom-page"
+import { CustomPageFields } from "@/features/pages/custom-page-fields"
 import { PageSettingsForm, SettingsSaveButton } from "@/features/pages/page-settings-form"
+import { isDeveloper, meQueryOptions } from "@/lib/auth"
 import { useWebsite } from "@/lib/cms"
 import { pageWithSchemaQueryOptions } from "@/lib/pw"
 
 export const Route = createFileRoute("/_app/$site/pages/$id")({
   params: { parse: (p) => ({ ...p, id: z.coerce.number().int().positive().parse(p.id) }), stringify: (p) => ({ ...p, id: String(p.id) }) },
   loader: async ({ context, params }) => {
-    const page = await context.queryClient.ensureQueryData(pageWithSchemaQueryOptions(params.id))
+    const [page, me] = await Promise.all([
+      context.queryClient.ensureQueryData(pageWithSchemaQueryOptions(params.id)),
+      context.queryClient.ensureQueryData(meQueryOptions),
+    ])
+    // A custom page's Fields tab (developers)
+    if (page.template === CUSTOM_PAGE && isDeveloper(me)) await context.queryClient.ensureQueryData(builderCustomPageQueryOptions(page.id))
     return { crumb: page.title, api: publicApi.page(params.site, page.id, page.path) }
   },
   component: EditPage,
@@ -34,6 +42,9 @@ function EditPage() {
   const labels = useTemplateLabels([page.template])
   const [deleting, setDeleting] = useState(false)
   const url = websiteUrl(page, root)
+  const { data: me } = useQuery(meQueryOptions)
+  // A custom page: developers build its fields
+  const fieldsTab = page.template === CUSTOM_PAGE && isDeveloper(me)
 
   return (
     <>
@@ -66,6 +77,7 @@ function EditPage() {
           revisions
           title="Page"
           extraTabs={[
+            ...(fieldsTab ? [{ value: "_fields", label: "Fields", content: <CustomPageFields id={page.id} website={website} /> }] : []),
             {
               value: "_settings",
               label: "Settings",

@@ -24,7 +24,7 @@ $report = $revisions->restore($page, $items[1]['id']); // { revision, current, w
 
 ## What gets revisions
 
-- Pages of the templates in `WebsiteRevisions::templates`: `blocks-page`, `basic-page`,
+- Pages of the templates in `WebsiteRevisions::templates`: `blocks-page`, `basic-page`, `custom-page`,
   `document` (fixed in code).
 - **Taken on save.** After a page is saved, or one of its blocks (repeater items) or its SEO
   group (FieldsetPage), the page's content becomes a revision when the request ends

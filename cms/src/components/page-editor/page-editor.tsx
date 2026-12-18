@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
+import { CUSTOM_PAGE, customPageFieldSet } from "@/features/pages/custom-page"
 import { RevisionsList } from "@/features/revisions/revisions-list"
 import { ApiError } from "@/lib/api"
 import { meQueryOptions } from "@/lib/auth"
@@ -136,12 +137,14 @@ export function PageEditor({
   const set: FieldSet = useMemo(() => {
     // default_inactive is the default language in the sidebar's "Active languages", not a form field
     const skip = new Set([DEFAULT_INACTIVE, ...(excluded ? excluded.split(",") : [])])
-    const base = page
+    let base = page
       ? page.schema
       : {
           order: createTemplate!.order,
           fields: Object.fromEntries(Object.entries(createTemplate!.fields).map(([name, f]) => [name, withCreateAccess(f, me)])),
         }
+    // A custom page: its json_data is the form of its own schema
+    if ((page?.template ?? createTemplate?.name) === CUSTOM_PAGE) base = customPageFieldSet(base, page ? page.fields : null)
     return {
       order: base.order.filter((name) => !skip.has(name)),
       fields: base.fields,
@@ -309,9 +312,11 @@ export function PageEditor({
   async function copyFrom(languages: { from: string; to: string }) {
     const blocksId = website?.blocksId ?? 0
     const hasBlocks = blocksId > 0 && ordered(set).some(isBlocksField)
-    const [types, groups] = hasBlocks
-      ? await Promise.all([queryClient.ensureQueryData(blockTypesQueryOptions(blocksId)), queryClient.ensureQueryData(blockGroupsQueryOptions)])
-      : [[], []]
+    const hasSchemaData = ordered(set).some((f) => f.kind === "schemaData")
+    const [types, groups] = await Promise.all([
+      hasBlocks ? queryClient.ensureQueryData(blockTypesQueryOptions(blocksId)) : [],
+      hasBlocks || hasSchemaData ? queryClient.ensureQueryData(blockGroupsQueryOptions) : [],
+    ])
     const schemas = new Map(types.map((t) => [t.id, t.schema]))
     const result = copyFromDefault(set, values, { ...languages, blockSchema: (id) => schemas.get(id) ?? null, groups }, page!.access.edit)
     if (result.count) setValues(result.values)

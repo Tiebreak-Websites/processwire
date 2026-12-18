@@ -68,9 +68,15 @@ class Websites extends Wire {
 	const superuserStructureTemplates = ['global'];
 
 	/**
-	 * Fields only superusers change, by template: a global's schema
+	 * Fields only superusers change, by template: the schema of a global and of a custom page
 	 */
-	const superuserTemplateFields = ['global' => ['json_schema']];
+	const superuserTemplateFields = ['global' => ['json_schema'], self::customPageTemplate => ['json_schema']];
+
+	/**
+	 * Page template of unique pages with fields of their own: a schema (json_schema, developers)
+	 * and values (json_data), as a global's
+	 */
+	const customPageTemplate = 'custom-page';
 
 	/**
 	 * First API path segments that can't be website names, besides ApiRouter's routes
@@ -608,8 +614,8 @@ class Websites extends Wire {
 
 	/**
 	 * Websites whose content uses a field: pages of templates with it (also through repeaters
-	 * and field groups, whose items live outside websites) and block types or globals with it
-	 * as a field group (`"field":"name"` in their schema)
+	 * and field groups, whose items live outside websites) and block types, globals or custom
+	 * pages with it as a field group (`"field":"name"` in their schema)
 	 *
 	 * @param Field $field
 	 * @return int[] Website IDs
@@ -719,7 +725,7 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Websites with block types or globals using these field groups (`"field":"name"` in their schema)
+	 * Websites with block types, globals or custom pages using these field groups (`"field":"name"` in their schema)
 	 *
 	 * @param string[] $names FieldsetPage field names
 	 * @return int[] Website IDs
@@ -947,6 +953,7 @@ class Websites extends Wire {
 		if($page instanceof CollectionPage) $this->checkCollection($page);
 		if($page->template->name === 'block') $this->checkBlockType($page);
 		if($page->template->name === 'global') $this->checkGlobal($page, $website);
+		if($page->template->name === self::customPageTemplate) $this->checkCustomPage($page, $website);
 		if($page instanceof DataTablePage) $this->checkDataTable($page, $website);
 		if($page instanceof SheetAndCostsTablePage) $this->checkSheetAndCostsTable($page);
 		$this->checkReferences($page);
@@ -1017,7 +1024,7 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * A block type's or global's schema (json_schema) as it is stored (before the changes being
+	 * A block type's, global's or custom page's schema (json_schema) as it is stored (before the changes being
 	 * saved); empty when invalid
 	 *
 	 * @param Page $page
@@ -1040,12 +1047,8 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Global: its schema (json_schema) is valid, stored normalized; its values (json_data) are
-	 * checked and normalized against it, as a block's (BlockSchema::normalizeValues()). Website
-	 * users change the values only: not the schema, nor the global's name.
-	 *
-	 * A changed schema leaves the stored values as they are (the API filters them through the
-	 * schema, as blocks' values), so a field made required doesn't stop the schema's save.
+	 * Global: its schema and values are checked as a custom page's (checkSchemaValues()).
+	 * Website users change the values only: not the schema, nor the global's name.
 	 *
 	 * @param Page $global
 	 * @param WebsitePage|null $website
@@ -1062,33 +1065,69 @@ class Websites extends Wire {
 		if(!$global->id && $languages && $this->wire()->modules->isInstalled('LanguageSupportPageNames')) {
 			foreach($languages as $language) if(!$language->isDefault()) $global->set("status$language->id", 1);
 		}
-		$schemaChanged = !$global->id || $global->isChanged('json_schema');
+		$this->checkSchemaValues($global, $website);
+	}
+
+	/**
+	 * Custom page: its schema and values are checked as a global's (checkSchemaValues()).
+	 * Website users create custom pages and change their values, but not their schema: a new
+	 * one starts without fields, until a developer adds them.
+	 *
+	 * @param Page $page
+	 * @param WebsitePage|null $website
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkCustomPage(Page $page, ?WebsitePage $website): void {
+		if($this->isWebsiteUser($this->wire()->user)) {
+			$schema = trim((string) $page->getUnformatted('json_schema'));
+			$changed = $page->id ? $page->isChanged('json_schema') : $schema !== '' && $schema !== '{"fields":[]}';
+			if($changed) throw new WebsiteRuleException('Only developers can change the fields of a page', ['json_schema' => 'Developers only']);
+		}
+		$this->checkSchemaValues($page, $website);
+	}
+
+	/**
+	 * A page with its own schema (global, custom page): the schema (json_schema) is valid,
+	 * stored normalized; the values (json_data) are checked and normalized against it, as a
+	 * block's (BlockSchema::normalizeValues()). Values no longer referenced free their files.
+	 *
+	 * A changed schema leaves the stored values as they are (the API filters them through the
+	 * schema, as blocks' values), so a field made required doesn't stop the schema's save.
+	 *
+	 * @param Page $page
+	 * @param WebsitePage|null $website
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkSchemaValues(Page $page, ?WebsitePage $website): void {
+		$schemaChanged = !$page->id || $page->isChanged('json_schema');
 		try {
-			$schema = BlockSchema::parseSchema((string) $global->getUnformatted('json_schema'));
+			$schema = BlockSchema::parseSchema((string) $page->getUnformatted('json_schema'));
 		} catch(WebsiteRuleException $e) {
 			if(!$schemaChanged) return; // a stored invalid schema: values can't be checked until it is fixed
 			$errors = [];
 			foreach($e->errors as $key => $message) $errors[$key === 'json_schema' ? $key : "json_schema.$key"] = $message;
 			throw new WebsiteRuleException($e->getMessage(), $errors);
 		}
-		if($schemaChanged) $global->set('json_schema', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+		if($schemaChanged) $page->set('json_schema', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 		// Fields changed between text kinds: their values are converted, so the content stays
 		// (not when the values change in the same save: they are already in the new kinds)
-		if($global->id && $schemaChanged && !$global->isChanged('json_data')) {
-			$changes = BlockSchema::textKindChanges($this->storedSchema($global), $schema);
-			$stored = json_decode((string) $global->getUnformatted('json_data'), true);
+		if($page->id && $schemaChanged && !$page->isChanged('json_data')) {
+			$changes = BlockSchema::textKindChanges($this->storedSchema($page), $schema);
+			$stored = json_decode((string) $page->getUnformatted('json_data'), true);
 			if($changes && is_array($stored) && !array_is_list($stored)) {
-				$global->set('json_data', json_encode($this->wire(new BlockSchema())->convertValues($stored, $changes), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+				$page->set('json_data', json_encode($this->wire(new BlockSchema())->convertValues($stored, $changes), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 			}
 		}
-		if($global->id && !$global->isChanged('json_data')) return;
-		$json = trim((string) $global->getUnformatted('json_data'));
+		if($page->id && !$page->isChanged('json_data')) return;
+		$json = trim((string) $page->getUnformatted('json_data'));
 		$data = $json === '' ? [] : json_decode($json, true);
 		if(!$website) return;
-		$values = $this->wire(new BlockSchema())->normalizeValues($schema, $data, $global, $website);
+		$values = $this->wire(new BlockSchema())->normalizeValues($schema, $data, $page, $website);
 		$json = $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
-		$global->set('json_data', $json);
-		$this->deleteUnusedFiles($global, $json);
+		$page->set('json_data', $json);
+		if($page->id) $this->deleteUnusedFiles($page, $json); // a new page has no files yet
 	}
 
 	/**
@@ -1302,7 +1341,7 @@ class Websites extends Wire {
 		}
 		$json = $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
 		$item->set('json_data', $json);
-		$this->deleteUnusedFiles($item, $json);
+		if($item->id) $this->deleteUnusedFiles($item, $json); // a new block has no files yet
 	}
 
 	/**
@@ -1314,7 +1353,7 @@ class Websites extends Wire {
 	 * language, inside groups and repeaters, or a URL in rich text). Revisions don't bring
 	 * back files (BlockSchema::revisionValues() keeps the current file values).
 	 *
-	 * @param Page $page Block (repeater item) or global
+	 * @param Page $page Block (repeater item), global or custom page
 	 * @param string $json Its normalized json_data
 	 *
 	 */

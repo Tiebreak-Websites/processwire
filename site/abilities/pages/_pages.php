@@ -93,6 +93,10 @@ return new class {
 		$api = wire()->modules->get('JsonApi');
 		$values = $api->exportValues($page, ['file', 'image']);
 		if (isset($values['blocks']) && is_array($values['blocks'])) $values['blocks'] = array_map([$this, 'blockOut'], $values['blocks']);
+		// A custom page: its own values and schema as objects
+		foreach (['json_data', 'json_schema'] as $name) {
+			if (isset($values[$name]) && is_string($values[$name])) $values[$name] = json_decode($values[$name], true) ?: new \stdClass();
+		}
 		$websites = Websites::instance();
 		$children = $websites->allowedChildTemplates($page);
 		return [
@@ -131,6 +135,13 @@ return new class {
 			];
 			if ($context->description) $item['description'] = (string) $context->description;
 			if (in_array($kind, ['file', 'image'], true)) $item['readOnly'] = 'Files are changed in the CMS';
+			if ($field->name === 'json_data' && $template->hasField('json_schema')) {
+				$item['description'] = 'The page\'s own content: { field name: value } by the fields in json_schema (block schema format, as a global\'s: list_globals). Writing merges by field name (null removes a value; an object such as a translation or a field group is merged with the stored one). Translatable text: { language: text } or a string (the default language). Images and files: names of files already uploaded to the page in the CMS.';
+			}
+			if ($field->name === 'json_schema') {
+				$item['readOnly'] = 'Developers build the page\'s fields in the CMS';
+				$item['description'] = 'The fields of json_data: { fields: [ { name, kind, label, … } ] }';
+			}
 			if ($field->name === 'blocks') $item['description'] = 'Blocks of the page in order: a list of { id?, published?, fields: { block: block type name, json_data: { values by the block type\'s schema }, languages?: [language names, none = all] } }. Writing replaces the whole list: keep the ids of blocks that stay, leave out ids for new blocks, leave out blocks to remove. Block types and their schemas: list_block_types.';
 			$out[] = $item;
 		}
@@ -152,7 +163,15 @@ return new class {
 	 * Field values from the AI, for JsonApi: blocks with json_data as JSON and the block type by
 	 * name resolved to the website's block type
 	 */
-	public function fieldsIn(WebsitePage $website, array $fields): array {
+	public function fieldsIn(WebsitePage $website, array $fields, ?Page $page = null): array {
+		// A custom page's own values (and schema, developers) as objects
+		if (isset($fields['json_data']) && (is_array($fields['json_data']) || is_object($fields['json_data']))) {
+			$values = $this->mergeValues($page, (array) $fields['json_data']);
+			$fields['json_data'] = $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
+		}
+		if (isset($fields['json_schema']) && (is_array($fields['json_schema']) || is_object($fields['json_schema']))) {
+			$fields['json_schema'] = json_encode($fields['json_schema'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+		}
 		if (!isset($fields['blocks']) || !is_array($fields['blocks'])) return $fields;
 		$types = [];
 		foreach ($website->container('blocks')->children('template=block, include=all') as $type) $types[$type->name] = $type->id;
@@ -171,6 +190,27 @@ return new class {
 			$fields['blocks'][$i]['fields'] = $f;
 		}
 		return $fields;
+	}
+
+	/**
+	 * A custom page's values merged by field name into its stored ones (as update_global's):
+	 * null removes a value, an object (translations, a field group) is merged with the stored
+	 * object. A new page (null) has none stored.
+	 */
+	public function mergeValues(?Page $page, array $input): array {
+		$values = $page ? json_decode((string) $page->getUnformatted('json_data'), true) : [];
+		if (!is_array($values) || array_is_list($values)) $values = [];
+		foreach ($input as $name => $value) {
+			$name = (string) $name;
+			if ($value === null) {
+				unset($values[$name]);
+			} else if (is_array($value) && !array_is_list($value) && is_array($values[$name] ?? null) && !array_is_list($values[$name])) {
+				$values[$name] = array_replace($values[$name], $value);
+			} else {
+				$values[$name] = $value;
+			}
+		}
+		return $values;
 	}
 
 	/** Run a write, with structure-rule and JsonApi errors as ability errors */

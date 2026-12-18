@@ -44,7 +44,7 @@ require_once __DIR__ . '/WebsiteRevisionsCompare.php';
 class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 
 	/** Templates whose pages get revisions */
-	const templates = ['blocks-page', 'basic-page', 'document'];
+	const templates = ['blocks-page', 'basic-page', 'custom-page', 'document'];
 
 	/** Field kinds (JsonApi::fieldKind()) never part of a revision */
 	const without = ['file', 'image'];
@@ -247,6 +247,7 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 
 		$warnings = [];
 		$values = $this->prepare($page->template, $page, $row['data'], $page, $warnings);
+		if($page->template->hasField('json_schema')) $values = $this->schemaPageValues($values, $page, $warnings);
 		$current = null;
 		if(count($values)) {
 			/** @var JsonApi $jsonApi */
@@ -546,6 +547,30 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 		if($schema === null || !is_array($values)) return $fields;
 		$current = $item ? json_decode((string) $item->getUnformatted('json_data'), true) : [];
 		$values = $this->wire(new BlockSchema())->revisionValues($schema, $values, is_array($current) ? $current : [], $item, $warnings, "{$path}json_data");
+		$fields['json_data'] = $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
+		return $fields;
+	}
+
+	/**
+	 * A custom page's fields from a revision: its values (json_data) made fit to save now, as a
+	 * block's (blockValues()), through the schema being restored (developers) or its current one
+	 *
+	 * @param array $fields The page's prepared fields
+	 * @param Page $page The page now
+	 *
+	 */
+	protected function schemaPageValues(array $fields, Page $page, array &$warnings): array {
+		if(!is_string($fields['json_data'] ?? null) || trim($fields['json_data']) === '') return $fields;
+		$json = is_string($fields['json_schema'] ?? null) ? $fields['json_schema'] : (string) $page->getUnformatted('json_schema');
+		try {
+			$schema = BlockSchema::parseSchema($json);
+		} catch(WebsiteRuleException) {
+			return $fields;
+		}
+		$values = json_decode($fields['json_data'], true);
+		if(!is_array($values)) return $fields;
+		$current = json_decode((string) $page->getUnformatted('json_data'), true);
+		$values = $this->wire(new BlockSchema())->revisionValues($schema, $values, is_array($current) ? $current : [], $page, $warnings, 'json_data');
 		$fields['json_data'] = $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
 		return $fields;
 	}

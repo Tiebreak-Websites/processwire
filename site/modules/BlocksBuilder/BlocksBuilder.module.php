@@ -3,25 +3,30 @@
 /**
  * BlocksBuilder
  *
- * Builds the block types and the globals of the headless multisite CMS from the CMS app's
- * block builder:
+ * Builds the block types, the globals and the custom pages' fields of the headless multisite
+ * CMS from the CMS app's block builder:
  *
  * - a block type: a `block` page under a website's `blocks/` with its schema in `json_schema`
  * - a global: a `global` page under a website's `globals/` with its schema in `json_schema`
  *   (its values, edited by website users, are in its `json_data`)
+ * - a custom page: a `custom-page` page under a website's `pages/` with its schema in
+ *   `json_schema` (its values in its `json_data`, as a global's). Website users create and
+ *   edit custom pages; developers build their fields here, or copy another one's.
  *
  * Schemas use the block schema's format (site/classes/BlockSchema.php, which checks every save).
  * They are content, not ProcessWire schema, but they decide what blocks and globals hold, so
  * only developers build them.
  *
  *   BlocksBuilder.module.php   types(), type(), create(), update(), delete();
- *                              globals(), global(), createGlobal(), updateGlobal(), deleteGlobal()
+ *                              globals(), global(), createGlobal(), updateGlobal(), deleteGlobal();
+ *                              customPages(), getCustomPage(), updateCustomPage()
  *   api/                       /api/blocks-builder/… (developers only)
  *
  * Developers only: superusers with the developer role. Website users can't add, edit or
  * delete block types anywhere (Websites::superuserOnlyTemplates), nor add, delete, rename or
- * change the schema of globals (Websites::superuserStructureTemplates); editors read block
- * types to add blocks to pages and fill in globals' values.
+ * change the schema of globals (Websites::superuserStructureTemplates) or custom pages
+ * (Websites::superuserTemplateFields); editors read block types to add blocks to pages and
+ * fill in the values of globals and custom pages.
  *
  * Copyright 2026 by Ivan Milincic
  *
@@ -37,7 +42,7 @@ class BlocksBuilder extends WireData implements Module {
 		return [
 			'title' => 'Blocks builder',
 			'version' => 100,
-			'summary' => 'Build the block types and globals of the CMS websites from the CMS app',
+			'summary' => 'Build the block types, globals and custom pages\' fields of the CMS websites from the CMS app',
 			'author' => 'Ivan Milincic',
 			'icon' => 'cube',
 			'singular' => true,
@@ -224,20 +229,32 @@ class BlocksBuilder extends WireData implements Module {
 	 *
 	 */
 	public function globalInfo(Page $global): array {
+		return $this->schemaInfo($global);
+	}
+
+	/**
+	 * A page with its own schema (global, custom page)
+	 *
+	 * @param Page $page
+	 * @return array { id, name, title, published, hidden, website, filled, schema: { fields } }
+	 *   `filled`: names of the fields that have a value (renaming them would lose it)
+	 *
+	 */
+	protected function schemaInfo(Page $page): array {
 		$schema = ['fields' => []];
 		try {
-			$schema = BlockSchema::parseSchema((string) $global->getUnformatted('json_schema'));
+			$schema = BlockSchema::parseSchema((string) $page->getUnformatted('json_schema'));
 		} catch(WebsiteRuleException) {
 			// An invalid stored schema shows as empty; saving replaces it
 		}
-		$values = json_decode((string) $global->getUnformatted('json_data'), true);
+		$values = json_decode((string) $page->getUnformatted('json_data'), true);
 		return [
-			'id' => $global->id,
-			'name' => $global->name,
-			'title' => (string) $global->getUnformatted('title'),
-			'published' => !$global->isUnpublished(),
-			'hidden' => $global->isHidden(),
-			'website' => Websites::instance()->websiteOf($global)?->name,
+			'id' => $page->id,
+			'name' => $page->name,
+			'title' => (string) $page->getUnformatted('title'),
+			'published' => !$page->isUnpublished(),
+			'hidden' => $page->isHidden(),
+			'website' => Websites::instance()->websiteOf($page)?->name,
 			'filled' => is_array($values) && !array_is_list($values) ? array_keys($values) : [],
 			'schema' => $schema,
 		];
@@ -295,12 +312,25 @@ class BlocksBuilder extends WireData implements Module {
 		$global->of(false);
 		if(array_key_exists('title', $data)) $global->title = trim((string) $data['title']);
 		if(isset($name)) $global->name = $name;
+		$this->saveSchema($global, $data);
+	}
+
+	/**
+	 * Save a page with its own schema (global, custom page): `fields` (if given) become its
+	 * whole schema
+	 *
+	 * @param Page $page
+	 * @param array $data { fields?: block field definitions }
+	 * @throws WebsiteRuleException With errors keyed by input path ("fields.2.kind")
+	 *
+	 */
+	protected function saveSchema(Page $page, array $data): void {
 		if(array_key_exists('fields', $data)) {
-			$global->set('json_schema', json_encode(['fields' => array_values($data['fields'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+			$page->set('json_schema', json_encode(['fields' => array_values($data['fields'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 		}
 		try {
-			// Checked and normalized on save (Websites::checkGlobal → BlockSchema::parseSchema)
-			$global->save();
+			// Checked and normalized on save (Websites::checkSchemaValues → BlockSchema::parseSchema)
+			$page->save();
 		} catch(WebsiteRuleException $e) {
 			// Schema errors as the builder's input paths: "json_schema.fields.2.kind" → "fields.2.kind"
 			$errors = [];
@@ -317,5 +347,70 @@ class BlocksBuilder extends WireData implements Module {
 	 */
 	public function deleteGlobal(Page $global): void {
 		$this->wire()->pages->trash($global);
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Custom pages                                                                       */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * A custom page by ID
+	 *
+	 * @throws Wire404Exception
+	 */
+	public function getCustomPage(int $id): Page {
+		$page = $this->wire()->pages->get("id=$id, template=" . Websites::customPageTemplate . ', include=all');
+		if(!$page->id || $page->isTrash()) throw new Wire404Exception('Unknown custom page');
+		return $page;
+	}
+
+	/**
+	 * The custom pages of a website, in page tree order: to copy fields from
+	 *
+	 * @param WebsitePage $website
+	 * @return array[] customPageInfo() of each
+	 *
+	 */
+	public function customPages(WebsitePage $website): array {
+		$out = [];
+		$container = $website->container('pages');
+		if(!$container->id) return $out;
+		$found = $this->wire()->pages->find("has_parent=$container->id, template=" . Websites::customPageTemplate . ', include=all, sort=path');
+		foreach($found as $page) if(!$page->isTrash()) $out[] = $this->customPageInfo($page);
+		return $out;
+	}
+
+	/**
+	 * One custom page
+	 *
+	 * @param Page $page
+	 * @return array { id, name, title, path, published, hidden, website, filled, schema: { fields } }
+	 *   `path`: its path in the website ("/pricing/"); `filled`: names of the fields that have
+	 *   a value (renaming them would lose it)
+	 *
+	 */
+	public function customPageInfo(Page $page): array {
+		$info = $this->schemaInfo($page);
+		$container = Websites::instance()->websiteOf($page)?->container('pages');
+		$path = $container && $container->id && str_starts_with($page->path, $container->path) ? '/' . substr($page->path, strlen($container->path)) : $page->path;
+		return array_slice($info, 0, 3, true) + ['path' => $path] + $info;
+	}
+
+	/**
+	 * Change a custom page's fields (its whole schema). Its values stay: values of removed
+	 * fields disappear from the API at once and from json_data on the next save of the
+	 * values. Title, name and the rest are the page's, edited as any page's.
+	 *
+	 * @param Page $page
+	 * @param array $data { fields?: block field definitions (BlockSchema) }
+	 * @throws WebsiteRuleException With errors keyed by input path ("fields.2.kind")
+	 *
+	 */
+	public function updateCustomPage(Page $page, array $data): void {
+		if(array_key_exists('fields', $data) && !is_array($data['fields'])) {
+			throw new WebsiteRuleException('Check the page', ['fields' => 'Must be a list of field definitions']);
+		}
+		$page->of(false);
+		$this->saveSchema($page, $data);
 	}
 }

@@ -1,0 +1,98 @@
+import { queryOptions } from "@tanstack/react-query"
+import { z } from "zod"
+
+import { api } from "@/lib/api"
+import { parseSchema, type BlockFieldDef, type BlockSchema } from "@/lib/blocks"
+import { fileSchema, type FieldSet, type PwFile } from "@/lib/pw"
+
+/**
+ * Custom pages: pages of the `custom-page` template, unique pages with fields of their own. As
+ * a global, each holds its schema in `json_schema` (block schema format,
+ * site/classes/BlockSchema.php; built by developers through
+ * `/api/blocks-builder/custom-pages/`) and its values in `json_data`, with their files in
+ * `images` and `files`. Editors fill the values in the page editor (PageEditor: its
+ * `json_data` field becomes the schema's form, `schemaData`); Core checks them against the
+ * schema on every save (Websites::checkCustomPage()).
+ */
+export const CUSTOM_PAGE = "custom-page"
+
+/** The template's fields the schema's form stands for: not form fields of their own */
+const HIDDEN = ["json_schema", "images", "files"]
+
+const toFiles = (value: unknown): PwFile[] =>
+  (Array.isArray(value) ? value : value ? [value] : []).flatMap((f) => {
+    const parsed = fileSchema.safeParse(f)
+    return parsed.success ? [parsed.data] : []
+  })
+
+/** What the `schemaData` field kind gets on its descriptor: the schema and the page's files */
+export type SchemaData = { schema: BlockSchema; images: PwFile[]; files: PwFile[] }
+
+/**
+ * A custom page's form: `json_data` becomes the form of its schema (field kind `schemaData`),
+ * its schema and files are left out (the form uploads files itself). Other templates, and new
+ * pages (no files can be uploaded yet: a new page starts without fields), as they are.
+ */
+export function customPageFieldSet(set: FieldSet, values: Record<string, unknown> | null): FieldSet {
+  const data = set.fields.json_data
+  if (!data || !set.fields.json_schema) return set
+  if (!values) return { ...set, order: set.order.filter((name) => name !== "json_data" && !HIDDEN.includes(name)) }
+  const schemaData: SchemaData = {
+    schema: parseSchema(values.json_schema),
+    images: toFiles(values.images),
+    files: toFiles(values.files),
+  }
+  return {
+    order: set.order.filter((name) => !HIDDEN.includes(name)),
+    fields: { ...set.fields, json_data: { ...data, kind: "schemaData", schemaData } },
+  }
+}
+
+// ─── Building (developers): /api/blocks-builder/custom-pages/ ───────────────
+
+const BASE = "/api/blocks-builder/custom-pages"
+
+const builderCustomPageSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  title: z.string(),
+  /** In the website ("/pricing/") */
+  path: z.string(),
+  published: z.boolean(),
+  hidden: z.boolean(),
+  website: z.string().nullable(),
+  /** Names of the fields with a value: their names are locked */
+  filled: z.array(z.string()),
+  schema: z.unknown(),
+})
+
+export type BuilderCustomPage = Omit<z.infer<typeof builderCustomPageSchema>, "schema"> & { schema: BlockSchema }
+
+const toCustomPage = (raw: z.infer<typeof builderCustomPageSchema>): BuilderCustomPage => ({
+  ...raw,
+  schema: parseSchema(JSON.stringify(raw.schema)),
+})
+
+export const customPageBuilderKeys = {
+  all: ["custom-pages-builder"] as const,
+  list: (website: string) => ["custom-pages-builder", "list", website] as const,
+  one: (id: number) => ["custom-pages-builder", id] as const,
+}
+
+/** A custom page as the builder sees it: its schema and which fields have values */
+export const builderCustomPageQueryOptions = (id: number) =>
+  queryOptions({
+    queryKey: customPageBuilderKeys.one(id),
+    queryFn: async () => toCustomPage(await api.get(`${BASE}/${id}/`, builderCustomPageSchema)),
+  })
+
+/** The website's custom pages with their schemas: to copy fields from */
+export const customPagesQueryOptions = (website: string) =>
+  queryOptions({
+    queryKey: customPageBuilderKeys.list(website),
+    queryFn: async () => (await api.get(`${BASE}/`, z.object({ items: z.array(builderCustomPageSchema) }), { website })).items.map(toCustomPage),
+  })
+
+/** Saves a custom page's fields (its whole schema) */
+export const updateCustomPageFields = async (id: number, fields: BlockFieldDef[]) =>
+  toCustomPage(await api.patch(`${BASE}/${id}/`, { fields }, builderCustomPageSchema))
