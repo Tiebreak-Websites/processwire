@@ -781,8 +781,8 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
 
 /**
  * One cell, edited in place as in the sheet: a borderless field fills the cell (a growing
- * textarea for textarea columns), the focused cell gets an inset ring, a cell with an error a
- * red one. Checkbox columns hold a centered checkbox.
+ * textarea for textarea columns), the focused cell gets an inset ring in the text color, a
+ * cell with an error a red one. Checkbox columns hold a centered checkbox.
  */
 export function DataTableCell({
   column,

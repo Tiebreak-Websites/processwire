@@ -211,7 +211,7 @@ function Specimen({ id, title, file, plain, children }: { id: string; title: str
         <h2 className="text-base font-medium">{title}</h2>
         <p className="text-muted-foreground font-mono text-xs">{file}</p>
       </div>
-      {plain ? children : <div className="bg-muted/40 flex flex-col gap-6 rounded-lg p-4">{children}</div>}
+      {plain ? children : <div className="flex flex-col gap-6">{children}</div>}
     </section>
   )
 }
@@ -342,9 +342,9 @@ function ButtonSection() {
       <Example label="Variants">
         <Button>Default</Button>
         <Button variant="outline">Outline</Button>
-        <Button variant="secondary">Secondary</Button>
-        <Button variant="ghost">Ghost</Button>
+        <Button variant="warning">Warning</Button>
         <Button variant="destructive">Destructive</Button>
+        <Button variant="ghost">Ghost</Button>
         <Button variant="link">Link</Button>
       </Example>
       <Example label="Sizes">

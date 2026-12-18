@@ -38,7 +38,7 @@ export function WebsiteSwitcher() {
             </div>
             <IconSelector className="ml-auto" />
           </PopoverTrigger>
-          <PopoverContent className="w-(--anchor-width) min-w-64 gap-0 p-0" align="start">
+          <PopoverContent className="w-(--anchor-width) gap-0 p-0" align="start">
             <Command>
               <CommandInput placeholder="Search websites…" autoFocus />
               <CommandList>

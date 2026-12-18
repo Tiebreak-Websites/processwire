@@ -27,6 +27,13 @@ export default defineConfig(({ mode }) => {
       .map((f) => f.slice(0, -4))
     throw new Error(`VITE_CMS_THEME="${theme}": no such theme. Themes: ${themes.join(", ")}`)
   }
+  // Accent color over the theme's (--brand), e.g. #16a34a or oklch(0.54 0.135 158): bundled as
+  // virtual:cms-accent.css after the theme. A website's own accent color still replaces it.
+  const accent = env.VITE_CMS_ACCENT?.trim() ?? ""
+  if (accent && !/^[#a-zA-Z0-9(),.%\s/-]+$/.test(accent)) {
+    throw new Error(`VITE_CMS_ACCENT="${accent}": use a CSS color such as #16a34a or oklch(0.54 0.135 158)`)
+  }
+  const accentCss = accent ? `:root{--brand:${accent};--brand-on-dark:initial}` : ""
   // The app's name (sidebar, login, browser tab)
   const cmsName = env.VITE_CMS_NAME?.trim() || "CMS"
   // Inside DDEV the dev server is reached through the DDEV router on https://cms.ddev.site
@@ -45,6 +52,11 @@ export default defineConfig(({ mode }) => {
       tanstackRouter({ target: "react", autoCodeSplitting: true }),
       react(),
       tailwindcss(),
+      {
+        name: "cms-accent",
+        resolveId: (id) => (id === "virtual:cms-accent.css" ? "\0cms-accent.css" : undefined),
+        load: (id) => (id === "\0cms-accent.css" ? accentCss : undefined),
+      },
       {
         name: "cms-name",
         transformIndexHtml: (html) => html.replace("<title>CMS</title>", `<title>${escapeHtml(cmsName)}</title>`),

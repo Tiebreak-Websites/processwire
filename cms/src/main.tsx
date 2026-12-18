@@ -3,8 +3,10 @@ import { createRoot } from "react-dom/client"
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createRouter, RouterProvider } from "@tanstack/react-router"
 
-// The theme (VITE_CMS_THEME, see src/themes/README.md), then the app styles derived from it
+// The theme (VITE_CMS_THEME, see src/themes/README.md), its accent from VITE_CMS_ACCENT if
+// set, then the app styles derived from them
 import "@cms-theme"
+import "virtual:cms-accent.css"
 import "./index.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toast"

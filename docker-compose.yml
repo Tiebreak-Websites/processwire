@@ -55,6 +55,7 @@ services:
       args:
         VITE_CMS_NAME: ${CMS_NAME:-CMS}
         VITE_CMS_THEME: ${CMS_THEME:-default}
+        VITE_CMS_ACCENT: ${CMS_ACCENT:-}
         CORE_URL: https://${PW_HOST}
     restart: unless-stopped
     expose:

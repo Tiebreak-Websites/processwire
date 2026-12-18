@@ -305,7 +305,7 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
         value={grid[row][column]}
         aria-label={`${columnLetter(column)}${row + 1}`}
         disabled={!canEdit}
-        className="focus:ring-ring block field-sizing-content min-h-8 w-full resize-none bg-transparent px-2 py-1.5 outline-none focus:ring-2 focus:ring-inset disabled:cursor-default"
+        className="focus:ring-foreground block field-sizing-content min-h-8 w-full resize-none bg-transparent px-2 py-1.5 outline-none focus:ring-2 focus:ring-inset disabled:cursor-default"
         onChange={(e) => setCell(row, column, e.target.value)}
         onPaste={(e) => onPaste(e, row, column)}
       />
@@ -477,7 +477,7 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
                               render={
                                 <button
                                   type="button"
-                                  className="hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring flex h-8 w-full items-center justify-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                                  className="hover:bg-accent hover:text-accent-foreground focus-visible:ring-foreground flex h-8 w-full items-center justify-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-inset"
                                   aria-label={`Actions for column ${columnLetter(column)}`}
                                 />
                               }
@@ -518,7 +518,7 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="bg-primary/10">
+                  <tr className="bg-muted">
                     {canEdit && (
                       <td className="border-r border-b text-center align-top">
                         <div className="flex h-8 items-center justify-center">

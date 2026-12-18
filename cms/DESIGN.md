@@ -21,13 +21,27 @@ descriptions, required, column widths), so both editors stay in sync:
 ## Theme and style
 
 - **Colors, radius and font come from a theme** (`src/themes/`, chosen with
-  `VITE_CMS_THEME`; the default, `default`: dark teal sidebar, cyan accent,
-  Inter). Use
+  `VITE_CMS_THEME`; `default`: neutral grays, light gray sidebar, slightly darker main area, white cards,
+  green accent, Inter; `tiebreak`: dark teal sidebar, cyan accent). Use
   the shadcn tokens (`bg-primary`, `text-muted-foreground`, `border`, `bg-sidebar`…), never
   palette colors (`bg-green-600`) or color values in components, so every theme applies.
 - A website may have its own **accent color** (its Accent color setting): it replaces the
   theme's accent while that website is open; empty means the theme's accent.
-- Status colors: `destructive` for errors and deleting; nothing else gets its own color.
+- Status colors: `destructive` for errors and deleting, `warning` (amber) for actions that
+  can't be undone easily but delete nothing (e.g. overwrite, restore); nothing else gets its own color.
+- Buttons, by weight: `default` (primary, the accent: one main action per screen), `outline`
+  (white: everything else), `warning`, `destructive` (danger); `ghost` for icon buttons in rows
+  and toolbars, `link` inline. Not `secondary` (it stays in `button.tsx`, stock shadcn).
+- App sidebar: the current item is `bg-sidebar-active` (white in `default`) with a thin
+  `sidebar-border` line (inset ring, no shadow), hover
+  `sidebar-accent`. The website switcher (top) and user menu (bottom) are plain, set apart by a
+  border under the header and above the footer.
+- Hover is a light gray: `bg-muted/60` on buttons, toggles and list items (full `bg-muted` is
+  for surfaces such as tab bars), `bg-accent` on menu items, `sidebar-accent` in the sidebar.
+- **Snappy before stylish.** When an effect makes the app feel slow, drop it: no
+  `backdrop-blur` (overlays, dialogs, toasts, sticky bars), open/close animations of about
+  100–150ms with ease-out and no overshoot, and a large dialog body mounts a frame after the
+  dialog opens (`BlockDialog`).
 - Light and dark mode both work in every theme (user menu); check both.
 - Layout, spacing and components are the same in every theme: themes don't change them.
 
@@ -49,6 +63,9 @@ descriptions, required, column widths), so both editors stay in sync:
 ## Cards
 
 **Forms in the main content area are in a card. Never a card inside a card.**
+
+All surfaces share one corner radius, `rounded-lg` (the theme's `--radius`): cards, list
+tables (in their card), data grids, file rows. Controls inside them are `rounded-md`.
 
 - Plain fields of a form share a card (on a page: the title).
 - Field groups (ProcessWire fieldsets, FieldsetPages like `seo`, a block's button group)
@@ -82,10 +99,11 @@ The page editor does this with `FieldList grouped` (`components/fields/field-lis
   **switch choice card** (`SwitchCard`, `components/switch-card.tsx`): the whole card is the
   label, its title and instruction (description, notes) on the left, the switch on the
   right. Not Yes / No buttons. A toggle with a third answer ("other") stays a toggle group.
-- Image and file fields list their files as rows (`FileRow`, `components/fields/file-row.tsx`):
-  a 4:3 thumbnail with the whole image (never cropped) that opens the lightbox
-  (`ImageLightbox`: the image on white over a dark blurred backdrop, no dialog frame), the
-  name and details, the alternative text under them, and Replace (outline) above Remove
+- Image and file fields list their files as rows (`FileRow`, `components/fields/file-row.tsx`),
+  always white (`bg-card`, also the drop zone and "Add images"): a 4:3 thumbnail with the
+  whole image (never cropped) on a checkerboard that opens the lightbox
+  (`ImageLightbox`: the image on white over a dark backdrop, no dialog frame), the
+  name and details (extension tag, size), the alternative text under them, and Replace (outline) above Remove
   (destructive) on the right. "Add images" is a dashed bar under the list; an empty field
   is a drop zone.
 - Spacing inside a field is 5px between the label and the control, including a legend
@@ -94,7 +112,8 @@ The page editor does this with `FieldList grouped` (`components/fields/field-lis
 
 ## Tabs
 
-- Default shadcn tabs, not the `line` variant.
+- Default shadcn tabs, not the `line` variant. The active tab is white (`bg-card`), also in
+  repeaters' vertical tabs.
 - Tabs that switch a whole form or view (a template's Content | SEO, the block builder's
   Fields | Preview) go **above** the content, outside the cards, with one action bar for all
   tabs. A tab with errors gets a red dot; after a failed save the tab of the first error opens.
@@ -233,7 +252,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 - A dialog's title is `text-lg`, semibold, with no divider under it (`DialogTitle` in
   `components/ui/dialog.tsx`). Confirmations (`AlertDialog`) use the same title size, with
-  the title, description and actions centered.
+  the title, description and actions centered (equal-width buttons). Their tone follows the
+  action's variant on its own (`destructive`: red, `warning`: amber, otherwise the accent): a
+  round icon above the title (warning triangle or question mark).
 - Side panels are a floating drawer (`Sheet` `variant="floating"`): inset from the window
   edge, rounded, with a border. Not a sheet flush to the screen edge.
 - A description under the title only when it tells something the title and the form don't:
@@ -259,8 +280,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   why it can't be deleted instead of the button.
 - Leaving with unsaved changes asks first.
 - Results are toasts (`components/ui/toast`); Core's field errors show on their fields.
-  Default is white. `primary`, `success`, `warning` and `danger` (`error` is the same) are a
-  solid fill in that color.
+  A toast is a card tinted with its type's color (`primary`/`info`, `success`, `warning`,
+  `danger`/`error`; plain toasts stay white), with a round icon in that color and a thin bar at the bottom that runs down until it
+  closes (paused while hovered).
 - Empty states use `Empty` with a short explanation of what to do.
 
 ## Pickers
@@ -364,10 +386,11 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   the grid.
 - The grid looks like the sheet and costs' (`components/grid.ts`): a plain table with 1px
   borders and no padding between cells, the header row (type icon, label, column menu) on a light
-  primary background, white gutters. Column widths follow the type (checkbox narrow, textarea
+  gray background (`muted`, never the accent), white gutters. Column widths follow the type (checkbox narrow, textarea
   wide), not equal widths. **Cells are edited in place**: a borderless input (text, number, link;
   numbers right-aligned) or growing textarea (textarea) fills the cell, the focused cell gets an
-  inset ring, a cell with an error a red one with its message under it; checkbox cells hold a
+  inset ring in the text color (never the accent: a red accent would look like an error), a
+  cell with an error a red one (also when focused) with its message under it; checkbox cells hold a
   centered checkbox. A click anywhere in a cell edits it.
 - The settings menu also has the table's **Publish / Unpublish** and **Hide / Unhide** (saved
   right away) and **Delete table** (destructive, last). Unpublished / Hidden badges show next
@@ -405,10 +428,10 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   scrolls sideways when wider than the card). Columns are lettered A, B, C… in the top row
   (click a letter: insert left / right, move, delete); row numbers on the left; a checkbox
   column for row selection (duplicate, move up / down, delete in the floating bar). Gutters
-  and cells are white; only **row 1, the header row** (the CSV's headers), has a light primary
-  background, smaller bold text.
+  and cells are white; only **row 1, the header row** (the CSV's headers), has a light gray
+  background (`muted`), smaller bold text.
 - **Cells are edited in place**: a borderless textarea fills each cell and grows with its text
-  (line breaks allowed); the focused cell gets an inset ring. A click anywhere in a cell edits it.
+  (line breaks allowed); the focused cell gets an inset ring in the text color. A click anywhere in a cell edits it.
 - **50 rows per page**; under the grid: Previous, page numbers, Next on the left, "Rows 2–51
   of 120" on the right.
 - **Discard changes** and **Save changes** in the header (right, opposite the title) and again

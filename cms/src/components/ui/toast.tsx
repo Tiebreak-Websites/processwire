@@ -3,7 +3,7 @@ import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { IconX, IconCircleCheck, IconInfoCircle, IconAlertTriangle, IconAlertOctagon, IconLoader } from "@tabler/icons-react"
+import { IconX, IconCheck, IconInfoSmall, IconExclamationMark, IconBell, IconLoader2 } from "@tabler/icons-react"
 
 const toast = ToastPrimitive.createToastManager()
 
@@ -25,18 +25,23 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
   )
 }
 
-/** Toasts sit at the top center (above drawers and dialogs), stack downward and are swiped up to dismiss. */
+/**
+ * Toasts sit at the top center (above drawers and dialogs), stack downward and are swiped up to
+ * dismiss. A card (popover) with a soft edge, tinted with its type's color (plain toasts stay
+ * white); the type also shows in a round icon and a thin bar at the bottom that runs down until
+ * the toast closes.
+ */
 function Toast({ className, swipeDirection = ["up", "left", "right"], ...props }: ToastPrimitive.Root.Props) {
   return (
     <ToastPrimitive.Root
       data-slot="toast"
       swipeDirection={swipeDirection}
       className={cn(
-        "group/toast bg-card text-card-foreground focus-visible:border-ring focus-visible:ring-ring/50 pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top rounded-2xl border shadow-lg will-change-transform outline-none select-none focus-visible:ring-[3px]",
-        "data-[type=primary]:border-primary data-[type=primary]:bg-primary data-[type=primary]:text-primary-foreground data-[type=info]:border-primary data-[type=info]:bg-primary data-[type=info]:text-primary-foreground",
-        "data-[type=success]:border-green-700 data-[type=success]:bg-green-700 data-[type=success]:text-white dark:data-[type=success]:border-green-800 dark:data-[type=success]:bg-green-800",
-        "data-[type=warning]:border-orange-600 data-[type=warning]:bg-orange-600 data-[type=warning]:text-white dark:data-[type=warning]:border-orange-700 dark:data-[type=warning]:bg-orange-700",
-        "data-[type=danger]:border-destructive data-[type=danger]:bg-destructive data-[type=error]:border-destructive data-[type=error]:bg-destructive data-[type=danger]:text-white data-[type=error]:text-white",
+        "group/toast bg-popover text-popover-foreground ring-foreground/5 focus-visible:ring-ring/50 pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top rounded-2xl border shadow-[0_12px_32px_-8px_rgb(0_0_0/0.18),0_2px_6px_-2px_rgb(0_0_0/0.08)] ring-4 will-change-transform outline-none select-none focus-visible:ring-[3px] dark:shadow-[0_12px_32px_-8px_rgb(0_0_0/0.6)]",
+        // A typed toast is tinted with its type's color (background and border); plain ones stay white
+        "data-type:not-data-[type=loading]:border-(--toast-tone)/25 data-type:not-data-[type=loading]:bg-[color-mix(in_oklch,var(--toast-tone)_8%,var(--popover))] dark:data-type:not-data-[type=loading]:bg-[color-mix(in_oklch,var(--toast-tone)_14%,var(--popover))]",
+        // The type's color, for the tint, the icon and the time bar
+        "[--toast-tone:var(--muted-foreground)] data-[type=danger]:[--toast-tone:var(--destructive)] data-[type=error]:[--toast-tone:var(--destructive)] data-[type=info]:[--toast-tone:var(--primary)] data-[type=primary]:[--toast-tone:var(--primary)] data-[type=success]:[--toast-tone:var(--color-emerald-600)] data-[type=warning]:[--toast-tone:var(--warning)] dark:data-[type=success]:[--toast-tone:var(--color-emerald-400)]",
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)+calc(var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
         "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--peek))+(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]",
         "after:absolute after:bottom-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
@@ -63,7 +68,7 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
     <ToastPrimitive.Content
       data-slot="toast-content"
       className={cn(
-        "flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
+        "relative flex h-full items-center gap-3 overflow-hidden rounded-[inherit] py-3 pr-3 pl-3.5 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
         className,
       )}
       {...props}
@@ -72,17 +77,14 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
 }
 
 function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
-  return <ToastPrimitive.Title data-slot="toast-title" className={cn("text-sm font-medium", className)} {...props} />
+  return <ToastPrimitive.Title data-slot="toast-title" className={cn("text-sm leading-snug font-semibold", className)} {...props} />
 }
 
 function ToastDescription({ className, ...props }: ToastPrimitive.Description.Props) {
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
-      className={cn(
-        "text-muted-foreground data-[type=primary]:text-primary-foreground data-[type=info]:text-primary-foreground text-sm data-[type=danger]:text-white data-[type=error]:text-white data-[type=success]:text-white data-[type=warning]:text-white",
-        className,
-      )}
+      className={cn("text-muted-foreground text-[13px] leading-snug", className)}
       {...props}
     />
   )
@@ -99,8 +101,7 @@ function ToastClose({ className, children, render = <Button variant="ghost" size
       aria-label="Close toast"
       render={render}
       className={cn(
-        "text-muted-foreground hover:text-foreground relative shrink-0 after:absolute after:-inset-2 after:content-['']",
-        "group-data-[type=primary]/toast:text-primary-foreground group-data-[type=info]/toast:text-primary-foreground group-data-[type=danger]/toast:text-white group-data-[type=error]/toast:text-white group-data-[type=success]/toast:text-white group-data-[type=warning]/toast:text-white",
+        "text-muted-foreground hover:text-foreground relative shrink-0 self-start rounded-full after:absolute after:-inset-2 after:content-['']",
         className,
       )}
       {...props}
@@ -110,56 +111,60 @@ function ToastClose({ className, children, render = <Button variant="ghost" size
   )
 }
 
+const icons: Record<string, React.ReactNode> = {
+  success: <IconCheck stroke={3} />,
+  info: <IconInfoSmall stroke={3} />,
+  primary: <IconInfoSmall stroke={3} />,
+  warning: <IconExclamationMark stroke={3} />,
+  error: <IconExclamationMark stroke={3} />,
+  danger: <IconExclamationMark stroke={3} />,
+  loading: <IconLoader2 className="animate-spin" />,
+}
+
+/** The type's icon in a tinted circle with a soft halo, popping in with the toast */
 function ToastIcon({ type }: { type: string | undefined }) {
-  let icon: React.ReactNode = null
-
-  if (type === "success") {
-    icon = <IconCircleCheck aria-hidden="true" />
-  }
-
-  if (type === "info" || type === "primary") {
-    icon = <IconInfoCircle aria-hidden="true" />
-  }
-
-  if (type === "warning") {
-    icon = <IconAlertTriangle aria-hidden="true" />
-  }
-
-  if (type === "error" || type === "danger") {
-    icon = <IconAlertOctagon aria-hidden="true" />
-  }
-
-  if (type === "loading") {
-    icon = <IconLoader className="animate-spin" aria-hidden="true" />
-  }
-
-  if (!icon) {
-    return null
-  }
-
   return (
-    <span data-slot="toast-icon" className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4">
-      {icon}
+    <span
+      data-slot="toast-icon"
+      aria-hidden="true"
+      className="animate-in zoom-in-50 fade-in-0 relative flex size-8 shrink-0 items-center justify-center rounded-full bg-(--toast-tone)/12 text-(--toast-tone) ring-4 ring-(--toast-tone)/6 duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
+    >
+      {icons[type ?? ""] ?? <IconBell />}
     </span>
+  )
+}
+
+/** Runs down over the toast's time; stops while the toasts are hovered or focused (as the timer does) */
+function ToastTimeBar({ timeout }: { timeout: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{ animationDuration: `${timeout}ms` }}
+      className="absolute inset-x-0 bottom-0 h-0.5 origin-left animate-[toast-time_linear_forwards] bg-(--toast-tone)/70 group-data-expanded/toast:[animation-play-state:paused]"
+    />
   )
 }
 
 function ToastList() {
   const { toasts } = ToastPrimitive.useToastManager()
 
-  return toasts.map((toastItem) => (
-    <Toast key={toastItem.id} toast={toastItem}>
-      <ToastContent>
-        <ToastIcon type={toastItem.type} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <ToastTitle />
-          <ToastDescription />
-        </div>
-        <ToastAction />
-        <ToastClose />
-      </ToastContent>
-    </Toast>
-  ))
+  return toasts.map((toastItem) => {
+    const timeout = toastItem.timeout ?? 5000
+    return (
+      <Toast key={toastItem.id} toast={toastItem}>
+        <ToastContent>
+          <ToastIcon type={toastItem.type} />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <ToastTitle />
+            <ToastDescription />
+          </div>
+          <ToastAction />
+          <ToastClose />
+          {timeout > 0 && toastItem.type !== "loading" && <ToastTimeBar timeout={timeout} />}
+        </ToastContent>
+      </Toast>
+    )
+  })
 }
 
 function Toaster({ children, toastManager = toast, ...props }: ToastPrimitive.Provider.Props) {

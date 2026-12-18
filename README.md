@@ -97,9 +97,9 @@ The brand is config, never code:
 
 - **Name:** `VITE_CMS_NAME` in `.env.example`, which `.env` is made from, and `CMS_NAME` in
   `docker/deploy.env.example` for Docker.
-- **Look:** the CMS theme `VITE_CMS_THEME` (default `default`, see
-  [cms/src/themes/README.md](cms/src/themes/README.md)), and a website's own accent color in its
-  settings.
+- **Look:** the CMS theme `VITE_CMS_THEME` (`default`, neutral, or `tiebreak`, see
+  [cms/src/themes/README.md](cms/src/themes/README.md)), its accent color `VITE_CMS_ACCENT`
+  (`CMS_ACCENT` for Docker; empty: the theme's), and a website's own accent color in its settings.
 - **Email sender:** the WireMailTransport module's settings.
 
 ### A teammate's clone

@@ -473,12 +473,7 @@ export function PageEditor({
  */
 export function ActionBar({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      className={cn(
-        "bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky bottom-0 z-10 -mx-4 flex justify-end gap-2 border-t px-4 py-3 backdrop-blur md:-mx-6 md:px-6",
-        className,
-      )}
-    >
+    <div className={cn("bg-background sticky bottom-0 z-10 -mx-4 flex justify-end gap-2 border-t px-4 py-3 md:-mx-6 md:px-6", className)}>
       {children}
     </div>
   )

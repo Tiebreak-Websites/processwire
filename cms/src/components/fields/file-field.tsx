@@ -10,7 +10,7 @@ import { ApiError } from "@/lib/api"
 import { fileSchema, pw, type PwFile } from "@/lib/pw"
 import { cn } from "@/lib/utils"
 import { FieldShell, fieldId } from "./field-shell"
-import { AddFilesButton, FileRow, formatSize, ImageLightbox, UploadingRow } from "./file-row"
+import { AddFilesButton, FileRow, formatSize, ImageLightbox, surface, UploadingRow } from "./file-row"
 import { MultiLanguage } from "./multi-language"
 import type { FieldProps } from "./types"
 
@@ -181,12 +181,25 @@ export function FileField({ field, value, onChange, editable, path, ctx }: Field
           <div
             {...dropProps}
             className={cn(
-              "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center transition-colors",
-              dragging ? "border-primary bg-accent" : "bg-muted/40",
+              surface,
+              "flex flex-col items-center justify-center gap-2 border-dashed px-4 py-7 text-center shadow-none transition-colors",
+              dragging && "border-primary bg-accent",
             )}
           >
-            {isImage ? <IconPhoto className="text-muted-foreground size-6" /> : <IconUpload className="text-muted-foreground size-6" />}
-            <p className="text-muted-foreground text-sm">Drop {single ? "a file" : "files"} here or</p>
+            <span
+              className={cn(
+                "bg-accent text-accent-foreground ring-accent/50 mb-1 flex size-11 items-center justify-center rounded-full ring-6 transition-transform",
+                dragging && "scale-110",
+              )}
+            >
+              {isImage ? <IconPhoto className="size-5" /> : <IconUpload className="size-5" />}
+            </span>
+            <p className="text-muted-foreground text-sm">
+              <span className="text-foreground font-medium">
+                Drop {single ? (isImage ? "an image" : "a file") : isImage ? "images" : "files"} here
+              </span>{" "}
+              or
+            </p>
             <Button type="button" variant="outline" size="sm" disabled={upload.isPending} onClick={choose}>
               {upload.isPending ? <Spinner data-icon="inline-start" /> : <IconUpload data-icon="inline-start" />}
               Choose {single ? "file" : "files"}

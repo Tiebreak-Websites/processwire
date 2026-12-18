@@ -19,12 +19,13 @@ WORKDIR /src/cms
 COPY cms/package.json cms/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY cms/ ./
-# Build-time settings (vite.config.ts): name, theme, and Core's public URL for API links.
+# Build-time settings (vite.config.ts): name, theme, accent, and Core's public URL for API links.
 # VITE_API_URL stays empty: the app calls /api/ on its own origin (nginx proxies it to processwire).
 ARG VITE_CMS_NAME=CMS
 ARG VITE_CMS_THEME=default
+ARG VITE_CMS_ACCENT=
 ARG CORE_URL=
-ENV VITE_CMS_NAME=$VITE_CMS_NAME VITE_CMS_THEME=$VITE_CMS_THEME VITE_API_URL= CMS_API_PROXY=$CORE_URL
+ENV VITE_CMS_NAME=$VITE_CMS_NAME VITE_CMS_THEME=$VITE_CMS_THEME VITE_CMS_ACCENT=$VITE_CMS_ACCENT VITE_API_URL= CMS_API_PROXY=$CORE_URL
 RUN npm run build
 
 # --- Docs build --------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { IconAlertCircle, IconCube, IconDots, IconLanguage, IconPencil, IconBan, IconCircleCheck, IconPlus, IconTrash } from "@tabler/icons-react"
 
@@ -331,6 +331,12 @@ function BlockDialog({
   onClose: () => void
 }) {
   const [values, setValues] = useState<Obj>(() => item.data)
+  // The fields mount a frame after the dialog: it opens at once, without waiting for a large form
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setReady(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
 
   function done() {
     if (editable) onApply(values)
@@ -354,7 +360,7 @@ function BlockDialog({
           )}
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-          {type && (
+          {type && ready && (
             <BlockFields
               defs={type.schema.fields}
               values={values}

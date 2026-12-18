@@ -32,12 +32,26 @@ export const altText = (file: PwFile) =>
       ? (file.description.default ?? Object.values(file.description)[0] ?? "")
       : ""
 
-const thumb = "bg-muted flex aspect-4/3 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md sm:w-28"
+const thumb =
+  "flex aspect-4/3 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border sm:w-28 " +
+  // A checkerboard behind images, so transparent parts show as transparent
+  "bg-card bg-size-[14px_14px] bg-[conic-gradient(var(--muted)_25%,transparent_0_50%,var(--muted)_0_75%,transparent_0)]"
+
+/** The white surface of a row, the drop zone and "Add images", on any background */
+export const surface = "bg-card rounded-lg border shadow-xs"
+
+/** "JPG" as a small tag */
+function ExtTag({ ext }: { ext: string }) {
+  return (
+    <span className="bg-muted text-muted-foreground rounded px-1.5 py-px text-[10px] leading-4 font-semibold tracking-wide uppercase">{ext}</span>
+  )
+}
 
 /**
  * One file of an image or file field, as a row (like an attachment): a 4:3 thumbnail with the
- * whole image in it (click: `onView`, the lightbox; a file opens in a new tab), the name and
- * details, `children` under them (alternative text), and the actions stacked on the right.
+ * whole image in it on a checkerboard (click: `onView`, the lightbox; a file opens in a new
+ * tab), the name and details, `children` under them (alternative text), and the actions stacked
+ * on the right. White (card) on any background.
  * Page fields (FileField) and block fields (MediaControl) both use it; in the UI kit (Files).
  */
 export function FileRow({
@@ -65,7 +79,7 @@ export function FileRow({
   children?: ReactNode
 } & Omit<ComponentProps<"li">, "children">) {
   return (
-    <li className={cn("flex gap-3 rounded-lg border p-2 transition-colors", className)} {...props}>
+    <li className={cn(surface, "hover:border-foreground/20 flex gap-3 p-2 transition-colors", className)} {...props}>
       {image ? (
         <button
           type="button"
@@ -79,23 +93,33 @@ export function FileRow({
               <Spinner />
             </span>
           ) : (
-            <span className="group-hover:bg-background/50 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-              <IconZoomIn className="size-5" />
+            <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all group-hover:bg-black/30 group-hover:opacity-100 group-focus-visible:bg-black/30 group-focus-visible:opacity-100">
+              <span className="bg-card text-foreground flex size-8 items-center justify-center rounded-full shadow-md">
+                <IconZoomIn className="size-4" />
+              </span>
             </span>
           )}
         </button>
       ) : (
-        <a href={file.url} target="_blank" rel="noopener" aria-label={`Open ${file.basename}`} className={thumb}>
-          <IconFile className="text-muted-foreground size-6" />
+        <a
+          href={file.url}
+          target="_blank"
+          rel="noopener"
+          aria-label={`Open ${file.basename}`}
+          className={cn(thumb, "bg-accent text-accent-foreground hover:text-primary flex-col gap-1 bg-none transition-colors")}
+        >
+          <IconFile className="size-6" stroke={1.5} />
+          <span className="text-[10px] font-semibold tracking-wide uppercase">{file.ext}</span>
         </a>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="min-w-0">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 py-0.5">
+        <div className="flex min-w-0 flex-col gap-1">
           <p className="truncate text-sm font-medium" title={file.basename}>
             {file.basename}
           </p>
-          <p className="text-muted-foreground truncate text-xs tabular-nums">
-            {file.ext.toUpperCase()}, {fileDetails(file)}
+          <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs tabular-nums">
+            <ExtTag ext={file.ext} />
+            <span className="truncate">{fileDetails(file)}</span>
           </p>
         </div>
         {children}
@@ -108,7 +132,7 @@ export function FileRow({
 /** A file being uploaded, in the list's row shape: the local preview (images) and a spinner */
 export function UploadingRow({ preview }: { preview?: string | null }) {
   return (
-    <li className="flex items-center gap-3 rounded-lg border p-2">
+    <li className={cn(surface, "flex items-center gap-3 p-2")}>
       <div className={cn(thumb, "relative")}>
         {preview && <img src={preview} alt="" className="max-h-full max-w-full object-contain opacity-60" />}
         <Spinner className="absolute" />
@@ -132,15 +156,18 @@ export function AddFilesButton({
       type="button"
       disabled={busy}
       className={cn(
-        "text-muted-foreground hover:bg-accent focus-visible:ring-ring/50 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm transition-colors outline-none focus-visible:ring-3",
-        dragging ? "border-primary bg-accent" : "bg-muted/40",
+        surface,
+        "text-muted-foreground hover:text-foreground hover:border-primary/50 focus-visible:ring-ring/50 flex w-full items-center justify-center gap-2 border-dashed px-4 py-3 text-sm font-medium shadow-none transition-colors outline-none focus-visible:ring-3",
+        dragging && "border-primary bg-accent text-accent-foreground",
         className,
       )}
       {...props}
     >
-      {busy ? <Spinner /> : <IconPlus className="size-4" />}
+      <span className="bg-muted flex size-5 items-center justify-center rounded-full">
+        {busy ? <Spinner className="size-3" /> : <IconPlus className="size-3" />}
+      </span>
       {label}
-      {hint && <span className="text-xs">({hint})</span>}
+      {hint && <span className="text-xs font-normal">({hint})</span>}
     </button>
   )
 }
@@ -191,7 +218,7 @@ export function FileActions({
 
 /**
  * Images of a field one at a time, full size within the window: no dialog frame, the image on
- * a dark blurred backdrop with its name and details below. Click outside the image or Esc
+ * a dark backdrop with its name and details below. Click outside the image or Esc
  * closes; previous / next (also ← →) when there are several.
  */
 export function ImageLightbox({
@@ -224,7 +251,7 @@ export function ImageLightbox({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(next) => !next && onIndexChange(null)}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 fixed inset-0 z-50 bg-black/80 duration-150 supports-backdrop-filter:backdrop-blur-md" />
+        <DialogPrimitive.Backdrop className="data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 fixed inset-0 z-50 bg-black/85 duration-150" />
         <DialogPrimitive.Popup
           className="data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 p-4 duration-150 outline-none sm:p-12"
           onClick={(event) => event.target === event.currentTarget && onIndexChange(null)}
