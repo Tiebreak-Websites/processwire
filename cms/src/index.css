@@ -120,6 +120,12 @@
   }
 }
 
+/* Tabler icons drawn with a 1.5px line instead of the default 2px; icons given their own
+   stroke (stroke={3}) keep it */
+.tabler-icon[stroke-width="2"] {
+  stroke-width: 1.5;
+}
+
 /* A toast's time bar (components/ui/toast.tsx) */
 @keyframes toast-time {
   from {

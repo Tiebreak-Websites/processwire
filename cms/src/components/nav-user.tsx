@@ -162,8 +162,8 @@ export function NavUser() {
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="aria-expanded:bg-sidebar-accent" />}>
-            <Avatar className="size-8 rounded-md">
+          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="aria-expanded:bg-sidebar-accent h-9 py-1" />}>
+            <Avatar className="size-7 rounded-md">
               <AvatarFallback className="rounded-md">{initials(name)}</AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-left leading-tight">

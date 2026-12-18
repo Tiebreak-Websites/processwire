@@ -7,7 +7,7 @@ the chosen theme is bundled; an unknown name stops the build with the list of th
 | Theme | |
 |---|---|
 | `default` | Neutral, unbranded: pure grays, a light gray sidebar, a slightly darker main area, white cards; green accent |
-| `tiebreak` | Tiebreak: dark teal sidebar in both modes, teal/cyan accent, dark teal dark mode |
+| `tiebreak` | Tiebreak: dark teal sidebar in both modes, teal/cyan accent, light teal-gray main area with white cards, dark teal dark mode |
 
 ```bash
 VITE_CMS_THEME={name} ddev cms build

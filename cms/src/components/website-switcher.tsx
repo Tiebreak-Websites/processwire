@@ -28,8 +28,8 @@ export function WebsiteSwitcher() {
     <SidebarMenu>
       <SidebarMenuItem>
         <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent" />}>
-            <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
+          <PopoverTrigger render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent h-9 py-1" />}>
+            <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-7 items-center justify-center rounded-md">
               <HeaderIcon className="size-4" />
             </div>
             <div className="grid flex-1 text-left leading-tight">

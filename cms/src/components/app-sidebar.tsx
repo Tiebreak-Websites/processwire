@@ -61,7 +61,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="border-sidebar-border border-b">
+      <SidebarHeader className="border-sidebar-border h-12 shrink-0 justify-center border-b py-0">
         <WebsiteSwitcher />
       </SidebarHeader>
       <SidebarContent>
@@ -240,7 +240,7 @@ export function AppSidebar() {
           </>
         )}
       </SidebarContent>
-      <SidebarFooter className="border-sidebar-border border-t">
+      <SidebarFooter className="border-sidebar-border h-12 shrink-0 justify-center border-t py-0">
         <NavUser />
       </SidebarFooter>
       <SidebarRail />
