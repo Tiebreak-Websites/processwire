@@ -381,11 +381,9 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Blocks on pages that use each block type (also unpublished ones and in the trash), in
-	 * one query: block type id => count
-	 *
-	 * Same as `$pages->count("template=repeater_blocks, block=$id, include=all, check_access=0")`
-	 * for each type.
+	 * Blocks on pages that use each block type (unpublished blocks and pages too, not pages in
+	 * the trash): block type id => count. Blocks name their type (PageBlocks), so each type is
+	 * counted on the pages of its own website.
 	 *
 	 * @param int[] $typeIds
 	 * @return array<int, int> Every given id, 0 when unused
@@ -394,20 +392,57 @@ class Websites extends Wire {
 	public function blockUsage(array $typeIds): array {
 		$typeIds = array_values(array_unique(array_filter(array_map('intval', $typeIds))));
 		$out = array_fill_keys($typeIds, 0);
-		$template = $this->wire()->templates->get('repeater_blocks');
-		$field = $this->wire()->fields->get('block');
-		if(!count($typeIds) || !$template || !$field) return $out;
-		$table = $field->getTable();
-		$in = implode(',', $typeIds); // integers only
-		$query = $this->wire()->database->prepare(
-			"SELECT b.data, COUNT(DISTINCT b.pages_id) FROM `$table` AS b " .
-			"JOIN pages ON pages.id=b.pages_id " .
-			"WHERE pages.templates_id=:template AND b.data IN($in) GROUP BY b.data"
-		);
-		$query->bindValue(':template', $template->id, \PDO::PARAM_INT);
-		$query->execute();
-		while($row = $query->fetch(\PDO::FETCH_NUM)) $out[(int) $row[0]] = (int) $row[1];
-		$query->closeCursor();
+		if(!count($typeIds)) return $out;
+		// Types by website: website id => type name => type id
+		$byWebsite = [];
+		foreach($this->wire()->pages->getById($typeIds, ['template' => $this->wire()->templates->get('block'), 'findAll' => true]) as $type) {
+			$website = $this->websiteOf($type);
+			if($website) $byWebsite[$website->id][$type->name] = $type->id;
+		}
+		foreach($byWebsite as $websiteId => $names) {
+			foreach($this->countBlocks($websiteId, array_keys($names)) as $name => $count) $out[$names[$name]] = $count;
+		}
+		return $out;
+	}
+
+	/**
+	 * Blocks of these types on the website's blocks pages (unpublished too, not in the trash)
+	 *
+	 * @param int $websiteId
+	 * @param string[] $names Block type names
+	 * @return array<string, int> Name => count
+	 *
+	 */
+	protected function countBlocks(int $websiteId, array $names): array {
+		$out = array_fill_keys($names, 0);
+		foreach($this->blocksPageData($websiteId) as $json) {
+			foreach(PageBlocks::decode($json) as $block) {
+				$type = (string) ($block['type'] ?? '');
+				if(isset($out[$type])) $out[$type]++;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The stored json_data of the website's blocks pages (any status, not in the trash), in one
+	 * query: page id => json
+	 *
+	 * @param int $websiteId
+	 * @return array<int, string>
+	 *
+	 */
+	protected function blocksPageData(int $websiteId): array {
+		$field = $this->wire()->fields->get('json_data');
+		if(!$field || $websiteId < 1) return [];
+		$ids = $this->wire()->pages->findIDs('template=' . PageBlocks::template . ", has_parent=$websiteId, include=all, check_access=0");
+		$out = [];
+		foreach(array_chunk($ids, 500) as $chunk) {
+			$in = implode(',', array_map('intval', $chunk));
+			$query = $this->wire()->database->query("SELECT pages_id, data FROM `{$field->getTable()}` WHERE pages_id IN($in)");
+			while($row = $query->fetch(\PDO::FETCH_NUM)) $out[(int) $row[0]] = (string) $row[1];
+			$query->closeCursor();
+		}
 		return $out;
 	}
 
@@ -921,7 +956,6 @@ class Websites extends Wire {
 	public function checkSave(Page $page): void {
 		if($page instanceof RepeaterPage) {
 			$this->checkReferences($page);
-			if($page->template->name === 'repeater_blocks') $this->checkBlockItem($page);
 			return;
 		}
 
@@ -952,6 +986,7 @@ class Websites extends Wire {
 
 		if($page instanceof CollectionPage) $this->checkCollection($page);
 		if($page->template->name === 'block') $this->checkBlockType($page);
+		if(PageBlocks::isBlocksPage($page)) $this->checkBlocksPage($page, $website);
 		if($page->template->name === 'global') $this->checkGlobal($page, $website);
 		if($page->template->name === self::customPageTemplate) $this->checkCustomPage($page, $website);
 		if($page instanceof DataTablePage) $this->checkDataTable($page, $website);
@@ -960,13 +995,20 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Block type: its json_schema is a valid schema (BlockSchema), stored normalized
+	 * Block type: its json_schema is a valid schema (BlockSchema), stored normalized. A type that
+	 * blocks use can't be renamed (blocks name their type).
 	 *
 	 * @param Page $blockType
 	 * @throws WebsiteRuleException
 	 *
 	 */
 	protected function checkBlockType(Page $blockType): void {
+		// Blocks name their type: a type pages use keeps its name
+		if($blockType->id && $blockType->isChanged('name') && $blockType->namePrevious) {
+			$website = $this->websiteOf($blockType);
+			$used = $website ? ($this->countBlocks($website->id, [$blockType->namePrevious])[$blockType->namePrevious] ?? 0) : 0;
+			if($used) throw new WebsiteRuleException("$used block" . ($used === 1 ? '' : 's') . ' on pages use this block type: its name can\'t change', ['name' => 'In use: can\'t change']);
+		}
 		if($blockType->id && !$blockType->isChanged('json_schema')) return;
 		$schema = BlockSchema::parseSchema((string) $blockType->getUnformatted('json_schema'));
 		$blockType->set('json_schema', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
@@ -981,8 +1023,8 @@ class Websites extends Wire {
 	/**
 	 * After a page is saved (Pages::saved, site/hooks/websites/convert-text-kinds.php): when it
 	 * is a block type whose fields changed between text kinds (text, textarea, richtext),
-	 * convert those fields' values in every block of that type (also unpublished ones and in
-	 * the trash), so their content stays
+	 * convert those fields' values in every block of that type on the website's blocks pages
+	 * (also unpublished ones), so their content stays
 	 *
 	 * @param Page $page
 	 *
@@ -991,36 +1033,29 @@ class Websites extends Wire {
 		$changes = $this->textKindChanges[$page->id] ?? null;
 		if(!$changes || $page->template->name !== 'block') return;
 		unset($this->textKindChanges[$page->id]);
-		$template = $this->wire()->templates->get('repeater_blocks');
-		$blockField = $this->wire()->fields->get('block');
-		$dataField = $this->wire()->fields->get('json_data');
-		if(!$template || !$blockField || !$dataField) return;
-		$database = $this->wire()->database;
-		$blockTable = $blockField->getTable();
-		$dataTable = $dataField->getTable();
-		$query = $database->prepare(
-			"SELECT d.pages_id, d.data FROM `$dataTable` AS d " .
-			"JOIN `$blockTable` AS b ON b.pages_id=d.pages_id " .
-			"JOIN pages ON pages.id=d.pages_id " .
-			"WHERE pages.templates_id=:template AND b.data=:type"
-		);
-		$query->bindValue(':template', $template->id, \PDO::PARAM_INT);
-		$query->bindValue(':type', $page->id, \PDO::PARAM_INT);
-		$query->execute();
-		$rows = $query->fetchAll(\PDO::FETCH_NUM);
-		$query->closeCursor();
+		$website = $this->websiteOf($page);
+		$field = $this->wire()->fields->get('json_data');
+		if(!$website || !$field) return;
 		$schema = $this->wire(new BlockSchema());
-		$update = $database->prepare("UPDATE `$dataTable` SET data=:data WHERE pages_id=:id");
-		foreach($rows as [$id, $json]) {
-			$values = json_decode((string) $json, true);
-			if(!is_array($values) || array_is_list($values)) continue;
-			$converted = $schema->convertValues($values, $changes);
-			if($converted === $values) continue;
-			$update->bindValue(':data', json_encode($converted, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-			$update->bindValue(':id', (int) $id, \PDO::PARAM_INT);
+		$update = $this->wire()->database->prepare("UPDATE `{$field->getTable()}` SET data=:data WHERE pages_id=:id");
+		$changed = 0;
+		foreach($this->blocksPageData($website->id) as $id => $json) {
+			$blocks = PageBlocks::decode($json);
+			$touched = false;
+			foreach($blocks as $i => $block) {
+				if(($block['type'] ?? '') !== $page->name || !is_array($block['data'] ?? null) || array_is_list($block['data'])) continue;
+				$converted = $schema->convertValues($block['data'], $changes);
+				if($converted === $block['data']) continue;
+				$blocks[$i]['data'] = $converted;
+				$touched = true;
+			}
+			if(!$touched) continue;
+			$update->bindValue(':data', PageBlocks::encode($blocks));
+			$update->bindValue(':id', $id, \PDO::PARAM_INT);
 			$update->execute();
+			$changed++;
 		}
-		if($rows) $this->wire()->pages->uncacheAll();
+		if($changed) $this->wire()->pages->uncacheAll();
 	}
 
 	/**
@@ -1307,63 +1342,111 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Block of a page: json_data is checked against the block type's schema and stored
-	 * normalized (BlockSchema::normalizeValues): unknown fields dropped, values converted,
-	 * required fields, options, page references and files checked
+	 * Blocks page: its blocks (json_data, PageBlocks) are checked and stored normalized. Each
+	 * block's type must be a block type of the website, its languages the website's, its values
+	 * are checked against the type's schema (BlockSchema::normalizeValues()); ids are kept when
+	 * unique, new blocks get the next free one. Files of the page no block references are
+	 * deleted. Errors are keyed by place: "json_data.blocks.2.data.headline".
 	 *
-	 * Runs when the values or the block type change. A block without a block type, or whose
-	 * type has no valid schema, only needs a JSON object.
-	 *
-	 * @param RepeaterPage $item
+	 * @param Page $page
+	 * @param WebsitePage|null $website
 	 * @throws WebsiteRuleException
 	 *
 	 */
-	protected function checkBlockItem(RepeaterPage $item): void {
-		if($item->id && !$item->isChanged('json_data') && !$item->isChanged('block')) return;
-		$json = trim((string) $item->getUnformatted('json_data'));
-		$data = $json === '' ? [] : json_decode($json, true);
-		if(!is_array($data) || ($data !== [] && array_is_list($data))) {
-			throw new WebsiteRuleException('Block content must be a JSON object', ['json_data' => 'Must be a JSON object']);
+	protected function checkBlocksPage(Page $page, ?WebsitePage $website): void {
+		if($page->id && !$page->isChanged('json_data')) return;
+		$json = trim((string) $page->getUnformatted('json_data'));
+		$data = $json === '' ? ['blocks' => []] : json_decode($json, true);
+		if(!is_array($data) || !is_array($data['blocks'] ?? null) || !array_is_list($data['blocks'])) {
+			throw new WebsiteRuleException('Blocks must be a JSON object { "blocks": [ … ] }', ['json_data' => 'Must be { "blocks": [ … ] }']);
 		}
-		$type = $item->getUnformatted('block');
-		$website = $this->websiteOf($item);
-		$schema = $type instanceof Page && $type->id ? BlockSchema::schemaOf($type) : null;
-		if($schema === null || !$website) return;
-		try {
-			$values = $this->wire(new BlockSchema())->normalizeValues($schema, $data, $item, $website);
-		} catch(WebsiteRuleException $e) {
-			// Errors with the block's place, as JsonApi keys repeater errors: "blocks.0.json_data.headline"
-			$prefix = $this->repeaterPath($item);
-			if($prefix === '') throw $e;
-			$errors = [];
-			foreach($e->errors as $key => $message) $errors[$prefix . $key] = $message;
-			throw new WebsiteRuleException($e->getMessage(), $errors);
+		if(!$website) return;
+		$types = PageBlocks::types($website);
+		$languages = $website->languageNames() ?: ['default'];
+		$schema = $this->wire(new BlockSchema());
+		$errors = [];
+		$out = [];
+		$seen = [];
+		foreach($data['blocks'] as $i => $block) {
+			$p = "json_data.blocks.$i";
+			if(!is_array($block) || ($block !== [] && array_is_list($block))) {
+				$errors[$p] = 'Must be an object { type, data }';
+				continue;
+			}
+			$typeName = is_string($block['type'] ?? null) ? $block['type'] : '';
+			$type = $types[$typeName] ?? null;
+			$typeSchema = $type ? BlockSchema::schemaOf($type) : null;
+			if(!$type) {
+				$errors["$p.type"] = $typeName === '' ? 'Required: a block type name' : "No block type \"$typeName\" in this website";
+				continue;
+			}
+			if($typeSchema === null) {
+				$errors["$p.type"] = "Block type \"$typeName\" has no valid schema";
+				continue;
+			}
+			$shownIn = $block['languages'] ?? [];
+			if(!is_array($shownIn)) $shownIn = [];
+			$shownIn = array_values(array_unique(array_map('strval', $shownIn)));
+			$unknown = array_diff($shownIn, $languages);
+			if(count($unknown)) $errors["$p.languages"] = 'Not languages of this website: ' . implode(', ', $unknown);
+			// Every language selected is the same as none
+			if(!array_diff($languages, $shownIn)) $shownIn = [];
+			try {
+				$values = $schema->normalizeValues($typeSchema, $block['data'] ?? [], $page, $website);
+			} catch(WebsiteRuleException $e) {
+				// "json_data.headline" (BlockSchema's keys) → "json_data.blocks.2.data.headline"
+				foreach($e->errors as $key => $message) $errors["$p.data" . ($key === 'json_data' ? '' : (str_starts_with($key, 'json_data.') ? substr($key, 9) : ".$key"))] = $message;
+				continue;
+			}
+			$id = is_int($block['id'] ?? null) || (is_string($block['id'] ?? null) && ctype_digit($block['id'])) ? (int) $block['id'] : 0;
+			if($id > 0 && isset($seen[$id])) $id = 0;
+			if($id > 0) $seen[$id] = true;
+			$out[] = ['id' => $id, 'type' => $typeName, 'published' => ($block['published'] ?? true) !== false, 'languages' => $shownIn, 'data' => $values];
 		}
-		$json = $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
-		$item->set('json_data', $json);
-		if($item->id) $this->deleteUnusedFiles($item, $json); // a new block has no files yet
+		if(count($errors)) {
+			throw new WebsiteRuleException('Invalid blocks: ' . implode('; ', array_map(fn($k, $v) => "$k: $v", array_keys($errors), $errors)), $errors);
+		}
+		$next = PageBlocks::nextId($out);
+		foreach($out as $i => $block) if($block['id'] < 1) $out[$i]['id'] = $next++;
+		$json = PageBlocks::encode($out);
+		$page->set('json_data', $json);
+		if($page->id) $this->deleteUnusedFiles($page, $json); // a new page has no files yet
 	}
 
 	/**
-	 * Delete the files of a block's or global's `images` and `files` fields that its values
-	 * no longer reference: removed in the CMS app, or uploaded and then left unsaved. They go
+	 * Delete the files of a page's `images` and `files` fields (blocks page, global, custom page)
+	 * that its values no longer reference: removed in the CMS app, or uploaded and then left unsaved. They go
 	 * with the page's save (Pagefiles::delete()).
 	 *
-	 * A file is kept when its basename occurs anywhere in the values (file fields of any
-	 * language, inside groups and repeaters, or a URL in rich text). Revisions don't bring
+	 * A file is kept when the values name it (namesFile()): file fields of any language, inside
+	 * groups and repeaters, or a URL in rich text. Revisions don't bring
 	 * back files (BlockSchema::revisionValues() keeps the current file values).
 	 *
-	 * @param Page $page Block (repeater item), global or custom page
+	 * @param Page $page Blocks page, global or custom page
 	 * @param string $json Its normalized json_data
 	 *
 	 */
+	/**
+	 * Does JSON name a file? Its whole basename as a value ("hero.png") or at the end of a URL
+	 * path in rich text (…/hero.png" or …/hero.png?v=2), not inside another name (my-hero.png)
+	 *
+	 * @param string $json
+	 * @param string $basename
+	 * @return bool
+	 *
+	 */
+	public static function namesFile(string $json, string $basename): bool {
+		if($basename === '' || !str_contains($json, $basename)) return false;
+		return (bool) preg_match('#(?<=["/])' . preg_quote($basename, '#') . '(?=["\\\\?\#\'\s)<&])#', $json);
+	}
+
 	protected function deleteUnusedFiles(Page $page, string $json): void {
 		foreach(['images', 'files'] as $fieldName) {
 			if(!$page->hasField($fieldName)) continue;
 			$files = $page->getUnformatted($fieldName);
 			if(!$files instanceof Pagefiles || !$files->count()) continue;
 			foreach($files->getArray() as $file) {
-				if($json !== '' && str_contains($json, $file->basename)) continue;
+				if($json !== '' && self::namesFile($json, $file->basename)) continue;
 				$files->delete($file);
 			}
 		}
@@ -1435,26 +1518,5 @@ class Websites extends Wire {
 		}
 		if($changed) $this->wire()->pages->uncacheAll();
 		return $changed;
-	}
-
-	/**
-	 * "blocks.2." for the third item of a page's blocks repeater, "" when unknown
-	 *
-	 * @param RepeaterPage $item
-	 * @return string
-	 *
-	 */
-	protected function repeaterPath(RepeaterPage $item): string {
-		$field = $item->getForField();
-		$page = $item->getForPage();
-		if(!$field || !$page || !$page->id) return '';
-		$items = $page->getUnformatted($field->name);
-		if(!$items instanceof PageArray) return '';
-		$index = 0;
-		foreach($items as $i) {
-			if($i === $item || ($item->id && $i->id === $item->id)) return "$field->name.$index.";
-			$index++;
-		}
-		return '';
 	}
 }

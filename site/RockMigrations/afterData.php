@@ -9,8 +9,17 @@ namespace ProcessWire;
 
 $rm = rockmigrations();
 
-// Blocks on pages for the CMS app (POST /api/blocks/, GET /api/blocks/groups/): editors need it
+// Field groups for block forms in the CMS app (GET /api/blocks/groups/): editors need it
 $rm->installModule('Blocks');
+
+// One-off (2026-12): blocks move from the `blocks` repeater to their page's json_data, images
+// and files (site/classes/BlocksRepeaterMigration.php; backs up first, deletes the repeater
+// once every page is converted). Nothing happens once the repeater is gone.
+if (wire()->fields->get('blocks')) {
+	$blocksMigration = wire(new BlocksRepeaterMigration());
+	$blocksMigration->run();
+	foreach ($blocksMigration->log as $line) $rm->log($line);
+}
 
 // The CMS app's builders (developers only; their endpoints refuse everyone else): the
 // Blocks and Collection builder screens call them on every environment

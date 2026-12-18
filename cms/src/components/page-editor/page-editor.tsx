@@ -15,7 +15,7 @@ import { CUSTOM_PAGE, customPageFieldSet } from "@/features/pages/custom-page"
 import { RevisionsList } from "@/features/revisions/revisions-list"
 import { ApiError } from "@/lib/api"
 import { meQueryOptions } from "@/lib/auth"
-import { blockGroupsQueryOptions, blockTypesQueryOptions, isBlocksField } from "@/lib/blocks"
+import { BLOCKS_PAGE, blockGroupsQueryOptions, blockTypesQueryOptions, blocksPageFieldSet, isBlocksField } from "@/lib/blocks"
 import { useCurrentWebsite } from "@/lib/cms"
 import { copyFromDefault } from "@/lib/copy-language"
 import { cn } from "@/lib/utils"
@@ -144,7 +144,10 @@ export function PageEditor({
           fields: Object.fromEntries(Object.entries(createTemplate!.fields).map(([name, f]) => [name, withCreateAccess(f, me)])),
         }
     // A custom page: its json_data is the form of its own schema
-    if ((page?.template ?? createTemplate?.name) === CUSTOM_PAGE) base = customPageFieldSet(base, page ? page.fields : null)
+    const template = page?.template ?? createTemplate?.name
+    if (template === CUSTOM_PAGE) base = customPageFieldSet(base, page ? page.fields : null)
+    // A blocks page: its json_data is its blocks
+    if (template === BLOCKS_PAGE) base = blocksPageFieldSet(base, page ? page.fields : null)
     return {
       order: base.order.filter((name) => !skip.has(name)),
       fields: base.fields,
@@ -317,8 +320,8 @@ export function PageEditor({
       hasBlocks ? queryClient.ensureQueryData(blockTypesQueryOptions(blocksId)) : [],
       hasBlocks || hasSchemaData ? queryClient.ensureQueryData(blockGroupsQueryOptions) : [],
     ])
-    const schemas = new Map(types.map((t) => [t.id, t.schema]))
-    const result = copyFromDefault(set, values, { ...languages, blockSchema: (id) => schemas.get(id) ?? null, groups }, page!.access.edit)
+    const schemas = new Map(types.map((t) => [t.name, t.schema]))
+    const result = copyFromDefault(set, values, { ...languages, blockSchema: (type) => schemas.get(type) ?? null, groups }, page!.access.edit)
     if (result.count) setValues(result.values)
     return result.count
   }

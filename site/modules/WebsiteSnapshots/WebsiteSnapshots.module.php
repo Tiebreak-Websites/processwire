@@ -15,8 +15,8 @@
  * Superusers only, everywhere.
  *
  * A snapshot is a ZIP in site/assets/backups/snapshots/{website id}/ (not reachable from
- * the web) holding the database rows of the website's pages, their repeater items (blocks)
- * and FieldsetPage values, and their files:
+ * the web) holding the database rows of the website's pages (a blocks page's blocks are its
+ * json_data), their FieldsetPage values (SEO) and repeater items, and their files:
  *
  *   snapshot.json        what it holds (see manifest in create())
  *   tables/{table}.json  rows of pages, pages_sortfields, every field table (and pages_meta,
@@ -311,6 +311,11 @@ class WebsiteSnapshots extends WireData implements Module {
 				$restore[$table] = ['key' => $current[$table], 'columns' => $columns, 'rows' => $rows];
 			}
 			foreach($manifest['templates'] as $templateId => $name) {
+				if($name === 'repeater_blocks' && !$this->wire()->templates->get('repeater_blocks')) {
+					// Blocks moved from the repeater to their page's json_data (2026-12): its rows can't come back
+					$report['errors'][] = 'The snapshot is from before blocks moved into their pages (2026-12): it can\'t be restored. Restore a database backup from that time instead.';
+					continue;
+				}
 				if(!$this->wire()->templates->get((int) $templateId)) {
 					$report['errors'][] = "Template '$name' (id $templateId) no longer exists: add it again before restoring";
 				}

@@ -362,7 +362,7 @@ class BlockSchema extends Wire {
 	 *
 	 * @param array $schema From parseSchema()
 	 * @param mixed $values Decoded json_data of the block
-	 * @param Page $item The block (repeater item) or global holding the values (for its images and files)
+	 * @param Page $item The page holding the values and their images and files: blocks page, global or custom page
 	 * @param WebsitePage $website
 	 * @return array Normalized values
 	 * @throws WebsiteRuleException With errors keyed by "json_data.{path}"
@@ -812,7 +812,7 @@ class BlockSchema extends Wire {
 	 *
 	 * @param array $schema
 	 * @param array $values Stored values
-	 * @param Page $item The block (repeater item) or global holding the values
+	 * @param Page $item The page holding the values (blocks page, global or custom page)
 	 * @param WebsiteApi $api For languages, page references and files
 	 * @return array
 	 *

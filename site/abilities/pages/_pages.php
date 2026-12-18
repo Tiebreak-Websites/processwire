@@ -92,8 +92,7 @@ return new class {
 		/** @var JsonApi $api */
 		$api = wire()->modules->get('JsonApi');
 		$values = $api->exportValues($page, ['file', 'image']);
-		if (isset($values['blocks']) && is_array($values['blocks'])) $values['blocks'] = array_map([$this, 'blockOut'], $values['blocks']);
-		// A custom page: its own values and schema as objects
+		// A blocks page's blocks, a custom page's own values and schema: as objects
 		foreach (['json_data', 'json_schema'] as $name) {
 			if (isset($values[$name]) && is_string($values[$name])) $values[$name] = json_decode($values[$name], true) ?: new \stdClass();
 		}
@@ -135,6 +134,10 @@ return new class {
 			];
 			if ($context->description) $item['description'] = (string) $context->description;
 			if (in_array($kind, ['file', 'image'], true)) $item['readOnly'] = 'Files are changed in the CMS';
+			if ($field->name === 'json_data' && $template->name === PageBlocks::template) {
+				$item['label'] = 'Blocks';
+				$item['description'] = 'Blocks of the page in order: { blocks: [ { id?, type: block type name, published?: true, languages?: [language names, none = all], data: { values by the block type\'s schema } } ] }. Writing replaces the whole list: keep the ids of blocks that stay, leave out ids for new blocks (the save gives them one), leave out blocks to remove. Images and files in data: names of files already uploaded to the page in the CMS. Block types and their schemas: list_block_types.';
+			}
 			if ($field->name === 'json_data' && $template->hasField('json_schema')) {
 				$item['description'] = 'The page\'s own content: { field name: value } by the fields in json_schema (block schema format, as a global\'s: list_globals). Writing merges by field name (null removes a value; an object such as a translation or a field group is merged with the stored one). Translatable text: { language: text } or a string (the default language). Images and files: names of files already uploaded to the page in the CMS.';
 			}
@@ -142,28 +145,20 @@ return new class {
 				$item['readOnly'] = 'Developers build the page\'s fields in the CMS';
 				$item['description'] = 'The fields of json_data: { fields: [ { name, kind, label, … } ] }';
 			}
-			if ($field->name === 'blocks') $item['description'] = 'Blocks of the page in order: a list of { id?, published?, fields: { block: block type name, json_data: { values by the block type\'s schema }, languages?: [language names, none = all] } }. Writing replaces the whole list: keep the ids of blocks that stay, leave out ids for new blocks, leave out blocks to remove. Block types and their schemas: list_block_types.';
 			$out[] = $item;
 		}
 		return $out;
 	}
 
-	/** A block (blocks repeater item) for the AI: json_data as an object, the block type by name */
-	public function blockOut(array $item): array {
-		$fields = $item['fields'] ?? [];
-		if (isset($fields['json_data']) && is_string($fields['json_data'])) {
-			$fields['json_data'] = json_decode($fields['json_data'], true) ?? new \stdClass();
-		}
-		if (isset($fields['block']['name'])) $fields['block'] = $fields['block']['name'];
-		$item['fields'] = $fields;
-		return $item;
-	}
-
 	/**
-	 * Field values from the AI, for JsonApi: blocks with json_data as JSON and the block type by
-	 * name resolved to the website's block type
+	 * Field values from the AI, for JsonApi: a blocks page's blocks (the whole list) and a custom
+	 * page's values (merged by field name) as JSON
 	 */
 	public function fieldsIn(WebsitePage $website, array $fields, ?Page $page = null): array {
+		if (isset($fields['json_data']) && (is_array($fields['json_data']) || is_object($fields['json_data'])) && $page && PageBlocks::isBlocksPage($page)) {
+			$blocks = json_decode(json_encode($fields['json_data']), true);
+			$fields['json_data'] = json_encode(is_array($blocks) ? $blocks : ['blocks' => []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+		}
 		// A custom page's own values (and schema, developers) as objects
 		if (isset($fields['json_data']) && (is_array($fields['json_data']) || is_object($fields['json_data']))) {
 			$values = $this->mergeValues($page, (array) $fields['json_data']);
@@ -171,23 +166,6 @@ return new class {
 		}
 		if (isset($fields['json_schema']) && (is_array($fields['json_schema']) || is_object($fields['json_schema']))) {
 			$fields['json_schema'] = json_encode($fields['json_schema'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-		}
-		if (!isset($fields['blocks']) || !is_array($fields['blocks'])) return $fields;
-		$types = [];
-		foreach ($website->container('blocks')->children('template=block, include=all') as $type) $types[$type->name] = $type->id;
-		foreach ($fields['blocks'] as $i => $item) {
-			if (!is_array($item) || !is_array($item['fields'] ?? null)) continue;
-			$f = $item['fields'];
-			if (isset($f['block']) && is_string($f['block']) && !ctype_digit($f['block'])) {
-				if (!isset($types[$f['block']])) {
-					throw new AbilityException("Unknown block type \"{$f['block']}\"", 'invalid_input', 422, ["fields.blocks.$i.fields.block" => 'Unknown block type: see list_block_types']);
-				}
-				$f['block'] = $types[$f['block']];
-			}
-			if (isset($f['json_data']) && (is_array($f['json_data']) || is_object($f['json_data']))) {
-				$f['json_data'] = json_encode($f['json_data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-			}
-			$fields['blocks'][$i]['fields'] = $f;
 		}
 		return $fields;
 	}

@@ -1,5 +1,13 @@
 import { isEditable, isVisible, ordered, subFields } from "@/components/fields/rules"
-import { isBlocksField, isMultilanguage, parseValues, type BlockFieldDef, type BlockGroup, type BlockSchema } from "@/lib/blocks"
+import {
+  isMultilanguage,
+  parsePageBlocks,
+  parseValues,
+  serializePageBlocks,
+  type BlockFieldDef,
+  type BlockGroup,
+  type BlockSchema,
+} from "@/lib/blocks"
 import { plainText } from "@/lib/edit-language"
 import type { FieldDescriptor, FieldSet } from "@/lib/pw"
 
@@ -28,13 +36,12 @@ export type Languages = {
 export type BlockCopy = Languages & { groups: BlockGroup[] }
 
 export type CopyLanguage = BlockCopy & {
-  /** A block type's schema by its id (null: unknown type, its block is left alone) */
-  blockSchema: (blockTypeId: number) => BlockSchema | null
+  /** A block type's schema by its name (null: unknown type, its block is left alone) */
+  blockSchema: (type: string) => BlockSchema | null
 }
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v)
-const refId = (v: unknown) => (isObj(v) && typeof v.id === "number" ? v.id : typeof v === "number" ? v : null)
 
 /** Copies into the form's values; returns the new values and how many texts were filled (0: values unchanged) */
 export function copyFromDefault(set: FieldSet, values: Obj, opts: CopyLanguage, editable = true): { values: Obj; count: number } {
@@ -85,13 +92,21 @@ function copyField(field: FieldDescriptor, value: unknown, opts: CopyLanguage, s
       if (!Array.isArray(value)) return value
       return value.map((item) => {
         if (!isObj(item) || !isObj(item.fields)) return item
-        let fields = copyFields(subFields(field), item.fields, opts, true, state)
-        if (isBlocksField(field)) fields = copyBlock(fields, opts, state)
+        const fields = copyFields(subFields(field), item.fields, opts, true, state)
         return fields === item.fields ? item : { ...item, fields }
       })
     case "fieldsetPage":
       if (!isObj(value) || !isObj(value.fields)) return value
       return { ...value, fields: copyFields(subFields(field), value.fields, opts, true, state) }
+    case "pageBlocks": {
+      // A blocks page's blocks (json_data), each by its type's schema
+      const before = state.count
+      const blocks = parsePageBlocks(value).map((block) => {
+        const schema = opts.blockSchema(block.type)
+        return schema ? { ...block, data: copyDefs(schema.fields, block.data, opts, state) } : block
+      })
+      return state.count !== before ? serializePageBlocks(blocks) : value
+    }
     case "schemaData": {
       // A custom page's json_data (JSON) by its own schema, as a global's values
       const schema = isObj(field.schemaData) ? (field.schemaData.schema as BlockSchema | undefined) : undefined
@@ -113,15 +128,6 @@ function copyText(value: Obj, opts: Languages, state: State): Obj {
   if (typeof target === "string" && plainText(target)) return value
   state.count++
   return { ...value, [opts.to]: source }
-}
-
-/** A block item's json_data (a JSON string), by its type's schema */
-function copyBlock(fields: Obj, opts: CopyLanguage, state: State): Obj {
-  const schema = refId(fields.block) === null ? null : opts.blockSchema(refId(fields.block)!)
-  if (!schema) return fields
-  const before = state.count
-  const data = copyDefs(schema.fields, parseValues(fields.json_data), opts, state)
-  return state.count === before ? fields : { ...fields, json_data: JSON.stringify(data) }
 }
 
 function copyDefs(defs: BlockFieldDef[], values: Obj, opts: BlockCopy, state: State): Obj {

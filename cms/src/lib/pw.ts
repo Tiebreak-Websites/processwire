@@ -334,7 +334,8 @@ export function activeInLanguage(
   return page.languageStatus?.[language.name] ?? null
 }
 
-const uploadSchema = z.object({ field: z.string(), value: z.unknown() })
+/** `uploaded`: basenames as stored (a name the field has already gets a new one: hero-1.png) */
+const uploadSchema = z.object({ field: z.string(), value: z.unknown(), uploaded: z.array(z.string()).optional() })
 
 /** The page a form works on: an existing page, or a new one (template + parent) */
 export type PageTarget = { page: number } | { template: string; parent: number }

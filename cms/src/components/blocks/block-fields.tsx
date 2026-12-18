@@ -362,9 +362,11 @@ function DataTableControl({ field, path, value, onChange, editable, ctx, website
 }
 
 /**
- * Image or file: uploaded to the block's `images` / `files` field right away; the value is
- * the basename (one file) or a list of basenames. Needs a saved block. Saving values that no
- * longer reference a file deletes it (Websites::deleteUnusedFiles()).
+ * Image or file: uploaded right away to the `images` / `files` field of the page holding the
+ * values (blocks page, global, custom page); the value is the basename Core stored it under
+ * (`uploaded`: a name the page has already gets a new one, hero-1.png), or a list of them.
+ * Needs a saved page. Saving values that no longer name a file deletes it
+ * (Websites::deleteUnusedFiles()).
  */
 function MediaControl({ def, field, path, value, onChange, editable, ctx, media }: ControlProps) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -385,7 +387,8 @@ function MediaControl({ def, field, path, value, onChange, editable, ctx, media 
         const parsed = fileSchema.safeParse(f)
         return parsed.success ? [parsed.data] : []
       })
-      const added = all.filter((f) => !pool.some((p) => p.basename === f.basename)).map((f) => f.basename)
+      // The names Core stored them under: a name the page has already gets a new one (hero-1.png)
+      const added = result.uploaded ?? all.filter((f) => !pool.some((p) => p.basename === f.basename)).map((f) => f.basename)
       media.onChange(target, all)
       onChange(single ? (added[added.length - 1] ?? null) : [...names, ...added])
       setError(null)

@@ -58,7 +58,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
    for what they hold (`summary`, `image`, `link_url`, `json_data`), never for a website
    (no `acme_faq`).
 2. **Page templates: `blocks-page`, `basic-page` and `custom-page`.** `blocks-page` is built
-   from blocks (`title`, `blocks` repeater); `basic-page` is `title` and rich text (`body`);
+   from blocks (`title`, its blocks in `json_data`); `basic-page` is `title` and rich text (`body`);
    `custom-page` has fields of its own, as a global (see "Custom pages"). All have the
    SEO tab (`tab_seo` + `seo`: a field group reusing `title`, `summary` and `image`); the
    fields before it are the Content tab (ProcessWire's own, mirrored by the CMS). Prefer a
@@ -112,19 +112,23 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   may). Text kinds are `multilanguage` unless set false; image and file are one for all
   languages unless `multilanguage: true` (files per language, the default language's used
   where a language has none).
-- **Block on a page** (item of the `blocks` repeater): `block` (reference to a block type of
-  the same website), `json_data` (the values, keyed by schema field name), `images` and
-  `files` (media the values reference by file name).
-- On a saved page, the CMS creates a block in Core as soon as it is added
-  (`POST /api/blocks/`), so files can be uploaded to it at once. A block without any
-  content is a placeholder: nothing is required yet and the public API leaves it out. Saving
-  the page without a block deletes it.
-- A block is published or unpublished with its repeater item's status (the toggle in the
-  admin; JsonApi's `published` on repeater items, the row menu in the CMS). Unpublished
-  blocks stay on the page for editors; the public API leaves them out.
-- A block's `languages` (labelled "Show in") limits the languages it shows in; none
-  selected = all. The public API leaves a block out of the other languages. Blocks can't use
-  ProcessWire's per-language page status: repeater items take their page's status.
+- **Blocks on a page** (`blocks-page`): the page's own `json_data` holds them,
+  `{ "blocks": [ { "id", "type", "published", "languages", "data" } ] }`
+  (`site/classes/PageBlocks.php`); their files are the page's `images` and `files`, named in
+  the values by basename (as a global's or a custom page's). `id`: a positive integer, unique
+  on the page and stable across saves (the public API's block `id`); a block sent without one
+  gets the next free number on save. `type`: the block type's **name** (a block type that
+  blocks use can't be renamed). `data`: the values, keyed by schema field name.
+- No block exists apart from its page: the CMS adds a block to the page form and saves it with
+  the page; files upload to the page at once. A block without any content is a placeholder:
+  nothing is required yet and the public API leaves it out. Files no block names any more are
+  deleted when the page is saved.
+- `published: false` (the row menu in the CMS) leaves a block out of the public API; editors
+  still see it.
+- A block's `languages` (labelled "Show in"): the names of the languages it shows in; none =
+  all. The public API leaves a block out of the other languages.
+- Until 2026-12 blocks were items of a `blocks` repeater; `site/classes/BlocksRepeaterMigration.php`
+  moved them (ids kept), run once by `site/RockMigrations/afterData.php`.
 - The schema is never copied to pages. Saving a page rebuilds its values from the current
   schema, and the API filters values through the current schema when reading, so removed
   fields disappear. The block builder warns "used on N pages" before a field is removed.
@@ -134,10 +138,11 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   "Blank behavior", `langBlankInherit`; set to remain blank in `fields/json_data.php`, so
   untranslated block text is blank). Non-translatable values are
   stored once, shared by all languages. One schema per block type for all languages.
-- The server checks a block type's schema when it is saved, and checks and normalizes a
-  block's values against its schema on every save, whoever writes them (CMS, API, MCP).
-  `required` on image/file fields is only enforced by the CMS form: files are uploaded to a
-  block after it is saved.
+- The server checks a block type's schema when it is saved, and checks and normalizes a page's
+  blocks on every save, whoever writes them (CMS, API, MCP; `Websites::checkBlocksPage()`):
+  unknown block types and languages are refused, values are checked against their type's
+  schema. 422 errors are keyed by place: `json_data.blocks.2.data.headline`.
+  `required` on image/file fields is only enforced by the CMS form.
 
 ## Globals
 
@@ -387,9 +392,9 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   for the website switcher), `GET /api/me/websites/{name}/` (one website with what the CMS needs
   to edit it: role, languages, containers, collections, menus, globals, block types; 404 when
   it isn't the user's),
-  the Blocks module (`site/modules/Blocks/API.md`: `POST /api/blocks/` adds a block to a page,
-  `GET /api/blocks/groups/` the field groups), editing through JsonApi (`/api/pw/`), which
-  respects the access hooks.
+  the Blocks module (`site/modules/Blocks/API.md`: `GET /api/blocks/groups/` the field groups),
+  editing through JsonApi (`/api/pw/`, a page's blocks are its `json_data`), which respects
+  the access hooks.
 - **Website import:** the WebsiteImport module (`site/modules/WebsiteImport/API.md`),
   `POST /api/website-import/import/` (developers: superuser + `developer` role), creates or
   completes a website from public API documents in each language (the Astro starter's
@@ -468,5 +473,5 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Website snapshots | `site/modules/WebsiteSnapshots` (`/api/website-snapshots/`, abilities, Setup → Website snapshots; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Revisions of pages and documents | `site/modules/WebsiteRevisions` (`/api/website-revisions/`, abilities, the page editor's Revisions tab; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Passkeys, login links, 2FA | `site/modules/Login` (`/api/login/`, admin login form and Profile, CMS login and Account; installed everywhere by `site/RockMigrations/afterData.php`) |
-| Blocks on pages (CMS app) | `site/modules/Blocks` (`/api/blocks/`; installed everywhere by `site/RockMigrations/afterData.php`) |
+| Blocks on pages | `site/classes/PageBlocks.php` (format), `Websites::checkBlocksPage()` (rules); field groups for the CMS: `site/modules/Blocks` (`/api/blocks/groups/`) |
 | AI apps and agents (MCP, OAuth) | `site/modules/Mcp` (`/api/mcp/`, the network's MCP server, scoped by the user's Websites; tools in `site/abilities/`; role `ai-agent`; the user editor's AI & MCP tab) and `site/modules/Oauth` (connectors, consent screen in the CMS app); installed everywhere by `site/RockMigrations/afterData.php` |

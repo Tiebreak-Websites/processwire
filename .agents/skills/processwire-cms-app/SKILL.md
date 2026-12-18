@@ -184,7 +184,7 @@ ddev exec -d /var/www/html/cms 'npx prettier --write src/path/a.tsx src/path/b.t
 
 | Symptom | Look at |
 |---|---|
-| A save deletes repeater items or blocks | The value sent didn't include them: JsonApi's repeater write is the full list |
+| A save deletes repeater items or blocks | The value sent didn't include them: JsonApi's repeater write is the full list, and a blocks page's `json_data` is its whole list of blocks |
 | 403 CSRF on writes | `lib/api.ts` refreshes the token once; a stale session or Auth CORS settings |
 | Sidebar or counts stale after a write | Missing `invalidateQueries` (`cmsKeys.all`, `pwKeys.all`) |
 | Field shows nothing | Its JsonApi kind has no component in `field-control.tsx`, or field-level access |

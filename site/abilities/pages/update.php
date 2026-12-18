@@ -8,7 +8,7 @@ namespace ProcessWire;
 $pages = require __DIR__ . '/_pages.php';
 return [
 	'label' => 'Update a page',
-	'description' => 'Change a page, collection item or menu item of a website: field values (only those given change; blocks are written as the whole list, see the schema of get_page), title, name, published, hidden or parent (move it within the website). Read it with get_page first. Ask the user before publishing or unpublishing. Returns the page as get_page does.',
+	'description' => 'Change a page, collection item or menu item of a website: field values (only those given change; a blocks page\'s json_data blocks are written as the whole list, see the schema of get_page), title, name, published, hidden or parent (move it within the website). Read it with get_page first. Ask the user before publishing or unpublishing. Returns the page as get_page does.',
 	'permission' => fn(User $user) => $pages->allowed($user),
 	'annotations' => ['idempotent' => true],
 	'mcp' => ['name' => 'update_page', 'title' => 'Update a page'],

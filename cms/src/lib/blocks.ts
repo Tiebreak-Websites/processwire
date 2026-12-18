@@ -4,7 +4,7 @@ import { z } from "zod"
 import { api } from "@/lib/api"
 
 import { BLOCK_TYPE_TEMPLATE } from "@/lib/cms"
-import { pw, type FieldDescriptor } from "@/lib/pw"
+import { fileSchema, pw, type FieldDescriptor, type FieldSet, type PwFile } from "@/lib/pw"
 
 /**
  * Block types and block values (site/AGENTS.md → "Blocks"; the format and its rules are
@@ -12,9 +12,10 @@ import { pw, type FieldDescriptor } from "@/lib/pw"
  *
  * - A block type is a `block` page under the website's `blocks/` container: `title` and
  *   `json_schema` = its schema `{ fields: BlockFieldDef[] }`.
- * - A block on a page is an item of the page's `blocks` repeater: `block` (the type),
- *   `json_data` (its values, keyed by field name), `images` and `files` (its media, referenced
- *   from the values by basename).
+ * - A blocks page's blocks are its `json_data` (site/classes/PageBlocks.php):
+ *   `{ blocks: [ { id, type, published, languages, data } ] }`: `type` the block type's name,
+ *   `languages` the language names it shows in (none = all), `data` its values keyed by field
+ *   name. Their files are the page's `images` and `files`, named in the values by basename.
  */
 
 export const BLOCK_KINDS = [
@@ -150,8 +151,73 @@ export function parseSchema(json: unknown): BlockSchema {
   }
 }
 
-/** Whether a repeater field is a page's `blocks` (items with a block type and json_data) */
-export const isBlocksField = (field: FieldDescriptor) => field.kind === "repeater" && !!field.fields?.block && !!field.fields?.json_data
+/** The page template whose json_data holds blocks */
+export const BLOCKS_PAGE = "blocks-page"
+
+/** Whether a field is a blocks page's blocks (its json_data as field kind `pageBlocks`, blocksPageFieldSet()) */
+export const isBlocksField = (field: FieldDescriptor) => field.kind === "pageBlocks"
+
+/** A block of a blocks page, as stored (`id` missing on blocks not saved yet; `key` only in the form) */
+export type PageBlock = {
+  id?: number
+  type: string
+  published: boolean
+  languages: string[]
+  data: Record<string, unknown>
+  key?: string
+}
+
+/** A blocks page's json_data → its blocks ([] when empty or unreadable) */
+export function parsePageBlocks(json: unknown): PageBlock[] {
+  if (typeof json !== "string" || !json.trim()) return []
+  try {
+    const value = JSON.parse(json) as { blocks?: unknown }
+    const list = Array.isArray(value?.blocks) ? value.blocks : []
+    return list.flatMap((raw) => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return []
+      const b = raw as Record<string, unknown>
+      return [
+        {
+          ...(typeof b.id === "number" ? { id: b.id } : {}),
+          type: typeof b.type === "string" ? b.type : "",
+          published: b.published !== false,
+          languages: Array.isArray(b.languages) ? b.languages.filter((l): l is string => typeof l === "string") : [],
+          data: b.data && typeof b.data === "object" && !Array.isArray(b.data) ? (b.data as Record<string, unknown>) : {},
+          ...(typeof b.key === "string" ? { key: b.key } : {}),
+        },
+      ]
+    })
+  } catch {
+    return []
+  }
+}
+
+/** Blocks → a blocks page's json_data ("" for none) */
+export const serializePageBlocks = (blocks: PageBlock[]) => (blocks.length ? JSON.stringify({ blocks }) : "")
+
+/** What the `pageBlocks` field kind gets on its descriptor: the page's files */
+export type BlocksData = { images: PwFile[]; files: PwFile[] }
+
+const toFiles = (value: unknown): PwFile[] =>
+  (Array.isArray(value) ? value : value ? [value] : []).flatMap((f) => {
+    const parsed = fileSchema.safeParse(f)
+    return parsed.success ? [parsed.data] : []
+  })
+
+/**
+ * A blocks page's form: `json_data` becomes its blocks (field kind `pageBlocks`), its `images`
+ * and `files` are left out (the blocks upload and name them). A new page (no files can be
+ * uploaded yet) gets its blocks once it is saved.
+ */
+export function blocksPageFieldSet(set: FieldSet, values: Record<string, unknown> | null): FieldSet {
+  const data = set.fields.json_data
+  if (!data) return set
+  const hidden = ["images", "files", ...(values ? [] : ["json_data"])]
+  const order = set.order.filter((name) => !hidden.includes(name))
+  if (!values) return { ...set, order }
+  const blocksData: BlocksData = { images: toFiles(values.images), files: toFiles(values.files) }
+  return { order, fields: { ...set.fields, json_data: { ...data, kind: "pageBlocks", label: data.label || "Blocks", blocksData } } }
+}
 
 /** A block's json_data → its values ({} when empty or unreadable) */
 export function parseValues(json: unknown): Record<string, unknown> {
@@ -285,21 +351,6 @@ export const blockTypesQueryOptions = (blocksId: number) =>
     },
     enabled: blocksId > 0,
   })
-
-// ─── Adding a block to a page ───────────────────────────────────────────────
-
-const addedBlockSchema = z.object({
-  id: z.number(),
-  fields: z.record(z.string(), z.unknown()),
-})
-
-/**
- * Add an empty block of a type to a saved page right away (`POST /api/blocks/`, Blocks module), so files
- * can be uploaded to it. Returns it like JsonApi's repeater items: `{ id, fields }`. The page
- * form then lists it; saving the page without it deletes it. An empty block is a placeholder
- * the public API leaves out.
- */
-export const addBlock = (pageId: number, blockTypeId: number) => api.post("/api/blocks/", { page: pageId, block: blockTypeId }, addedBlockSchema)
 
 // ─── Field groups ───────────────────────────────────────────────────────────
 

@@ -17,7 +17,7 @@ tree, blocks, access, APIs).
 | Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/classes/DataTablePage.php` is the format) |
 | Sheet and costs: a table's CSV per language (`csv` of `sheet_and_costs_table` pages) | `src/features/sheet-and-costs/api.ts` | JsonApi (`site/classes/SheetAndCostsTablePage.php`) |
 | Pages, items, menu items, block types, settings: read and write | `src/lib/pw.ts` | JsonApi `/api/pw/` |
-| Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, `blocks` repeater) |
+| Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, a blocks page's `json_data`) |
 | Block builder (developers): block types' title and schema | `src/features/blocks/api.ts` | `/api/blocks-builder/` (BlocksBuilder module) |
 | Globals: values (editors) and schema (developers) | `src/features/globals/api.ts` | JsonApi (`global` pages: `json_data`, `images`, `files`); `/api/blocks-builder/globals/` |
 | Collection builder (developers) | `src/features/collection-builder/api.ts` | `/api/collection-builder/` (CollectionBuilder module) |
@@ -59,7 +59,9 @@ tree, blocks, access, APIs).
 - `src/components/page-editor/`: the form for any page (`PageEditor`), from JsonApi's field
   descriptions (`?schema=1`).
 - `src/components/fields/`: one component per JsonApi field kind (`field-control.tsx`
-  registers them). The `blocks` repeater is rendered by `components/blocks/blocks-field.tsx`.
+  registers them). A blocks page's `json_data` (field kind `pageBlocks`, `blocksPageFieldSet()`
+  in `lib/blocks.ts`) is rendered by `components/blocks/blocks-field.tsx`; a custom page's
+  (`schemaData`) by `components/blocks/schema-data-field.tsx`.
 - `src/components/blocks/`: the page's blocks (list, dialog per block) and `block-fields.tsx`,
   which renders a block type's schema with the field components.
 - `src/features/blocks/schema-builder.tsx`: `SchemaBuilder`, the form that builds a block
@@ -89,11 +91,12 @@ is the reference and validates everything again on save):
 - `block-fields.tsx` turns a schema field into a field description for the shared field
   components where the stored value matches JsonApi's format (text kinds, numbers, checkbox,
   toggle, datetime, email, url), and has its own controls for options (stored as values),
-  page references (ids), data tables (the table's id, from the website's `dataTables`), images/files (basenames of files in the block's `images`/`files`)
+  page references (ids), data tables (the table's id, from the website's `dataTables`), images/files (basenames of files in the page's `images`/`files`)
   and lists.
-- On a saved page, Add block creates the block in Core at once (`addBlock`,
-  `POST /api/blocks/`), so images and files can be uploaded to it right away; the values
-  that reference them are saved with the page. On a new page, blocks are created on save.
+- A blocks page's blocks are its `json_data` (`{ blocks: [ { id, type, published, languages,
+  data } ] }`, `parsePageBlocks` / `serializePageBlocks`). Add block only adds to the form; the
+  page's save gives new blocks their ids. Images and files belong to the page: they upload
+  right away and the blocks name them. Core's errors are `json_data.blocks.2.data.headline`.
 - Field groups (kind `group`, e.g. a button or a slider) are ProcessWire's FieldsetPage
   fields (`GET /api/blocks/groups/`, `blockGroupsQueryOptions`): the builder offers every
   one under "Field groups", and a block renders a group's fields in a card (repeaters and

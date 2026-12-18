@@ -153,29 +153,29 @@ foreach($questions as $name => [$question, $answer]) {
 
 /**
  * Give a page these blocks (replacing its blocks): [ [block type, values, image file or null], … ]
+ * Its blocks are its json_data (PageBlocks); a block keeps its id while its place and type stay.
  */
-$setBlocks = function(Page $p, array $items) use ($json, $pages) {
+$setBlocks = function(Page $p, array $items) use ($pages) {
 	$p->of(false);
-	foreach($p->blocks as $old) $pages->delete($old);
-	$p->blocks->removeAll();
-	$p->save('blocks');
-	foreach($items as $entry) {
+	$old = PageBlocks::of($p);
+	$blocks = [];
+	foreach(array_values($items) as $i => $entry) {
 		[$block, $values] = $entry;
 		$image = $entry[2] ?? null;
-		$item = $p->blocks->getNewItem();
-		$item->of(false);
-		$item->block = $block;
-		$item->json_data = $json($values);
-		$item->save();
-		if($image) { // files need a saved block; then reference the file in the values
-			$item->images->add($image);
-			$item->save('images');
-			$values['image'] = $item->images->last()->basename;
-			$item->json_data = $json($values);
-			$item->save();
+		if($image) { // files of the page; the values name them
+			$file = $p->images->get(basename($image));
+			if(!$file) {
+				$p->images->add($image);
+				$p->save('images');
+				$file = $p->images->last();
+			}
+			$values['image'] = $file->basename;
 		}
+		$id = ($old[$i]['type'] ?? null) === $block->name ? (int) $old[$i]['id'] : 0;
+		$blocks[] = ['id' => $id, 'type' => $block->name, 'published' => true, 'languages' => [], 'data' => $values];
 	}
-	$p->save('blocks');
+	$p->set('json_data', PageBlocks::encode($blocks));
+	$p->save('json_data');
 };
 
 /**

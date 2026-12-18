@@ -5,7 +5,7 @@ namespace ProcessWire;
 /**
  * Hook: website-revisions/capture-on-save
  *
- * After a save of a page with revisions, or of one of its blocks (repeater items) or its SEO
+ * After a save of a page with revisions, or of its SEO
  * group (FieldsetPage), the page's content becomes a revision when the request ends: once
  * per page, only if it changed (WebsiteRevisions::saved()).
  */

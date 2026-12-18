@@ -183,7 +183,9 @@ use this (`WebsiteRuleException`, `422`, see `site/AGENTS.md`).
 **Upload** `POST /pages/{id}/files/{field}/`: multipart with `file` (one) or `files[]` (several)
 and an optional `description`. Field extensions, `maxFiles` and `maxFilesize` are enforced.
 Images are scaled down to the field's `maxWidth`/`maxHeight`. On single-file fields an upload
-replaces the existing file. Returns `201` with `{ field, value }`.
+replaces the existing file. Returns `201` with `{ field, value, uploaded }`: `uploaded` lists
+the basenames as stored. A name the field already has gets a new one (`hero.png` →
+`hero-1.png`, never overwritten), so reference files by `uploaded`, not by the name sent.
 
 Files inside a repeater item or a FieldsetPage: use the item's `id` (from the field value) as
 `{id}`; edit access is that of the page owning the item, plus field access. New repeater items

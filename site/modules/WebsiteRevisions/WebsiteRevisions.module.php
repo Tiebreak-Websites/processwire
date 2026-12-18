@@ -20,7 +20,7 @@ require_once __DIR__ . '/WebsiteRevisionsCompare.php';
  *
  * A revision is a row of the website_revisions table: the page, when, who, and the page's
  * values in JsonApi's write format (JsonApi::exportValues(): every language, references
- * and options by ID, blocks as repeater items), the shape JsonApi::updatePage() takes back.
+ * and options by ID, a blocks page's blocks as its json_data), the shape JsonApi::updatePage() takes back.
  *
  * - Taken after a page of a revisioned template (templates) is saved, its blocks (repeater
  *   items) and SEO group (FieldsetPage) included: once per page per request, when the
@@ -209,12 +209,12 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 		if(!$this->canEdit($page)) throw new WirePermissionException('You may not edit this page');
 		$row = $this->row($page, $id);
 		$warnings = [];
-		$revision = $this->prepare($page->template, $page, $row['data'], $page, $warnings);
+		$revision = $this->pageValues($this->prepare($page->template, $page, $row['data'], $page, $warnings), $page, $warnings);
 		$now = $this->values($page);
 		$newest = $this->rows($page, 1)[0] ?? null;
 		return [
 			'revision' => $this->info($row, $newest && (int) $newest['id'] === $id && $newest['hash'] === $this->hash($now), null),
-			'fields' => $this->wire(new WebsiteRevisionsCompare())->fields($page->template, $now, $revision),
+			'fields' => $this->comparer($page)->fields($page->template, $now, $revision),
 			'warnings' => array_values(array_unique($warnings)),
 		];
 	}
@@ -247,7 +247,7 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 
 		$warnings = [];
 		$values = $this->prepare($page->template, $page, $row['data'], $page, $warnings);
-		if($page->template->hasField('json_schema')) $values = $this->schemaPageValues($values, $page, $warnings);
+		$values = $this->pageValues($values, $page, $warnings);
 		$current = null;
 		if(count($values)) {
 			/** @var JsonApi $jsonApi */
@@ -360,7 +360,7 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 		$query->execute();
 		$rows = $query->fetchAll(\PDO::FETCH_ASSOC);
 		$query->closeCursor();
-		foreach($rows as $k => $row) $rows[$k]['data'] = json_decode((string) $row['data'], true) ?: [];
+		foreach($rows as $k => $row) $rows[$k]['data'] = $this->upgrade(json_decode((string) $row['data'], true) ?: []);
 		return $rows;
 	}
 
@@ -378,7 +378,7 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 		$row = $query->fetch(\PDO::FETCH_ASSOC);
 		$query->closeCursor();
 		if(!$row) throw new Wire404Exception('Unknown revision');
-		$row['data'] = json_decode((string) $row['data'], true) ?: [];
+		$row['data'] = $this->upgrade(json_decode((string) $row['data'], true) ?: []);
 		return $row;
 	}
 
@@ -478,9 +478,6 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 							unset($row['id']);
 						}
 						$row['fields'] = $this->prepare($itemTemplate, $item, (array) ($row['fields'] ?? []), $root, $warnings, "$label.$i.");
-						if($itemTemplate->hasField('block') && $itemTemplate->hasField('json_data')) {
-							$row['fields'] = $this->blockValues($row['fields'], $item, $warnings, "$label.$i.");
-						}
 						$rows[] = $row;
 					}
 					$value = $rows;
@@ -529,25 +526,86 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 	}
 
 	/**
-	 * A block's fields from a revision: its values (json_data) made fit to save now
+	 * A page's values from a revision made fit to save now: a blocks page's blocks
+	 * (blocksPageValues()), a custom page's values (schemaPageValues())
+	 */
+	protected function pageValues(array $fields, Page $page, array &$warnings): array {
+		if(PageBlocks::isBlocksPage($page)) return $this->blocksPageValues($fields, $page, $warnings);
+		if($page->template->hasField('json_schema')) return $this->schemaPageValues($fields, $page, $warnings);
+		return $fields;
+	}
+
+	/**
+	 * A revision's values in today's layout: blocks of the `blocks` repeater (revisions taken
+	 * before 2026-12, BlocksRepeaterMigration) become the page's json_data blocks
 	 *
-	 * Block values name the block's images and files: those stay the block's current ones
-	 * (BlockSchema::revisionValues()), and pages that no longer exist are left out.
-	 *
-	 * @param array $fields The block's prepared fields (block, json_data, languages)
-	 * @param Page|null $item The block now, null when it no longer exists
+	 * @param array $values A revision's values
+	 * @return array
 	 *
 	 */
-	protected function blockValues(array $fields, ?Page $item, array &$warnings, string $path): array {
-		if(!is_string($fields['json_data'] ?? null) || trim($fields['json_data']) === '') return $fields;
-		$typeId = (int) (is_array($fields['block'] ?? null) ? ($fields['block']['id'] ?? 0) : ($fields['block'] ?? 0));
-		$type = $typeId > 0 ? $this->wire()->pages->get("id=$typeId, include=all") : null;
-		$schema = $type && $type->id ? BlockSchema::schemaOf($type) : null;
-		$values = json_decode($fields['json_data'], true);
-		if($schema === null || !is_array($values)) return $fields;
-		$current = $item ? json_decode((string) $item->getUnformatted('json_data'), true) : [];
-		$values = $this->wire(new BlockSchema())->revisionValues($schema, $values, is_array($current) ? $current : [], $item, $warnings, "{$path}json_data");
-		$fields['json_data'] = $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
+	protected function upgrade(array $values): array {
+		if(!is_array($values['blocks'] ?? null) || array_key_exists('json_data', $values)) return $values;
+		$pages = $this->wire()->pages;
+		$blocks = [];
+		foreach($values['blocks'] as $item) {
+			if(!is_array($item)) continue;
+			$fields = (array) ($item['fields'] ?? []);
+			$ref = $fields['block'] ?? 0;
+			$type = $pages->get('id=' . (int) (is_array($ref) ? ($ref['id'] ?? 0) : $ref) . ', include=all');
+			$data = is_string($fields['json_data'] ?? null) ? json_decode($fields['json_data'], true) : null;
+			if(!$type->id || !is_array($data) || !count($data)) continue;
+			$shownIn = [];
+			foreach((array) ($fields['languages'] ?? []) as $language) {
+				$language = $pages->get('id=' . (int) (is_array($language) ? ($language['id'] ?? 0) : $language) . ', include=all');
+				if($language->id) $shownIn[] = $language->name;
+			}
+			$blocks[] = ['id' => (int) ($item['id'] ?? 0), 'type' => $type->name, 'published' => ($item['published'] ?? true) !== false, 'languages' => $shownIn, 'data' => $data];
+		}
+		unset($values['blocks']);
+		$values['json_data'] = PageBlocks::encode($blocks);
+		return $values;
+	}
+
+	/** The comparison of a page's content now and its revisions */
+	protected function comparer(Page $page): WebsiteRevisionsCompare {
+		$compare = $this->wire(new WebsiteRevisionsCompare());
+		$compare->page = $page;
+		return $compare;
+	}
+
+	/**
+	 * A blocks page's blocks from a revision (json_data, PageBlocks) made fit to save now
+	 *
+	 * Block values name the page's images and files: a block that is still on the page keeps
+	 * its current ones, one deleted since comes back without them (BlockSchema::revisionValues()).
+	 * Pages that no longer exist are left out; blocks whose type no longer exists too (a warning
+	 * each).
+	 *
+	 * @param array $fields The page's prepared fields
+	 * @param Page $page The page now
+	 *
+	 */
+	protected function blocksPageValues(array $fields, Page $page, array &$warnings): array {
+		if(!array_key_exists('json_data', $fields) || !is_string($fields['json_data'])) return $fields;
+		$website = Websites::instance()->websiteOf($page);
+		$types = $website ? PageBlocks::types($website) : [];
+		$current = [];
+		foreach(PageBlocks::of($page) as $block) $current[(int) ($block['id'] ?? 0)] = is_array($block['data'] ?? null) ? $block['data'] : [];
+		$schema = $this->wire(new BlockSchema());
+		$out = [];
+		foreach(PageBlocks::decode($fields['json_data']) as $i => $block) {
+			$type = $types[(string) ($block['type'] ?? '')] ?? null;
+			$typeSchema = $type ? BlockSchema::schemaOf($type) : null;
+			if($typeSchema === null) {
+				$warnings[] = sprintf($this->_('Block %d’s type “%s” no longer exists: it is not restored'), $i + 1, (string) ($block['type'] ?? ''));
+				continue;
+			}
+			$id = (int) ($block['id'] ?? 0);
+			$values = is_array($block['data'] ?? null) ? $block['data'] : [];
+			$block['data'] = $schema->revisionValues($typeSchema, $values, $current[$id] ?? [], $page, $warnings, "json_data.blocks.$i.data");
+			$out[] = $block;
+		}
+		$fields['json_data'] = PageBlocks::encode($out);
 		return $fields;
 	}
 

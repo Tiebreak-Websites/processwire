@@ -170,7 +170,8 @@ class JsonApiOpenApi extends Wire {
 				'responses' => ['201' => $response('Uploaded', [
 					'type' => 'object', 'properties' => [
 						'success' => ['type' => 'boolean'], 'field' => ['type' => 'string'],
-						'value' => ['description' => 'The field value after the upload'], 'warnings' => ['type' => 'array', 'items' => ['type' => 'string']],
+						'value' => ['description' => 'The field value after the upload'],
+						'uploaded' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Basenames of the uploaded files as stored (a name already on the page gets a new one, e.g. hero-1.png)'], 'warnings' => ['type' => 'array', 'items' => ['type' => 'string']],
 					],
 				])] + $errors(['400', '401', '403', '404']),
 			]],

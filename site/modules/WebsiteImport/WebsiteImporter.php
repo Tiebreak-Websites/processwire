@@ -19,8 +19,8 @@
  *   default language's document (synced with ?schema=1), its values from every language's
  *   `data`, after all pages, so references between pages resolve.
  * - Creates or updates; never deletes or trashes: CMS content without a document stays. A
- *   page's published blocks are replaced by the imported ones; unpublished or hidden blocks
- *   stay.
+ *   page's published blocks (its json_data, PageBlocks) are replaced by the imported ones;
+ *   unpublished blocks stay. A block keeps its source ID when it is a number.
  * - Pages, collection items, collections, menus and the website are written through JsonApi,
  *   so the same validation and structure rules apply as in the CMS app.
  * - Text equal to the default language's, in a field that inherits blank values, is stored
@@ -33,7 +33,7 @@
  *   repeaters or field groups are skipped (a warning each).
  * - A missing collection item template is created from existing fields (never new fields).
  * - One database transaction: all or nothing. A dry run rolls back, checks uploaded files
- *   but adds none, downloads nothing and replaces no blocks.
+ *   but adds none, downloads nothing and replaces no blocks (it adds the imported ones).
  *
  * Developers only (WebsiteImport::canImport(): superusers with the developer role): it creates
  * websites and templates.
@@ -508,23 +508,17 @@ class WebsiteImporter extends Wire {
 
 	protected function importBlocks(): void {
 		$byId = $this->byKey('pages', fn($doc) => $doc['id'] ?? null);
-		$languages = $this->wire()->languages;
 		foreach($byId[$this->defaultLanguage()] ?? [] as $id => $doc) {
 			$path = $this->normalizePath((string) ($doc['path'] ?? '/'));
 			$page = $this->wire()->pages->get($this->pageIds[$path] ?? 0);
-			if(!$page->id || !$page->template->hasField('blocks') || !is_array($doc['blocks'] ?? null)) continue;
+			if(!$page->id || !PageBlocks::isBlocksPage($page) || !is_array($doc['blocks'] ?? null)) continue;
 			$where = "page $path";
 			$page->of(false);
-			$items = $page->getUnformatted('blocks');
 
-			// Published blocks are replaced; unpublished and hidden ones stay (not in the content).
-			// A dry run removes nothing: removed blocks' files would be gone after the rollback
-			if(!$this->dryRun) {
-				foreach($items->getArray() as $old) {
-					if(!$old->isUnpublished() && !$old->isHidden()) $items->remove($old);
-				}
-				if(!$this->save($page, $where, 'blocks')) return;
-			}
+			// Published blocks are replaced; unpublished ones stay (not in the content). A dry run
+			// keeps them all: saving without them would delete their files, which the rollback
+			// wouldn't bring back
+			$blocks = array_values(array_filter(PageBlocks::of($page), fn($b) => $this->dryRun || ($b['published'] ?? true) === false));
 
 			// Each block in every language it shows in (matched by its source ID)
 			$blocksByLanguage = [];
@@ -548,30 +542,27 @@ class WebsiteImporter extends Wire {
 					$dataByLanguage[$language] = is_array($other['data'] ?? null) ? $other['data'] : null;
 					if($other) $shownIn[] = $language;
 				}
-
-				$item = $items->getNewItem();
-				$item->of(false);
-				$item->set('block', $type);
-				$item->set('json_data', '');
-				if(!$this->save($item, $blockWhere)) return;
-				$values = $this->blockValues($schema['fields'], $dataByLanguage, $item, $blockWhere);
-				$item->set('json_data', $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '');
-				// "Show in": only when the block isn't in every language
-				if(count($shownIn) < count($this->languages) && $item->template->hasField('languages')) {
-					$shown = $this->wire()->pages->newPageArray();
-					foreach($shownIn as $language) $shown->add($languages->get($language));
-					$item->set('languages', $shown);
-				}
-				if(!$this->save($item, $blockWhere)) return;
+				// Files go to the page; the values name them
+				$values = $this->blockValues($schema['fields'], $dataByLanguage, $page, $blockWhere);
+				$blocks[] = [
+					// The source's id when it is a number (the public API's); else the save gives one
+					'id' => is_int($block['id'] ?? null) ? $block['id'] : 0,
+					'type' => $type->name,
+					'published' => true,
+					// "Show in": only when the block isn't in every language
+					'languages' => count($shownIn) < count($this->languages) ? $shownIn : [],
+					'data' => $values,
+				];
 			}
-			if(!$this->save($page, $where, 'blocks')) return;
+			$page->set('json_data', PageBlocks::encode($blocks));
+			if(!$this->save($page, $where, 'json_data')) return;
 			$this->updated[] = "$where: " . count($doc['blocks']) . ' blocks';
 		}
 	}
 
 	/**
 	 * Block values in their stored form (BlockSchema) from the API's values of each language;
-	 * also a global's values ($item is then the global)
+	 * $item holds the files: the blocks page, the global or the custom page
 	 *
 	 * @param array $defs Field definitions
 	 * @param array $byLanguage language => values (null: not in that language)

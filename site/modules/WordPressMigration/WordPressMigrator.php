@@ -593,7 +593,7 @@ class WordPressMigrator extends Wire {
 			$page->of(false);
 			$wp = $this->helper->primary($instance);
 			$where = "page {$wp['slug']}";
-			$items = $page->getUnformatted('blocks');
+			$blocks = PageBlocks::of($page);
 			foreach($entry['blocks'] as $i => $block) {
 				$type = $this->blockTypes[$block['type']] ?? null;
 				if(!$type) continue;
@@ -604,23 +604,16 @@ class WordPressMigrator extends Wire {
 				}
 				if(!isset($objects[$this->default])) $objects[$this->default] = reset($objects);
 				$blockWhere = "$where.blocks.$i ({$block['type']})";
-				$item = $items->getNewItem();
-				$item->of(false);
-				$item->set('block', $type);
-				$item->set('json_data', '');
-				if(!$this->save($item, $blockWhere)) return;
 				$this->context = ['page' => $wp, 'block' => implode('.', $block['from'])];
-				$values = $this->values($this->plan['blockTypes'][$block['type']]['fields'], $objects, $item, $blockWhere);
-				if(!count($values)) {
-					$items->remove($item);
-					$this->wire()->pages->delete($item);
-					continue;
-				}
-				$item->set('json_data', $this->json($values));
-				if(!$this->save($item, $blockWhere)) return;
+				// Files go to the page; the values name them
+				$values = $this->values($this->plan['blockTypes'][$block['type']]['fields'], $objects, $page, $blockWhere);
+				if(!count($values)) continue;
+				$blocks[] = ['id' => 0, 'type' => $type->name, 'published' => true, 'languages' => [], 'data' => $values];
 				$this->count('blocks');
 			}
-			if(!$this->save($page, $where, 'blocks')) return;
+			// Blocks are the page's json_data (PageBlocks): new ones get their ids on save
+			$page->set('json_data', PageBlocks::encode($blocks));
+			if(!$this->save($page, $where, 'json_data')) return;
 		}
 	}
 
@@ -632,7 +625,7 @@ class WordPressMigrator extends Wire {
 	 *
 	 * @param array $nodes
 	 * @param array $objects language => the ACF object the nodes' `from` paths start at
-	 * @param Page $holder The block or global (its images and files fields get the files)
+	 * @param Page $holder The blocks page or global (its images and files fields get the files)
 	 */
 	protected function values(array $nodes, array $objects, Page $holder, string $where): array {
 		$out = [];

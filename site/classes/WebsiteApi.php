@@ -46,7 +46,13 @@ class WebsiteApi extends Wire {
 	const indexSkip = ['route', 'common'];
 
 	/** Fields of a page that the API returns on their own, not in `data`, or not at all (default_inactive) */
-	const pageOwnFields = ['title', 'blocks', 'seo', Websites::defaultInactiveField];
+	const pageOwnFields = ['title', 'seo', Websites::defaultInactiveField];
+
+	/** Fields of a blocks page that are its blocks (PageBlocks), returned as `blocks`, not in `data` */
+	const blocksPageFields = ['json_data', 'images', 'files'];
+
+	/** The website's block types by name, see blockTypesByName() */
+	protected ?array $blockTypes = null;
 
 	public function __construct(WebsitePage $website) {
 		parent::__construct();
@@ -119,7 +125,7 @@ class WebsiteApi extends Wire {
 	 * shape changes, so cached responses of the old shape aren't served after a deploy
 	 * (2: `data` instead of `fields`, `schema` only with ?schema=1; 3: `published`)
 	 */
-	const cacheVersion = 3;
+	const cacheVersion = 4;
 
 	/** @var array<int, bool> Websites whose cache this request has cleared and not filled since */
 	protected static array $cleared = [];
@@ -721,7 +727,7 @@ class WebsiteApi extends Wire {
 		$out = $this->route($page) + [
 			'seo' => $this->seo($page),
 			'data' => $this->fieldValues($page, $names),
-			'blocks' => $page->template->hasField('blocks') ? $this->blocks($page) : [],
+			'blocks' => PageBlocks::isBlocksPage($page) ? $this->blocks($page) : [],
 		];
 		if($this->showsSchema()) $out['schema'] = $this->templateSchema($page->template, $names);
 		return $out;
@@ -750,16 +756,17 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * Fields of a template that go in a page's or item's `data`: all but title, seo, blocks
-	 * (their own keys) and the default language's Active setting
+	 * Fields of a template that go in a page's or item's `data`: all but title, seo, a blocks
+	 * page's blocks (json_data, images, files: `blocks`) and the default language's Active setting
 	 *
 	 * @param Template $template
 	 * @return array
 	 *
 	 */
 	protected function ownFieldNames(Template $template): array {
+		$skip = $template->name === PageBlocks::template ? array_merge(self::pageOwnFields, self::blocksPageFields) : self::pageOwnFields;
 		$names = [];
-		foreach($template->fieldgroup as $field) if(!in_array($field->name, self::pageOwnFields, true)) $names[] = $field->name;
+		foreach($template->fieldgroup as $field) if(!in_array($field->name, $skip, true)) $names[] = $field->name;
 		return $names;
 	}
 
@@ -824,25 +831,30 @@ class WebsiteApi extends Wire {
 	public function blocks(Page $page): array {
 		$out = [];
 		$schema = $this->wire(new BlockSchema());
-		foreach($page->getUnformatted('blocks') as $item) {
-			/** @var RepeaterPage $item */
-			if($item->isUnpublished() || $item->isHidden()) continue;
-			if(!$this->blockShowsInLanguage($item)) continue;
-			$type = $item->getUnformatted('block');
-			if(!$type instanceof Page || !$type->id) continue;
+		$types = $this->blockTypesByName();
+		foreach(PageBlocks::of($page) as $block) {
+			if(($block['published'] ?? true) === false) continue;
+			if(!$this->blockShowsInLanguage($block)) continue;
+			$type = $types[(string) ($block['type'] ?? '')] ?? null;
+			if(!$type) continue;
 			$blockSchema = BlockSchema::schemaOf($type);
 			if($blockSchema === null) continue;
-			$values = json_decode((string) $item->getUnformatted('json_data'), true);
+			$values = $block['data'] ?? null;
 			if(!is_array($values) || !count($values)) continue; // a placeholder without content
-			$block = [
-				'id' => $item->id,
+			$item = [
+				'id' => (int) ($block['id'] ?? 0),
 				'type' => $type->name,
-				'data' => (object) $schema->resolveValues($blockSchema, is_array($values) ? $values : [], $item, $this),
+				'data' => (object) $schema->resolveValues($blockSchema, $values, $page, $this),
 			];
-			if($this->showsSchema()) $block['schema'] = BlockSchema::expand($blockSchema);
-			$out[] = $block;
+			if($this->showsSchema()) $item['schema'] = BlockSchema::expand($blockSchema);
+			$out[] = $item;
 		}
 		return $out;
+	}
+
+	/** The website's block types by name (PageBlocks::types()), once per request */
+	protected function blockTypesByName(): array {
+		return $this->blockTypes ??= PageBlocks::types($this->website);
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -894,14 +906,13 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * Does a block of a page show in the current language? Its `languages` field: the
-	 * languages it shows in, none selected = all of them.
+	 * Does a block of a page show in the current language? Its `languages`: the names of the
+	 * languages it shows in, none = all of them.
 	 */
-	public function blockShowsInLanguage(Page $item): bool {
-		if(!$this->language || !$item->template->hasField('languages')) return true;
-		$languages = $item->getUnformatted('languages');
-		if(!$languages instanceof PageArray || !$languages->count()) return true;
-		return $languages->has($this->language);
+	public function blockShowsInLanguage(array $block): bool {
+		$languages = $block['languages'] ?? [];
+		if(!$this->language || !is_array($languages) || !count($languages)) return true;
+		return in_array($this->language->name, $languages, true);
 	}
 
 	/**

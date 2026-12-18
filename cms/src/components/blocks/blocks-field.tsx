@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { IconAlertCircle, IconCube, IconDots, IconLanguage, IconPencil, IconBan, IconCircleCheck, IconPlus, IconTrash } from "@tabler/icons-react"
 
 import { FieldShell } from "@/components/fields/field-shell"
@@ -22,21 +22,26 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
-import { toast } from "@/components/ui/toast"
-import { ApiError } from "@/lib/api"
-import { addBlock, blockSummary, blockTypesQueryOptions, parseValues, type BlockType } from "@/lib/blocks"
+import {
+  blockSummary,
+  blockTypesQueryOptions,
+  parsePageBlocks,
+  serializePageBlocks,
+  type BlocksData,
+  type BlockType,
+  type PageBlock,
+} from "@/lib/blocks"
 import { useCurrentWebsite, type Website } from "@/lib/cms"
 import { useEditLanguage } from "@/lib/edit-language"
-import { fileSchema, type Language, type PwFile } from "@/lib/pw"
+import type { Language, PwFile } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import { EditingLanguage } from "@/components/editing-language"
 import { BlockFields } from "./block-fields"
 
 type Obj = Record<string, unknown>
-/** A block as the page form holds it: JsonApi's repeater item, plus a stable key for new ones */
-type Item = { id?: number; key: string; published: boolean; fields: Obj }
+/** A block as the list holds it: the stored block, with a key that stays while it is edited */
+type Item = PageBlock & { key: string }
 type Row = {
   id: number
   parentId: number
@@ -48,30 +53,21 @@ type Row = {
 let counter = 0
 const newKey = () => `new-${++counter}`
 
-const toFiles = (value: unknown): PwFile[] =>
-  (Array.isArray(value) ? value : value ? [value] : []).flatMap((f) => {
-    const parsed = fileSchema.safeParse(f)
-    return parsed.success ? [parsed.data] : []
-  })
-
-const refId = (v: unknown) => (v && typeof v === "object" && typeof (v as Obj).id === "number" ? ((v as Obj).id as number) : null)
-
 /**
- * A page's blocks: the list (drag by the handle, or Move in the row menu), Add block (a type
- * of the website), and a dialog per block with its type's fields.
+ * A blocks page's blocks (its json_data, field kind `pageBlocks`: lib/blocks.ts): the list
+ * (drag by the handle, or Move in the row menu), Add block (a type of the website), and a
+ * dialog per block with its type's fields. The value is the json_data, `{ blocks: [ … ] }`.
  *
- * - On a saved page, Add block creates the (empty) block in Core right away, so images and
- *   files can be uploaded at once; removing it and saving the page deletes it. On a new page,
- *   blocks are created when the page is saved.
- * - Values are saved with the page; uploads go to the block right away.
- * - Unpublish / Publish (row menu) toggles the block's repeater item status, as the toggle in
- *   the ProcessWire admin does; saved with the page. Unpublished blocks stay on the page (for
- *   editors) but the public API leaves them out.
- * - Show in (row menu, websites with several languages): the item's `languages` field, the
- *   languages the block shows in (none = all); saved with the page. A block that doesn't show
- *   in the language being edited is muted. Summaries are in the language being edited.
- * - Core's errors on a block's values ("blocks.0.json_data.headline") mark the block and show
- *   in its dialog.
+ * - Everything is saved with the page; a new block gets its id then ("New" until saved).
+ * - Images and files belong to the page: they upload right away and the block's values name
+ *   them. Files no block names any more are deleted when the page is saved.
+ * - Unpublish / Publish (row menu) sets the block's `published`; saved with the page.
+ *   Unpublished blocks stay on the page (for editors) but the public API leaves them out.
+ * - Show in (row menu, websites with several languages): the block's `languages`, the names of
+ *   the languages it shows in (none = all). A block that doesn't show in the language being
+ *   edited is muted. Summaries are in the language being edited.
+ * - Core's errors on a block ("json_data.blocks.0.data.headline") mark the block and show in
+ *   its dialog.
  */
 export function BlocksField(props: FieldProps) {
   const website = useCurrentWebsite()
@@ -81,47 +77,40 @@ export function BlocksField(props: FieldProps) {
 
 function BlocksList({ field, value, onChange, editable, path, ctx, website }: FieldProps & { website: Website }) {
   const { data: types = [], isPending } = useQuery(blockTypesQueryOptions(website.blocksId ?? 0))
-  const typeById = useMemo(() => new Map(types.map((t) => [t.id, t])), [types])
+  const typeByName = useMemo(() => new Map(types.map((t) => [t.name, t])), [types])
   const [editing, setEditing] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
+  // The page's files, shared by its blocks (uploads are saved in Core at once)
+  const initial = field.blocksData as BlocksData | undefined
+  const [images, setImages] = useState<PwFile[]>(initial?.images ?? [])
+  const [files, setFiles] = useState<PwFile[]>(initial?.files ?? [])
   const edit = useEditLanguage()
   const fallback = ctx.languages[0]?.name ?? "default"
   const language = edit?.language.name ?? fallback
-  const languageIds = ctx.languages.flatMap((l) => (l.id ? [l.id] : []))
+  const languageNames = ctx.languages.map((l) => l.name)
 
-  const items: Item[] = (Array.isArray(value) ? value : []).map((raw) => {
-    const item = (raw ?? {}) as Obj
-    return {
-      id: typeof item.id === "number" ? item.id : undefined,
-      key: typeof item.key === "string" ? item.key : typeof item.id === "number" ? String(item.id) : newKey(),
-      published: item.published !== false,
-      fields: (item.fields as Obj) ?? {},
-    }
-  })
-  const update = (next: Item[]) => onChange(next)
-  const typeOf = (item: Item) => typeById.get(refId(item.fields.block) ?? 0) ?? null
+  const items: Item[] = useMemo(
+    () => parsePageBlocks(value).map((block) => ({ ...block, key: block.key ?? (block.id !== undefined ? String(block.id) : newKey()) })),
+    [value],
+  )
+  // Keys of new blocks are kept in the value (Core drops them on save), so they stay while edited
+  const update = (next: Item[]) =>
+    onChange(serializePageBlocks(next.map(({ key, ...block }) => (block.id === undefined ? { ...block, key } : block))))
+  const typeOf = (item: Item) => typeByName.get(item.type) ?? null
   const setPublished = (index: number, published: boolean) => update(items.map((item, i) => (i === index ? { ...item, published } : item)))
-  // Show in: the website's languages selected in the item's `languages` (refs or ids); none = all
-  const shownIn = (item: Item): number[] =>
-    (Array.isArray(item.fields.languages) ? item.fields.languages : []).flatMap((v) => refId(v) ?? (typeof v === "number" ? v : []))
   const setShownIn = (index: number, language: Language, show: boolean) =>
     update(
       items.map((item, i) => {
-        if (i !== index || !language.id) return item
+        if (i !== index) return item
         // From "all" (none selected): every language but this one
-        const current = shownIn(item).length ? shownIn(item) : languageIds
-        const next = show ? [...new Set([...current, language.id])] : current.filter((id) => id !== language.id)
+        const current = item.languages.length ? item.languages : languageNames
+        const next = show ? [...new Set([...current, language.name])] : current.filter((name) => name !== language.name)
         // Every language selected is the same as none: store none
-        const ids = languageIds.every((id) => next.includes(id)) ? [] : next
-        return { ...item, fields: { ...item.fields, languages: ids } }
+        return { ...item, languages: languageNames.every((name) => next.includes(name)) ? [] : next }
       }),
     )
-  const showsIn = (item: Item, name: string) => {
-    const ids = shownIn(item)
-    const lang = ctx.languages.find((l) => l.name === name)
-    return !ids.length || !lang?.id || ids.includes(lang.id)
-  }
-  const hasErrors = (index: number) => Object.keys(ctx.errors).some((key) => key.startsWith(`${path}.${index}.`))
+  const showsIn = (item: Item, name: string) => !item.languages.length || item.languages.includes(name)
+  const hasErrors = (index: number) => Object.keys(ctx.errors).some((key) => key.startsWith(`${path}.blocks.${index}.`))
 
   // Tree rows: numeric ids (saved block id, or negative for new ones) in list order
   const rows: Row[] = items.map((item, index) => ({
@@ -132,43 +121,8 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
     index,
   }))
 
-  const pageId = ctx.pageId
-  const create = useMutation({
-    mutationFn: (type: BlockType) => addBlock(pageId!, type.id),
-    onSuccess: (added) => {
-      const item: Item = {
-        id: added.id,
-        key: String(added.id),
-        published: true,
-        fields: { ...added.fields, json_data: "", images: [], files: [] },
-      }
-      update([...items, item])
-      setEditing(item.key)
-    },
-    onError: (error) =>
-      toast.add({
-        title: "Couldn't add the block",
-        description: error instanceof ApiError ? error.message : "Try again.",
-        type: "error",
-      }),
-  })
-
   function add(type: BlockType) {
-    // A saved page: create the block in Core now (files can be added at once)
-    if (pageId !== null) {
-      create.mutate(type)
-      return
-    }
-    const item: Item = {
-      key: newKey(),
-      published: true,
-      fields: {
-        block: { id: type.id, name: type.name, title: type.title },
-        json_data: "",
-        images: [],
-        files: [],
-      },
-    }
+    const item: Item = { key: newKey(), type: type.name, published: true, languages: [], data: {} }
     update([...items, item])
     setEditing(item.key)
   }
@@ -193,10 +147,9 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
             renderRow={(row, rowCtx) => {
               const item = items[row.index]
               const type = typeOf(item)
-              const values = parseValues(item.fields.json_data)
+              const values = item.data
               const summary = type ? blockSummary(type.schema, values, language) || blockSummary(type.schema, values, fallback) : ""
-              const ids = shownIn(item)
-              const only = ids.length ? ctx.languages.filter((l) => l.id && ids.includes(l.id)) : []
+              const only = item.languages.length ? ctx.languages.filter((l) => item.languages.includes(l.name)) : []
               const hereToo = !edit || showsIn(item, edit.language.name)
               return (
                 <div className="hover:bg-muted/50 flex min-h-12 min-w-0 items-center gap-2 px-2 py-1.5">
@@ -244,7 +197,7 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
                             {item.published ? "Unpublish" : "Publish"}
                           </DropdownMenuItem>
                         )}
-                        {editable && edit && languageIds.length === ctx.languages.length && (
+                        {editable && edit && ctx.languages.length > 1 && (
                           <DropdownMenuSub>
                             <DropdownMenuSubTrigger>
                               <IconLanguage />
@@ -258,7 +211,7 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
                                     key={lang.name}
                                     checked={checked}
                                     // The last language can't be turned off: a block shows somewhere
-                                    disabled={checked && (ids.length ? ids.length : languageIds.length) === 1}
+                                    disabled={checked && (item.languages.length || languageNames.length) === 1}
                                     onCheckedChange={(show) => setShownIn(row.index, lang, show)}
                                   >
                                     {lang.title || lang.name}
@@ -294,15 +247,8 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
           />
         )}
         {editable && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="self-start"
-            disabled={!types.length || create.isPending}
-            onClick={() => setPicking(true)}
-          >
-            {create.isPending ? <Spinner data-icon="inline-start" /> : <IconPlus data-icon="inline-start" />}
+          <Button type="button" variant="outline" size="sm" className="self-start" disabled={!types.length} onClick={() => setPicking(true)}>
+            <IconPlus data-icon="inline-start" />
             Add block
           </Button>
         )}
@@ -342,10 +288,16 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
           item={editingItem}
           type={typeOf(editingItem)}
           editable={editable}
-          pathPrefix={`${path}.${editingIndex}.json_data.`}
+          pathPrefix={`${path}.blocks.${editingIndex}.data.`}
           ctx={ctx}
           website={website}
-          onApply={(fields) => update(items.map((item, i) => (i === editingIndex ? { ...item, fields: { ...item.fields, ...fields } } : item)))}
+          media={{
+            itemId: ctx.pageId,
+            images,
+            files,
+            onChange: (name, list) => (name === "images" ? setImages(list) : setFiles(list)),
+          }}
+          onApply={(data) => update(items.map((item, i) => (i === editingIndex ? { ...item, data } : item)))}
           onClose={() => setEditing(null)}
         />
       )}
@@ -355,7 +307,7 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
 
 /**
  * One block's fields in a dialog. Values are edited here and applied to the page form with
- * Done; uploads go to the block's media right away and are applied with it.
+ * Done; uploads go to the page right away (shared by its blocks).
  */
 function BlockDialog({
   item,
@@ -364,6 +316,7 @@ function BlockDialog({
   pathPrefix,
   ctx,
   website,
+  media,
   onApply,
   onClose,
 }: {
@@ -373,15 +326,14 @@ function BlockDialog({
   pathPrefix: string
   ctx: FieldProps["ctx"]
   website: Website
-  onApply: (fields: Obj) => void
+  media: Parameters<typeof BlockFields>[0]["media"]
+  onApply: (data: Obj) => void
   onClose: () => void
 }) {
-  const [values, setValues] = useState<Obj>(() => parseValues(item.fields.json_data))
-  const [images, setImages] = useState<PwFile[]>(() => toFiles(item.fields.images))
-  const [files, setFiles] = useState<PwFile[]>(() => toFiles(item.fields.files))
+  const [values, setValues] = useState<Obj>(() => item.data)
 
   function done() {
-    if (editable) onApply({ json_data: JSON.stringify(values), images, files })
+    if (editable) onApply(values)
     onClose()
   }
 
@@ -409,14 +361,9 @@ function BlockDialog({
               onChange={(name, v) => setValues((current) => ({ ...current, [name]: v }))}
               editable={editable}
               pathPrefix={pathPrefix}
-              ctx={{ ...ctx, pageId: item.id ?? null }}
+              ctx={ctx}
               website={website}
-              media={{
-                itemId: item.id ?? null,
-                images,
-                files,
-                onChange: (field, list) => (field === "images" ? setImages(list) : setFiles(list)),
-              }}
+              media={media}
             />
           )}
         </div>

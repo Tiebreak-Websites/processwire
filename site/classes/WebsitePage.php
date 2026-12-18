@@ -115,10 +115,14 @@ class WebsitePage extends Page {
 		if($changed) $container->save(['quiet' => true]);
 	}
 
+	/** Core page templates first, in this order (New page offers them so); others follow */
+	const pageTemplateOrder = ['basic-page', 'custom-page', 'blocks-page'];
+
 	/**
 	 * Names of the templates this website offers for pages
 	 *
-	 * The website's templates field, limited to content templates. Empty field: "blocks-page".
+	 * The website's templates field, limited to content templates: the core ones in
+	 * pageTemplateOrder, then the others in the field's order. Empty field: "blocks-page".
 	 *
 	 * @return string[]
 	 *
@@ -126,7 +130,11 @@ class WebsitePage extends Page {
 	public function pageTemplates(): array {
 		$names = Websites::splitNames((string) $this->getUnformatted('templates'));
 		$names = array_values(array_intersect($names, array_keys(Websites::instance()->pageTemplateOptions())));
-		return count($names) ? $names : ['blocks-page'];
+		if(!count($names)) return ['blocks-page'];
+		$rank = fn(string $name) => ($i = array_search($name, self::pageTemplateOrder, true)) === false ? count(self::pageTemplateOrder) : $i;
+		$order = array_flip($names);
+		usort($names, fn($a, $b) => ($rank($a) <=> $rank($b)) ?: ($order[$a] <=> $order[$b]));
+		return $names;
 	}
 
 	/**

@@ -39,7 +39,8 @@ nginx or Caddy, deny `/site/assets/backups/` yourself.
 The website's pages are the website page, everything under it (any status: pages, menus,
 data tables with their rows and columns, collections, globals with their fields and values,
 block types) and, for each of those
-pages, its repeater items (blocks) and FieldsetPage values (`seo`) under `admin/repeaters/`,
+pages, its FieldsetPage values (`seo`) and repeater items under `admin/repeaters/` (a blocks
+page's blocks are its own `json_data`, their files in its own folder),
 and theirs (`pageIds()`).
 
 Fields, templates and modules are not in a snapshot: they are the install's schema, in
@@ -53,6 +54,9 @@ The website's rows are deleted and the snapshot's inserted, in one transaction:
 - **Pages keep their IDs:** page references, block values (page IDs in `json_data`), menu
   links and users' `websites` stay valid.
 - **Pages made since the snapshot are removed**, with their blocks and files.
+- **Snapshots from before blocks moved into their pages** (2026-12, when the `blocks` repeater
+  went away) can't be restored: the restore refuses them with an error. Use a database backup
+  from that time.
 - **Pages deleted since come back** with their old IDs. Pages trashed since come back from
   the trash.
 - **Files folders** of the website's pages are replaced by the snapshot's.

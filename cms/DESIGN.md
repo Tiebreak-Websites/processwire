@@ -201,11 +201,10 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   in a footer at the bottom; the fields scroll between them. Opening a repeater item doesn't
   move the dialog. It closes only with Done, Cancel or Escape: a click beside it doesn't
   close it (edits would be lost).
-- On a saved page, Add block creates the block in Core right away, so files can be uploaded
-  at once.
-- A block can be unpublished from its row menu (Unpublish / Publish), as with the repeater
-  item toggle in the ProcessWire admin: it stays in the list with an "Unpublished" badge,
-  the public API leaves it out. Saved with the page.
+- Add block adds the block to the page form ("New" until the page is saved). Its images and
+  files upload to the page at once.
+- A block can be unpublished from its row menu (Unpublish / Publish): it stays in the list
+  with an "Unpublished" badge, the public API leaves it out. Saved with the page.
 - A block type may split its fields into **tabs** (a `tab` entry in the schema, layout only,
   like a ProcessWire tab): the block dialog shows default tabs at its top, fields before the
   first tab on "Content". Not saved with the content.

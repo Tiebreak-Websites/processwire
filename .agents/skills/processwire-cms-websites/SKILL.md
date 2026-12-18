@@ -41,7 +41,7 @@ this skill.
 | Hidden | Muted, "Hidden" badge | Only in development with `?env=dev` / `Env: dev` |
 
 Pages, collection items and menu items have Publish / Unpublish and Hide / Unhide in their
-row menu; blocks have Publish / Unpublish (their repeater item status). A hidden or
+row menu; blocks have Publish / Unpublish (their `published` in the page's json_data). A hidden or
 unpublished page hides its subtree.
 
 ---

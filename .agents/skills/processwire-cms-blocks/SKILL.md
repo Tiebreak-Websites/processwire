@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-blocks
-description: Workflows for blocks in the headless multisite CMS - block types (`block` pages under a website's blocks/ container, their schema in json_schema, documented in site/classes/BlockSchema.php), the CMS app's block builder, field groups (FieldsetPage fields used as `group` fields), tabs in block forms, and blocks on pages (items of the `blocks` repeater - block, json_data, images, files, languages - added with POST /api/blocks/, published/unpublished with the repeater item's status, shown in the languages of its `languages` field, none = all). Use when creating or changing a block type or its schema, adding a new block field kind, adding or changing a field group, changing how blocks are edited, validated, stored, published or output in the public API, or debugging a 422 on a block value, a missing block, or a block field that doesn't render.
+description: Workflows for blocks in the headless multisite CMS - block types (`block` pages under a website's blocks/ container, their schema in json_schema, documented in site/classes/BlockSchema.php), the CMS app's block builder, field groups (FieldsetPage fields used as `group` fields), tabs in block forms, and blocks on pages (a blocks-page's own json_data `{ blocks: [ { id, type, published, languages, data } ] }`, site/classes/PageBlocks.php, files in the page's images and files; type by block type name, languages by name, none = all; checked by Websites::checkBlocksPage()). Use when creating or changing a block type or its schema, adding a new block field kind, adding or changing a field group, changing how blocks are edited, validated, stored, published or output in the public API, or debugging a 422 on a block value, a missing block, or a block field that doesn't render.
 ---
 
 # Block workflows
@@ -9,13 +9,14 @@ description: Workflows for blocks in the headless multisite CMS - block types (`
 
 - `site/AGENTS.md` → "Blocks" and "Rules for content modelling": what blocks are and when to
   use one.
+- `site/classes/PageBlocks.php`: how a page stores its blocks (its `json_data`).
 - `site/classes/BlockSchema.php`: the schema format (docblock), schema checks
   (`parseSchema`), value checks on save (`normalizeValues`) and public output
   (`resolveValues`), field groups (`groupDef`, `groups`).
 - `cms/AGENTS.md` → "Blocks" and `cms/DESIGN.md` → "Blocks", "Block builder": the CMS side.
 - Related skills: `processwire-cms-websites` (structure, access), `processwire-cms-api`
   (`blocks` in page responses), `processwire-cms-app` (CMS code), `processwire-json-api`
-  (repeater format), `processwire-migrations` (core fields like `blocks`, `json_data`).
+  (writing fields), `processwire-migrations` (core fields like `json_data`).
 
 This skill covers workflows only. If it disagrees with those files, the files win; update
 this skill.
@@ -25,7 +26,7 @@ this skill.
 | Thing | Where | Holds |
 |---|---|---|
 | Block type | `block` page under `{website}/blocks/` | `title`, `json_schema` = `{ "fields": [ … ] }` |
-| Block on a page | item of the page's `blocks` repeater | `block` (type), `json_data` (values by field name), `images`, `files` |
+| Block on a page | an entry of its blocks page's `json_data` `blocks` | `id`, `type` (block type name), `published`, `languages` (names; none = all), `data` (values by field name); files in the page's `images` / `files` |
 | Global | `global` page under `{website}/globals/` (one template for all globals) | `json_schema` = `{ "fields": [ … ] }` (developers), `json_data` (values, as a block's), `images`, `files`; `Websites::checkGlobal()` |
 | Field group | a FieldsetPage field (e.g. `button`), made in the ProcessWire admin | its sub-fields, offered as kind `group` |
 | Data table field | kind `datatable` | a data table of the website (`data_table` page) by ID; the public API embeds the table `{ name, title, columns, rows }` (`site/AGENTS.md` → "Data tables") |
@@ -38,9 +39,9 @@ this skill.
   removed fields disappear. Field `name`s never change once content exists (the CMS locks
   them; `usage` in `/api/me/websites/{name}/` counts blocks per type).
 - **Empty block = placeholder**: nothing required yet, left out of the public API.
-- **Publish state = the repeater item's status**, as with the admin's toggle: JsonApi's
-  `published` on repeater items, Unpublish / Publish in the block's row menu in the CMS.
-  Unpublished blocks stay on the page for editors; the public API leaves them out.
+- **Publish state = the block's `published`**: Unpublish / Publish in the block's row menu in
+  the CMS. Unpublished blocks stay on the page for editors; the public API leaves them out.
+- **Block types are referenced by name**: a block type that blocks use can't be renamed (422).
 - **Developers** (superuser + `developer` role) build block types (CMS → Blocks, the
   BlocksBuilder module, `/api/blocks-builder/`); website users can't add, edit or delete them
   (`Websites::superuserOnlyTemplates`) and only use them on pages.
@@ -100,16 +101,16 @@ the page in the public API, and run the CMS checks (`processwire-cms-app`).
 
 ## 4. Blocks on pages
 
-- **Saved page:** Add block calls `POST /api/blocks/` (`site/modules/Blocks/api/index.post.php`),
-  which creates an empty item at once so files can be uploaded to it
-  (`POST /api/pw/pages/{itemId}/files/images/`). Values are saved with the page.
-- **New page:** blocks are created when the page is saved.
-- **Writing through JsonApi:** send the full `blocks` list:
-  `{ id?, published?, fields: { block, json_data, images, files } }`. Items left out are
-  deleted; `published` left out keeps an item's status. `json_data` is a JSON string.
-- **Errors** come back keyed by place: `blocks.2.json_data.headline` (the CMS marks the
+- **Adding a block** only changes the page's `json_data`: the CMS adds it to the form and saves
+  it with the page. A block without `id` gets the next free number on save; ids stay stable.
+- **Writing through JsonApi:** send the page's whole `json_data` (a JSON string)
+  `{ "blocks": [ { "id"?, "type", "published"?, "languages"?, "data" } ] }`. Blocks left out
+  are gone. MCP `update_page` takes the same as an object.
+- **Errors** come back keyed by place: `json_data.blocks.2.data.headline`,
+  `json_data.blocks.2.type` (unknown type), `json_data.blocks.2.languages` (the CMS marks the
   block and shows the error in its dialog).
-- **Images/files** in values are basenames of files in the item's `images` / `files`.
+- **Images/files** in values are basenames of files in the page's `images` / `files`; upload
+  first (`POST /api/pw/pages/{pageId}/files/images/`). Files no block names are deleted on save.
 
 ## 5. Test
 
@@ -120,7 +121,6 @@ the page in the public API, and run the CMS checks (`processwire-cms-app`).
   lists the types with their schemas (without it: name and title).
 - Unpublish a block (CMS row menu, or JsonApi `published: false`) → gone from the public
   `blocks`, still in the CMS with an "Unpublished" badge, crossed out.
-- JsonApi repeater behaviour: `.agents/skills/processwire-json-api/scripts/jsonapi-smoke-test.sh`.
 - CMS: `ddev cms typecheck`, `ddev cms lint`, `ddev cms build`.
 
 ## Debugging
@@ -128,9 +128,11 @@ the page in the public API, and run the CMS checks (`processwire-cms-app`).
 | Symptom | Look at |
 |---|---|
 | 422 `json_schema` on a block type | `parseSchema()` errors keyed `fields.N.…`: bad name, unknown kind, nested repeater, unknown group |
-| 422 `blocks.N.json_data.x` | `normalizeValue()`: wrong type, required missing, option not in the list, page of another website, unknown file basename |
+| 422 `json_data.blocks.N.data.x` | `normalizeValue()`: wrong type, required missing, option not in the list, page of another website, unknown file basename |
+| 422 `json_data.blocks.N.type` / `.languages` | Not a block type name of this website / not one of its language names (`Websites::checkBlocksPage()`) |
+| 422 "its name can't change" on a block type | Blocks use it: they name their type |
 | Block missing in the public API | Unpublished, empty placeholder, type deleted or schema invalid (`WebsiteApi::blocks()`) |
-| Block disappeared after a CMS save | It wasn't in the list the CMS sent (JsonApi deletes items left out); JsonApi now returns unpublished items to editors, so they're kept |
+| Block disappeared after a save | It wasn't in the `json_data` blocks sent: the list is always the whole list |
 | Group field shows no sub-fields | FieldsetPage has unsupported sub-fieldtypes only, or the field isn't a FieldsetPage |
 | Field value gone after a schema change | Field removed or renamed in the schema: values follow the current schema |
-| "Unknown block type" in the CMS | The block's type was deleted or belongs to another website |
+| "Unknown block type" in the CMS | The block's type was deleted, renamed in the admin or belongs to another website |

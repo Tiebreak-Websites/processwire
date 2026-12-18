@@ -893,6 +893,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 
 		$description = (string) $this->wire()->input->post->text('description');
 		$isImage     = $this->fieldKind($field) === 'image';
+		$uploaded    = []; // basenames as stored: a name taken on the page gets a new one (hero-1.png)
 
 		try {
 			foreach ($filenames as $filename) {
@@ -901,6 +902,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 				$pagefiles->add($path);
 				$file = $pagefiles->last();
 				if ($description !== '') $file->description = $description;
+				$uploaded[] = $file->basename;
 			}
 			if ($replace) foreach ($existing as $old) $pagefiles->delete($old);
 			$page->save($field->name);
@@ -916,6 +918,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 			'success'  => true,
 			'field'    => $field->name,
 			'value'    => $this->formatFieldValue($page, $field, 0),
+			'uploaded' => $uploaded,
 			'warnings' => $errors ?: null,
 		], fn($v) => $v !== null));
 	}

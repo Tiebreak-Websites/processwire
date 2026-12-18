@@ -11,9 +11,9 @@
  * are kept:
  *
  *   [ { name, label, rows: [ { label, language, now, revision } ], items: null, reordered: false },
- *     { name: "blocks", label, rows: [], items: [ { label, position, status, rows } ], reordered } ]
+ *     { name: "json_data", label, rows: [], items: [ { label, position, status, rows } ], reordered } ]
  *
- * Repeater items (blocks) are matched by ID: `changed` (in both, values differ), `back`
+ * A blocks page's blocks (its json_data, PageBlocks) and repeater items are matched by ID: `changed` (in both, values differ), `back`
  * (deleted since: the restore adds it again), `removed` (added since: the restore removes it).
  * `position` is the item's place after the restore (1, 2…), null for removed items.
  * `reordered`: the restore changes the order of the items both sides have. Files and images
@@ -26,6 +26,9 @@ class WebsiteRevisionsCompare extends Wire {
 
 	/** @var array<string, string> Language name => title */
 	protected array $languageTitles = [];
+
+	/** The page compared (its website's block types name a blocks page's blocks) */
+	public ?Page $page = null;
 
 	/**
 	 * Fields that differ, in the template's order
@@ -43,6 +46,24 @@ class WebsiteRevisionsCompare extends Wire {
 			$name = $field->name;
 			if(!array_key_exists($name, $revision)) continue;
 			$label = $this->fieldLabel($template, $field);
+			if($name === 'json_data' && $template->name === PageBlocks::template) {
+				// A blocks page's blocks: as items, matched by their ids
+				$diff = $this->items(null, $this->blockItems((string) ($now[$name] ?? '')), $this->blockItems((string) ($revision[$name] ?? '')));
+				if(count($diff['items']) || $diff['reordered']) {
+					$out[] = ['name' => $name, 'label' => $label, 'rows' => [], 'items' => $diff['items'], 'reordered' => $diff['reordered']];
+				}
+				continue;
+			}
+			if($name === 'json_data' && $template->hasField('json_schema') && $this->page) {
+				// A custom page's values: by its schema's labels
+				$schema = $this->pageSchema(array_key_exists('json_schema', $revision) ? $revision['json_schema'] : $this->page->getUnformatted('json_schema'));
+				$nowRows = $revisionRows = [];
+				$this->blockRows($schema['fields'], $this->decode($now[$name] ?? ''), '', 'json_data.', $nowRows);
+				$this->blockRows($schema['fields'], $this->decode($revision[$name]), '', 'json_data.', $revisionRows);
+				$rows = $this->diff($nowRows, $revisionRows);
+				if(count($rows)) $out[] = ['name' => $name, 'label' => $label, 'rows' => $rows, 'items' => null, 'reordered' => false];
+				continue;
+			}
 			if($this->kind($field) === 'repeater') {
 				$diff = $this->items($field, (array) ($now[$name] ?? []), (array) ($revision[$name] ?? []));
 				if(count($diff['items']) || $diff['reordered']) {
@@ -63,8 +84,9 @@ class WebsiteRevisionsCompare extends Wire {
 	/**
 	 * @return array { items, reordered }
 	 */
-	protected function items(Field $field, array $now, array $revision): array {
-		$template = $field->type->getRepeaterTemplate($field);
+	protected function items(?Field $field, array $now, array $revision): array {
+		// Repeater items' other fields by their template; blocks have none
+		$template = $field ? $field->type->getRepeaterTemplate($field) : null;
 		$nowById = [];
 		foreach($now as $item) if(is_array($item) && isset($item['id'])) $nowById[(int) $item['id']] = $item;
 
@@ -100,7 +122,7 @@ class WebsiteRevisionsCompare extends Wire {
 	 *
 	 * @return array<string, array> Path => { label, language, text }
 	 */
-	protected function itemRows(Template $template, array $item): array {
+	protected function itemRows(?Template $template, array $item): array {
 		$fields = (array) ($item['fields'] ?? []);
 		$rows = [];
 		if(array_key_exists('published', $item)) {
@@ -112,7 +134,11 @@ class WebsiteRevisionsCompare extends Wire {
 			$this->blockRows($schema['fields'], is_array($values) ? $values : [], '', 'json_data.', $rows);
 			unset($fields['json_data']);
 		}
-		return $rows + $this->rows($template, $fields);
+		if(array_key_exists('shownIn', $item)) {
+			$names = array_map(fn($name) => $this->languageTitle((string) $name), (array) $item['shownIn']);
+			$rows['languages'] = ['label' => $this->_('Show in'), 'language' => null, 'text' => count($names) ? implode(', ', $names) : $this->_('All languages')];
+		}
+		return $template ? $rows + $this->rows($template, $fields) : $rows;
 	}
 
 	/**
@@ -124,6 +150,7 @@ class WebsiteRevisionsCompare extends Wire {
 	 */
 	protected function contentRows(array $rows): array {
 		unset($rows['block']);
+		if(($rows['languages']['text'] ?? '') === $this->_('All languages')) unset($rows['languages']);
 		if(($rows['published']['text'] ?? '') === $this->_('Yes')) unset($rows['published']);
 		return $rows;
 	}
@@ -140,6 +167,7 @@ class WebsiteRevisionsCompare extends Wire {
 	protected function blockType(array $fields): ?Page {
 		if(!array_key_exists('block', $fields) || !array_key_exists('json_data', $fields)) return null;
 		$ref = $fields['block'];
+		if($ref instanceof Page) return $ref->id ? $ref : null;
 		$id = (int) (is_array($ref) ? ($ref['id'] ?? 0) : $ref);
 		$type = $id > 0 ? $this->wire()->pages->get("id=$id, include=all") : null;
 		return $type && $type->id ? $type : null;
@@ -148,6 +176,45 @@ class WebsiteRevisionsCompare extends Wire {
 	protected function blockSchema(array $fields): ?array {
 		$type = $this->blockType($fields);
 		return $type ? BlockSchema::schemaOf($type) : null;
+	}
+
+	/**
+	 * A blocks page's blocks (json_data) as items: { id, published, shownIn, fields: { block, json_data } }
+	 *
+	 * @return array[]
+	 */
+	protected function blockItems(string $json): array {
+		$website = $this->page ? Websites::instance()->websiteOf($this->page) : null;
+		$types = $website ? PageBlocks::types($website) : [];
+		$out = [];
+		foreach(PageBlocks::decode($json) as $block) {
+			$out[] = [
+				'id' => (int) ($block['id'] ?? 0),
+				'published' => ($block['published'] ?? true) !== false,
+				'shownIn' => (array) ($block['languages'] ?? []),
+				'fields' => [
+					'block' => $types[(string) ($block['type'] ?? '')] ?? new NullPage(),
+					'json_data' => json_encode($block['data'] ?? new \stdClass(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+				],
+			];
+		}
+		return $out;
+	}
+
+	/** A custom page's schema ({ fields: [] } when invalid) */
+	protected function pageSchema(mixed $json): array {
+		try {
+			return BlockSchema::parseSchema(is_string($json) ? $json : json_encode($json ?? ['fields' => []]));
+		} catch(WebsiteRuleException) {
+			return ['fields' => []];
+		}
+	}
+
+	/** Decoded values of a json_data value (a JSON string or already decoded) */
+	protected function decode(mixed $json): array {
+		if(is_array($json)) return $json;
+		$values = is_string($json) && trim($json) !== '' ? json_decode($json, true) : [];
+		return is_array($values) ? $values : [];
 	}
 
 	/**

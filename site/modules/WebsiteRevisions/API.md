@@ -26,7 +26,7 @@ $report = $revisions->restore($page, $items[1]['id']); // { revision, current, w
 
 - Pages of the templates in `WebsiteRevisions::templates`: `blocks-page`, `basic-page`, `custom-page`,
   `document` (fixed in code).
-- **Taken on save.** After a page is saved, or one of its blocks (repeater items) or its SEO
+- **Taken on save.** After a page is saved (a blocks page's blocks are its `json_data`), or its SEO
   group (FieldsetPage), the page's content becomes a revision when the request ends
   (`hooks/capture-on-save.php`, `saved()` → `flush()`): once per page per request, however
   many saves, and only when the values differ from the newest revision (`hash`). Every way of
@@ -87,9 +87,15 @@ content now next to what the restore would write (after step 2 above), as plain 
 - Rows: rich text without tags, references as page titles, options as titles, checkboxes as
   Yes / No; one row per language of multi-language values (`language`: its title); FieldsetPage
   values as "SEO › Title"; `null` for an empty value. Files and images are never compared.
-- Blocks (repeater items), matched by ID: `changed` (values differ), `back` (deleted since:
-  added again), `removed` (added since). A block's values (`json_data`) are rows labelled by
-  its type's schema. `position`: its place after the restore. `reordered`: the order changes.
+- A blocks page's blocks (its `json_data`) and repeater items, matched by ID: `changed`
+  (values differ), `back` (deleted since: added again), `removed` (added since). A block's
+  values are rows labelled by its type's schema, with "Published" and "Show in".
+  `position`: its place after the restore. `reordered`: the order changes. A custom page's
+  values are rows labelled by its schema.
+- Restoring a blocks page: a block still on the page keeps its current images and files, one
+  deleted since comes back without them; blocks whose type no longer exists are left out (a
+  warning each). Revisions from before blocks left the repeater (2026-12) are read in the
+  new layout (`upgrade()`).
 - `fields` empty: restoring changes nothing.
 
 JsonApi's own checks still apply (required fields, block values against their schema): a
