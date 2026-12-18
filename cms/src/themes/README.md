@@ -8,6 +8,7 @@ the chosen theme is bundled; an unknown name stops the build with the list of th
 |---|---|
 | `default` | Neutral, unbranded: pure grays, a light gray sidebar, a slightly darker main area, white cards; green accent |
 | `tiebreak` | Tiebreak: dark teal sidebar in both modes, teal/cyan accent, light teal-gray main area with white cards, dark teal dark mode |
+| `horizon` | Horizon: `default`'s light main area and white cards with a night navy sidebar in both modes, green accent (mint on dark), navy dark mode |
 
 ```bash
 VITE_CMS_THEME={name} ddev cms build
@@ -41,6 +42,7 @@ In `:root` (light) and `.dark`, the shadcn tokens:
 | `--brand-on-dark` | Optional: the accent on dark backgrounds (dark mode, a dark sidebar) when the derived one isn't right, e.g. a brand color too light for text on white: `--brand` is then a deeper shade for light mode (`tiebreak.css`). A website's accent color replaces both |
 | `--radius` | Corner radius (`sm` to `4xl` scale from it) |
 | `--app-font` | Optional font stack; default Inter. A web font must be loaded (`@import "@fontsource-variable/…"` at the top of the theme; install the package) |
+| `--app-text-offset` | Optional: added to every text size (`text-xs` to `text-xl`), e.g. `1px` for larger text; default `0px`. Hard-coded sizes (`text-[13px]`) stay |
 | `--warning` | Optional: warning buttons and toasts. Default amber (`src/index.css`), set in `:root` and `.dark` |
 | `--background`, `--foreground`, `--card*`, `--popover*`, `--secondary*`, `--muted*`, `--destructive`, `--border`, `--input`, `--chart-2` to `--chart-5` | Neutrals and the rest |
 | `--sidebar`, `--sidebar-foreground`, `--sidebar-accent*`, `--sidebar-border`, `--sidebar-primary-foreground` | The sidebar (`--sidebar-accent`: hover) |

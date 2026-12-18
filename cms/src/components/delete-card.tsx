@@ -1,4 +1,4 @@
-import { IconTrash } from "@tabler/icons-react"
+import { TrashIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
@@ -23,7 +23,7 @@ export function DeleteCard({
   return (
     <Item variant="outline" className="bg-card">
       <ItemMedia variant="icon">
-        <IconTrash />
+        <TrashIcon />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>Delete {noun}</ItemTitle>

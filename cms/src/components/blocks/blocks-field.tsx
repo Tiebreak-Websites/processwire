@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { IconAlertCircle, IconCube, IconDots, IconLanguage, IconPencil, IconBan, IconCircleCheck, IconPlus, IconTrash } from "@tabler/icons-react"
+import {
+  CheckCircleIcon,
+  CubeIcon,
+  DotsThreeIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  ProhibitIcon,
+  TranslateIcon,
+  TrashIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react"
 
 import { FieldShell } from "@/components/fields/field-shell"
 import type { FieldProps } from "@/components/fields/types"
@@ -154,7 +164,7 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
               return (
                 <div className="hover:bg-muted/50 flex min-h-12 min-w-0 items-center gap-2 px-2 py-1.5">
                   {rowCtx.handle}
-                  <IconCube className="text-muted-foreground size-4 shrink-0" />
+                  <CubeIcon className="text-muted-foreground size-4 shrink-0" />
                   <button
                     type="button"
                     className="flex min-w-0 flex-1 flex-col items-start text-left"
@@ -176,7 +186,7 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
                     )}
                     {hasErrors(row.index) && (
                       <Badge variant="destructive">
-                        <IconAlertCircle data-icon="inline-start" />
+                        <WarningCircleIcon data-icon="inline-start" />
                         Check
                       </Badge>
                     )}
@@ -184,23 +194,23 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
                       <DropdownMenuTrigger
                         render={<Button type="button" variant="ghost" size="icon-sm" aria-label={`Actions for ${type?.title ?? "block"}`} />}
                       >
-                        <IconDots />
+                        <DotsThreeIcon />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-auto min-w-44">
                         <DropdownMenuItem onClick={() => setEditing(item.key)}>
-                          <IconPencil />
+                          <PencilSimpleIcon />
                           {editable ? "Edit" : "View"}
                         </DropdownMenuItem>
                         {editable && (
                           <DropdownMenuItem onClick={() => setPublished(row.index, !item.published)}>
-                            {item.published ? <IconBan /> : <IconCircleCheck />}
+                            {item.published ? <ProhibitIcon /> : <CheckCircleIcon />}
                             {item.published ? "Unpublish" : "Publish"}
                           </DropdownMenuItem>
                         )}
                         {editable && edit && ctx.languages.length > 1 && (
                           <DropdownMenuSub>
                             <DropdownMenuSubTrigger>
-                              <IconLanguage />
+                              <TranslateIcon />
                               Show in
                             </DropdownMenuSubTrigger>
                             <DropdownMenuSubContent className="min-w-44">
@@ -233,7 +243,7 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
                           <>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem variant="destructive" onClick={() => update(items.filter((_, i) => i !== row.index))}>
-                              <IconTrash />
+                              <TrashIcon />
                               Remove
                             </DropdownMenuItem>
                           </>
@@ -248,7 +258,7 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
         )}
         {editable && (
           <Button type="button" variant="outline" size="sm" className="self-start" disabled={!types.length} onClick={() => setPicking(true)}>
-            <IconPlus data-icon="inline-start" />
+            <PlusIcon data-icon="inline-start" />
             Add block
           </Button>
         )}
@@ -265,7 +275,7 @@ function BlocksList({ field, value, onChange, editable, path, ctx, website }: Fi
                 .filter((t) => t.published)
                 .map((type) => ({
                   key: String(type.id),
-                  icon: IconCube,
+                  icon: CubeIcon,
                   title: type.title,
                   keywords: [type.name],
                 })),

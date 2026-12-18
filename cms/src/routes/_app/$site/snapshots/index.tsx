@@ -1,7 +1,15 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { IconAlertTriangle, IconCamera, IconDots, IconDownload, IconHistory, IconRestore, IconTrash } from "@tabler/icons-react"
+import {
+  ArrowCounterClockwiseIcon,
+  CameraIcon,
+  ClockCounterClockwiseIcon,
+  DotsThreeIcon,
+  DownloadSimpleIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { PageHeader } from "@/components/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -68,7 +76,7 @@ function SnapshotsPage() {
         description="Copies of this website's pages, blocks and files. Restoring one brings the website back to that moment; other websites aren't changed."
         actions={
           <Button onClick={() => setTaking(true)}>
-            <IconCamera data-icon="inline-start" />
+            <CameraIcon data-icon="inline-start" />
             Take snapshot
           </Button>
         }
@@ -77,7 +85,7 @@ function SnapshotsPage() {
         <ul className="bg-card flex flex-col divide-y rounded-lg border">
           {snapshots.map((snapshot) => (
             <li key={snapshot.id} className="hover:bg-muted/50 flex min-h-14 items-center gap-3 px-3 py-2">
-              <IconHistory className="text-muted-foreground size-4 shrink-0" />
+              <ClockCounterClockwiseIcon className="text-muted-foreground size-4 shrink-0" />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-medium">{snapshot.note || formatDateTime(snapshot.created)}</span>
                 <span className="text-muted-foreground truncate text-xs">
@@ -90,20 +98,20 @@ function SnapshotsPage() {
                 <DropdownMenuTrigger
                   render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for the snapshot of ${formatDateTime(snapshot.created)}`} />}
                 >
-                  <IconDots />
+                  <DotsThreeIcon />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-auto min-w-44">
                   <DropdownMenuItem onClick={() => setRestoring(snapshot)}>
-                    <IconRestore />
+                    <ArrowCounterClockwiseIcon />
                     Restore…
                   </DropdownMenuItem>
                   <DropdownMenuItem render={<a href={snapshotDownloadUrl(website.name, snapshot.id)} download />}>
-                    <IconDownload />
+                    <DownloadSimpleIcon />
                     Download
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onClick={() => setDeleting(snapshot)}>
-                    <IconTrash />
+                    <TrashIcon />
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -115,14 +123,14 @@ function SnapshotsPage() {
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <IconHistory />
+              <ClockCounterClockwiseIcon />
             </EmptyMedia>
             <EmptyTitle>No snapshots yet</EmptyTitle>
             <EmptyDescription>Take one before large changes, so they can be undone.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button variant="outline" onClick={() => setTaking(true)}>
-              <IconCamera data-icon="inline-start" />
+              <CameraIcon data-icon="inline-start" />
               Take snapshot
             </Button>
           </EmptyContent>
@@ -232,7 +240,7 @@ function RestoreSnapshotDialog({ snapshot: open, onClose }: { snapshot: Snapshot
         )}
         {preview.isError && (
           <Alert variant="destructive">
-            <IconAlertTriangle />
+            <WarningIcon />
             <AlertTitle>This snapshot can't be restored</AlertTitle>
             <AlertDescription>{errorText(preview.error)}</AlertDescription>
           </Alert>
@@ -259,7 +267,7 @@ function RestoreSnapshotDialog({ snapshot: open, onClose }: { snapshot: Snapshot
         )}
         {report && report.warnings.length > 0 && (
           <Alert>
-            <IconAlertTriangle />
+            <WarningIcon />
             <AlertTitle>Not everything comes back</AlertTitle>
             <AlertDescription>
               {report.warnings.map((warning) => (

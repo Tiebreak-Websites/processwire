@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query"
-import { IconAlignLeft, IconCheckbox, IconHash, IconLink, IconLetterCase } from "@tabler/icons-react"
+import { CheckSquareIcon, HashIcon, LinkIcon, TextAlignLeftIcon, TextTIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { api } from "@/lib/api"
@@ -21,12 +21,12 @@ export const isTextType = (type: ColumnType) => type === "text" || type === "tex
 /** A column whose values are { language: text } */
 export const isTranslated = (column: Column) => isTextType(column.type) && column.multilanguage !== false
 
-export const columnTypeInfo: Record<ColumnType, { label: string; icon: typeof IconHash }> = {
-  text: { label: "Text", icon: IconLetterCase },
-  textarea: { label: "Textarea", icon: IconAlignLeft },
-  number: { label: "Number", icon: IconHash },
-  checkbox: { label: "Checkbox", icon: IconCheckbox },
-  url: { label: "Link", icon: IconLink },
+export const columnTypeInfo: Record<ColumnType, { label: string; icon: typeof HashIcon }> = {
+  text: { label: "Text", icon: TextTIcon },
+  textarea: { label: "Textarea", icon: TextAlignLeftIcon },
+  number: { label: "Number", icon: HashIcon },
+  checkbox: { label: "Checkbox", icon: CheckSquareIcon },
+  url: { label: "Link", icon: LinkIcon },
 }
 
 /** Translations: language name → text */

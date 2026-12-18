@@ -1,19 +1,19 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
 import {
-  IconBold,
-  IconCode,
-  IconClearFormatting,
-  IconExternalLink,
-  IconH2,
-  IconH3,
-  IconItalic,
-  IconLink,
-  IconLinkOff,
-  IconList,
-  IconListNumbers,
-  IconPilcrow,
+  ArrowSquareOutIcon,
+  CodeIcon,
+  LinkBreakIcon,
+  LinkIcon,
+  ListBulletsIcon,
+  ListNumbersIcon,
+  ParagraphIcon,
+  TextBIcon,
+  TextHThreeIcon,
+  TextHTwoIcon,
+  TextItalicIcon,
+  TextTSlashIcon,
   type Icon,
-} from "@tabler/icons-react"
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -75,22 +75,22 @@ type Command = { label: string; icon: Icon; command: string; arg?: string; state
 /** Toolbar commands (document.execCommand names), in groups */
 const COMMANDS: Command[][] = [
   [
-    { label: "Bold", icon: IconBold, command: "bold", state: "bold" },
-    { label: "Italic", icon: IconItalic, command: "italic", state: "italic" },
+    { label: "Bold", icon: TextBIcon, command: "bold", state: "bold" },
+    { label: "Italic", icon: TextItalicIcon, command: "italic", state: "italic" },
   ],
   [
-    { label: "Paragraph", icon: IconPilcrow, command: "formatBlock", arg: "<p>" },
-    { label: "Heading 2", icon: IconH2, command: "formatBlock", arg: "<h2>" },
-    { label: "Heading 3", icon: IconH3, command: "formatBlock", arg: "<h3>" },
+    { label: "Paragraph", icon: ParagraphIcon, command: "formatBlock", arg: "<p>" },
+    { label: "Heading 2", icon: TextHTwoIcon, command: "formatBlock", arg: "<h2>" },
+    { label: "Heading 3", icon: TextHThreeIcon, command: "formatBlock", arg: "<h3>" },
   ],
   [
-    { label: "Bulleted list", icon: IconList, command: "insertUnorderedList", state: "insertUnorderedList" },
-    { label: "Numbered list", icon: IconListNumbers, command: "insertOrderedList", state: "insertOrderedList" },
+    { label: "Bulleted list", icon: ListBulletsIcon, command: "insertUnorderedList", state: "insertUnorderedList" },
+    { label: "Numbered list", icon: ListNumbersIcon, command: "insertOrderedList", state: "insertOrderedList" },
   ],
   [
-    { label: "Link", icon: IconLink, command: "createLink" },
-    { label: "Remove link", icon: IconLinkOff, command: "unlink" },
-    { label: "Clear formatting", icon: IconClearFormatting, command: "removeFormat" },
+    { label: "Link", icon: LinkIcon, command: "createLink" },
+    { label: "Remove link", icon: LinkBreakIcon, command: "unlink" },
+    { label: "Clear formatting", icon: TextTSlashIcon, command: "removeFormat" },
   ],
 ]
 
@@ -297,7 +297,7 @@ export function RichTextEditor({
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => run(command)}
                     >
-                      <command.icon aria-hidden="true" />
+                      <command.icon weight="bold" aria-hidden="true" />
                     </Button>
                   ))}
                 </div>
@@ -316,7 +316,7 @@ export function RichTextEditor({
                 setSource(!source)
               }}
             >
-              <IconCode data-icon="inline-start" aria-hidden="true" />
+              <CodeIcon data-icon="inline-start" aria-hidden="true" />
               HTML
             </Button>
           </div>
@@ -361,7 +361,7 @@ export function RichTextEditor({
         )}
         {!disabled && !source && !linkForm && link?.isConnected && (
           <div className="bg-muted/40 flex items-center gap-1 border-b py-1 pr-1 pl-3 text-xs">
-            <IconLink className="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
+            <LinkIcon className="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate" title={link.getAttribute("href") ?? ""}>
               {link.getAttribute("href") || "No address"}
               {link.target === "_blank" && <span className="text-muted-foreground"> · new tab</span>}
@@ -373,14 +373,14 @@ export function RichTextEditor({
               nativeButton={false}
               aria-label="Open the link in a new tab"
             >
-              <IconExternalLink data-icon="inline-start" />
+              <ArrowSquareOutIcon data-icon="inline-start" />
               Open
             </Button>
             <Button type="button" variant="ghost" size="sm" onMouseDown={(event) => event.preventDefault()} onClick={openLinkForm}>
               Edit
             </Button>
             <Button type="button" variant="ghost" size="sm" onMouseDown={(event) => event.preventDefault()} onClick={removeLink}>
-              <IconLinkOff data-icon="inline-start" />
+              <LinkBreakIcon data-icon="inline-start" />
               Remove
             </Button>
           </div>

@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
-import { IconKey, IconMail } from "@tabler/icons-react"
+import { EnvelopeSimpleIcon, KeyIcon } from "@phosphor-icons/react"
 import { useEffect, useRef, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
@@ -188,13 +188,13 @@ function PasswordForm({
         {(showPasskey || links) && <FieldSeparator>or</FieldSeparator>}
         {showPasskey && (
           <Button type="button" variant="outline" size="lg" disabled={passkey.isPending} onClick={() => passkey.mutate()}>
-            {passkey.isPending ? <Spinner data-icon="inline-start" /> : <IconKey data-icon="inline-start" />}
+            {passkey.isPending ? <Spinner data-icon="inline-start" /> : <KeyIcon data-icon="inline-start" />}
             Log in with a passkey
           </Button>
         )}
         {links && (
           <Button variant="outline" size="lg" nativeButton={false} render={<Link to="/login/link" search={{ redirect }} />}>
-            <IconMail data-icon="inline-start" />
+            <EnvelopeSimpleIcon data-icon="inline-start" />
             Email me a login link
           </Button>
         )}

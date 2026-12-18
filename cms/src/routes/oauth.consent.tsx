@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
-import { IconPlugConnected } from "@tabler/icons-react"
+import { PlugsConnectedIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { FullPageSpinner } from "@/components/full-page-spinner"
@@ -66,7 +66,7 @@ function ConsentPage() {
           <>
             <CardHeader>
               <div className="bg-muted mb-2 flex size-10 items-center justify-center rounded-md">
-                <IconPlugConnected className="size-5" />
+                <PlugsConnectedIcon className="size-5" />
               </div>
               <CardTitle className="text-lg">Connect {data.client.name}?</CardTitle>
               <CardDescription>

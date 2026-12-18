@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query"
-import { IconBan, IconCircleCheck, IconEye, IconEyeOff } from "@tabler/icons-react"
+import { CheckCircleIcon, EyeIcon, EyeSlashIcon, ProhibitIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -48,13 +48,13 @@ export function PageStatusMenuItems({
     <>
       {page.access.publish && !(lockPublished && page.published) && (
         <DropdownMenuItem disabled={update.isPending} onClick={() => update.mutate({ published: !page.published })}>
-          {page.published ? <IconBan /> : <IconCircleCheck />}
+          {page.published ? <ProhibitIcon /> : <CheckCircleIcon />}
           {page.published ? "Unpublish" : "Publish"}
         </DropdownMenuItem>
       )}
       {page.access.edit && (
         <DropdownMenuItem disabled={update.isPending} onClick={() => update.mutate({ hidden: !page.hidden })}>
-          {page.hidden ? <IconEye /> : <IconEyeOff />}
+          {page.hidden ? <EyeIcon /> : <EyeSlashIcon />}
           {page.hidden ? "Unhide" : "Hide"}
         </DropdownMenuItem>
       )}

@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, notFound } from "@tanstack/react-router"
-import { IconListDetails } from "@tabler/icons-react"
+import { ListDashesIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { publicApi } from "@/components/api-links"
@@ -48,7 +48,7 @@ function CollectionBuilderPage() {
             nativeButton={false}
             render={<Link to="/$site/collections/$collection" params={{ site: website.name, collection: collection.name }} />}
           >
-            <IconListDetails data-icon="inline-start" />
+            <ListDashesIcon data-icon="inline-start" />
             Open items
           </Button>
         }

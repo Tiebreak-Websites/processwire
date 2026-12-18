@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { IconCode, IconExternalLink } from "@tabler/icons-react"
+import { ArrowSquareOutIcon, CodeIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockLine } from "@/components/ui/code-block"
@@ -141,7 +141,7 @@ const response = await fetch("${devUrl}")
   return (
     <Sheet>
       <SheetTrigger render={<Button variant="outline" size="sm" />}>
-        <IconCode data-icon="inline-start" />
+        <CodeIcon data-icon="inline-start" />
         API
       </SheetTrigger>
       <SheetContent variant="floating" className="overflow-y-auto data-[side=right]:sm:max-w-2xl">
@@ -160,7 +160,7 @@ const response = await fetch("${devUrl}")
                 render={<a href={url} target="_blank" rel="noreferrer" />}
                 nativeButton={false}
               >
-                <IconExternalLink />
+                <ArrowSquareOutIcon />
               </Button>
             </Snippet>
           </section>

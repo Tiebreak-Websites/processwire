@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { IconExternalLink, IconSettings } from "@tabler/icons-react"
+import { ArrowSquareOutIcon, GearIcon } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -41,7 +41,7 @@ function WebsiteWidget({ website }: { website: Website }) {
       value: website.url ? (
         <a href={website.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:underline">
           <span className="truncate">{website.url.replace(/^https?:\/\//, "")}</span>
-          <IconExternalLink className="size-3.5 shrink-0" />
+          <ArrowSquareOutIcon className="size-3.5 shrink-0" />
         </a>
       ) : (
         <span className="text-muted-foreground">Not set</span>
@@ -81,7 +81,7 @@ function WebsiteWidget({ website }: { website: Website }) {
           nativeButton={false}
           render={<Link to="/$site/settings" params={{ site: website.name }} />}
         >
-          <IconSettings data-icon="inline-start" />
+          <GearIcon data-icon="inline-start" />
           Website settings
         </Button>
       )}

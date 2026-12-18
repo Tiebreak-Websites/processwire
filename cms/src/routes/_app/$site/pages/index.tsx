@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router"
-import { IconSearch } from "@tabler/icons-react"
+import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { publicApi } from "@/components/api-links"
@@ -90,7 +90,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (value: strin
   return (
     <InputGroup className="max-w-sm">
       <InputGroupAddon>
-        <IconSearch />
+        <MagnifyingGlassIcon />
       </InputGroupAddon>
       <InputGroupInput
         type="search"

@@ -1,4 +1,4 @@
-import { IconArrowBarLeft, IconArrowBarRight, IconArrowDown, IconArrowUp, IconArrowsMove } from "@tabler/icons-react"
+import { ArrowDownIcon, ArrowLineLeftIcon, ArrowLineRightIcon, ArrowUpIcon, ArrowsOutCardinalIcon } from "@phosphor-icons/react"
 
 import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu"
 import type { MoveActions } from "@/components/sortable-tree"
@@ -12,24 +12,24 @@ export function MoveMenu({ move, intoLabel = "Into the item above", outLabel = "
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
-        <IconArrowsMove />
+        <ArrowsOutCardinalIcon />
         Move
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="min-w-52">
         <DropdownMenuItem disabled={!move.up} onClick={move.up}>
-          <IconArrowUp />
+          <ArrowUpIcon />
           Up
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!move.down} onClick={move.down}>
-          <IconArrowDown />
+          <ArrowDownIcon />
           Down
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!move.indent} onClick={move.indent}>
-          <IconArrowBarRight />
+          <ArrowLineRightIcon />
           {intoLabel}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!move.outdent} onClick={move.outdent}>
-          <IconArrowBarLeft />
+          <ArrowLineLeftIcon />
           {outLabel}
         </DropdownMenuItem>
       </DropdownMenuSubContent>

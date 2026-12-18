@@ -1,5 +1,5 @@
 import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router"
-import { IconPlus } from "@tabler/icons-react"
+import { PlusIcon } from "@phosphor-icons/react"
 import { useCallback } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -43,7 +43,7 @@ function CollectionPage() {
           nativeButton={false}
           render={<Link to="/$site/collections/$collection/new" params={{ site: website.name, collection: collection.name }} />}
         >
-          <IconPlus data-icon="inline-start" />
+          <PlusIcon data-icon="inline-start" />
           New {noun}
         </Button>
       )}

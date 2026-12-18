@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
-import { IconLock } from "@tabler/icons-react"
+import { LockIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -40,7 +40,7 @@ function NoAccessPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
-            <IconLock className="text-muted-foreground size-5" aria-hidden="true" />
+            <LockIcon className="text-muted-foreground size-5" aria-hidden="true" />
             No access to the CMS
           </CardTitle>
           <CardDescription>

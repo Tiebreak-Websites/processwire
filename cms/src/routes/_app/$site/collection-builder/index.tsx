@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { IconDatabase, IconDots, IconListDetails, IconPlus, IconTrash } from "@tabler/icons-react"
+import { DatabaseIcon, DotsThreeIcon, ListDashesIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
 
 import { PageHeader } from "@/components/page-header"
 import {
@@ -55,7 +55,7 @@ function CollectionBuilderList() {
         description="Collections of this website and the fields of their items. Each collection has an item template in ProcessWire: its own, or one shared with other collections."
         actions={
           <Button onClick={() => setAdding(true)}>
-            <IconPlus data-icon="inline-start" />
+            <PlusIcon data-icon="inline-start" />
             New collection
           </Button>
         }
@@ -63,7 +63,7 @@ function CollectionBuilderList() {
       <ul className="bg-card flex flex-col divide-y rounded-lg border">
         {collections.map((collection) => (
           <li key={collection.id} className="hover:bg-muted/50 flex min-h-14 items-center gap-3 px-3 py-2">
-            <IconDatabase className="text-muted-foreground size-4 shrink-0" />
+            <DatabaseIcon className="text-muted-foreground size-4 shrink-0" />
             <div className="flex min-w-0 flex-1 flex-col">
               <Link
                 to="/$site/collection-builder/$id"
@@ -83,15 +83,15 @@ function CollectionBuilderList() {
             </span>
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${collection.title}`} />}>
-                <IconDots />
+                <DotsThreeIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-auto min-w-44">
                 <DropdownMenuItem render={<Link to="/$site/collections/$collection" params={{ site: website.name, collection: collection.name }} />}>
-                  <IconListDetails />
+                  <ListDashesIcon />
                   Open items
                 </DropdownMenuItem>
                 <DropdownMenuItem variant="destructive" disabled={collection.items > 0} onClick={() => setDeleting(collection)}>
-                  <IconTrash />
+                  <TrashIcon />
                   {collection.items > 0 ? "Has items: can't delete" : "Delete"}
                 </DropdownMenuItem>
               </DropdownMenuContent>

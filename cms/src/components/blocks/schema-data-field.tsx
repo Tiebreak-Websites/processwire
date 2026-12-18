@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { IconForms } from "@tabler/icons-react"
+import { TextboxIcon } from "@phosphor-icons/react"
 
 import { BlockFields } from "@/components/blocks/block-fields"
 import type { FieldProps } from "@/components/fields/types"
@@ -29,7 +29,7 @@ export function SchemaDataField({ field, value, onChange, editable, path, ctx }:
       <Empty className="p-6">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <IconForms />
+            <TextboxIcon />
           </EmptyMedia>
           <EmptyTitle>This page has no fields yet</EmptyTitle>
           <EmptyDescription>A developer adds them in the Fields tab.</EmptyDescription>

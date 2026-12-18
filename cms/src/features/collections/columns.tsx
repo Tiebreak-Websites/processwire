@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef, ComponentType } from "react"
-import { IconDots, IconPencil, IconTrash } from "@tabler/icons-react"
+import { DotsThreeIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react"
 
 import { columnHelper } from "@/components/data-table"
 import { InactiveLanguage } from "@/components/editing-language"
@@ -117,11 +117,11 @@ export function itemColumns({
         <div className="flex justify-end">
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${row.original.title}`} />}>
-              <IconDots />
+              <DotsThreeIcon />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem render={<ItemLink item={row.original} />}>
-                <IconPencil />
+                <PencilSimpleIcon />
                 Edit
               </DropdownMenuItem>
               <PageStatusMenuItems page={row.original} invalidates={[collectionKeys.all]} />
@@ -129,7 +129,7 @@ export function itemColumns({
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onClick={() => onDelete(row.original)}>
-                    <IconTrash />
+                    <TrashIcon />
                     Delete
                   </DropdownMenuItem>
                 </>

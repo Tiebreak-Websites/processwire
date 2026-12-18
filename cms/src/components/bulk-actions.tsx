@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react"
-import { IconX, type Icon as TablerIcon } from "@tabler/icons-react"
+import { XIcon, type Icon as IconComponent } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -52,7 +52,7 @@ export function BulkActionBar({
           {children}
           <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-5" />
           <Button type="button" variant="ghost" size="icon-sm" aria-label="Clear selection" onClick={onClear}>
-            <IconX />
+            <XIcon />
           </Button>
         </div>
       )}
@@ -75,7 +75,7 @@ export function BulkActionButton({
   note,
 }: {
   label: string
-  icon: TablerIcon
+  icon: IconComponent
   onClick: () => void
   disabled?: boolean
   pending?: boolean

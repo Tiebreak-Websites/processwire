@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { IconArrowRight, IconSettings } from "@tabler/icons-react"
+import { ArrowRightIcon, GearIcon } from "@phosphor-icons/react"
 
 import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
@@ -62,7 +62,7 @@ function BlueprintDashboard() {
           <CardFooter>
             <Button variant="outline" nativeButton={false} render={<Link to="/$site/modules/blueprint/items" params={params} />}>
               All items
-              <IconArrowRight data-icon="inline-end" />
+              <ArrowRightIcon data-icon="inline-end" />
             </Button>
           </CardFooter>
         </Card>
@@ -74,7 +74,7 @@ function BlueprintDashboard() {
             </CardHeader>
             <CardFooter>
               <Button variant="outline" nativeButton={false} render={<Link to="/$site/modules/blueprint/settings" params={params} />}>
-                <IconSettings data-icon="inline-start" />
+                <GearIcon data-icon="inline-start" />
                 Settings
               </Button>
             </CardFooter>

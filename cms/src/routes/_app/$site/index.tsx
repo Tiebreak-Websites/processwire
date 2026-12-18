@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { IconSettings } from "@tabler/icons-react"
+import { GearIcon } from "@phosphor-icons/react"
 
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
@@ -63,7 +63,7 @@ function DashboardSettings({ website }: { website: Website }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon-sm" aria-label="Dashboard settings" />}>
-        <IconSettings />
+        <GearIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
         <DropdownMenuGroup>

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, stripSearchParams, useNavigate } from "@tanstack/react-router"
-import { IconDots, IconKey, IconPencil, IconPlus, IconShieldCheck, IconTrash } from "@tabler/icons-react"
+import { DotsThreeIcon, KeyIcon, PencilSimpleIcon, PlusIcon, ShieldCheckIcon, TrashIcon } from "@phosphor-icons/react"
 import { useState, type ReactNode } from "react"
 import { z } from "zod"
 
@@ -143,7 +143,7 @@ function PasskeysCard() {
         {supported && (
           <CardAction>
             <Button variant="outline" disabled={add.isPending} onClick={() => add.mutate()}>
-              {add.isPending ? <Spinner data-icon="inline-start" /> : <IconPlus data-icon="inline-start" />}
+              {add.isPending ? <Spinner data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
               Add a passkey
             </Button>
           </CardAction>
@@ -167,7 +167,7 @@ function PasskeysCard() {
           <ul className="divide-y rounded-lg border">
             {data.items.map((passkey) => (
               <li key={passkey.id} className="flex items-center gap-3 p-3">
-                <IconKey className="text-muted-foreground size-5 shrink-0" />
+                <KeyIcon className="text-muted-foreground size-5 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{passkey.name}</div>
                   <div className="text-muted-foreground text-xs">
@@ -182,15 +182,15 @@ function PasskeysCard() {
                 </div>
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`Actions for ${passkey.name}`} />}>
-                    <IconDots />
+                    <DotsThreeIcon />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => setRenaming(passkey)}>
-                      <IconPencil />
+                      <PencilSimpleIcon />
                       Rename
                     </DropdownMenuItem>
                     <DropdownMenuItem variant="destructive" onClick={() => setRemoving(passkey)}>
-                      <IconTrash />
+                      <TrashIcon />
                       Remove
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -300,7 +300,7 @@ function TwoFactorCard() {
         ) : status.enabled ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <IconShieldCheck className="text-muted-foreground size-5 shrink-0" />
+              <ShieldCheckIcon className="text-muted-foreground size-5 shrink-0" />
               <div>
                 <div className="font-medium">{method?.title}</div>
                 <div className="text-muted-foreground text-xs">

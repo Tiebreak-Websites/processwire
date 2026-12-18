@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { IconBoxMultiple, IconColumns } from "@tabler/icons-react"
+import { CardsIcon, ColumnsIcon } from "@phosphor-icons/react"
 
 import { ActionBar } from "@/components/page-editor"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -143,7 +143,7 @@ export function CollectionBuilder({ collection }: { collection: BuilderCollectio
           .filter((f) => f.kind === "group" && !list.some((d) => d.name === f.name))
           .map((f) => ({
             key: `field:${f.name}`,
-            icon: IconBoxMultiple,
+            icon: CardsIcon,
             title: f.label,
             description: f.groupFields?.join(", ") || f.name,
             keywords: [f.name],
@@ -273,7 +273,7 @@ export function CollectionBuilder({ collection }: { collection: BuilderCollectio
                     <DropdownMenu>
                       <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="w-full max-w-md justify-between" />}>
                         <span className="flex items-center gap-1.5">
-                          <IconColumns />
+                          <ColumnsIcon />
                           {columns.length
                             ? columns.map((c) => columnChoices.find((choice) => choice.name === c)?.label ?? c).join(", ")
                             : "Title and date modified"}

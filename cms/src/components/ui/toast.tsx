@@ -3,7 +3,7 @@ import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { IconX, IconCheck, IconInfoSmall, IconExclamationMark, IconBell, IconLoader2 } from "@tabler/icons-react"
+import { BellIcon, CheckIcon, CircleNotchIcon, ExclamationMarkIcon, InfoIcon, XIcon } from "@phosphor-icons/react"
 
 const toast = ToastPrimitive.createToastManager()
 
@@ -106,19 +106,19 @@ function ToastClose({ className, children, render = <Button variant="ghost" size
       )}
       {...props}
     >
-      {children ?? <IconX aria-hidden="true" />}
+      {children ?? <XIcon aria-hidden="true" />}
     </ToastPrimitive.Close>
   )
 }
 
 const icons: Record<string, React.ReactNode> = {
-  success: <IconCheck stroke={3} />,
-  info: <IconInfoSmall stroke={3} />,
-  primary: <IconInfoSmall stroke={3} />,
-  warning: <IconExclamationMark stroke={3} />,
-  error: <IconExclamationMark stroke={3} />,
-  danger: <IconExclamationMark stroke={3} />,
-  loading: <IconLoader2 className="animate-spin" />,
+  success: <CheckIcon weight="bold" />,
+  info: <InfoIcon weight="bold" />,
+  primary: <InfoIcon weight="bold" />,
+  warning: <ExclamationMarkIcon weight="bold" />,
+  error: <ExclamationMarkIcon weight="bold" />,
+  danger: <ExclamationMarkIcon weight="bold" />,
+  loading: <CircleNotchIcon className="animate-spin" />,
 }
 
 /** The type's icon in a tinted circle with a soft halo, popping in with the toast */
@@ -129,7 +129,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
       aria-hidden="true"
       className="animate-in zoom-in-50 fade-in-0 relative flex size-8 shrink-0 items-center justify-center rounded-full bg-(--toast-tone)/12 text-(--toast-tone) ring-4 ring-(--toast-tone)/6 duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
     >
-      {icons[type ?? ""] ?? <IconBell />}
+      {icons[type ?? ""] ?? <BellIcon />}
     </span>
   )
 }

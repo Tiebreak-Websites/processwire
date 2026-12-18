@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { IconUpload } from "@tabler/icons-react"
+import { UploadSimpleIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { ChoiceCheckboxes, ChoiceSelect, type Choice } from "@/components/fields/choice-controls"
@@ -441,7 +441,7 @@ function MediaControl({ def, field, path, value, onChange, editable, ctx, media 
               />
               {files.length === 0 && (
                 <Button type="button" variant="outline" size="sm" className="self-start" disabled={upload.isPending} onClick={choose}>
-                  {upload.isPending ? <Spinner data-icon="inline-start" /> : <IconUpload data-icon="inline-start" />}
+                  {upload.isPending ? <Spinner data-icon="inline-start" /> : <UploadSimpleIcon data-icon="inline-start" />}
                   Add {isImage ? "image" : "file"}
                   {single ? "" : "s"}
                 </Button>

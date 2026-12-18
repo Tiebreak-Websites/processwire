@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate, useRouterState } from "@tanstack/react-router"
-import { IconSelector, IconUser, IconWorld } from "@tabler/icons-react"
+import { CaretUpDownIcon, GlobeIcon, UserIcon } from "@phosphor-icons/react"
 
 import { Badge } from "@/components/ui/badge"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
@@ -22,7 +22,7 @@ export function WebsiteSwitcher() {
   const { data: websites = [] } = useQuery(websitesQueryOptions)
   const current = useCurrentWebsite()
   const onAccount = useRouterState({ select: (state) => state.location.pathname === "/account" })
-  const HeaderIcon = onAccount ? IconUser : IconWorld
+  const HeaderIcon = onAccount ? UserIcon : GlobeIcon
 
   return (
     <SidebarMenu>
@@ -36,7 +36,7 @@ export function WebsiteSwitcher() {
               <span className="truncate font-medium">{onAccount ? "Account" : current ? current.title || current.name : "Choose a website"}</span>
               <span className="text-sidebar-foreground/70 truncate text-xs">{__CMS_NAME__}</span>
             </div>
-            <IconSelector className="ml-auto" />
+            <CaretUpDownIcon className="ml-auto" />
           </PopoverTrigger>
           <PopoverContent className="w-(--anchor-width) gap-0 p-0" align="start">
             <Command>
@@ -55,7 +55,7 @@ export function WebsiteSwitcher() {
                         void navigate({ to: "/$site/pages", params: { site: website.name } })
                       }}
                     >
-                      <IconWorld />
+                      <GlobeIcon />
                       <span className="truncate">{website.title || website.name}</span>
                       {website.hidden && (
                         <Badge variant="secondary" className="ml-auto">

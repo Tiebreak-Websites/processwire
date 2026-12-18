@@ -2,23 +2,23 @@ import { useRef, useState, type ClipboardEvent, type MouseEvent as ReactMouseEve
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useBlocker, useNavigate } from "@tanstack/react-router"
 import {
-  IconArrowDown,
-  IconArrowLeft,
-  IconArrowRight,
-  IconArrowUp,
-  IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
-  IconColumnInsertLeft,
-  IconColumnInsertRight,
-  IconCopy,
-  IconFileImport,
-  IconFileTypeCsv,
-  IconPencil,
-  IconPlus,
-  IconSettings,
-  IconTrash,
-} from "@tabler/icons-react"
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  ColumnsPlusLeftIcon,
+  ColumnsPlusRightIcon,
+  CopyIcon,
+  FileArrowDownIcon,
+  FileCsvIcon,
+  GearIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { BulkActionBar, BulkActionButton } from "@/components/bulk-actions"
@@ -277,7 +277,7 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
 
   const importButton = canEdit && (
     <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-      <IconFileImport data-icon="inline-start" />
+      <FileArrowDownIcon data-icon="inline-start" />
       Import CSV
     </Button>
   )
@@ -377,13 +377,13 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
             {page.hidden && <Badge variant="secondary">Hidden</Badge>}
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon-sm" aria-label={`Settings of ${heading}`} />}>
-                <IconSettings />
+                <GearIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-auto min-w-52">
                 {canEdit && (
                   <>
                     <DropdownMenuItem onClick={() => setSettings(true)}>
-                      <IconPencil />
+                      <PencilSimpleIcon />
                       {canRename ? "Edit title and name" : "Edit title"}
                     </DropdownMenuItem>
                     {hasStatusItems(page) && (
@@ -394,20 +394,20 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
                     )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => fileInput.current?.click()}>
-                      <IconFileImport />
+                      <FileArrowDownIcon />
                       Import CSV…
                     </DropdownMenuItem>
                   </>
                 )}
                 <DropdownMenuItem disabled={!grid.length} onClick={exportCsv}>
-                  <IconFileTypeCsv />
+                  <FileCsvIcon />
                   Export CSV
                 </DropdownMenuItem>
                 {page.access.delete && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
-                      <IconTrash />
+                      <TrashIcon />
                       Delete table
                     </DropdownMenuItem>
                   </>
@@ -483,29 +483,29 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
                               }
                             >
                               {columnLetter(column)}
-                              <IconChevronDown className="size-3" />
+                              <CaretDownIcon className="size-3" />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="center" className="w-auto min-w-48">
                               <DropdownMenuItem disabled={width >= MAX_COLUMNS} onClick={() => insertColumn(column)}>
-                                <IconColumnInsertLeft />
+                                <ColumnsPlusLeftIcon />
                                 Insert column left
                               </DropdownMenuItem>
                               <DropdownMenuItem disabled={width >= MAX_COLUMNS} onClick={() => insertColumn(column + 1)}>
-                                <IconColumnInsertRight />
+                                <ColumnsPlusRightIcon />
                                 Insert column right
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem disabled={column === 0} onClick={() => moveColumn(column, column - 1)}>
-                                <IconArrowLeft />
+                                <ArrowLeftIcon />
                                 Move left
                               </DropdownMenuItem>
                               <DropdownMenuItem disabled={column === width - 1} onClick={() => moveColumn(column, column + 1)}>
-                                <IconArrowRight />
+                                <ArrowRightIcon />
                                 Move right
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem variant="destructive" onClick={() => removeColumn(column)}>
-                                <IconTrash />
+                                <TrashIcon />
                                 Delete column
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -570,7 +570,7 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
                   <PaginationContent>
                     <PaginationItem>
                       <Button type="button" variant="ghost" size="sm" disabled={current === 0} onClick={() => goToPage(current - 1)}>
-                        <IconChevronLeft data-icon="inline-start" />
+                        <CaretLeftIcon data-icon="inline-start" />
                         Previous
                       </Button>
                     </PaginationItem>
@@ -598,7 +598,7 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
                     <PaginationItem>
                       <Button type="button" variant="ghost" size="sm" disabled={current >= pageCount - 1} onClick={() => goToPage(current + 1)}>
                         Next
-                        <IconChevronRight data-icon="inline-end" />
+                        <CaretRightIcon data-icon="inline-end" />
                       </Button>
                     </PaginationItem>
                   </PaginationContent>
@@ -615,11 +615,11 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
             {grid.length > 0 && (
               <>
                 <Button type="button" variant="outline" disabled={dataRows >= MAX_ROWS} onClick={addRow}>
-                  <IconPlus data-icon="inline-start" />
+                  <PlusIcon data-icon="inline-start" />
                   Add row
                 </Button>
                 <Button type="button" variant="outline" disabled={width >= MAX_COLUMNS} onClick={() => insertColumn(width)}>
-                  <IconPlus data-icon="inline-start" />
+                  <PlusIcon data-icon="inline-start" />
                   Add column
                 </Button>
               </>
@@ -629,10 +629,10 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
         )}
       </Card>
       <BulkActionBar count={selectedRows.length} noun="row" onClear={clearSelection}>
-        <BulkActionButton label="Duplicate" icon={IconCopy} onClick={bulk.duplicate} />
-        <BulkActionButton label="Move up" icon={IconArrowUp} onClick={() => bulk.step(-1)} />
-        <BulkActionButton label="Move down" icon={IconArrowDown} onClick={() => bulk.step(1)} />
-        <BulkActionButton label="Delete" icon={IconTrash} destructive onClick={bulk.remove} />
+        <BulkActionButton label="Duplicate" icon={CopyIcon} onClick={bulk.duplicate} />
+        <BulkActionButton label="Move up" icon={ArrowUpIcon} onClick={() => bulk.step(-1)} />
+        <BulkActionButton label="Move down" icon={ArrowDownIcon} onClick={() => bulk.step(1)} />
+        <BulkActionButton label="Delete" icon={TrashIcon} destructive onClick={bulk.remove} />
       </BulkActionBar>
       {settings && (
         <TableSettingsDialog

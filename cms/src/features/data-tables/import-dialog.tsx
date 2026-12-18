@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { IconFileTypeCsv } from "@tabler/icons-react"
+import { FileCsvIcon } from "@phosphor-icons/react"
 
 import { EditingLanguage } from "@/components/editing-language"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -162,7 +162,7 @@ export function ImportDialog({
             <FieldDescription>
               {file ? (
                 <span className="flex items-center gap-1">
-                  <IconFileTypeCsv className="size-3.5" aria-hidden />
+                  <FileCsvIcon className="size-3.5" aria-hidden />
                   {dataRows.length} row{dataRows.length === 1 ? "" : "s"}, {width} column{width === 1 ? "" : "s"}
                 </span>
               ) : (

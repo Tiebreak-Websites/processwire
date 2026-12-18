@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { IconDots, IconPencil, IconPlus, IconTrash, IconWorld } from "@tabler/icons-react"
+import { DotsThreeIcon, GlobeIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
 
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageHeader } from "@/components/page-header"
@@ -49,7 +49,7 @@ function GlobalsPage() {
   const items = data?.items ?? []
   const newGlobal = developer ? (
     <Button onClick={() => setAdding(true)}>
-      <IconPlus data-icon="inline-start" />
+      <PlusIcon data-icon="inline-start" />
       New global
     </Button>
   ) : null
@@ -68,7 +68,7 @@ function GlobalsPage() {
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <IconWorld />
+              <GlobeIcon />
             </EmptyMedia>
             <EmptyTitle>This website has no globals yet</EmptyTitle>
             <EmptyDescription>
@@ -113,11 +113,11 @@ function GlobalsPage() {
                     <TableCell className="pr-4">
                       <DropdownMenu>
                         <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${item.title}`} />}>
-                          <IconDots />
+                          <DotsThreeIcon />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-auto min-w-52">
                           <DropdownMenuItem render={<Link to="/$site/globals/$global" params={{ site: website.name, global: item.name }} />}>
-                            <IconPencil />
+                            <PencilSimpleIcon />
                             Edit
                           </DropdownMenuItem>
                           <PageStatusMenuItems page={item} invalidates={[cmsKeys.all]} />
@@ -125,7 +125,7 @@ function GlobalsPage() {
                             <>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem variant="destructive" onClick={() => setDeleting(item)}>
-                                <IconTrash />
+                                <TrashIcon />
                                 Delete
                               </DropdownMenuItem>
                             </>

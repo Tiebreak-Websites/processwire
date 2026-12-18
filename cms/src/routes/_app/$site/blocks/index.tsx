@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, stripSearchParams, useNavigate } from "@tanstack/react-router"
-import { IconChevronLeft, IconChevronRight, IconCube, IconDots, IconPlus, IconSearch, IconTrash } from "@tabler/icons-react"
+import { CaretLeftIcon, CaretRightIcon, CubeIcon, DotsThreeIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { PageHeader } from "@/components/page-header"
@@ -71,7 +71,7 @@ function BlockTypesPage() {
         description="The kinds of blocks pages of this website are built from. Each has its own fields."
         actions={
           <Button onClick={() => setAdding(true)}>
-            <IconPlus data-icon="inline-start" />
+            <PlusIcon data-icon="inline-start" />
             New block type
           </Button>
         }
@@ -84,7 +84,7 @@ function BlockTypesPage() {
               const used = type.usage
               return (
                 <li key={type.id} className="hover:bg-muted/50 flex min-h-14 items-center gap-3 px-3 py-2">
-                  <IconCube className="text-muted-foreground size-4 shrink-0" />
+                  <CubeIcon className="text-muted-foreground size-4 shrink-0" />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <Link
                       to="/$site/blocks/$id"
@@ -102,11 +102,11 @@ function BlockTypesPage() {
                   <span className="text-muted-foreground hidden text-xs sm:inline">{used ? `Used ${used}×` : "Not used"}</span>
                   <DropdownMenu>
                     <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${type.title}`} />}>
-                      <IconDots />
+                      <DotsThreeIcon />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-auto min-w-44">
                       <DropdownMenuItem variant="destructive" disabled={used > 0} onClick={() => setDeleting(type)}>
-                        <IconTrash />
+                        <TrashIcon />
                         {used > 0 ? "In use: can't delete" : "Delete"}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -153,7 +153,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (value: strin
   return (
     <InputGroup className="max-w-sm">
       <InputGroupAddon>
-        <IconSearch />
+        <MagnifyingGlassIcon />
       </InputGroupAddon>
       <InputGroupInput
         type="search"
@@ -198,7 +198,7 @@ function ListPagination({
         <PaginationContent>
           <PaginationItem>
             <Button type="button" variant="ghost" size="sm" disabled={current === 0} onClick={() => onPage(page - 1)}>
-              <IconChevronLeft data-icon="inline-start" />
+              <CaretLeftIcon data-icon="inline-start" />
               Previous
             </Button>
           </PaginationItem>
@@ -226,7 +226,7 @@ function ListPagination({
           <PaginationItem>
             <Button type="button" variant="ghost" size="sm" disabled={current >= pageCount - 1} onClick={() => onPage(page + 1)}>
               Next
-              <IconChevronRight data-icon="inline-end" />
+              <CaretRightIcon data-icon="inline-end" />
             </Button>
           </PaginationItem>
         </PaginationContent>

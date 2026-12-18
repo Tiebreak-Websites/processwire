@@ -1,4 +1,4 @@
-import { IconReportMoney } from "@tabler/icons-react"
+import { ReceiptIcon } from "@phosphor-icons/react"
 
 import { defineModule } from "@/lib/define-module"
 
@@ -13,6 +13,6 @@ import { defineModule } from "@/lib/define-module"
  */
 export default defineModule({
   name: "sheet-and-costs",
-  icon: IconReportMoney,
+  icon: ReceiptIcon,
   to: "/$site/modules/sheet-and-costs",
 })

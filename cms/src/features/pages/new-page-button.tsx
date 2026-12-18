@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { IconPlus } from "@tabler/icons-react"
+import { PlusIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { EditingLanguage } from "@/components/editing-language"
@@ -48,7 +48,7 @@ export function NewPageButton({
   return (
     <>
       <Button onClick={() => setOpen(true)}>
-        <IconPlus data-icon="inline-start" />
+        <PlusIcon data-icon="inline-start" />
         New page
       </Button>
       {open && <NewPageDialog site={site} parent={parent} templates={templates} labels={labels} onClose={() => setOpen(false)} />}

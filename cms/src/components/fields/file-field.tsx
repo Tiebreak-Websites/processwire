@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { IconPhoto, IconUpload } from "@tabler/icons-react"
+import { ImageIcon, UploadSimpleIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -192,7 +192,7 @@ export function FileField({ field, value, onChange, editable, path, ctx }: Field
                 dragging && "scale-110",
               )}
             >
-              {isImage ? <IconPhoto className="size-5" /> : <IconUpload className="size-5" />}
+              {isImage ? <ImageIcon className="size-5" /> : <UploadSimpleIcon className="size-5" />}
             </span>
             <p className="text-muted-foreground text-sm">
               <span className="text-foreground font-medium">
@@ -201,7 +201,7 @@ export function FileField({ field, value, onChange, editable, path, ctx }: Field
               or
             </p>
             <Button type="button" variant="outline" size="sm" disabled={upload.isPending} onClick={choose}>
-              {upload.isPending ? <Spinner data-icon="inline-start" /> : <IconUpload data-icon="inline-start" />}
+              {upload.isPending ? <Spinner data-icon="inline-start" /> : <UploadSimpleIcon data-icon="inline-start" />}
               Choose {single ? "file" : "files"}
             </Button>
             {hint && <p className="text-muted-foreground text-xs">{hint}</p>}

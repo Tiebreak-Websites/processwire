@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router"
-import { IconArrowBackUp, IconLanguage } from "@tabler/icons-react"
+import { ArrowUUpLeftIcon, TranslateIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -48,7 +48,7 @@ export function LanguageSwitcher() {
             "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 dark:border-primary/40 dark:bg-primary/15 dark:hover:bg-primary/25 [&_svg]:text-primary! font-medium",
         )}
       >
-        <IconLanguage />
+        <TranslateIcon />
         {other && <span className="font-semibold uppercase">{edit.language.name}</span>}
         <SelectValue />
       </SelectTrigger>
@@ -78,7 +78,7 @@ export function LanguageBar() {
 
   return (
     <div role="status" className="bg-primary/10 text-primary dark:bg-primary/15 flex min-h-9 items-center gap-2 px-4 py-1 text-sm">
-      <IconLanguage className="size-4 shrink-0" aria-hidden="true" />
+      <TranslateIcon className="size-4 shrink-0" aria-hidden="true" />
       <p className="min-w-0 truncate">
         Editing <strong className="font-semibold">{name}</strong>
         <span className="hidden sm:inline"> · changes are saved to the {name} content</span>
@@ -90,7 +90,7 @@ export function LanguageBar() {
         className="border-primary/30 bg-background text-primary hover:bg-primary/10 hover:text-primary dark:border-primary/40 dark:bg-background dark:hover:bg-primary/15 ml-auto shrink-0"
         onClick={() => setLanguage(edit.languages[0].name)}
       >
-        <IconArrowBackUp data-icon="inline-start" />
+        <ArrowUUpLeftIcon data-icon="inline-start" />
         Switch to default
       </Button>
     </div>

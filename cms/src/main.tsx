@@ -2,6 +2,7 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createRouter, RouterProvider } from "@tanstack/react-router"
+import { IconContext } from "@phosphor-icons/react"
 
 // The theme (VITE_CMS_THEME, see src/themes/README.md), its accent from VITE_CMS_ACCENT if
 // set, then the app styles derived from them
@@ -65,14 +66,17 @@ declare module "@tanstack/react-router" {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <Toaster>
-            <RouterProvider router={router} />
-          </Toaster>
-        </TooltipProvider>
-      </QueryClientProvider>
-    </ThemeProvider>
+    {/* Phosphor icons are 24px where no size class is given (components size most icons) */}
+    <IconContext.Provider value={{ size: 24 }}>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <Toaster>
+              <RouterProvider router={router} />
+            </Toaster>
+          </TooltipProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
+    </IconContext.Provider>
   </StrictMode>,
 )

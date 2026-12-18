@@ -1,17 +1,17 @@
 import { useEffect, type ComponentProps, type ReactNode } from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconExternalLink,
-  IconEye,
-  IconFile,
-  IconPlus,
-  IconReplace,
-  IconTrash,
-  IconX,
-  IconZoomIn,
-} from "@tabler/icons-react"
+  ArrowSquareOutIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  EyeIcon,
+  FileIcon,
+  MagnifyingGlassPlusIcon,
+  PlusIcon,
+  SwapIcon,
+  TrashIcon,
+  XIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -95,7 +95,7 @@ export function FileRow({
           ) : (
             <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all group-hover:bg-black/30 group-hover:opacity-100 group-focus-visible:bg-black/30 group-focus-visible:opacity-100">
               <span className="bg-card text-foreground flex size-8 items-center justify-center rounded-full shadow-md">
-                <IconZoomIn className="size-4" />
+                <MagnifyingGlassPlusIcon className="size-4" />
               </span>
             </span>
           )}
@@ -108,7 +108,7 @@ export function FileRow({
           aria-label={`Open ${file.basename}`}
           className={cn(thumb, "bg-accent text-accent-foreground hover:text-primary flex-col gap-1 bg-none transition-colors")}
         >
-          <IconFile className="size-6" stroke={1.5} />
+          <FileIcon className="size-6" />
           <span className="text-[10px] font-semibold tracking-wide uppercase">{file.ext}</span>
         </a>
       )}
@@ -164,7 +164,7 @@ export function AddFilesButton({
       {...props}
     >
       <span className="bg-muted flex size-5 items-center justify-center rounded-full">
-        {busy ? <Spinner className="size-3" /> : <IconPlus className="size-3" />}
+        {busy ? <Spinner className="size-3" /> : <PlusIcon className="size-3" />}
       </span>
       {label}
       {hint && <span className="text-xs font-normal">({hint})</span>}
@@ -196,19 +196,19 @@ export function FileActions({
     <div className="flex shrink-0 flex-col gap-1.5 self-start">
       {open && (
         <Button variant="outline" size="sm" render={<a href={file.url} target="_blank" rel="noopener" />} nativeButton={false}>
-          <IconEye data-icon="inline-start" />
+          <EyeIcon data-icon="inline-start" />
           Open
         </Button>
       )}
       {onReplace && (
         <Button type="button" variant="outline" size="sm" disabled={replacing} aria-label={`Replace ${file.basename}`} onClick={onReplace}>
-          <IconReplace data-icon="inline-start" />
+          <SwapIcon data-icon="inline-start" />
           Replace
         </Button>
       )}
       {onRemove && (
         <Button type="button" variant="destructive" size="sm" disabled={removing} aria-label={`Remove ${file.basename}`} onClick={onRemove}>
-          <IconTrash data-icon="inline-start" />
+          <TrashIcon data-icon="inline-start" />
           Remove
         </Button>
       )}
@@ -276,7 +276,7 @@ export function ImageLightbox({
                   render={<a href={file.url} target="_blank" rel="noopener" />}
                   nativeButton={false}
                 >
-                  <IconExternalLink />
+                  <ArrowSquareOutIcon />
                 </Button>
               </div>
               {many && (
@@ -289,7 +289,7 @@ export function ImageLightbox({
                     aria-label="Previous image"
                     onClick={() => step(-1)}
                   >
-                    <IconChevronLeft />
+                    <CaretLeftIcon />
                   </Button>
                   <Button
                     type="button"
@@ -299,7 +299,7 @@ export function ImageLightbox({
                     aria-label="Next image"
                     onClick={() => step(1)}
                   >
-                    <IconChevronRight />
+                    <CaretRightIcon />
                   </Button>
                 </>
               )}
@@ -307,7 +307,7 @@ export function ImageLightbox({
                 render={<Button variant="ghost" size="icon" className={`${roundButton} absolute top-3 right-3`} />}
                 aria-label="Close"
               >
-                <IconX />
+                <XIcon />
               </DialogPrimitive.Close>
             </>
           )}

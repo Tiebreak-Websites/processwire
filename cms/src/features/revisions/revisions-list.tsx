@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { IconAlertTriangle, IconHistory, IconRestore, IconTrash } from "@tabler/icons-react"
+import { ArrowCounterClockwiseIcon, ClockCounterClockwiseIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
@@ -80,7 +80,7 @@ export function RevisionsList({ pageId, labels, dirty }: { pageId: number; label
         <ul className="bg-card flex flex-col divide-y rounded-lg border">
           {data.items.map((revision) => (
             <li key={revision.id} className="flex min-h-14 items-center gap-3 px-3 py-2">
-              <IconHistory className="text-muted-foreground size-4 shrink-0" />
+              <ClockCounterClockwiseIcon className="text-muted-foreground size-4 shrink-0" />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="flex items-center gap-2 font-medium">
                   {formatDateTime(revision.created)}
@@ -92,7 +92,7 @@ export function RevisionsList({ pageId, labels, dirty }: { pageId: number; label
               </div>
               {!revision.current && (
                 <Button type="button" variant="outline" size="sm" onClick={() => setRestoring(revision)}>
-                  <IconRestore data-icon="inline-start" />
+                  <ArrowCounterClockwiseIcon data-icon="inline-start" />
                   Restore…
                 </Button>
               )}
@@ -105,7 +105,7 @@ export function RevisionsList({ pageId, labels, dirty }: { pageId: number; label
                   aria-label={`Delete the revision of ${formatDateTime(revision.created)}`}
                   onClick={() => setDeleting(revision)}
                 >
-                  <IconTrash />
+                  <TrashIcon />
                 </Button>
               )}
             </li>
@@ -115,7 +115,7 @@ export function RevisionsList({ pageId, labels, dirty }: { pageId: number; label
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <IconHistory />
+              <ClockCounterClockwiseIcon />
             </EmptyMedia>
             <EmptyTitle>No revisions yet</EmptyTitle>
             <EmptyDescription>One is taken each time this is saved.</EmptyDescription>
@@ -215,14 +215,14 @@ function RestoreRevisionDialog({
         )}
         {compare.isError && (
           <Alert variant="destructive">
-            <IconAlertTriangle />
+            <WarningIcon />
             <AlertTitle>Couldn't compare this revision</AlertTitle>
             <AlertDescription>{errorText(compare.error)}</AlertDescription>
           </Alert>
         )}
         {data && data.warnings.length > 0 && (
           <Alert>
-            <IconAlertTriangle />
+            <WarningIcon />
             <AlertTitle>Not everything comes back</AlertTitle>
             <AlertDescription>
               {data.warnings.map((warning) => (

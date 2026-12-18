@@ -2,23 +2,23 @@ import { useRef, useState, type ClipboardEvent, type MouseEvent as ReactMouseEve
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useBlocker, useNavigate } from "@tanstack/react-router"
 import {
-  IconArrowBarToDown,
-  IconArrowBarToUp,
-  IconArrowDown,
-  IconArrowLeft,
-  IconArrowRight,
-  IconArrowUp,
-  IconChevronLeft,
-  IconChevronRight,
-  IconCopy,
-  IconDots,
-  IconFileImport,
-  IconFileTypeCsv,
-  IconPencil,
-  IconSettings,
-  IconPlus,
-  IconTrash,
-} from "@tabler/icons-react"
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowLineDownIcon,
+  ArrowLineUpIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CopyIcon,
+  DotsThreeIcon,
+  FileArrowDownIcon,
+  FileCsvIcon,
+  GearIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { BulkActionBar, BulkActionButton } from "@/components/bulk-actions"
@@ -424,13 +424,13 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
 
   const addRowButton = canEdit && (
     <Button type="button" variant="outline" size="sm" onClick={addRow}>
-      <IconPlus data-icon="inline-start" />
+      <PlusIcon data-icon="inline-start" />
       Add row
     </Button>
   )
   const addColumnButton = canEdit && canEditColumns && (
     <Button type="button" variant="outline" size="sm" onClick={() => setColumnDialog({ index: null })}>
-      <IconPlus data-icon="inline-start" />
+      <PlusIcon data-icon="inline-start" />
       Add column
     </Button>
   )
@@ -461,13 +461,13 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
             {page.hidden && <Badge variant="secondary">Hidden</Badge>}
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon-sm" aria-label={`Settings of ${heading}`} />}>
-                <IconSettings />
+                <GearIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-auto min-w-52">
                 {canEdit && (
                   <>
                     <DropdownMenuItem onClick={() => setSettings(true)}>
-                      <IconPencil />
+                      <PencilSimpleIcon />
                       {canEditColumns ? "Edit title and name" : "Edit title"}
                     </DropdownMenuItem>
                     {hasStatusItems(page) && (
@@ -478,20 +478,20 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
                     )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setImporting(true)}>
-                      <IconFileImport />
+                      <FileArrowDownIcon />
                       Import CSV…
                     </DropdownMenuItem>
                   </>
                 )}
                 <DropdownMenuItem disabled={!data.columns.length} onClick={exportCsv}>
-                  <IconFileTypeCsv />
+                  <FileCsvIcon />
                   Export CSV
                 </DropdownMenuItem>
                 {page.access.delete && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
-                      <IconTrash />
+                      <TrashIcon />
                       Delete table
                     </DropdownMenuItem>
                   </>
@@ -566,26 +566,26 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
                                 <DropdownMenuTrigger
                                   render={<Button variant="ghost" size="icon-xs" className="ml-auto" aria-label={`Actions for column ${text}`} />}
                                 >
-                                  <IconDots />
+                                  <DotsThreeIcon />
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-auto min-w-48">
                                   <DropdownMenuItem onClick={() => setColumnDialog({ index })}>
-                                    <IconPencil />
+                                    <PencilSimpleIcon />
                                     {canEditColumns ? "Edit column" : "Edit label"}
                                   </DropdownMenuItem>
                                   {canEditColumns && (
                                     <>
                                       <DropdownMenuItem disabled={index === 0} onClick={() => moveColumn(index, index - 1)}>
-                                        <IconArrowLeft />
+                                        <ArrowLeftIcon />
                                         Move left
                                       </DropdownMenuItem>
                                       <DropdownMenuItem disabled={index === data.columns.length - 1} onClick={() => moveColumn(index, index + 1)}>
-                                        <IconArrowRight />
+                                        <ArrowRightIcon />
                                         Move right
                                       </DropdownMenuItem>
                                       <DropdownMenuSeparator />
                                       <DropdownMenuItem variant="destructive" onClick={() => removeColumn(index)}>
-                                        <IconTrash />
+                                        <TrashIcon />
                                         Remove column
                                       </DropdownMenuItem>
                                     </>
@@ -654,7 +654,7 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
                   <PaginationContent>
                     <PaginationItem>
                       <Button type="button" variant="ghost" size="sm" disabled={current === 0} onClick={() => goToPage(current - 1)}>
-                        <IconChevronLeft data-icon="inline-start" />
+                        <CaretLeftIcon data-icon="inline-start" />
                         Previous
                       </Button>
                     </PaginationItem>
@@ -682,7 +682,7 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
                     <PaginationItem>
                       <Button type="button" variant="ghost" size="sm" disabled={current >= pageCount - 1} onClick={() => goToPage(current + 1)}>
                         Next
-                        <IconChevronRight data-icon="inline-end" />
+                        <CaretRightIcon data-icon="inline-end" />
                       </Button>
                     </PaginationItem>
                   </PaginationContent>
@@ -721,12 +721,12 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
         )}
       </Card>
       <BulkActionBar count={selectedRows.length} noun="row" onClear={clearSelection}>
-        <BulkActionButton label="Duplicate" icon={IconCopy} onClick={bulk.duplicate} />
-        <BulkActionButton label="Move up" icon={IconArrowUp} onClick={() => bulk.step(-1)} />
-        <BulkActionButton label="Move down" icon={IconArrowDown} onClick={() => bulk.step(1)} />
-        <BulkActionButton label="Move to top" icon={IconArrowBarToUp} onClick={bulk.toTop} />
-        <BulkActionButton label="Move to bottom" icon={IconArrowBarToDown} onClick={bulk.toBottom} />
-        <BulkActionButton label="Delete" icon={IconTrash} destructive onClick={bulk.remove} />
+        <BulkActionButton label="Duplicate" icon={CopyIcon} onClick={bulk.duplicate} />
+        <BulkActionButton label="Move up" icon={ArrowUpIcon} onClick={() => bulk.step(-1)} />
+        <BulkActionButton label="Move down" icon={ArrowDownIcon} onClick={() => bulk.step(1)} />
+        <BulkActionButton label="Move to top" icon={ArrowLineUpIcon} onClick={bulk.toTop} />
+        <BulkActionButton label="Move to bottom" icon={ArrowLineDownIcon} onClick={bulk.toBottom} />
+        <BulkActionButton label="Delete" icon={TrashIcon} destructive onClick={bulk.remove} />
       </BulkActionBar>
       {settings && (
         <TableSettingsDialog

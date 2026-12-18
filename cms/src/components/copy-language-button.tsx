@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { IconCopy } from "@tabler/icons-react"
+import { CopyIcon } from "@phosphor-icons/react"
 
 import { HeaderActions } from "@/components/header-actions"
 import { Button } from "@/components/ui/button"
@@ -56,7 +56,7 @@ export function CopyLanguageButton({ onCopy }: { onCopy: (languages: Languages) 
         aria-label={`Copy empty ${to} fields from ${from}`}
         title={`Fill the empty ${to} fields with the ${from} text. Nothing is saved until you save.`}
       >
-        {pending ? <Spinner data-icon="inline-start" /> : <IconCopy data-icon="inline-start" />}
+        {pending ? <Spinner data-icon="inline-start" /> : <CopyIcon data-icon="inline-start" />}
         <span className="hidden sm:inline">Copy from {from}</span>
       </Button>
     </HeaderActions>

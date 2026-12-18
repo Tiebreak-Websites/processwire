@@ -3,7 +3,7 @@
 import * as React from "react"
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 import { cn } from "cn"
-import { IconAlertTriangle, IconHelp } from "@tabler/icons-react"
+import { QuestionIcon, WarningIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 
@@ -88,8 +88,8 @@ function AlertDialogHeader({ className, icon = true, children, ...props }: React
           aria-hidden="true"
           className="animate-in zoom-in-75 fade-in-0 mb-3 flex size-12 items-center justify-center rounded-full bg-(--dialog-tone)/12 text-(--dialog-tone) ring-8 ring-(--dialog-tone)/5 duration-200 ease-out in-has-data-[slot=alert-dialog-media]:hidden [&_svg]:size-6"
         >
-          <IconAlertTriangle className={whenDanger} />
-          <IconHelp className={whenOther} />
+          <WarningIcon className={whenDanger} />
+          <QuestionIcon className={whenOther} />
         </span>
       )}
       {children}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
-import { IconGripVertical } from "@tabler/icons-react"
+import { DotsSixVerticalIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 
@@ -320,7 +320,7 @@ export function SortableTree<T extends TreeItem>({
               onPointerDown={(event) => start(event, item)}
               className="text-muted-foreground hover:bg-muted focus-visible:ring-ring/50 flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded select-none focus-visible:ring-3 focus-visible:outline-none"
             >
-              <IconGripVertical className="size-4" aria-hidden="true" />
+              <DotsSixVerticalIcon className="size-4" aria-hidden="true" />
             </button>
           ) : null
           return (

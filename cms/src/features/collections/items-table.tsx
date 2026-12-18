@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { functionalUpdate, useTable, type SortingState, type Updater } from "@tanstack/react-table"
-import { IconChevronLeft, IconChevronRight, IconSearch } from "@tabler/icons-react"
+import { CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react"
 
 import { DataTable, dataTableFeatures, selectColumn, sortToState, stateToSort, useRowSelection } from "@/components/data-table"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
@@ -180,7 +180,7 @@ function ListPagination({ page, pageCount, onPage }: { page: number; pageCount: 
       <PaginationContent>
         <PaginationItem>
           <Button type="button" variant="ghost" size="sm" disabled={current === 0} onClick={() => onPage(page - 1)}>
-            <IconChevronLeft data-icon="inline-start" />
+            <CaretLeftIcon data-icon="inline-start" />
             Previous
           </Button>
         </PaginationItem>
@@ -208,7 +208,7 @@ function ListPagination({ page, pageCount, onPage }: { page: number; pageCount: 
         <PaginationItem>
           <Button type="button" variant="ghost" size="sm" disabled={current >= pageCount - 1} onClick={() => onPage(page + 1)}>
             Next
-            <IconChevronRight data-icon="inline-end" />
+            <CaretRightIcon data-icon="inline-end" />
           </Button>
         </PaginationItem>
       </PaginationContent>
@@ -232,7 +232,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (value: strin
   return (
     <InputGroup className="max-w-sm">
       <InputGroupAddon>
-        <IconSearch />
+        <MagnifyingGlassIcon />
       </InputGroupAddon>
       <InputGroupInput type="search" placeholder="Search by title" aria-label="Search" value={text} onChange={(e) => setText(e.target.value)} />
     </InputGroup>

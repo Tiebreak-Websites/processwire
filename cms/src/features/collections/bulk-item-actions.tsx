@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { IconBan, IconCircleCheck, IconEye, IconEyeOff, IconTrash } from "@tabler/icons-react"
+import { CheckCircleIcon, EyeIcon, EyeSlashIcon, ProhibitIcon, TrashIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { BulkActionBar } from "@/components/bulk-actions"
@@ -107,11 +107,11 @@ export function BulkItemActions({ items, noun, onClear }: { items: PageListItem[
   return (
     <>
       <BulkActionBar count={items.length} noun={noun} onClear={onClear}>
-        {button("publish", "Publish", <IconCircleCheck data-icon="inline-start" />)}
-        {button("unpublish", "Unpublish", <IconBan data-icon="inline-start" />)}
-        {button("hide", "Hide", <IconEyeOff data-icon="inline-start" />)}
-        {button("unhide", "Unhide", <IconEye data-icon="inline-start" />)}
-        {button("delete", "Delete", <IconTrash data-icon="inline-start" />)}
+        {button("publish", "Publish", <CheckCircleIcon data-icon="inline-start" />)}
+        {button("unpublish", "Unpublish", <ProhibitIcon data-icon="inline-start" />)}
+        {button("hide", "Hide", <EyeSlashIcon data-icon="inline-start" />)}
+        {button("unhide", "Unhide", <EyeIcon data-icon="inline-start" />)}
+        {button("delete", "Delete", <TrashIcon data-icon="inline-start" />)}
       </BulkActionBar>
       <AlertDialog open={confirmDelete} onOpenChange={(open) => !open && !run.isPending && setConfirmDelete(false)}>
         <AlertDialogContent>

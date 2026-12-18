@@ -1,5 +1,5 @@
 import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router"
-import { IconPlus } from "@tabler/icons-react"
+import { PlusIcon } from "@phosphor-icons/react"
 import { useCallback } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -35,7 +35,7 @@ function BlueprintItems() {
       ItemLink={ItemLink}
       newButton={(noun) => (
         <Button nativeButton={false} render={<Link to="/$site/modules/blueprint/items/new" params={{ site: website.name }} />}>
-          <IconPlus data-icon="inline-start" />
+          <PlusIcon data-icon="inline-start" />
           New {noun}
         </Button>
       )}

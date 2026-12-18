@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { useTable } from "@tanstack/react-table"
 import {
-  IconAlertTriangle,
-  IconBan,
-  IconCircleCheck,
-  IconChevronLeft,
-  IconChevronRight,
-  IconDots,
-  IconEye,
-  IconEyeOff,
-  IconInfoCircle,
-  IconPencil,
-  IconPlus,
-  IconSearch,
-  IconTrash,
-} from "@tabler/icons-react"
+  CaretLeftIcon,
+  CaretRightIcon,
+  CheckCircleIcon,
+  DotsThreeIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  InfoIcon,
+  MagnifyingGlassIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  ProhibitIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { BulkActionBar } from "@/components/bulk-actions"
 import { grid } from "@/components/grid"
@@ -352,21 +352,21 @@ function ButtonSection() {
         <Button size="sm">Small</Button>
         <Button size="lg">Large</Button>
         <Button size="icon" aria-label="Add">
-          <IconPlus />
+          <PlusIcon />
         </Button>
         <Button size="icon-sm" variant="outline" aria-label="Add">
-          <IconPlus />
+          <PlusIcon />
         </Button>
         <Button disabled>Disabled</Button>
       </Example>
       <Example label="With an icon">
         <Button>
-          <IconPlus data-icon="inline-start" />
+          <PlusIcon data-icon="inline-start" />
           Add
         </Button>
         <Button variant="outline">
           Save
-          <IconPlus data-icon="inline-end" />
+          <PlusIcon data-icon="inline-end" />
         </Button>
       </Example>
     </Specimen>
@@ -392,12 +392,12 @@ function AlertSection() {
   return (
     <Specimen id="alert" title="Alert" file="components/ui/alert.tsx">
       <Alert>
-        <IconInfoCircle />
+        <InfoIcon />
         <AlertTitle>Saved</AlertTitle>
         <AlertDescription>The page is published and visible on the website.</AlertDescription>
       </Alert>
       <Alert variant="destructive">
-        <IconAlertTriangle />
+        <WarningIcon />
         <AlertTitle>Couldn't save</AlertTitle>
         <AlertDescription>The title is required.</AlertDescription>
       </Alert>
@@ -636,11 +636,11 @@ function PickersSection() {
     <Specimen id="pickers" title="Pickers" file="components/picker-dialog.tsx, components/tabbed-picker-dialog.tsx">
       <Example label="Command palette (Add block), tabbed picker (Add field)">
         <Button variant="outline" onClick={() => setPalette(true)}>
-          <IconPlus data-icon="inline-start" />
+          <PlusIcon data-icon="inline-start" />
           Add block
         </Button>
         <Button variant="outline" onClick={() => setTabbed(true)}>
-          <IconPlus data-icon="inline-start" />
+          <PlusIcon data-icon="inline-start" />
           Add field
         </Button>
       </Example>
@@ -736,7 +736,7 @@ function TableSection() {
                         <Icon className="text-muted-foreground size-3.5 shrink-0" aria-label={columnTypeInfo[column.type].label} />
                         <span className="truncate">{column.label.default}</span>
                         <Button variant="ghost" size="icon-xs" className="ml-auto" aria-label={`Actions for column ${column.label.default}`}>
-                          <IconDots />
+                          <DotsThreeIcon />
                         </Button>
                       </div>
                     </th>
@@ -788,7 +788,7 @@ function TableSection() {
         </div>
         <CardFooter className="flex-wrap gap-2 py-3">
           <Button type="button" variant="outline" onClick={() => setRows((prev) => [...prev, { key: `n${prev.length}-${Date.now()}`, values: {} }])}>
-            <IconPlus data-icon="inline-start" />
+            <PlusIcon data-icon="inline-start" />
             Add row
           </Button>
           <div className="ml-auto flex gap-2">
@@ -852,11 +852,11 @@ function RecordsSection() {
           <div className="flex justify-end">
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${row.original.title}`} />}>
-                <IconDots />
+                <DotsThreeIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => toast.add({ title: `Edit ${row.original.title}` })}>
-                  <IconPencil />
+                  <PencilSimpleIcon />
                   Edit
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -864,18 +864,18 @@ function RecordsSection() {
                     setRows((list) => list.map((item) => (item.id === row.original.id ? { ...item, published: !item.published } : item)))
                   }
                 >
-                  {row.original.published ? <IconBan /> : <IconCircleCheck />}
+                  {row.original.published ? <ProhibitIcon /> : <CheckCircleIcon />}
                   {row.original.published ? "Unpublish" : "Publish"}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setRows((list) => list.map((item) => (item.id === row.original.id ? { ...item, hidden: !item.hidden } : item)))}
                 >
-                  {row.original.hidden ? <IconEye /> : <IconEyeOff />}
+                  {row.original.hidden ? <EyeIcon /> : <EyeSlashIcon />}
                   {row.original.hidden ? "Unhide" : "Hide"}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onClick={() => setRows((list) => list.filter((item) => item.id !== row.original.id))}>
-                  <IconTrash />
+                  <TrashIcon />
                   Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -925,7 +925,7 @@ function RecordsSection() {
             <PaginationContent>
               <PaginationItem>
                 <Button type="button" variant="ghost" size="sm" disabled={current === 0} onClick={() => setPage(current - 1)}>
-                  <IconChevronLeft data-icon="inline-start" />
+                  <CaretLeftIcon data-icon="inline-start" />
                   Previous
                 </Button>
               </PaginationItem>
@@ -947,7 +947,7 @@ function RecordsSection() {
               <PaginationItem>
                 <Button type="button" variant="ghost" size="sm" disabled={current >= pageCount - 1} onClick={() => setPage(current + 1)}>
                   Next
-                  <IconChevronRight data-icon="inline-end" />
+                  <CaretRightIcon data-icon="inline-end" />
                 </Button>
               </PaginationItem>
             </PaginationContent>
@@ -959,19 +959,19 @@ function RecordsSection() {
       </Card>
       <BulkActionBar count={selected.length} noun="item" onClear={() => table.resetRowSelection()}>
         <Button type="button" variant="ghost" size="sm" onClick={() => updateSelected((row) => ({ ...row, published: true }))}>
-          <IconCircleCheck data-icon="inline-start" />
+          <CheckCircleIcon data-icon="inline-start" />
           Publish
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => updateSelected((row) => ({ ...row, published: false }))}>
-          <IconBan data-icon="inline-start" />
+          <ProhibitIcon data-icon="inline-start" />
           Unpublish
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => updateSelected((row) => ({ ...row, hidden: true }))}>
-          <IconEyeOff data-icon="inline-start" />
+          <EyeSlashIcon data-icon="inline-start" />
           Hide
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => updateSelected((row) => ({ ...row, hidden: false }))}>
-          <IconEye data-icon="inline-start" />
+          <EyeIcon data-icon="inline-start" />
           Unhide
         </Button>
         <Button
@@ -985,7 +985,7 @@ function RecordsSection() {
             table.resetRowSelection()
           }}
         >
-          <IconTrash data-icon="inline-start" />
+          <TrashIcon data-icon="inline-start" />
           Delete
         </Button>
       </BulkActionBar>
@@ -999,7 +999,7 @@ function EmptySection() {
       <Empty className="bg-background border border-solid">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <IconSearch />
+            <MagnifyingGlassIcon />
           </EmptyMedia>
           <EmptyTitle>No pages yet</EmptyTitle>
           <EmptyDescription>Add a page and it shows up here.</EmptyDescription>

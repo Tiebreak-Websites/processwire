@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { IconDots, IconExternalLink, IconMenu2, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
+import { ArrowSquareOutIcon, DotsThreeIcon, ListIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
 
 import { ActiveLanguages } from "@/components/active-languages"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
@@ -58,7 +58,7 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
             {canAdd && (
               <EmptyContent>
                 <Button onClick={addTop}>
-                  <IconPlus data-icon="inline-start" />
+                  <PlusIcon data-icon="inline-start" />
                   Add menu item
                 </Button>
               </EmptyContent>
@@ -71,7 +71,7 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
           return (
             <div className="hover:bg-muted/50 flex min-h-11 items-center gap-2 px-2 py-1.5">
               {handle}
-              <IconMenu2 className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+              <ListIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
               <button
                 type="button"
                 className={cn("min-w-0 truncate text-left font-medium underline-offset-4 hover:underline", statusClass(item))}
@@ -82,7 +82,7 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
               {target ? (
                 <span className="text-muted-foreground hidden min-w-0 items-center gap-1 truncate text-xs sm:flex">
                   → {target}
-                  {item.fields?.new_tab === true && <IconExternalLink className="size-3" aria-label="Opens in a new tab" />}
+                  {item.fields?.new_tab === true && <ArrowSquareOutIcon className="size-3" aria-label="Opens in a new tab" />}
                 </span>
               ) : (
                 <span className="text-destructive text-xs">No link</span>
@@ -94,16 +94,16 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
                 {external && <Badge variant="secondary">External</Badge>}
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${item.title}`} />}>
-                    <IconDots />
+                    <DotsThreeIcon />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-auto min-w-52">
                     <DropdownMenuItem onClick={() => setDialog({ edit: item.id })}>
-                      <IconPencil />
+                      <PencilSimpleIcon />
                       Edit
                     </DropdownMenuItem>
                     {item.access.addChildren && (
                       <DropdownMenuItem onClick={() => setDialog({ parent: item.id, parentTitle: item.title })}>
-                        <IconPlus />
+                        <PlusIcon />
                         Add submenu item
                       </DropdownMenuItem>
                     )}
@@ -114,7 +114,7 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
                       <>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive" onClick={() => setDeleting(item)}>
-                          <IconTrash />
+                          <TrashIcon />
                           Delete
                         </DropdownMenuItem>
                       </>
@@ -128,7 +128,7 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
       />
       {canAdd && !!data?.length && (
         <Button variant="outline" className="self-start" onClick={addTop}>
-          <IconPlus data-icon="inline-start" />
+          <PlusIcon data-icon="inline-start" />
           Add menu item
         </Button>
       )}

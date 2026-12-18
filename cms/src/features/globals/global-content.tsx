@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useBlocker } from "@tanstack/react-router"
-import { IconForms } from "@tabler/icons-react"
+import { TextboxIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { BlockFields } from "@/components/blocks/block-fields"
@@ -87,7 +87,7 @@ export function GlobalContent({
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <IconForms />
+            <TextboxIcon />
           </EmptyMedia>
           <EmptyTitle>This global has no fields yet</EmptyTitle>
           <EmptyDescription>{onBuildFields ? "Add the fields editors fill in." : "A developer adds them."}</EmptyDescription>

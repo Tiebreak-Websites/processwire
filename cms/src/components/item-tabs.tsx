@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { IconAlertCircle, IconArrowDown, IconArrowUp, IconPlus, IconTrash } from "@tabler/icons-react"
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -50,7 +50,7 @@ export function ItemTabs({
 }) {
   const addButton = onAdd && (
     <Button type="button" variant="outline" size="sm" className="text-muted-foreground w-full border-dashed" onClick={onAdd}>
-      <IconPlus data-icon="inline-start" />
+      <PlusIcon data-icon="inline-start" />
       Add New
     </Button>
   )
@@ -61,7 +61,7 @@ export function ItemTabs({
         <p className="text-muted-foreground text-sm">No items yet.</p>
         {onAdd && (
           <Button type="button" variant="outline" size="sm" onClick={onAdd}>
-            <IconPlus data-icon="inline-start" />
+            <PlusIcon data-icon="inline-start" />
             Add New
           </Button>
         )}
@@ -92,7 +92,7 @@ export function ItemTabs({
             <TabsTrigger key={item.key} value={item.key} className="h-auto min-w-0 flex-none justify-start px-3 py-2 text-left">
               <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
               {item.badge && <span className="text-muted-foreground text-xs font-normal">{item.badge}</span>}
-              {item.invalid && <IconAlertCircle className="text-destructive" aria-label="Has errors" />}
+              {item.invalid && <WarningCircleIcon className="text-destructive" aria-label="Has errors" />}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -106,7 +106,7 @@ export function ItemTabs({
           {onMove && (
             <>
               <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" disabled={current === 0} onClick={() => onMove(current, -1)}>
-                <IconArrowUp />
+                <ArrowUpIcon />
               </Button>
               <Button
                 type="button"
@@ -116,7 +116,7 @@ export function ItemTabs({
                 disabled={current === items.length - 1}
                 onClick={() => onMove(current, 1)}
               >
-                <IconArrowDown />
+                <ArrowDownIcon />
               </Button>
             </>
           )}
@@ -129,7 +129,7 @@ export function ItemTabs({
               disabled={!canRemove(current)}
               onClick={() => onRemove(current)}
             >
-              <IconTrash />
+              <TrashIcon />
             </Button>
           )}
         </div>

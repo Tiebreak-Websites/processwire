@@ -1,18 +1,17 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, useMatchRoute } from "@tanstack/react-router"
 import {
-  IconChevronRight,
-  IconCube,
-  IconDatabase,
-  IconDatabaseCog,
-  IconFileText,
-  IconFiles,
-  IconHistory,
-  IconLayoutDashboard,
-  IconMenu2,
-  IconTable,
-  IconWorld,
-} from "@tabler/icons-react"
+  CaretRightIcon,
+  ClockCounterClockwiseIcon,
+  CubeIcon,
+  DatabaseIcon,
+  FileTextIcon,
+  FilesIcon,
+  GlobeIcon,
+  SquaresFourIcon,
+  TableIcon,
+  TreeViewIcon,
+} from "@phosphor-icons/react"
 import { useState, type ReactNode } from "react"
 
 import { NavUser } from "@/components/nav-user"
@@ -82,7 +81,7 @@ export function AppSidebar() {
                   {item(
                     "dashboard",
                     "Dashboard",
-                    <IconLayoutDashboard />,
+                    <SquaresFourIcon />,
                     <Link to="/$site" params={{ site: website.name }} />,
                     !!matchRoute({ to: "/$site", params: { site: website.name } }),
                   )}
@@ -97,7 +96,7 @@ export function AppSidebar() {
                     item(
                       "pages",
                       "Pages",
-                      <IconFileText />,
+                      <FileTextIcon />,
                       <Link to="/$site/pages" params={{ site: website.name }} />,
                       !!matchRoute({
                         to: "/$site/pages",
@@ -109,7 +108,7 @@ export function AppSidebar() {
                     item(
                       "menus",
                       "Menus",
-                      <IconMenu2 />,
+                      <TreeViewIcon />,
                       <Link to="/$site/menus" params={{ site: website.name }} />,
                       !!matchRoute({
                         to: "/$site/menus",
@@ -122,7 +121,7 @@ export function AppSidebar() {
                     item(
                       "globals",
                       "Globals",
-                      <IconWorld />,
+                      <GlobeIcon />,
                       <Link to="/$site/globals" params={{ site: website.name }} />,
                       !!matchRoute({
                         to: "/$site/globals",
@@ -134,7 +133,7 @@ export function AppSidebar() {
                     item(
                       "documents",
                       "Documents",
-                      <IconFiles />,
+                      <FilesIcon />,
                       <Link to="/$site/documents" params={{ site: website.name }} />,
                       !!matchRoute({
                         to: "/$site/documents",
@@ -146,7 +145,7 @@ export function AppSidebar() {
                     item(
                       "data-tables",
                       "Data tables",
-                      <IconTable />,
+                      <TableIcon />,
                       <Link to="/$site/data-tables" params={{ site: website.name }} />,
                       !!matchRoute({
                         to: "/$site/data-tables",
@@ -158,7 +157,7 @@ export function AppSidebar() {
                     item(
                       `c-${collection.id}`,
                       collection.title,
-                      <IconDatabase />,
+                      <DatabaseIcon />,
                       <Link
                         to="/$site/collections/$collection"
                         params={{
@@ -205,7 +204,7 @@ export function AppSidebar() {
                       item(
                         "blocks",
                         "Blocks",
-                        <IconCube />,
+                        <CubeIcon />,
                         <Link to="/$site/blocks" params={{ site: website.name }} />,
                         !!matchRoute({
                           to: "/$site/blocks",
@@ -218,7 +217,7 @@ export function AppSidebar() {
                       item(
                         "collection-builder",
                         "Collections",
-                        <IconDatabaseCog />,
+                        <DatabaseIcon />,
                         <Link to="/$site/collection-builder" params={{ site: website.name }} />,
                         !!matchRoute({
                           to: "/$site/collection-builder",
@@ -230,7 +229,7 @@ export function AppSidebar() {
                       item(
                         "snapshots",
                         "Snapshots",
-                        <IconHistory />,
+                        <ClockCounterClockwiseIcon />,
                         <Link to="/$site/snapshots" params={{ site: website.name }} />,
                         !!matchRoute({
                           to: "/$site/snapshots",
@@ -292,7 +291,7 @@ function ModuleItem({
         <span>{title}</span>
       </SidebarMenuButton>
       <CollapsibleTrigger render={<SidebarMenuAction aria-label={open ? `Hide ${title} screens` : `Show ${title} screens`} />}>
-        <IconChevronRight className="transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+        <CaretRightIcon className="transition-transform duration-200 group-data-open/collapsible:rotate-90" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <SidebarMenuSub>

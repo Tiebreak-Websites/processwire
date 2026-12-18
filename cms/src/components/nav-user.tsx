@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { Fragment } from "react"
-import { IconArrowUpRight, IconMoon, IconSelector, IconSun } from "@tabler/icons-react"
+import { ArrowUpRightIcon, CaretUpDownIcon, MoonIcon, SunIcon } from "@phosphor-icons/react"
 
 import { useTheme } from "@/components/theme-provider"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -105,7 +105,7 @@ export function NavUser() {
           <DropdownMenuItem key={index} render={<a href={docsUrl ?? undefined} target="_blank" rel="noopener" />}>
             <ItemIcon />
             {item.label}
-            <IconArrowUpRight className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
+            <ArrowUpRightIcon className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
           </DropdownMenuItem>
         )
       }
@@ -115,7 +115,7 @@ export function NavUser() {
           <DropdownMenuItem key={index} render={<a href={adminUrl ?? undefined} target="_blank" rel="noopener" />}>
             <ItemIcon />
             {item.label}
-            <IconArrowUpRight className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
+            <ArrowUpRightIcon className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
           </DropdownMenuItem>
         )
       }
@@ -135,14 +135,14 @@ export function NavUser() {
           <DropdownMenuItem key={index} render={<a href={apiUrl(item.path)} target="_blank" rel="noopener" />}>
             <ItemIcon />
             {item.label}
-            <IconArrowUpRight className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
+            <ArrowUpRightIcon className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
           </DropdownMenuItem>
         )
       }
       case "theme":
         return (
           <DropdownMenuItem key={index} onClick={() => setTheme(isDark ? "light" : "dark")}>
-            {isDark ? <IconSun /> : <IconMoon />}
+            {isDark ? <SunIcon /> : <MoonIcon />}
             {isDark ? "Light mode" : "Dark mode"}
           </DropdownMenuItem>
         )
@@ -170,7 +170,7 @@ export function NavUser() {
               <span className="truncate font-medium">{name}</span>
               <span className="text-sidebar-foreground/70 truncate text-xs">{email}</span>
             </div>
-            <IconSelector className="ml-auto" />
+            <CaretUpDownIcon className="ml-auto" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-(--anchor-width) min-w-56" side="top" align="start" sideOffset={8}>
             <DropdownMenuGroup>

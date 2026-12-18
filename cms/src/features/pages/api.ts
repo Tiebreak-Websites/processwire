@@ -1,7 +1,7 @@
 import { queryOptions, useQueries } from "@tanstack/react-query"
 import { z } from "zod"
 
-import type { Icon } from "@tabler/icons-react"
+import type { Icon } from "@phosphor-icons/react"
 
 import { pageNameSchema, pw, templateSchemaQueryOptions } from "@/lib/pw"
 import { templateIcon } from "@/lib/template-icons"

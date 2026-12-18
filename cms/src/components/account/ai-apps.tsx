@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { IconPlug } from "@tabler/icons-react"
+import { PlugIcon } from "@phosphor-icons/react"
 import { useState, type ReactNode } from "react"
 
 import {
@@ -239,7 +239,7 @@ function ConnectedApps() {
           <ul className="divide-y rounded-lg border">
             {items.map((c) => (
               <li key={c.id} className="flex items-center gap-3 p-3">
-                <IconPlug className="text-muted-foreground size-5 shrink-0" />
+                <PlugIcon className="text-muted-foreground size-5 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{c.app}</div>
                   <div className="text-muted-foreground text-xs">

@@ -54,7 +54,7 @@ descriptions, required, column widths), so both editors stay in sync:
   it lives in.
 - Use the stock shadcn components (`src/components/ui/`) with their **default variants**.
   Customize only when a rule below or a request asks for it.
-- Icons: Tabler (`@tabler/icons-react`), drawn with a 1.5px line (`src/index.css`); pass `stroke` only for a deliberate weight.
+- Icons: Phosphor (`@phosphor-icons/react`, `…Icon` names such as `PlusIcon`), regular weight; pass `weight` (`bold`, `fill`) only for a deliberate one.
 - The top bar breadcrumb keeps each name to about 16 characters, then an ellipsis. The full
   name stays in the link (and on hover).
 - Text inputs, textareas, selects and the rich text field are `bg-card` (white in light

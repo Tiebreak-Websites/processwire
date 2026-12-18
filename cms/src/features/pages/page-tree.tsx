@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { IconChevronLeft, IconChevronRight, IconDots, IconHome, IconPencilBolt, IconTrash } from "@tabler/icons-react"
+import { CaretLeftIcon, CaretRightIcon, DotsThreeIcon, HouseIcon, LightningIcon, TrashIcon } from "@phosphor-icons/react"
 
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { InactiveLanguage } from "@/components/editing-language"
@@ -122,7 +122,7 @@ export function PageTree({
     return (
       <div className="hover:bg-muted/50 flex min-h-11 items-center gap-2 px-3 py-1.5">
         {url === "/" ? (
-          <IconHome className="text-muted-foreground size-4 shrink-0" />
+          <HouseIcon className="text-muted-foreground size-4 shrink-0" />
         ) : (
           <TemplateIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
         )}
@@ -143,12 +143,12 @@ export function PageTree({
           {(page.access.edit || hasStatus || canDelete) && (
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${page.title}`} />}>
-                <IconDots />
+                <DotsThreeIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-auto min-w-44">
                 {page.access.edit && (
                   <DropdownMenuItem onClick={() => setEditing(page)}>
-                    <IconPencilBolt />
+                    <LightningIcon />
                     Quick edit
                   </DropdownMenuItem>
                 )}
@@ -157,7 +157,7 @@ export function PageTree({
                   <>
                     {(page.access.edit || hasStatus) && <DropdownMenuSeparator />}
                     <DropdownMenuItem variant="destructive" onClick={() => setDeleting(page)}>
-                      <IconTrash />
+                      <TrashIcon />
                       Delete
                     </DropdownMenuItem>
                   </>
@@ -257,7 +257,7 @@ function PagesPagination({
         <PaginationContent>
           <PaginationItem>
             <Button type="button" variant="ghost" size="sm" disabled={current === 0} onClick={() => onPage(page - 1)}>
-              <IconChevronLeft data-icon="inline-start" />
+              <CaretLeftIcon data-icon="inline-start" />
               Previous
             </Button>
           </PaginationItem>
@@ -285,7 +285,7 @@ function PagesPagination({
           <PaginationItem>
             <Button type="button" variant="ghost" size="sm" disabled={current >= pageCount - 1} onClick={() => onPage(page + 1)}>
               Next
-              <IconChevronRight data-icon="inline-end" />
+              <CaretRightIcon data-icon="inline-end" />
             </Button>
           </PaginationItem>
         </PaginationContent>

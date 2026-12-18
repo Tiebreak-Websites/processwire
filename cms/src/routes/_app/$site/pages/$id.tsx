@@ -9,7 +9,7 @@ import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageEditor } from "@/components/page-editor"
 import { PageHeader } from "@/components/page-header"
 import { Card, CardContent } from "@/components/ui/card"
-import { IconHome } from "@tabler/icons-react"
+import { HouseIcon } from "@phosphor-icons/react"
 import { EditLayout, PageSidebar } from "@/components/page-sidebar"
 import { isHomePage, pagesRootQueryOptions, useTemplateLabels, websiteUrl } from "@/features/pages/api"
 import { builderCustomPageQueryOptions, CUSTOM_PAGE } from "@/features/pages/custom-page"
@@ -54,7 +54,7 @@ function EditPage() {
         page={page}
         description={
           <span className="flex items-center gap-1.5">
-            {isHomePage(page, root) && <IconHome className="size-4" aria-label="Home page" />}
+            {isHomePage(page, root) && <HouseIcon className="size-4" aria-label="Home page" />}
             <span className="font-mono text-xs">{url}</span>
           </span>
         }

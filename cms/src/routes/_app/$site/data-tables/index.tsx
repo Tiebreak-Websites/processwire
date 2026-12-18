@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { IconDots, IconPencil, IconTable, IconTrash } from "@tabler/icons-react"
+import { DotsThreeIcon, PencilSimpleIcon, TableIcon, TrashIcon } from "@phosphor-icons/react"
 
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageHeader } from "@/components/page-header"
@@ -53,7 +53,7 @@ function DataTablesPage() {
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <IconTable />
+              <TableIcon />
             </EmptyMedia>
             <EmptyTitle>This website has no data tables yet</EmptyTitle>
             <EmptyDescription>
@@ -104,11 +104,11 @@ function DataTablesPage() {
                       <TableCell className="pr-4">
                         <DropdownMenu>
                           <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${item.title}`} />}>
-                            <IconDots />
+                            <DotsThreeIcon />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-auto min-w-52">
                             <DropdownMenuItem render={<Link to="/$site/data-tables/$table" params={{ site: website.name, table: item.name }} />}>
-                              <IconPencil />
+                              <PencilSimpleIcon />
                               Edit
                             </DropdownMenuItem>
                             <PageStatusMenuItems page={item} />
@@ -116,7 +116,7 @@ function DataTablesPage() {
                               <>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem variant="destructive" onClick={() => setDeleting(item)}>
-                                  <IconTrash />
+                                  <TrashIcon />
                                   Delete
                                 </DropdownMenuItem>
                               </>

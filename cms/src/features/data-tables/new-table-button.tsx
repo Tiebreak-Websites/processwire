@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { IconPlus } from "@tabler/icons-react"
+import { PlusIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { EditingLanguage } from "@/components/editing-language"
@@ -51,7 +51,7 @@ export function NewTableButton({ site, parent, kind = dataTable }: { site: strin
   return (
     <>
       <Button onClick={() => setOpen(true)}>
-        <IconPlus data-icon="inline-start" />
+        <PlusIcon data-icon="inline-start" />
         New table
       </Button>
       {open && <NewTableDialog site={site} parent={parent} kind={kind} onClose={() => setOpen(false)} />}

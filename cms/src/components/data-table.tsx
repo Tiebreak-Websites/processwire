@@ -9,7 +9,7 @@ import {
   type RowSelectionState,
   type SortingState,
 } from "@tanstack/react-table"
-import { IconArrowDown, IconArrowUp, IconArrowsSort, IconGripVertical } from "@tabler/icons-react"
+import { ArrowDownIcon, ArrowUpIcon, ArrowsDownUpIcon, DotsSixVerticalIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -215,7 +215,7 @@ export function DataTable<TData extends RowData>({
               )}
               {group.headers.map((header) => {
                 const sorted = header.column.getIsSorted()
-                const SortIcon = sorted === "asc" ? IconArrowUp : sorted === "desc" ? IconArrowDown : IconArrowsSort
+                const SortIcon = sorted === "asc" ? ArrowUpIcon : sorted === "desc" ? ArrowDownIcon : ArrowsDownUpIcon
                 return (
                   <TableHead
                     key={header.id}
@@ -283,7 +283,7 @@ export function DataTable<TData extends RowData>({
                         onPointerCancel={(event) => drag.finish(event, true)}
                         onKeyDown={(event) => drag.onKeyDown(event, index)}
                       >
-                        <IconGripVertical className="size-4" />
+                        <DotsSixVerticalIcon className="size-4" />
                       </button>
                     )}
                   </TableCell>

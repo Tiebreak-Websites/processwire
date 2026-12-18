@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { IconBoxMultiple } from "@tabler/icons-react"
+import { CardsIcon } from "@phosphor-icons/react"
 
 import { ActionBar } from "@/components/page-editor"
 import {
@@ -54,7 +54,7 @@ function useSchemaPolicy(locked: (name: string) => boolean, lockReason: string):
         onOpenChange={onOpenChange}
         groups={groups.map((group) => ({
           key: `group:${group.name}`,
-          icon: IconBoxMultiple,
+          icon: CardsIcon,
           title: group.label,
           description: group.fields.map((f) => f.label).join(", ") || group.description,
           keywords: [group.name],

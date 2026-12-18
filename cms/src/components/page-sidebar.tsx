@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react"
 import type { QueryKey } from "@tanstack/react-query"
-import { IconUser } from "@tabler/icons-react"
+import { UserIcon } from "@phosphor-icons/react"
 
 import { EditActionsContext } from "@/components/edit-actions"
 import { PageStatus } from "@/components/page-status"
@@ -26,7 +26,7 @@ function When({ date, user }: { date: string; user?: UserRef | null }) {
       <span className="text-xs tabular-nums">{formatDateTime(date)}</span>
       {user && (
         <span className="text-muted-foreground flex items-center gap-1 text-xs">
-          <IconUser className="size-3" aria-hidden="true" />
+          <UserIcon className="size-3" aria-hidden="true" />
           {user.name}
         </span>
       )}

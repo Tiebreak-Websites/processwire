@@ -1,4 +1,4 @@
-import { IconBox } from "@tabler/icons-react"
+import { PackageIcon } from "@phosphor-icons/react"
 
 import { defineModule } from "@/lib/define-module"
 
@@ -14,7 +14,7 @@ import { defineModule } from "@/lib/define-module"
  */
 export default defineModule({
   name: "blueprint",
-  icon: IconBox,
+  icon: PackageIcon,
   to: "/$site/modules/blueprint",
   screens: [
     { title: "Dashboard", to: "/$site/modules/blueprint" },

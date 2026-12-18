@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query"
-import { IconLanguage } from "@tabler/icons-react"
+import { TranslateIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -118,7 +118,7 @@ export function ActiveLanguages({
     return (
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
-          <IconLanguage />
+          <TranslateIcon />
           Active languages
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="max-h-80 min-w-52">{items}</DropdownMenuSubContent>
@@ -130,7 +130,7 @@ export function ActiveLanguages({
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className={cn("justify-between", className)} />}>
         <span className="flex items-center gap-1.5">
-          <IconLanguage />
+          <TranslateIcon />
           Active languages
         </span>
         <span className="text-muted-foreground text-xs tabular-nums">

@@ -1,5 +1,5 @@
 import { Fragment } from "react"
-import type { Icon } from "@tabler/icons-react"
+import type { Icon } from "@phosphor-icons/react"
 
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command"
 

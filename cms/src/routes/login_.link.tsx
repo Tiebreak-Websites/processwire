@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router"
-import { IconMailCheck } from "@tabler/icons-react"
+import { EnvelopeSimpleOpenIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 import { z } from "zod"
 
@@ -64,7 +64,7 @@ function AskForLink({ redirect }: { redirect?: string }) {
         <CardContent>
           <FieldGroup>
             <Button variant="outline" size="lg" onClick={() => send.reset()}>
-              <IconMailCheck data-icon="inline-start" />
+              <EnvelopeSimpleOpenIcon data-icon="inline-start" />
               Use another address
             </Button>
             <Button variant="link" className="h-auto p-0" nativeButton={false} render={<Link to="/login" search={{ redirect }} />}>

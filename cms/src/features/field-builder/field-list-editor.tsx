@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { IconArrowDown, IconArrowUp, IconChevronRight, IconForms, IconLock, IconPlus, IconTrash } from "@tabler/icons-react"
+import { ArrowDownIcon, ArrowUpIcon, CaretRightIcon, LockIcon, PlusIcon, TextboxIcon, TrashIcon } from "@phosphor-icons/react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -212,7 +212,7 @@ export function FieldListEditor(props: ListProps) {
           >
             <div className="flex items-center gap-1 p-1 pl-2">
               <CollapsibleTrigger render={<Button type="button" variant="ghost" size="sm" className="min-w-0 flex-1 justify-start" />}>
-                <IconChevronRight data-icon="inline-start" className={isOpen ? "rotate-90 transition-transform" : "transition-transform"} />
+                <CaretRightIcon data-icon="inline-start" className={isOpen ? "rotate-90 transition-transform" : "transition-transform"} />
                 <span className="truncate">{draft.label || draft.name}</span>
                 <span className="text-muted-foreground truncate font-mono text-xs">{draft.name}</span>
               </CollapsibleTrigger>
@@ -230,7 +230,7 @@ export function FieldListEditor(props: ListProps) {
                     disabled={isFixed || index === 0 || fixed(drafts[index - 1])}
                     onClick={() => move(index, -1)}
                   >
-                    <IconArrowUp />
+                    <ArrowUpIcon />
                   </Button>
                   <Button
                     type="button"
@@ -240,7 +240,7 @@ export function FieldListEditor(props: ListProps) {
                     disabled={isFixed || index === drafts.length - 1}
                     onClick={() => move(index, 1)}
                   >
-                    <IconArrowDown />
+                    <ArrowDownIcon />
                   </Button>
                   <Button
                     type="button"
@@ -250,7 +250,7 @@ export function FieldListEditor(props: ListProps) {
                     disabled={isFixed}
                     onClick={() => onChange(drafts.filter((_, i) => i !== index))}
                   >
-                    <IconTrash />
+                    <TrashIcon />
                   </Button>
                 </>
               )}
@@ -265,7 +265,7 @@ export function FieldListEditor(props: ListProps) {
       {!readOnly && (
         <>
           <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setAdding(true)}>
-            <IconPlus data-icon="inline-start" />
+            <PlusIcon data-icon="inline-start" />
             Add field
           </Button>
           {policy.picker({
@@ -338,7 +338,7 @@ function DraftSettings({
           </Field>
           <Field>
             <FieldLabel htmlFor={id("name")}>
-              Name {nameLock && <IconLock className="text-muted-foreground size-3.5" aria-label="Locked" />}
+              Name {nameLock && <LockIcon className="text-muted-foreground size-3.5" aria-label="Locked" />}
             </FieldLabel>
             <Input
               id={id("name")}
@@ -373,7 +373,7 @@ function DraftSettings({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor={id("name")}>Name {nameLock && <IconLock className="text-muted-foreground size-3.5" aria-label="Locked" />}</FieldLabel>
+          <FieldLabel htmlFor={id("name")}>Name {nameLock && <LockIcon className="text-muted-foreground size-3.5" aria-label="Locked" />}</FieldLabel>
           <Input
             id={id("name")}
             value={draft.name}
@@ -673,13 +673,13 @@ function OptionsEditor({ draft, onChange, disabled }: { draft: Draft; onChange: 
             disabled={disabled}
             onClick={() => set(options.filter((_, j) => j !== i))}
           >
-            <IconTrash />
+            <TrashIcon />
           </Button>
         </div>
       ))}
       {!disabled && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => set([...options, { value: "", title: "" }])}>
-          <IconPlus data-icon="inline-start" />
+          <PlusIcon data-icon="inline-start" />
           Add option
         </Button>
       )}
@@ -689,7 +689,7 @@ function OptionsEditor({ draft, onChange, disabled }: { draft: Draft; onChange: 
 
 /** A field's kind with its icon (rows of the field list) */
 function KindBadge({ kind }: { kind: BuilderKind }) {
-  const KindIcon = kind === "other" ? IconForms : KIND_INFO[kind].icon
+  const KindIcon = kind === "other" ? TextboxIcon : KIND_INFO[kind].icon
   return (
     <Badge variant="secondary" className="hidden sm:inline-flex">
       <KindIcon data-icon="inline-start" />
