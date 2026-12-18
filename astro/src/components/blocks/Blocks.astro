@@ -7,6 +7,10 @@
  */
 import { blockComponents } from "./index";
 
+/** A block as the API returns it in a page's `blocks` */
+type Block = { id: number; type: string; data: Record<string, any> };
+type Props = { blocks?: Block[]; page?: Record<string, any> };
+
 const { blocks = [], page } = Astro.props;
 
 for (const type of new Set(blocks.map((block) => block.type))) {

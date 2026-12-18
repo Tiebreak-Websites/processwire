@@ -9,18 +9,23 @@
 import { getMenu } from "@src/api/pw/menus";
 import Dropdown from "@src/components/ui/Dropdown.astro";
 import { getLang, i18n } from "@src/api/utility/util";
+import type { HTMLAttributes } from "astro/types";
+
+/** A menu item as getMenu() returns it */
+type MenuItem = { id: number; title: string; url: string | null; external: boolean; newTab: boolean; children: MenuItem[] };
+type Props = { name?: string };
 
 const { name = "main" } = Astro.props;
-const items = await getMenu(name, Astro);
+const items: MenuItem[] = await getMenu(name, Astro);
 const currentPath = Astro.url.pathname;
 const lang = getLang(Astro);
 
 // Menu links and dropdown buttons
 const itemClass = "rounded-lg px-3 py-2.5 hover:bg-muted";
 const linkClass = `block ${itemClass} aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:decoration-2 forced-colors:aria-[current=page]:outline`;
-const isCurrent = (item) => item.url === currentPath || item.children.some((child) => child.url === currentPath);
+const isCurrent = (item: MenuItem) => item.url === currentPath || item.children.some((child) => child.url === currentPath);
 
-const link = (item) => ({
+const link = (item: MenuItem): HTMLAttributes<"a"> => ({
   class: linkClass,
   href: item.url,
   target: item.newTab ? "_blank" : undefined,

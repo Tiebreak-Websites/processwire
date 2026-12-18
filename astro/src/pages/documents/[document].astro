@@ -13,7 +13,10 @@ import Button from "@src/components/basecoatui/button/Button.astro";
 import { formatFileSize, getDocument, getDocumentPaths, getDocuments } from "@src/api/pw/documents";
 import { getLang, i18n } from "@src/api/utility/util.js";
 
-export const getStaticPaths = getDocumentPaths;
+import type { GetStaticPaths } from "astro";
+
+// getDocumentPaths is plain JS: typed here, so Astro.params isn't `never`
+export const getStaticPaths = getDocumentPaths as GetStaticPaths;
 
 const lang = getLang(Astro);
 const document = await getDocument(Astro.params.document, Astro);

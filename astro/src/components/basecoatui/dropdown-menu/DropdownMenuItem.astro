@@ -27,7 +27,7 @@ type Props = HTMLAttributes<"div"> &
 
 const { type = "item", checked = false, variant, inset, disabled, shortcut, href, ...attrs } = Astro.props;
 const Tag = href && type === "item" ? "a" : "div";
-const role = type === "item" ? "menuitem" : `menuitem${type}`;
+const role = (type === "item" ? "menuitem" : `menuitem${type}`) as "menuitem" | "menuitemcheckbox" | "menuitemradio";
 const hasIndicator = type !== "item";
 ---
 
@@ -35,7 +35,7 @@ const hasIndicator = type !== "item";
 	role={role}
 	href={Tag === "a" ? href : undefined}
 	tabindex={Tag === "a" ? -1 : undefined}
-	aria-checked={hasIndicator ? String(checked) : undefined}
+	aria-checked={hasIndicator ? (checked ? "true" : "false") : undefined}
 	aria-disabled={disabled ? "true" : undefined}
 	data-variant={variant === "destructive" ? "destructive" : undefined}
 	data-inset={inset ? "" : undefined}

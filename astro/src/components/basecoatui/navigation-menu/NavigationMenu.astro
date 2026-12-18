@@ -20,7 +20,7 @@ const linkAttrs = (link: Link) => ({
 	href: link.url,
 	target: link.newTab ? "_blank" : undefined,
 	rel: link.external ? "noopener" : undefined,
-	"aria-current": link.url && link.url === current ? "page" : undefined,
+	"aria-current": link.url && link.url === current ? ("page" as const) : undefined,
 });
 ---
 

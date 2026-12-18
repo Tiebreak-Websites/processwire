@@ -27,7 +27,8 @@ type Props = HTMLAttributes<"article"> &
 	};
 
 const { as, href, title, description, headingLevel = 3, variant, size, class: className, ...attrs } = Astro.props;
-const Tag = as ?? (href ? "a" : "article");
+// Typed as <a> / <article> (their attributes): any tag `as` names renders the same
+const Tag = (as ?? (href ? "a" : "article")) as "a" | "article";
 const Heading = `h${headingLevel}`;
 const hasTitle = title || Astro.slots.has("title");
 const hasDescription = description || Astro.slots.has("description");
@@ -35,7 +36,7 @@ const hasDescription = description || Astro.slots.has("description");
 
 <Tag
 	class:list={["item", className]}
-	href={href}
+	href={href instanceof URL ? href.href : href}
 	data-variant={variant !== "default" ? variant : undefined}
 	data-size={size !== "default" ? size : undefined}
 	{...attrs}

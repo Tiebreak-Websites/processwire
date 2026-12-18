@@ -6,6 +6,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "check": "astro check",
     "start": "HOST=0.0.0.0 PORT=4321 node ./dist/server/entry.mjs --host",
     "astro": "astro",
     "sync": "node --env-file-if-exists=.env scripts/sync.mjs",
@@ -25,8 +26,10 @@
     "node": ">=24"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
-    "prettier-plugin-tailwindcss": "^0.8.1"
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "^6.0.3"
   }
 }

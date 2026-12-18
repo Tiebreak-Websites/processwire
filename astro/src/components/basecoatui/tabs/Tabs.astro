@@ -48,7 +48,7 @@ const panels = await Promise.all(tabs.map((tab) => Astro.slots.render(tab.value)
 					role="tab"
 					id={`${id}-tab-${tab.value}`}
 					aria-controls={`${id}-panel-${tab.value}`}
-					aria-selected={String(tab.value === selected)}
+					aria-selected={tab.value === selected ? "true" : "false"}
 					tabindex={tab.value === selected ? 0 : -1}
 					disabled={tab.disabled}
 				>

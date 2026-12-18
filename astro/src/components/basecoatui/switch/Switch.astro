@@ -38,11 +38,11 @@ const hasLabel = label || Astro.slots.has("default");
 const hasDescription = description || Astro.slots.has("description");
 const descriptionId = hasDescription ? `${id}-description` : undefined;
 const inputAttrs = {
-	type: "checkbox",
-	role: "switch",
+	type: "checkbox" as const,
+	role: "switch" as const,
 	id,
 	"data-size": size === "sm" ? "sm" : undefined,
-	"aria-invalid": invalid ? "true" : undefined,
+	"aria-invalid": invalid ? ("true" as const) : undefined,
 	"aria-describedby": descriptionId,
 	...attrs,
 };

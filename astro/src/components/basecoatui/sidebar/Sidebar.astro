@@ -17,7 +17,7 @@ type Group = { label?: string; items: Item[] };
 type Props = HTMLAttributes<"aside"> & { id: string; groups: Group[]; label?: string; side?: "left" | "right" };
 
 const { id, groups = [], label, side = "left", class: className, ...attrs } = Astro.props;
-const link = (item: Link) => ({ href: item.url, "aria-current": item.current ? "page" : undefined });
+const link = (item: Link) => ({ href: item.url, "aria-current": item.current ? ("page" as const) : undefined });
 ---
 
 <aside id={id} class:list={["sidebar", className]} data-side={side} {...attrs}>

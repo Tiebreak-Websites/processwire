@@ -7,8 +7,13 @@
 import { getPaths } from "@src/api/pw/static-paths";
 import { getPage, getParent } from "@src/api/pw/pages";
 import { getTemplate } from "@src/templates";
+import type { GetStaticPaths } from "astro";
 
-export const getStaticPaths = getPaths;
+// getPaths is plain JS: typed here, so Astro.params and Astro.props aren't `never`
+export const getStaticPaths = getPaths as GetStaticPaths;
+
+// Static builds: the page's id (from getPaths); server mode: none (the page by its path)
+type Props = { id?: number };
 
 const page = Astro.props.id ? await getPage(Astro.props.id, Astro) : await getPage(Astro.params.slug ?? "/", Astro);
 
