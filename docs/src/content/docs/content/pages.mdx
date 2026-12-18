@@ -1,6 +1,6 @@
 ---
-title: "Pages and page templates"
-description: "The page tree, paths, SEO and the page templates a front end renders."
+title: "Pages"
+description: "The page tree, paths, SEO, and why pages are built from blocks."
 ---
 
 Pages are the website's tree. Their nesting makes their path:
@@ -17,30 +17,26 @@ contact     /contact/
 - Every page has a **title**, a **name** (its path segment) per language and an **SEO** tab
   (`seo`: title, description, image).
 
-## Page templates
+## Templates and fields
 
-A page template decides which fields a page has. Two come with the CMS:
+Every page uses a [template](/content/templates/), and the template decides which fields the page
+has. Two come with the CMS: `blocks-page` (title, blocks, SEO) and `basic-page` (title, rich
+text, SEO). Custom templates are possible, but they're rarely the right choice.
 
-| Template | Has | Use |
-|---|---|---|
-| `blocks-page` | Title, blocks, SEO | Almost every page |
-| `basic-page` | Title, `body` (rich text), SEO | Simple text pages |
+## Build pages with blocks
 
-A website only offers the templates in its **Page templates** setting (empty = `blocks-page`).
+**Prefer blocks to new templates.** A page that needs a new layout or new kinds of content is a
+`blocks-page` with [block types](/content/blocks/) made for it, not a new template:
 
-### Adding a page template
+- A block type costs one page with its schema. Its values are stored as JSON on the page, so a new
+  block type adds no fields and no database tables.
+- A template adds fields, and each ProcessWire field is its own database table. Templates and
+  fields are one schema shared by every website on the network, so each one costs a little everywhere.
+- Block types are made in the CMS's block builder. Templates need a superuser in the
+  ProcessWire admin.
 
-**Prefer a new block type.** Add a page template only when the page's data must be real
-fields, for example an article with a date and an author that other pages list.
-
-1. ProcessWire admin → Setup → Templates: a new template with `title`, its fields (reuse
-   existing ones), then `tab_seo` and `seo` last.
-2. Add it to the website's **Page templates**.
-3. The CMS renders its fields; the API returns their values in the page's `data`. Give it an Astro
-   template ([Routing and templates](/astro/routing/#adding-a-template)).
-
-No code or deploy is needed in the CMS: page templates, block types and collections are data,
-made in the admin or the CMS.
+Add a template only when the page's data must be real fields: see
+[When to add a template](/content/templates/#when-to-add-a-template).
 
 ## What the API returns for a page
 

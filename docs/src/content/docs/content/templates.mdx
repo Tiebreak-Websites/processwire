@@ -1,0 +1,38 @@
+---
+title: "Templates"
+description: "The two page templates, blocks-page and basic-page, and why templates are kept to a minimum."
+---
+
+A template decides which fields a [page](/content/pages/) has. The CMS has two:
+
+| Template | Has | Use |
+|---|---|---|
+| `blocks-page` | Title, blocks, SEO | Almost every page |
+| `basic-page` | Title, `body` (rich text), SEO | Simple text pages |
+
+A website only offers the templates in its **Page templates** setting (empty = `blocks-page`).
+Each template maps to an Astro template ([Routing and templates](/astro/routing/)).
+
+## Keep templates to a minimum
+
+Templates aren't cheap. Each one brings its own fields, each ProcessWire field is a database table,
+and templates and fields are one schema that ProcessWire loads for every website on the network.
+More templates mean more tables, more to load and slower requests everywhere.
+
+[Block types](/content/blocks/) cost almost nothing: one page with a schema, and values stored as
+JSON on the page. A new layout or a new kind of content is a block type on a `blocks-page`.
+
+## When to add a template
+
+Only when the page's data must be real fields, for example an article with a date and an author
+that other pages list, sort or filter by. Content that is a list of items with the same fields
+is usually a [collection](/content/collections/) instead.
+
+1. ProcessWire admin → Setup → Templates: a new template with `title`, its fields (reuse
+   existing ones), then `tab_seo` and `seo` last.
+2. Add it to the website's **Page templates**.
+3. The CMS renders its fields; the API returns their values in the page's `data`. Give it an Astro
+   template ([Routing and templates](/astro/routing/#adding-a-template)).
+
+No code or deploy is needed in the CMS: templates, block types and collections are data, made in
+the admin or the CMS.

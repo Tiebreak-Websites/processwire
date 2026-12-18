@@ -49,7 +49,8 @@ export default defineConfig({
 					items: [
 						{ label: 'Overview', slug: 'content/overview' },
 						{ label: 'Websites', slug: 'content/websites' },
-						{ label: 'Pages and page templates', slug: 'content/pages' },
+						{ label: 'Pages', slug: 'content/pages' },
+						{ label: 'Templates', slug: 'content/templates' },
 						{ label: 'Blocks', slug: 'content/blocks' },
 						{ label: 'Collections', slug: 'content/collections' },
 						{ label: 'Menus', slug: 'content/menus' },
