@@ -13,6 +13,10 @@ namespace ProcessWire;
  *   site/api/                    → /api/…                (site endpoints; win on conflicts)
  *   site/modules/{Module}/api/   → /api/{module-name}/…  (installed modules only)
  *
+ * A module may mount part of its folder below a parameter of the site's routes instead, with
+ * `'apiScopes' => ['website']` in its module info: its api/[website]/… is then served at
+ * /api/{website}/{module-name}/… (e.g. a website's section, next to site/api/[website]/).
+ *
  * File conventions inside those folders:
  *
  *   contact.php              /api/contact/              any method
@@ -133,7 +137,11 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 	/**
 	 * Folders containing endpoints, highest priority first
 	 *
-	 * @return array List of ['source' => name, 'dir' => absolute path, 'base' => URL segment or '', 'module' => class or null]
+	 * A module's scoped folders (apiScopes in its module info, e.g. ['website']) are sources of
+	 * their own: api/[website]/ with base "[website]/{module-name}"; the module's main source
+	 * leaves them out.
+	 *
+	 * @return array List of ['source' => name, 'dir' => absolute path, 'base' => URL path ('' or segments joined by /), 'module' => class or null, 'exclude' => top-level folders to skip]
 	 */
 	public function ___getSources(): array {
 		$config  = $this->wire()->config;
@@ -148,7 +156,14 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 			if (!$file || !str_starts_with($file, $config->paths->siteModules)) continue; // site modules only
 			$dir = dirname($file) . '/api/';
 			if (!is_dir($dir)) continue;
-			$sources[] = ['source' => $name, 'dir' => $dir, 'base' => self::routeName($name), 'module' => $name];
+			$route   = self::routeName($name);
+			$exclude = [];
+			foreach ((array) $modules->getModuleInfoProperty($name, 'apiScopes') as $scope) {
+				if (!is_string($scope) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $scope) || !is_dir($dir . "[$scope]/")) continue;
+				$exclude[] = "[$scope]";
+				$sources[] = ['source' => "$name [$scope]", 'dir' => $dir . "[$scope]/", 'base' => "[$scope]/$route", 'module' => $name];
+			}
+			$sources[] = ['source' => $name, 'dir' => $dir, 'base' => $route, 'module' => $name, 'exclude' => $exclude];
 		}
 		return $sources;
 	}
@@ -170,6 +185,7 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 				if (!$info->isFile() || $info->getExtension() !== 'php') continue;
 				$relative = substr($info->getPathname(), strlen($src['dir']));
 				$parts    = explode('/', substr($relative, 0, -4));
+				if (count($parts) > 1 && in_array($parts[0], $src['exclude'] ?? [], true)) continue; // a scoped source of its own
 
 				// Hidden and private: any part starting with "_" or "."
 				foreach ($parts as $part) if ($part === '' || $part[0] === '_' || $part[0] === '.') continue 2;
@@ -183,7 +199,7 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 				}
 				if ($name !== 'index') $parts[] = $name;
 
-				$segments = array_values(array_filter(array_merge($src['base'] === '' ? [] : [$src['base']], $parts), 'strlen'));
+				$segments = array_values(array_filter(array_merge($src['base'] === '' ? [] : explode('/', $src['base']), $parts), 'strlen'));
 				$params   = [];
 				$valid    = true;
 				foreach ($segments as $segment) {
@@ -211,6 +227,7 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 					'file'     => $file,
 					'module'   => $src['module'],
 					'source'   => $src['source'],
+					'base'     => $src['base'],
 					'params'   => $params,
 					'priority' => $priority,
 					'form'     => $form,
@@ -617,7 +634,8 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 	 */
 	protected function relativePath(array $route, array $handler): string {
 		$segments = $route['segments'];
-		if ($handler['module']) array_shift($segments);
+		// Below the handler's base: the module name, or a scope and the module name
+		if ($handler['module']) $segments = array_slice($segments, count(explode('/', $handler['base'] ?? 'module')));
 		// Use the handler's own parameter names
 		$i = 0;
 		foreach ($segments as $n => $segment) {

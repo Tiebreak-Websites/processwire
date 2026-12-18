@@ -7,7 +7,7 @@ import { api, ApiError } from "@/lib/api"
 /**
  * The websites the current user works on (`GET /api/me/websites/`, site/api/me/): a short
  * summary of each for the website switcher. The website being edited, with its role,
- * containers, documents, collections, menus, data tables, sheet and costs, globals and block types, comes from
+ * containers, documents, collections, menus, data tables, globals, block types and website modules, comes from
  * `GET /api/me/websites/{name}/`, so the app stays fast with hundreds of websites. Everything
  * else (pages, items, menu items, block types, settings) is read and written through JsonApi
  * (`lib/pw.ts`). See site/AGENTS.md for the website structure.
@@ -62,6 +62,26 @@ export const blockTypeSchema = z.object({
 })
 export type BlockTypeRef = z.infer<typeof blockTypeSchema>
 
+/**
+ * A website module that is on for the website (its container exists and is published in
+ * ProcessWire): a ProcessWire module implementing WebsiteModule (site/classes/WebsiteModule.php).
+ * Its screen is the CMS module of the same name in src/modules/ (src/lib/modules.ts).
+ */
+export const websiteModuleSchema = z.object({
+  /** Section name: its container's page name, /{site}/modules/{name} here, /api/{site}/{name}/ in the public API */
+  name: z.string(),
+  /** The ProcessWire module's class name */
+  module: z.string(),
+  title: z.string(),
+  /** Its container */
+  id: z.number(),
+  /** The pages the module made in its container: name => id (null when missing) */
+  pages: z.record(z.string(), z.number().nullable()),
+  /** It has settings per website (its container's json_data; website admins change them) */
+  settings: z.boolean().default(false),
+})
+export type WebsiteModuleRef = z.infer<typeof websiteModuleSchema>
+
 /** A website in the list of the user's websites (the website switcher) */
 export const websiteSummarySchema = z.object({
   id: z.number(),
@@ -96,8 +116,6 @@ export const websiteSchema = websiteSummarySchema.extend({
   documentsSort: z.string(),
   /** Null when the website has no data tables: its data-tables page is missing or unpublished in ProcessWire */
   dataTablesId: z.number().nullable(),
-  /** Null when the website has no sheet and costs: its sheet-and-costs page is missing or unpublished in ProcessWire */
-  sheetAndCostsId: z.number().nullable().default(null),
   collectionsId: z.number().nullable(),
   globalsId: z.number().nullable(),
   blocksId: z.number().nullable(),
@@ -106,6 +124,8 @@ export const websiteSchema = websiteSummarySchema.extend({
   dataTables: z.array(dataTableSchema),
   globals: z.array(globalRefSchema),
   blocks: z.array(blockTypeSchema),
+  /** Website modules that are on for it */
+  modules: z.array(websiteModuleSchema).default([]),
 })
 export type Website = z.infer<typeof websiteSchema>
 
@@ -197,26 +217,6 @@ export function documentsCollection(website: Website): Collection | null {
 
 /** The template of data tables (site/RockMigrations/templates/data_table.php) */
 export const DATA_TABLE_TEMPLATE = "data_table"
-
-/** The template of sheet and costs tables (site/RockMigrations/templates/sheet_and_costs_table.php) */
-export const SHEET_AND_COSTS_TABLE_TEMPLATE = "sheet_and_costs_table"
-
-/**
- * The website's sheet and costs container in a collection's shape (its items table,
- * `ItemsTable`: manual order, the order of the front end's tabs), or null when the website has none
- */
-export function sheetAndCostsCollection(website: Website): Collection | null {
-  if (website.sheetAndCostsId === null) return null
-  return {
-    id: website.sheetAndCostsId,
-    name: "sheet-and-costs",
-    title: "Sheet and costs",
-    published: true,
-    itemTemplate: SHEET_AND_COSTS_TABLE_TEMPLATE,
-    columns: ["title"],
-    sort: "sort",
-  }
-}
 
 /** The template of block types (site/RockMigrations/templates/block.php) */
 export const BLOCK_TYPE_TEMPLATE = "block"

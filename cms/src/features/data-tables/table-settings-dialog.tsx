@@ -43,7 +43,7 @@ export function TableSettingsDialog({
   /** The site has several languages: the title is written as { language: text } */
   multilanguage: boolean
   canRename: boolean
-  /** The start of its API path: data-tables, sheet-and-costs */
+  /** The start of its API path, e.g. data-tables */
   pathPrefix?: string
   onClose: () => void
   onRenamed: (name: string) => Promise<void>

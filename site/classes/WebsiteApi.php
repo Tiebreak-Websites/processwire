@@ -338,7 +338,7 @@ class WebsiteApi extends Wire {
 	/**
 	 * Title of a page in the current language (see textOf())
 	 */
-	protected function titleOf(Page $page): string {
+	public function titleOf(Page $page): string {
 		return $this->textOf($page, 'title');
 	}
 
@@ -348,7 +348,7 @@ class WebsiteApi extends Wire {
 	 * Blank: the website's default language, then the install's default language, when the
 	 * field inherits blank values (inherits()); otherwise blank.
 	 */
-	protected function textOf(Page $page, string $field): string {
+	public function textOf(Page $page, string $field): string {
 		$value = $page->getUnformatted($field);
 		if(!$value instanceof LanguagesPageFieldValue) return (string) $value;
 		$values = [];
@@ -433,7 +433,7 @@ class WebsiteApi extends Wire {
 	 * @return PageArray
 	 *
 	 */
-	protected function publicChildren(Page $parent, string $selector = ''): PageArray {
+	public function publicChildren(Page $parent, string $selector = ''): PageArray {
 		if($this->showsHidden()) $selector = trim("$selector, include=hidden", ', ');
 		// Inactive in the default language (core leaves out pages inactive in the others)
 		if($this->language && $this->language->isDefault() && $this->wire()->fields->get(Websites::defaultInactiveField)) {
@@ -445,7 +445,7 @@ class WebsiteApi extends Wire {
 	/**
 	 * A public child of a page by selector, or null
 	 */
-	protected function publicChild(Page $parent, string $selector): ?Page {
+	public function publicChild(Page $parent, string $selector): ?Page {
 		$child = $this->publicChildren($parent, "$selector, limit=1")->first();
 		return $child instanceof Page && $child->id ? $child : null;
 	}
@@ -480,9 +480,10 @@ class WebsiteApi extends Wire {
 	 * Links of the website index: { pages, menus, collections, blocks, … } => endpoint URL
 	 *
 	 * From ApiRouter's route table: every top-level GET endpoint in site/api/[website]/
-	 * ({name}.get.php), so a new one appears on its own. Left out: `route` (needs ?path) and
-	 * `common` (the website again, with the global endpoints). pages, menus,
-	 * collections and blocks come first.
+	 * ({name}.get.php), so a new one appears on its own, and the index of each website
+	 * module's endpoints (its api/[website]/index.get.php) when the module is on for this
+	 * website (moduleContainer()). Left out: `route` (needs ?path) and `common` (the website
+	 * again, with the global endpoints). pages, menus, collections and blocks come first.
 	 *
 	 * @return array<string, string>
 	 *
@@ -496,6 +497,7 @@ class WebsiteApi extends Wire {
 			if(count($segments) !== 2 || $segments[0] !== '[website]' || $segments[1][0] === '[') continue;
 			if(in_array($segments[1], self::indexSkip, true)) continue;
 			if(!in_array('GET', $router->routeMethods($route), true)) continue;
+			if(isset(Websites::instance()->modules()[$segments[1]]) && !$this->moduleContainer($segments[1])) continue;
 			$names[] = $segments[1];
 		}
 		$first = array_values(array_intersect(self::indexFirst, $names));
@@ -970,6 +972,41 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
+	 * A website module's container when the module is on for this website (it exists and is
+	 * published), or null: its endpoints answer 404 then
+	 *
+	 * ~~~~~
+	 * $container = $api->moduleContainer('blueprint') ?? throw new ApiRouterException('Not found', 404);
+	 * ~~~~~
+	 *
+	 * @param string $name The module's section name (WebsiteModule::websiteModule())
+	 * @return Page|null
+	 *
+	 */
+	public function moduleContainer(string $name): ?Page {
+		if(!isset(Websites::instance()->modules()[$name])) return null;
+		$container = $this->website->container($name);
+		return $container->id && !$container->isUnpublished() ? $container : null;
+	}
+
+	/**
+	 * A website module's settings for the public API: its container's values through its
+	 * settings schema (as a global's `data`: text in the request language, files as objects with
+	 * their URLs), or null when the module is off for this website. A module decides which of its
+	 * endpoints show them.
+	 *
+	 * @param string $name The module's section name
+	 * @return object|null
+	 *
+	 */
+	public function moduleSettings(string $name): ?object {
+		$container = $this->moduleContainer($name);
+		if(!$container || !$container->template->hasField('json_schema')) return null;
+		[, $values] = $this->schemaValues($container);
+		return (object) $values;
+	}
+
+	/**
 	 * Find a public menu by name
 	 */
 	public function findMenu(string $name): ?Page {
@@ -1176,65 +1213,6 @@ class WebsiteApi extends Wire {
 			$rows[] = (object) $out;
 		}
 		return ['name' => $table->name, 'title' => $this->titleOf($table), 'columns' => $columns, 'rows' => $rows];
-	}
-
-	/* ---------------------------------------------------------------------------------- */
-	/* Sheet and costs                                                                    */
-	/* ---------------------------------------------------------------------------------- */
-
-	/**
-	 * Does the website show sheet and costs? Its sheet-and-costs container exists and is
-	 * published (unpublishing it turns them off) and not hidden (or showsHidden()), as data tables.
-	 */
-	protected function sheetAndCostsOn(): bool {
-		$container = $this->website->container('sheet-and-costs');
-		return $container->id && !$container->isUnpublished() && !$container->isTrash() && (!$container->isHidden() || $this->showsHidden());
-	}
-
-	/**
-	 * The website's public sheet and costs tables in their order (the container's "Children
-	 * sorted by"), each in full (sheetAndCostsTable()) with `api`, its endpoint. None when they
-	 * are turned off.
-	 *
-	 * @return array
-	 *
-	 */
-	public function sheetAndCostsList(): array {
-		$out = [];
-		if($this->sheetAndCostsOn()) foreach($this->publicChildren($this->website->container('sheet-and-costs'), 'template=sheet_and_costs_table') as $table) {
-			$out[] = $this->sheetAndCostsTable($table) + ['api' => $this->endpoint("sheet-and-costs/$table->name")];
-		}
-		return $out;
-	}
-
-	/**
-	 * Find a public sheet and costs table by name
-	 */
-	public function findSheetAndCostsTable(string $name): ?Page {
-		$name = $this->wire()->sanitizer->pageName($name);
-		if($name === '' || !$this->sheetAndCostsOn()) return null;
-		return $this->publicChild($this->website->container('sheet-and-costs'), "name=$name, template=sheet_and_costs_table");
-	}
-
-	/**
-	 * A sheet and costs table: { name, title, columns: [ { name, label } ], rows: [ { column name: text } ] }
-	 *
-	 * Its CSV in the request language (a blank one: the website's default language's, as other
-	 * text), converted by SheetAndCostsTablePage::table(). Column names come from the default
-	 * language's headers (by position), labels from the request language's. Every row has every
-	 * column; values are text ("" when empty).
-	 *
-	 * @param Page $table
-	 * @return array
-	 *
-	 */
-	public function sheetAndCostsTable(Page $table): array {
-		// Column names from the website's default language (the same in every language)
-		$default = $this->wire()->languages?->get($this->website->languageNames()[0] ?? 'default');
-		$names = $table instanceof SheetAndCostsTablePage ? $table->columnNames($default && $default->id ? $default : null) : [];
-		$data = SheetAndCostsTablePage::table($this->textOf($table, 'csv'), $names);
-		$rows = array_map(fn(array $row) => (object) $row, $data['rows']);
-		return ['name' => $table->name, 'title' => $this->titleOf($table), 'columns' => $data['columns'], 'rows' => $rows];
 	}
 
 	/* ---------------------------------------------------------------------------------- */

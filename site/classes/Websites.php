@@ -26,7 +26,6 @@ class Websites extends Wire {
 	const structureTemplates = [
 		'home', 'website', 'website_pages', 'website_documents', 'website_menus', 'website_data_tables', 'website_collections',
 		'website_globals', 'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'global', 'block', 'document',
-		'website_sheet_and_costs', 'sheet_and_costs_table',
 	];
 
 	/**
@@ -50,10 +49,10 @@ class Websites extends Wire {
 
 	/**
 	 * Templates website editors edit but only website admins add, delete, sort or rename: data
-	 * tables (editors change rows and column labels, admins also the columns) and sheet and
-	 * costs tables (editors change their CSV)
+	 * tables (editors change rows and column labels, admins also the columns). Website modules
+	 * add theirs (adminStructureTemplates())
 	 */
-	const adminStructureTemplates = ['data_table', 'sheet_and_costs_table'];
+	const adminStructureTemplates = ['data_table'];
 
 	/**
 	 * Templates only superusers add, edit or delete: block types, built by developers in the
@@ -88,6 +87,12 @@ class Websites extends Wire {
 	/** Block types being saved whose fields changed between text kinds: id => BlockSchema::textKindChanges() */
 	protected array $textKindChanges = [];
 
+	/** @var array<string, array> Sections of website modules (WebsiteModule): container name => definition */
+	protected array $modules = [];
+
+	/** Whether the loaded modules were searched for website modules (modules()) */
+	protected bool $modulesFound = false;
+
 	/**
 	 * The shared instance
 	 *
@@ -108,6 +113,258 @@ class Websites extends Wire {
 	 */
 	public static function splitNames(string $value): array {
 		return array_values(array_filter(preg_split('/[\s,|]+/', $value) ?: [], 'strlen'));
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Website modules                                                                    */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Register a website module's section
+	 *
+	 * Autoload modules that implement WebsiteModule are found on their own (modules()); this
+	 * is for installModule() and modules that aren't autoload.
+	 *
+	 * @param WebsiteModule $module
+	 * @throws WireException When its definition is incomplete or its name is taken
+	 *
+	 */
+	public function addModule(WebsiteModule $module): void {
+		$def = $module->websiteModule();
+		$name = (string) ($def['name'] ?? '');
+		$template = (string) ($def['template'] ?? '');
+		if(!preg_match('/^[a-z0-9][a-z0-9-]*$/', $name) || $template === '') {
+			throw new WireException($module->className() . ': websiteModule() needs a name (a page name) and a template');
+		}
+		if(isset(WebsitePage::containers[$name]) || (isset($this->modules[$name]) && $this->modules[$name]['module'] !== $module->className())) {
+			throw new WireException($module->className() . ": the website section \"$name\" is taken");
+		}
+		$pages = [];
+		foreach((array) ($def['pages'] ?? []) as $pageName => $page) {
+			$pages[(string) $pageName] = ['template' => (string) $page['template'], 'title' => (string) ($page['title'] ?? ucfirst((string) $pageName))];
+		}
+		$this->modules[$name] = [
+			'module' => $module->className(),
+			'name' => $name,
+			'title' => (string) ($def['title'] ?? ucfirst($name)),
+			'template' => $template,
+			'pages' => $pages,
+			'children' => array_map(fn($names) => array_values((array) $names), (array) ($def['children'] ?? [])),
+			'adminOnly' => array_values((array) ($def['adminOnly'] ?? [])),
+			'adminStructure' => array_values((array) ($def['adminStructure'] ?? [])),
+			'settings' => array_values((array) ($def['settings'] ?? [])),
+		];
+	}
+
+	/**
+	 * A website module's settings schema as stored in its containers' json_schema (normalized),
+	 * or "" when it has no settings
+	 *
+	 * @param string $name The module's section name
+	 * @return string
+	 *
+	 */
+	public function moduleSettingsSchema(string $name): string {
+		$def = $this->modules()[$name] ?? null;
+		if(!$def || !count($def['settings'])) return '';
+		$schema = BlockSchema::parseSchema(json_encode(['fields' => $def['settings']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+		return json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+	}
+
+	/**
+	 * Write website modules' settings schemas to their containers' json_schema where it differs
+	 * (from installModule(), ensureModuleContainer() and site/RockMigrations/afterData.php)
+	 *
+	 * @param string|null $name One module's section name, or null for all
+	 * @return int Containers updated
+	 *
+	 */
+	public function syncModuleSettings(?string $name = null): int {
+		$updated = 0;
+		foreach($this->modules() as $sectionName => $def) {
+			if($name !== null && $sectionName !== $name) continue;
+			$json = $this->moduleSettingsSchema($sectionName);
+			$template = $this->wire()->templates->get($def['template']);
+			if($json === '' || !$template || !$template->hasField('json_schema')) continue;
+			foreach($this->wire()->pages->find("parent.template=website, template=$def[template], name=$sectionName, include=all") as $container) {
+				if((string) $container->getUnformatted('json_schema') === $json) continue;
+				$container->of(false);
+				$container->set('json_schema', $json);
+				$container->save('json_schema', ['quiet' => true]);
+				$updated++;
+			}
+		}
+		return $updated;
+	}
+
+	/**
+	 * A website module's settings for a website: its container's json_data, as stored (values
+	 * keyed by the settings' names; translatable text as { language: text }). Empty when the module
+	 * is off for the website or has no settings.
+	 *
+	 * @param WebsitePage $website
+	 * @param string $name The module's section name
+	 * @return array
+	 *
+	 */
+	public function moduleSettings(WebsitePage $website, string $name): array {
+		$container = $website->container($name);
+		if(!$container->id || !$container->template->hasField('json_data')) return [];
+		$values = json_decode((string) $container->getUnformatted('json_data'), true);
+		return is_array($values) && !array_is_list($values) ? $values : [];
+	}
+
+	/**
+	 * The website module whose container template this is, or null
+	 */
+	protected function moduleOfContainer(Page $page): ?array {
+		foreach($this->modules() as $name => $def) {
+			if($page->template->name === $def['template'] && $page->name === $name && $page->parent instanceof WebsitePage) return $def;
+		}
+		return null;
+	}
+
+	/** Fields of a website module's container website admins change: its settings' values and their files */
+	const moduleSettingsFields = ['json_data', 'images', 'files'];
+
+	/**
+	 * Sections of the website modules (installed autoload modules that implement WebsiteModule): container name => definition
+	 * (WebsiteModule::websiteModule(), completed, with `module`: its class name)
+	 *
+	 * @return array<string, array>
+	 *
+	 */
+	public function modules(): array {
+		if(!$this->modulesFound) {
+			// Loaded modules only: autoload modules are instances, others placeholders
+			$this->modulesFound = true;
+			foreach($this->wire()->modules as $module) {
+				if($module instanceof WebsiteModule && !$this->moduleOf($module)) $this->addModule($module);
+			}
+		}
+		return $this->modules;
+	}
+
+	/**
+	 * The section of a website module by its module's class name, or null
+	 */
+	public function moduleOf(WebsiteModule|string $module): ?array {
+		$class = is_string($module) ? $module : $module->className();
+		foreach($this->modules() as $def) if($def['module'] === $class) return $def;
+		return null;
+	}
+
+	/**
+	 * Every template of the website modules' sections (containers, their pages, allowed children)
+	 *
+	 * @return string[]
+	 *
+	 */
+	public function moduleTemplates(): array {
+		$names = [];
+		foreach($this->modules() as $def) {
+			$names[] = $def['template'];
+			foreach($def['pages'] as $page) $names[] = $page['template'];
+			foreach($def['children'] as $parent => $children) array_push($names, $parent, ...$children);
+		}
+		return array_values(array_unique($names));
+	}
+
+	/**
+	 * Templates of structure pages website users never edit, delete or add: the containers
+	 * (core and modules') and the pages modules create in theirs
+	 *
+	 * @return string[]
+	 *
+	 */
+	public function containerTemplates(): array {
+		$names = array_values(WebsitePage::containers);
+		foreach($this->modules() as $def) {
+			$names[] = $def['template'];
+			foreach($def['pages'] as $page) $names[] = $page['template'];
+		}
+		return array_values(array_unique($names));
+	}
+
+	/**
+	 * Child templates only website admins may add: adminOnlyTemplates and the modules'
+	 *
+	 * @return string[]
+	 *
+	 */
+	public function adminOnlyTemplates(): array {
+		$names = self::adminOnlyTemplates;
+		foreach($this->modules() as $def) array_push($names, ...$def['adminOnly']);
+		return $names;
+	}
+
+	/**
+	 * Templates editors edit but only admins add, delete, sort or rename: adminStructureTemplates and the modules'
+	 *
+	 * @return string[]
+	 *
+	 */
+	public function adminStructureTemplates(): array {
+		$names = self::adminStructureTemplates;
+		foreach($this->modules() as $def) array_push($names, ...$def['adminStructure']);
+		return $names;
+	}
+
+	/**
+	 * Install a website module: let websites have its container (the website template's
+	 * child templates) and create it, with its pages, in every website (from the module's ___install())
+	 *
+	 * @param WebsiteModule $module
+	 * @return int Number of websites it was added to
+	 *
+	 */
+	public function installModule(WebsiteModule $module): int {
+		$this->addModule($module);
+		$def = $this->moduleOf($module);
+		$this->allowUnderWebsite($def['template'], true);
+		$this->syncModuleSettings($def['name']);
+		$added = 0;
+		foreach($this->wire()->pages->find('parent=1, template=website, include=all') as $website) {
+			if($website instanceof WebsitePage && !$website->isTrash() && $website->ensureModuleContainer($def['name'])) $added++;
+		}
+		return $added;
+	}
+
+	/**
+	 * Uninstall a website module: delete its container with all pages below it in every
+	 * website, and take it off the website template's child templates (from the module's
+	 * ___uninstall(), before it deletes its templates). Content is deleted, not trashed.
+	 *
+	 * @param WebsiteModule $module
+	 * @return int Number of pages deleted (containers and pages below them)
+	 *
+	 */
+	public function uninstallModule(WebsiteModule $module): int {
+		$def = $this->moduleOf($module) ?? (function() use ($module) { $this->addModule($module); return $this->moduleOf($module); })();
+		$pages = $this->wire()->pages;
+		$deleted = 0;
+		$containers = $pages->find("parent.template=website, template=$def[template], include=all");
+		foreach($containers as $container) {
+			$deleted += 1 + $pages->count("has_parent=$container, include=all");
+			$pages->delete($container, true, ['uncacheAll' => true]);
+		}
+		$this->allowUnderWebsite($def['template'], false);
+		unset($this->modules[$def['name']]);
+		return $deleted;
+	}
+
+	/**
+	 * Add a container template to the website template's child templates, or take it off
+	 */
+	protected function allowUnderWebsite(string $templateName, bool $allow): void {
+		$website = $this->wire()->templates->get('website');
+		$template = $this->wire()->templates->get($templateName);
+		if(!$website || !$template) return;
+		$ids = array_map('intval', $website->childTemplates);
+		$has = in_array($template->id, $ids, true);
+		if($allow === $has) return;
+		$website->childTemplates = $allow ? array_merge($ids, [$template->id]) : array_values(array_diff($ids, [$template->id]));
+		$website->save();
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -152,7 +409,7 @@ class Websites extends Wire {
 		$p = $page;
 		if(!$p) return null;
 		while($p && $p->id && $p->id !== 1) {
-			$section = array_search($p->template->name, WebsitePage::containers, true);
+			$section = array_search($p->template->name, WebsitePage::containerTemplates(), true);
 			if($section !== false) return $section;
 			if($p instanceof WebsitePage) return null;
 			$p = $p->parent;
@@ -176,6 +433,7 @@ class Websites extends Wire {
 			if($template->flags & Template::flagSystem) continue;
 			if(str_starts_with($template->name, 'repeater_')) continue;
 			if(in_array($template->name, self::structureTemplates, true)) continue;
+			if(in_array($template->name, $moduleTemplates ??= $this->moduleTemplates(), true)) continue;
 			$out[$template->name] = $template->getLabel() ?: $template->name;
 		}
 		ksort($out);
@@ -242,7 +500,7 @@ class Websites extends Wire {
 		$website = $this->websiteOf($parent);
 		if(!$website) return null;
 		$name = $parent->template->name;
-		if($parent instanceof WebsitePage) return array_values(WebsitePage::containers);
+		if($parent instanceof WebsitePage) return array_values(WebsitePage::containerTemplates());
 		switch($name) {
 			case 'website_pages': return $website->pageTemplates();
 			case 'website_menus': return ['menu'];
@@ -250,7 +508,6 @@ class Websites extends Wire {
 			case 'menu_item': return ['menu_item'];
 			case 'website_documents': return ['document'];
 			case 'website_data_tables': return ['data_table'];
-			case 'website_sheet_and_costs': return ['sheet_and_costs_table'];
 			case 'website_collections': return ['collection'];
 			case 'website_globals': return ['global'];
 			case 'collection':
@@ -258,6 +515,11 @@ class Websites extends Wire {
 				return $template ? [$template->name] : [];
 			case 'website_blocks': return ['block'];
 		}
+		// Website modules: their own templates have the children they allow, and no others
+		foreach($this->modules() as $def) {
+			if(isset($def['children'][$name])) return $def['children'][$name];
+		}
+		if(in_array($name, $this->moduleTemplates(), true)) return [];
 		// A page in the pages tree may have child pages; collection items and blocks may not
 		return $this->sectionOf($parent) === 'pages' ? $website->pageTemplates() : [];
 	}
@@ -545,7 +807,7 @@ class Websites extends Wire {
 
 	/**
 	 * Details of websites for the CMS app: role, containers, collections, menus, data tables,
-	 * sheet and costs, documents, globals and block types
+	 * documents, globals, block types and website modules
 	 *
 	 * @param WebsitePage[] $websites
 	 * @param string $role admin or editor
@@ -592,9 +854,6 @@ class Websites extends Wire {
 			if($tablesOn) foreach($children['data-tables'][$tablesContainer->id] ?? [] as $t) {
 				$dataTables[] = ['id' => $t->id, 'name' => $t->name, 'title' => $title($t), 'published' => !$t->isUnpublished(), 'hidden' => $t->isHidden()];
 			}
-			// Sheet and costs are optional too: an unpublished sheet-and-costs container turns them off
-			$sheet = $website->container('sheet-and-costs');
-			$sheetOn = $sheet->id && !$sheet->isUnpublished();
 			// Documents are optional too: an unpublished documents container turns them off. Their
 			// order is the container's "Children sorted by" (set in the admin)
 			$documents = $website->container('documents');
@@ -606,6 +865,19 @@ class Websites extends Wire {
 			$blocks = [];
 			foreach($children['blocks'][$website->container('blocks')->id] ?? [] as $b) {
 				$blocks[] = ['id' => $b->id, 'name' => $b->name, 'title' => $title($b), 'usage' => $usage[$b->id] ?? 0];
+			}
+			// Website modules that are on for it: their container exists and is published
+			$modules = [];
+			foreach($this->modules() as $name => $def) {
+				$container = $website->container($name);
+				if(!$container->id || $container->isUnpublished()) continue;
+				// The pages it made in its container: name => id (null when missing)
+				$own = [];
+				foreach($def['pages'] as $pageName => $page) {
+					$own[$pageName] = $this->wire()->pages->get("parent=$container, name=$pageName, template=$page[template], include=all")->id ?: null;
+				}
+				// settings: it has settings (the CMS module's Settings screen, website admins)
+				$modules[] = ['name' => $name, 'module' => $def['module'], 'title' => $def['title'], 'id' => $container->id, 'pages' => (object) $own, 'settings' => count($def['settings']) > 0];
 			}
 			$out[] = [
 				'id' => $website->id,
@@ -628,8 +900,6 @@ class Websites extends Wire {
 				'documentsSort' => $documentsOn ? (string) ($documents->sortfield() ?: 'sort') : 'sort',
 				// Null when the website has no data tables (its container is missing or unpublished)
 				'dataTablesId' => $tablesOn ? $tablesContainer->id : null,
-				// Null when the website has no sheet and costs (its container is missing or unpublished)
-				'sheetAndCostsId' => $sheetOn ? $sheet->id : null,
 				'collectionsId' => $website->container('collections')->id ?: null,
 				'globalsId' => $website->container('globals')->id ?: null,
 				'blocksId' => $website->container('blocks')->id ?: null,
@@ -638,6 +908,7 @@ class Websites extends Wire {
 				'dataTables' => $dataTables,
 				'globals' => $globals,
 				'blocks' => $blocks,
+				'modules' => $modules,
 			];
 		}
 		return $out;
@@ -838,9 +1109,13 @@ class Websites extends Wire {
 		if(!$this->hasWebsite($website, $user)) return false;
 		if($page->isLocked() || $page->isTrash()) return false;
 		$name = $page->template->name;
-		if(in_array($name, WebsitePage::containers, true)) return false;
+		// A website module's container: website admins change its settings, if it has any
+		if(in_array($name, $this->containerTemplates(), true)) {
+			$module = $this->moduleOfContainer($page);
+			return $module !== null && count($module['settings']) > 0 && $this->isWebsiteAdmin($user);
+		}
 		if(in_array($name, self::superuserOnlyTemplates, true)) return false;
-		if($name === 'website' || in_array($name, self::adminOnlyTemplates, true)) return $this->isWebsiteAdmin($user);
+		if($name === 'website' || in_array($name, $this->adminOnlyTemplates(), true)) return $this->isWebsiteAdmin($user);
 		return true;
 	}
 
@@ -856,6 +1131,7 @@ class Websites extends Wire {
 	public function canEditField(Page $page, Field|string $field): bool {
 		$name = $field instanceof Field ? $field->name : $field;
 		if(in_array($name, self::superuserTemplateFields[$page->template->name] ?? [], true)) return false;
+		if($this->moduleOfContainer($page)) return in_array($name, self::moduleSettingsFields, true);
 		if(!$page instanceof WebsitePage) return true;
 		return !in_array($name, WebsitePage::superuserFields, true);
 	}
@@ -889,8 +1165,10 @@ class Websites extends Wire {
 
 		$allowed = array_values(array_diff($this->allowedChildTemplates($parent) ?? [], self::superuserOnlyTemplates, self::superuserStructureTemplates));
 		if(!$this->isWebsiteAdmin($user)) {
-			$allowed = array_values(array_diff($allowed, self::adminOnlyTemplates, self::adminStructureTemplates, array_values(WebsitePage::containers)));
+			$allowed = array_values(array_diff($allowed, $this->adminOnlyTemplates(), $this->adminStructureTemplates(), $this->containerTemplates()));
 		}
+		// The pages a module creates in its container are structure, for website admins too
+		$allowed = array_values(array_diff($allowed, array_diff($this->containerTemplates(), array_values(WebsitePage::containerTemplates()))));
 		return $template ? in_array($template->name, $allowed, true) : count($allowed) > 0;
 	}
 
@@ -903,7 +1181,7 @@ class Websites extends Wire {
 	 *
 	 */
 	public function canDelete(Page $page, ?User $user = null): bool {
-		if($page instanceof WebsitePage) return false;
+		if($page instanceof WebsitePage || in_array($page->template->name, $this->containerTemplates(), true)) return false;
 		if(!$this->mayChangeStructure($page, $user)) return false;
 		return $this->canEdit($page, $user) && ($user ?: $this->wire()->user)->hasPermission('page-delete');
 	}
@@ -917,7 +1195,7 @@ class Websites extends Wire {
 	 *
 	 */
 	public function canSort(Page $page, ?User $user = null): bool {
-		if($page instanceof WebsitePage) return false;
+		if($page instanceof WebsitePage || in_array($page->template->name, $this->containerTemplates(), true)) return false;
 		if(!$this->mayChangeStructure($page, $user)) return false;
 		return $this->canEdit($page, $user) && ($user ?: $this->wire()->user)->hasPermission('page-sort');
 	}
@@ -935,7 +1213,7 @@ class Websites extends Wire {
 	public function mayChangeStructure(Page $page, ?User $user = null): bool {
 		$user = $user ?: $this->wire()->user;
 		if(in_array($page->template->name, self::superuserStructureTemplates, true)) return !$this->isWebsiteUser($user);
-		if(!in_array($page->template->name, self::adminStructureTemplates, true)) return true;
+		if(!in_array($page->template->name, $this->adminStructureTemplates(), true)) return true;
 		return !$this->isWebsiteUser($user) || $this->isWebsiteAdmin($user);
 	}
 
@@ -984,13 +1262,13 @@ class Websites extends Wire {
 			}
 		}
 
+		if($module = $this->moduleOfContainer($page)) $this->checkModuleContainer($page, $module, $website);
 		if($page instanceof CollectionPage) $this->checkCollection($page);
 		if($page->template->name === 'block') $this->checkBlockType($page);
 		if(PageBlocks::isBlocksPage($page)) $this->checkBlocksPage($page, $website);
 		if($page->template->name === 'global') $this->checkGlobal($page, $website);
 		if($page->template->name === self::customPageTemplate) $this->checkCustomPage($page, $website);
 		if($page instanceof DataTablePage) $this->checkDataTable($page, $website);
-		if($page instanceof SheetAndCostsTablePage) $this->checkSheetAndCostsTable($page);
 		$this->checkReferences($page);
 	}
 
@@ -1104,6 +1382,25 @@ class Websites extends Wire {
 	}
 
 	/**
+	 * A website module's container: website users change only its settings' values (and their
+	 * files); the values are checked against its settings schema, as a global's
+	 *
+	 * @param Page $container
+	 * @param array $module Its module's section (modules())
+	 * @param WebsitePage|null $website
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkModuleContainer(Page $container, array $module, ?WebsitePage $website): void {
+		if($container->id && $this->isWebsiteUser($this->wire()->user)) {
+			$locked = array_merge(['name', 'parent', 'parent_id', 'status', 'template', 'templates_id', 'sort'], array_diff($container->template->fieldgroup->explode('name'), self::moduleSettingsFields));
+			$changed = array_values(array_intersect($container->getChanges(), $locked));
+			if(count($changed)) throw new WebsiteRuleException('Only the settings of a module can be changed here', [reset($changed) => 'Not editable']);
+		}
+		if(count($module['settings']) && $container->template->hasField('json_schema')) $this->checkSchemaValues($container, $website);
+	}
+
+	/**
 	 * Custom page: its schema and values are checked as a global's (checkSchemaValues()).
 	 * Website users create custom pages and change their values, but not their schema: a new
 	 * one starts without fields, until a developer adds them.
@@ -1201,36 +1498,6 @@ class Websites extends Wire {
 		}
 		$table->set('json_schema', DataTablePage::encodeSchema($data));
 		$table->set('json_data', DataTablePage::encodeData($data));
-	}
-
-	/**
-	 * Sheet and costs table: only website admins rename it; new tables are active in every
-	 * language (their CSV is per language); its CSV in each language within the limits
-	 *
-	 * @param SheetAndCostsTablePage $table
-	 * @throws WebsiteRuleException
-	 *
-	 */
-	protected function checkSheetAndCostsTable(SheetAndCostsTablePage $table): void {
-		if($table->id && !$this->mayChangeStructure($table) && $table->isChanged('name')) {
-			throw new WebsiteRuleException('Only website admins can rename a table', ['name' => 'Only website admins can change this']);
-		}
-		$languages = $this->wire()->languages;
-		if(!$table->id && $languages && $this->wire()->modules->isInstalled('LanguageSupportPageNames')) {
-			foreach($languages as $language) if(!$language->isDefault()) $table->set("status$language->id", 1);
-		}
-		if($table->id && !$table->isChanged('csv')) return;
-		$value = $table->getUnformatted('csv');
-		$texts = [];
-		if($value instanceof LanguagesPageFieldValue && $languages) {
-			foreach($languages as $language) $texts[] = (string) $value->getLanguageValue($language);
-		} else {
-			$texts[] = (string) $value;
-		}
-		foreach($texts as $text) {
-			$problems = SheetAndCostsTablePage::problems($text);
-			if(count($problems)) throw new WebsiteRuleException('Invalid table: ' . implode('; ', $problems), ['csv' => implode('; ', $problems)]);
-		}
 	}
 
 	/**

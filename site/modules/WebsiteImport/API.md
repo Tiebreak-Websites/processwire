@@ -82,10 +82,11 @@ template it created, listed under `created` in the report) in the admin.
   merged from every language. An existing table's columns keep their Translatable setting;
   new text columns are translatable. A reference to a table (a block's `datatable` field, a
   `data_table` field) is the embedded table or `{ "name": "prices" }`.
-- Sheet and costs tables (matched by name): each language's CSV is rebuilt from its document's
-  column labels and rows (`SheetAndCostsTablePage::fromTable()`); a language whose table equals
-  the default language's stays blank (it uses the default's). New tables are added in the
-  documents' order (the front end's tabs).
+- Website modules' documents (e.g. `sheetAndCosts`): imported by the module, which hooks after
+  `WebsiteImporter::importSections()` (public helpers `website()`, `languages()`, `byKey()`,
+  `upsert()`, `mergeText()`, `warn()`…). Sheet and costs: `site/modules/SheetAndCosts/hooks/website-import.php`
+  (each language's CSV rebuilt from the document's labels and rows; a language equal to the
+  default's stays blank; new tables in the documents' order).
 - Pages, items, collections, menus and the website are written through JsonApi (its
   validation, the structure rules and access hooks apply). Block values are stored in
   `BlockSchema` form: text per language, page references as IDs (matched by website path,

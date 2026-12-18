@@ -3,12 +3,12 @@
 namespace ProcessWire;
 
 /**
- * Ability: site/sheet-and-costs-update
+ * Ability: sheet-and-costs/update
  */
-$sheets = require __DIR__ . '/_sheet-and-costs.php';
+$sheets = require __DIR__ . '/_tables.php';
 return [
 	'label' => 'Update a sheet and costs table',
-	'description' => 'Change a sheet and costs table of a website: its CSV (the whole table, per language), title, name, published or hidden; leave out what stays. To change some cells, read the table with site/sheet-and-costs-get, change its CSV and send it back. Website editors change the CSV and title; the name is for website admins. Returns the table.',
+	'description' => 'Change a sheet and costs table of a website: its CSV (the whole table, per language), title, name, published or hidden; leave out what stays. To change some cells, read the table with sheet-and-costs/get, change its CSV and send it back. Website editors change the CSV and title; the name is for website admins. Returns the table.',
 	'permission' => fn(User $user) => $user->isSuperuser() || Websites::instance()->isWebsiteUser($user),
 	'mcp' => ['name' => 'update_sheet_and_costs_table', 'title' => 'Update a sheet and costs table'],
 	'annotations' => ['idempotent' => true],

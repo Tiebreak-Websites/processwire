@@ -20,16 +20,27 @@ class WebsitePage extends Page {
 		'documents' => 'website_documents',
 		'menus' => 'website_menus',
 		'data-tables' => 'website_data_tables',
-		'sheet-and-costs' => 'website_sheet_and_costs',
 		'collections' => 'website_collections',
 		'globals' => 'website_globals',
 		'blocks' => 'website_blocks',
 	];
 
 	/**
+	 * Containers of a website with those of the website modules (WebsiteModule): page name => template
+	 *
+	 * @return array<string, string>
+	 *
+	 */
+	public static function containerTemplates(): array {
+		$out = self::containers;
+		foreach(Websites::instance()->modules() as $name => $def) $out[$name] = $def['template'];
+		return $out;
+	}
+
+	/**
 	 * Titles of new containers (default: the name, capitalized)
 	 */
-	const containerTitles = ['data-tables' => 'Data tables', 'sheet-and-costs' => 'Sheet and costs'];
+	const containerTitles = ['data-tables' => 'Data tables'];
 
 	/**
 	 * Fields of the website page only superusers may change (set in the ProcessWire admin)
@@ -42,12 +53,12 @@ class WebsitePage extends Page {
 	/**
 	 * A container of this website
 	 *
-	 * @param string $name One of the keys of self::containers: pages, documents, menus, data-tables, sheet-and-costs, collections, globals, blocks
+	 * @param string $name One of the keys of self::containers: pages, documents, menus, data-tables, collections, globals, blocks; or a website module's name
 	 * @return Page|NullPage
 	 *
 	 */
 	public function container(string $name): Page {
-		$template = self::containers[$name] ?? null;
+		$template = self::containerTemplates()[$name] ?? null;
 		if($template === null || !$this->id) return $this->wire()->pages->newNullPage();
 		// Remembered once found: the API asks for the pages container once per page
 		if(isset($this->containerPages[$name])) return $this->containerPages[$name];
@@ -66,10 +77,11 @@ class WebsitePage extends Page {
 		$byId = [];
 		foreach($websites as $website) if($website->id) $byId[$website->id] = $website;
 		if(!count($byId)) return;
-		$templates = implode('|', self::containers);
+		$containers = self::containerTemplates();
+		$templates = implode('|', $containers);
 		$selector = 'parent=' . implode('|', array_keys($byId)) . ", template=$templates, include=all";
 		foreach(wire()->pages->find($selector) as $container) {
-			$name = array_search($container->template->name, self::containers, true);
+			$name = array_search($container->template->name, $containers, true);
 			$website = $byId[$container->parent_id] ?? null;
 			if($name === false || !$website || $container->name !== $name) continue;
 			$website->containerPages[$name] ??= $container;
@@ -79,7 +91,8 @@ class WebsitePage extends Page {
 	/**
 	 * Create the containers that are missing (idempotent)
 	 *
-	 * An unpublished container is not missing: unpublishing data-tables, sheet-and-costs or documents turns them off.
+	 * An unpublished container is not missing: unpublishing data-tables or documents turns them off.
+	 * Website modules' containers are not created here (ensureModuleContainer()).
 	 *
 	 * @return int Number of containers created
 	 *
@@ -92,6 +105,40 @@ class WebsitePage extends Page {
 			$container = $this->wire()->pages->add($template, $this, $name, ['title' => self::containerTitles[$name] ?? ucfirst($name)]);
 			$this->activateInAllLanguages($container);
 			$created++;
+		}
+		return $created;
+	}
+
+	/**
+	 * Create a website module's container with its pages, those that are missing (idempotent)
+	 *
+	 * Called when the module is installed, when a website is added, and when its container is
+	 * added again in the admin. Saving the website doesn't call it: a deleted container stays
+	 * deleted (the module is off for this website).
+	 *
+	 * @param string $name The module's section name (Websites::modules())
+	 * @return bool Whether something was created
+	 *
+	 */
+	public function ensureModuleContainer(string $name): bool {
+		$def = Websites::instance()->modules()[$name] ?? null;
+		if(!$def || !$this->id || $this->isTrash()) return false;
+		$pages = $this->wire()->pages;
+		$created = false;
+		$container = $this->container($name);
+		if(!$container->id) {
+			$container = $pages->add($def['template'], $this, $name, ['title' => $def['title']]);
+			$this->containerPages[$name] = $container;
+			$this->activateInAllLanguages($container);
+			Websites::instance()->syncModuleSettings($name);
+			$created = true;
+		}
+		foreach($def['pages'] as $pageName => $page) {
+			// A query, not $container->child(): the hook on Pages::added may have just added it to a container this copy thinks has no children
+			if($pages->get("parent=$container, name=$pageName, template=$page[template], include=all")->id) continue;
+			$child = $pages->add($page['template'], $container, $pageName, ['title' => $page['title']]);
+			$this->activateInAllLanguages($child);
+			$created = true;
 		}
 		return $created;
 	}

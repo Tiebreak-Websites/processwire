@@ -15,7 +15,7 @@ tree, blocks, access, APIs).
 | The open website: role, containers, documents, collections, menus, data tables, sheet and costs, globals, block types | `src/lib/cms.ts` (`websiteQueryOptions`, `useWebsite()`, `ensureWebsite()` in loaders) | `GET /api/me/websites/{name}/` |
 | Dashboard: widgets hidden per website (`dashboardHidden`) | `src/features/dashboard/api.ts` | `GET /api/me/websites/{name}/`; `dashboard_hidden` through JsonApi |
 | Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/classes/DataTablePage.php` is the format) |
-| Sheet and costs: a table's CSV per language (`csv` of `sheet_and_costs_table` pages) | `src/features/sheet-and-costs/api.ts` | JsonApi (`site/classes/SheetAndCostsTablePage.php`) |
+| Sheet and costs: a table's CSV per language (`csv` of `sheet_and_costs_table` pages) | `src/modules/sheet-and-costs/api.ts` | JsonApi (`site/modules/SheetAndCosts/page-classes/SheetAndCostsTablePage.php`) |
 | Pages, items, menu items, block types, settings: read and write | `src/lib/pw.ts` | JsonApi `/api/pw/` |
 | Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, a blocks page's `json_data`) |
 | Block builder (developers): block types' title and schema | `src/features/blocks/api.ts` | `/api/blocks-builder/` (BlocksBuilder module) |
@@ -44,6 +44,16 @@ tree, blocks, access, APIs).
   roles only), `_app/$site/…` works on one website. `_app/ui-kit.tsx` is the component
   catalog; the user menu shows it only to developers (`isDeveloper`).
 - `src/features/{name}/`: screens' parts (pages, collections, menus, data tables, blocks).
+- `src/modules/{name}/`: **CMS modules**, the screens of website modules (`site/AGENTS.md` →
+  "Website modules"): `module.ts` (manifest: name, sidebar icon, screen), `routes/` (mounted at
+  `/$site/modules/{name}` by `routes/_app/$site/modules/__virtual.ts`), and anything else the
+  module needs. `src/lib/modules.ts` finds them (`import.meta.glob`); the sidebar's Modules group
+  lists those that are on for the website (`modules` in `/api/me/websites/{name}/`). The app
+  never imports a module (ESLint `no-restricted-imports`): removing the folder removes it.
+  Several screens: `screens` in `module.ts` (`define-module.ts`): the sidebar item expands to
+  an item per screen (Blueprint: Dashboard, Items, Settings). Settings screens edit the module's
+  container with `GlobalContent` (`features/globals/`). A
+  new module folder needs a restart of the dev server. `src/modules/blueprint/` is the one to copy.
 - `src/features/collections/items-table.tsx`: the table of a collection's items, also the
   website's documents (`routes/_app/$site/documents/`, the container in a collection's shape:
   `documentsCollection()` in `lib/cms.ts`).
@@ -52,10 +62,10 @@ tree, blocks, access, APIs).
   cells per column type, paste from spreadsheets, column menus, row selection with bulk
   actions), the column dialog and New table; the list is `routes/_app/$site/data-tables/index.tsx`.
   Website admins change columns, editors the title, rows and labels (Core enforces it too).
-- `src/features/sheet-and-costs/`: a sheet and costs table's editor (`SheetEditor`): a
-  TablePress-like grid of the language's CSV (see DESIGN.md → "Sheet and costs"). The list is
-  `ItemsTable` (`sheetAndCostsCollection()` in `lib/cms.ts`); New table is the data tables'
-  `NewTableButton kind="sheet-and-costs"`, the title dialog their `TableSettingsDialog`.
+- `src/modules/sheet-and-costs/` (a CMS module): a sheet and costs table's editor
+  (`SheetEditor`): a TablePress-like grid of the language's CSV (see DESIGN.md → "Sheet and
+  costs"). The list is `ItemsTable` (`sheetAndCostsCollection()` in its `api.ts`); New table is the
+  data tables' `NewTableButton` with its own `kind`, the title dialog their `TableSettingsDialog`.
 - `src/components/page-editor/`: the form for any page (`PageEditor`), from JsonApi's field
   descriptions (`?schema=1`).
 - `src/components/fields/`: one component per JsonApi field kind (`field-control.tsx`

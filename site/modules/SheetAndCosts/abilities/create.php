@@ -3,9 +3,9 @@
 namespace ProcessWire;
 
 /**
- * Ability: site/sheet-and-costs-create
+ * Ability: sheet-and-costs/create
  */
-$sheets = require __DIR__ . '/_sheet-and-costs.php';
+$sheets = require __DIR__ . '/_tables.php';
 return [
 	'label' => 'Create a sheet and costs table',
 	'description' => 'Create a sheet and costs table in a website (website admins): one tab of its product sheet and costs (e.g. FX Spot). Title, name (its API path, from the title when left out) and optionally its CSV. It is added at the end of the tabs and starts hidden: published, but left out of the public website, so front ends in development (?env=dev) show it for review; set hidden false to make it public (ask the user first). Returns the table.',

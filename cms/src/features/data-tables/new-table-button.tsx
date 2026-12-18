@@ -13,25 +13,40 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { ApiError } from "@/lib/api"
 import { toPageName } from "@/lib/blocks"
-import { cmsKeys, DATA_TABLE_TEMPLATE, SHEET_AND_COSTS_TABLE_TEMPLATE } from "@/lib/cms"
+import { cmsKeys, DATA_TABLE_TEMPLATE } from "@/lib/cms"
 import { pageNameSchema, pw, pwKeys } from "@/lib/pw"
 
 const createdSchema = z.object({ id: z.number(), name: z.string() }).loose()
+type Created = z.infer<typeof createdSchema>
 
-/** What the new table is: a data table, or a table of the sheet and costs */
-type TableKind = "data-tables" | "sheet-and-costs"
+/** What the new table is; default: a data table */
+type TableKind = {
+  /** Its template */
+  template: string
+  /** The start of its API path ({apiPath}/{name}/) */
+  apiPath: string
+  /** An example name, shown in the API path while the name is empty */
+  example: string
+  /** What to do next, in the toast */
+  next: string
+  /** Open it (default: the data table's screen) */
+  open?: (created: Created) => Promise<unknown>
+}
 
-const templates: Record<TableKind, string> = {
-  "data-tables": DATA_TABLE_TEMPLATE,
-  "sheet-and-costs": SHEET_AND_COSTS_TABLE_TEMPLATE,
+const dataTable: TableKind = {
+  template: DATA_TABLE_TEMPLATE,
+  apiPath: "data-tables",
+  example: "pricing",
+  next: "Add its columns and rows, then publish it.",
 }
 
 /**
  * "New table" (website admins): a dialog with the title and the name (its API path
- * data-tables/{name}/ or sheet-and-costs/{name}/, from the title until edited). OK creates the
- * table, unpublished, and opens it, where its columns and rows are added and it is published.
+ * {apiPath}/{name}/, from the title until edited). OK creates the table, unpublished, and opens
+ * it, where its columns and rows are added and it is published. A data table by default; other
+ * kinds (a module's, e.g. sheet and costs) pass their own `kind`.
  */
-export function NewTableButton({ site, parent, kind = "data-tables" }: { site: string; parent: number; kind?: TableKind }) {
+export function NewTableButton({ site, parent, kind = dataTable }: { site: string; parent: number; kind?: TableKind }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -62,9 +77,9 @@ function NewTableDialog({ site, parent, kind, onClose }: { site: string; parent:
   const shown = (key: string) => (submitted || errors[key] ? problems[key] : undefined)
 
   const create = useMutation({
-    mutationFn: () => pw.createPage({ template: templates[kind], parent, title: title.trim(), name, published: false }, createdSchema),
+    mutationFn: () => pw.createPage({ template: kind.template, parent, title: title.trim(), name, published: false }, createdSchema),
     onSuccess: async (created) => {
-      const next = kind === "sheet-and-costs" ? "Import its CSV, then publish it." : "Add its columns and rows, then publish it."
+      const next = kind.next
       await Promise.all([pwKeys.all, cmsKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
       toast.add({
         title: "Table created",
@@ -72,7 +87,7 @@ function NewTableDialog({ site, parent, kind, onClose }: { site: string; parent:
         type: "success",
       })
       onClose()
-      if (kind === "sheet-and-costs") await navigate({ to: "/$site/sheet-and-costs/$id", params: { site, id: created.id } })
+      if (kind.open) await kind.open(created)
       else await navigate({ to: "/$site/data-tables/$table", params: { site, table: created.name } })
     },
     onError: (error) => {
@@ -128,7 +143,7 @@ function NewTableDialog({ site, parent, kind, onClose }: { site: string; parent:
               }}
             />
             <FieldDescription>
-              Its API path: {kind}/{name || (kind === "sheet-and-costs" ? "fx-spot" : "pricing")}/
+              Its API path: {kind.apiPath}/{name || kind.example}/
             </FieldDescription>
             {shown("name") && <FieldError>{shown("name")}</FieldError>}
           </Field>

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, useMatchRoute } from "@tanstack/react-router"
 import {
+  IconChevronRight,
   IconCube,
   IconDatabase,
   IconDatabaseCog,
@@ -9,13 +10,13 @@ import {
   IconHistory,
   IconLayoutDashboard,
   IconMenu2,
-  IconReportMoney,
   IconTable,
   IconWorld,
 } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 
 import { NavUser } from "@/components/nav-user"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
   Sidebar,
   SidebarContent,
@@ -27,19 +28,25 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
 import { WebsiteSwitcher } from "@/components/website-switcher"
 import { isDeveloper, isSuperuser, meQueryOptions } from "@/lib/auth"
 import { useCurrentWebsite } from "@/lib/cms"
+import { moduleScreens, websiteModules } from "@/lib/modules"
 
 /**
  * The current website's parts, as Core lists them (GET /api/me/websites/{name}/): its dashboard, its pages, its
  * documents (not when the website's documents page is unpublished in ProcessWire), its menus (one screen, a tab per menu), its globals (once it has one; developers always, to add
  * them), its data tables (one screen, a tab per table; not when
  * the website's data-tables page is unpublished in ProcessWire), each collection, for developers the block builder
- * and the collection builder, and for superusers the snapshots (Website settings is in the
- * user menu). Nothing
+ * and the collection builder, for superusers the snapshots (Website settings is in the
+ * user menu), and the website modules that are on for it and have a screen here
+ * (src/lib/modules.ts): an item each, linking to its screen, or with several screens one that
+ * expands (chevron) to an item per screen, open while the module is shown. Nothing
  * here is configured in the app: a collection or menu added in Core appears on the next load.
  */
 export function AppSidebar() {
@@ -49,6 +56,7 @@ export function AppSidebar() {
   const superuser = isSuperuser(me)
   const showBlocks = developer && website?.blocksId != null
   const matchRoute = useMatchRoute()
+  const modules = website ? websiteModules(website) : []
 
   const item = (key: string, title: string, icon: ReactNode, link: ReactNode, active: boolean) => (
     <SidebarMenuItem key={key}>
@@ -145,18 +153,6 @@ export function AppSidebar() {
                         fuzzy: true,
                       }),
                     )}
-                  {website.sheetAndCostsId !== null &&
-                    item(
-                      "sheet-and-costs",
-                      "Sheet and costs",
-                      <IconReportMoney />,
-                      <Link to="/$site/sheet-and-costs" params={{ site: website.name }} />,
-                      !!matchRoute({
-                        to: "/$site/sheet-and-costs",
-                        params: { site: website.name },
-                        fuzzy: true,
-                      }),
-                    )}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
@@ -187,6 +183,45 @@ export function AppSidebar() {
                         }),
                       ),
                     )}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            )}
+            {website && modules.length > 0 && (
+              <SidebarGroup>
+                <SidebarGroupLabel>Modules</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {modules.map(({ ref, module }) => {
+                      const { icon: Icon, to } = module
+                      const params = { site: website.name }
+                      const active = !!matchRoute({ to, params, fuzzy: true })
+                      const screens = moduleScreens(website, ref, module)
+                      if (!screens.length) return item(`m-${ref.name}`, ref.title, <Icon />, <Link to={to} params={params} />, active)
+                      return (
+                        <Collapsible key={`m-${ref.name}`} defaultOpen={active} className="group/collapsible" render={<SidebarMenuItem />}>
+                          <CollapsibleTrigger render={<SidebarMenuButton tooltip={ref.title} />}>
+                            <Icon />
+                            <span>{ref.title}</span>
+                            <IconChevronRight className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+                          </CollapsibleTrigger>
+                          <CollapsibleContent>
+                            <SidebarMenuSub>
+                              {screens.map((screen) => (
+                                <SidebarMenuSubItem key={screen.to}>
+                                  <SidebarMenuSubButton
+                                    isActive={!!matchRoute({ to: screen.to, params, fuzzy: !screen.exact })}
+                                    render={<Link to={screen.to} params={params} />}
+                                  >
+                                    <span>{screen.title}</span>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              ))}
+                            </SidebarMenuSub>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      )
+                    })}
                   </SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>

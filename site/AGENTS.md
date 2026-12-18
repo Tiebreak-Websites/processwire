@@ -32,7 +32,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
         {item}/                menu_item            nested for submenus
     data-tables/               website_data_tables  optional: unpublish to turn data tables off
       {table}/                 data_table           columns in json_schema, rows in json_data
-    sheet-and-costs/           website_sheet_and_costs  optional: unpublish to turn sheet and costs off
+    sheet-and-costs/           website_sheet_and_costs  SheetAndCosts module; delete or unpublish to turn it off
       {table}/                 sheet_and_costs_table    CSV per language in csv; one per front-end tab
     collections/               website_collections
       {collection}/            collection           holds items of ONE template
@@ -242,6 +242,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 
 ## Sheet and costs
 
+- A **website module** (see "Website modules"): `site/modules/SheetAndCosts/` (`API.md`) and its
+  screen `cms/src/modules/sheet-and-costs/`. Remove both to drop it.
 - A website's **product sheet and costs** (trading websites, formerly TablePress): tables under
   `{website}/sheet-and-costs/` (`website_sheet_and_costs`), one `sheet_and_costs_table` page per
   tab of the front end (FX Spot, Shares…), in the container's order (manual: drag and drop in the
@@ -250,23 +252,60 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   column headers; a language without its own CSV has no table: the field remains blank). `SheetAndCostsTablePage`
   converts it (`table()`): labels the headers with whitespace collapsed, names made from them
   (`spread_retail_clients`), values trimmed text (line breaks inside cells stay). Limits checked on
-  save (`Websites::checkSheetAndCostsTable()`): 2000 rows, 50 columns.
+  save (the module's `hooks/check-table.php`): 2000 rows, 50 columns.
 - Column **names** come from the default language's headers (by position), so they are the
   same in every language; labels are each language's headers. Front ends key values by name.
-- Edited in the CMS app (Sheet and costs, below Data tables) as a TablePress-like grid of the CSV
+- Edited in the CMS app (Modules → Sheet and costs) as a TablePress-like grid of the CSV
   (columns A, B, C…, row 1 the headers), with CSV import and export; as the raw CSV in the
   ProcessWire admin. Website admins add, rename, sort and delete tables; editors change their
-  CSV and titles (`Websites::adminStructureTemplates`).
-- **Optional per website:** unpublishing the website's `sheet-and-costs` page turns them off
-  (`sheetAndCostsId` null in `/api/me/websites/{name}/`, none in the public API).
-- **Abilities** (`site/abilities/sheet-and-costs/`, MCP tools `list_sheet_and_costs_tables`,
+  CSV and titles (`adminStructure` in the module's section).
+- **Optional per website:** deleting or unpublishing the website's `sheet-and-costs` page turns
+  them off (not in `modules` in `/api/me/websites/{name}/`, none in the public API).
+- **Abilities** `sheet-and-costs/list|get|create|update` (the module's `abilities/`, MCP tools `list_sheet_and_costs_tables`,
   `get_sheet_and_costs_table`, `create_sheet_and_costs_table` (website admins),
   `update_sheet_and_costs_table`): a table is `csv` per language (`{ language: csv }`; a string
   is the default language's; languages left out stay) plus the default language's
   columns and rows to read. Changing cells = get, edit the CSV, update with the whole CSV.
-- In **snapshots** (as any page) and **website import** (`sheetAndCosts` documents, the public
+- In **snapshots** (as any page) and **website import** (the module's hook on
+  `WebsiteImporter::importSections()`: `sheetAndCosts` documents, the public
   API's JSON: each language's CSV rebuilt from labels and rows; Astro starter
   `src/content/sheet-and-costs/{lang}/{name}.json`, `npm run sync` / `sync-up`).
+
+## Website modules
+
+- A **website module** adds a section to every website: a ProcessWire module (autoload,
+  `implements WebsiteModule`, `site/classes/WebsiteModule.php`) plus its CMS screen in
+  `cms/src/modules/{name}/`. Self-contained: everything it needs is in those two folders.
+  Blueprint (`site/modules/Blueprint/API.md`) is the one to copy; SheetAndCosts
+  (`site/modules/SheetAndCosts/API.md`) is a real one.
+- Its section is a **container** under each website (`{website}/{name}/`, next to `pages/`),
+  with the pages it makes inside (`pages` in `websiteModule()`) and the children its templates
+  allow (`children`). `Websites` finds installed website modules on its own (`modules()`) and
+  applies the same structure and access rules as for core containers: website users never edit,
+  add or delete the container and its pages; `adminOnly` / `adminStructure` as for core templates.
+- **Install** (`Websites::installModule()`, from the module's `___install()`): every website
+  gets the container; new websites get it when they are added (hook
+  `site/websites-add-module-containers`). **Uninstall** (`uninstallModule()`): the containers
+  and every page below them are deleted, then the module deletes its templates.
+- **Per website:** deleting or unpublishing the container turns the module off (left out of
+  `modules` in `/api/me/websites/{name}/` and of the public API). Saving the website doesn't
+  bring it back; adding the container again in the admin does (with its pages).
+- **Endpoints:** `api/` → `/api/{module-name}/…` (e.g. for logged-in users) and, with
+  `'apiScopes' => ['website']` in its module info, `api/[website]/` → `/api/{website}/{module-name}/…`,
+  the public website API (built on `WebsiteApi`; `moduleContainer()` is null when it is off).
+  Never a route at `/api/` itself. The website index links the module's index while it is on.
+- Out of the box: `site/RockMigrations/afterData.php` installs the website modules whose
+  folder exists. To remove one: uninstall, then delete both folders.
+- **Settings per website:** `settings` in `websiteModule()` (block schema fields) is written to
+  every container's `json_schema` (the code is the source; `Websites::syncModuleSettings()` on
+  install, new containers and every migration run); the values are the container's `json_data`
+  (files in `images` / `files`), checked on save as a global's. Website admins change only them
+  (`Websites::checkModuleContainer()`); read with `Websites::moduleSettings()` /
+  `WebsiteApi::moduleSettings()`.
+- **Rules on save** of its templates: a hook file in its `hooks/` on `Pages::saveReady(template=…)`
+  throwing `WebsiteRuleException` (422 in JsonApi), as the core structure rules.
+- **Website import** (WebsiteImport): its documents through a hook after
+  `WebsiteImporter::importSections()` (never fires where WebsiteImport isn't installed).
 
 ## Users and access
 
@@ -464,7 +503,8 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Hooks | `site/hooks/` (AutoloadHooks, one hook per file) |
 | Public and CMS endpoints | `site/api/` (ApiRouter) |
 | Structure, access, page classes | `site/classes/` (`Websites`, `WebsitePage`, `CollectionPage`, `DataTablePage`) |
-| Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`; `globals/`: `site/globals-list|get|update`; `documents/`: `site/documents-list|get|create|update`; `sheet-and-costs/`: `site/sheet-and-costs-list|get|create|update`) |
+| Website modules | `site/classes/WebsiteModule.php` (the interface), `site/modules/Blueprint` (the blueprint), `site/modules/SheetAndCosts`, screens in `cms/src/modules/` |
+| Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`; `globals/`: `site/globals-list|get|update`; `documents/`: `site/documents-list|get|create|update`) |
 | Development seed | `site/seeds/example.php` |
 | CMS app | `cms/` |
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |

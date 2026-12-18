@@ -34,7 +34,7 @@
  *   breaks inside a cell stay: lists in a cell). Empty rows are left out.
  * - The separator is the one of `,` `;` tab found most often in the first line.
  *
- * Checked on save (Websites::checkSave()): at most maxRows rows and maxColumns columns.
+ * Checked on save (the module's hooks/check-table.php): at most maxRows rows and maxColumns columns.
  *
  * @property string $title
  * @property string $csv

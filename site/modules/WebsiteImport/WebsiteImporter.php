@@ -8,11 +8,11 @@
  * Input, per language (API language names, the website's default first): the documents of
  * the public API: `common`, `blocks` (block types), `pages` (each as pages/{id}/), `menus`
  * (each as menus/{name}/, with `title`), `collections` (each as collections/{name}/, all
- * items), `dataTables` (each as data-tables/{name}/), `sheetAndCosts` (each as
- * sheet-and-costs/{name}/), `globals` (each as globals/{name}/, with
+ * items), `dataTables` (each as data-tables/{name}/), the documents of website modules (e.g.
+ * `sheetAndCosts`, SheetAndCosts module: importSections()), `globals` (each as globals/{name}/, with
  * its `schema`), `documents` (each as documents/{name}/). Documents of one thing in several
  * languages are matched by their source ID (pages, blocks, menu items) or name (block types,
- * collections, items, menus, data tables, sheet and costs tables, globals, documents; a data table's rows by position); the website's default language creates, the
+ * collections, items, menus, data tables, website modules' content, globals, documents; a data table's rows by position); the website's default language creates, the
  * others add their translations.
  *
  * - A custom page (template custom-page) is imported as a global: its schema from the
@@ -118,7 +118,7 @@ class WebsiteImporter extends Wire {
 		$database = $this->wire()->database;
 		$database->beginTransaction();
 		try {
-			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importSheetAndCosts', 'importCollections', 'importPages', 'importBlocks', 'importCustomPages', 'importDocuments', 'importGlobals', 'importMenus'] as $step) {
+			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importSections', 'importCollections', 'importPages', 'importBlocks', 'importCustomPages', 'importDocuments', 'importGlobals', 'importMenus'] as $step) {
 				$this->$step();
 				if($this->errors) break;
 			}
@@ -172,7 +172,7 @@ class WebsiteImporter extends Wire {
 	}
 
 	/** Documents of every language, keyed by a key of theirs: [ language => [ key => doc ] ] */
-	protected function byKey(string $key, callable $keyOf): array {
+	public function byKey(string $key, callable $keyOf): array {
 		$out = [];
 		foreach($this->languages as $language) {
 			foreach($this->docs($language, $key) as $doc) {
@@ -182,7 +182,7 @@ class WebsiteImporter extends Wire {
 		return $out;
 	}
 
-	protected function defaultLanguage(): string {
+	public function defaultLanguage(): string {
 		return $this->languages[0];
 	}
 
@@ -882,42 +882,37 @@ class WebsiteImporter extends Wire {
 	}
 
 	/* ---------------------------------------------------------------------------------- */
-	/* Sheet and costs                                                                    */
+	/* Website modules                                                                    */
 	/* ---------------------------------------------------------------------------------- */
 
 	/**
-	 * Sheet and costs tables from `sheetAndCosts` documents ({ name, title, columns, rows }, the
-	 * public API's): each language's CSV rebuilt from its columns' labels and its rows
-	 * (SheetAndCostsTablePage::fromTable()); a language whose table is the default language's
-	 * (the API's fallback) stays blank. New tables are added in the documents' order (the tabs').
+	 * The content of website modules' sections (site/AGENTS.md → Website modules): a module
+	 * hooks after this to import its documents (hook file in its hooks/, e.g.
+	 * site/modules/SheetAndCosts/hooks/website-import.php), with the public helpers below
+	 * (website(), languages(), byKey(), upsert(), warn()…). Runs after data tables, before
+	 * collections and pages.
 	 */
-	protected function importSheetAndCosts(): void {
-		$byName = $this->byKey('sheetAndCosts', fn($doc) => isset($doc['name']) ? $this->wire()->sanitizer->pageName((string) $doc['name']) ?: null : null);
-		if(!count($byName[$this->defaultLanguage()] ?? [])) return;
-		$container = $this->website->container('sheet-and-costs');
-		if(!$container->id) {
-			$this->warnings[] = 'sheet and costs: the website has no sheet-and-costs page (run the migrations), skipped';
-			return;
-		}
-		if($container->isUnpublished()) $this->warnings[] = 'sheet and costs: imported, but they are turned off for this website (its sheet-and-costs page is unpublished)';
-		$template = $this->wire()->templates->get('sheet_and_costs_table');
-		foreach(array_keys($byName[$this->defaultLanguage()]) as $name) {
-			$name = (string) $name;
-			$csvs = [];
-			$titles = [];
-			foreach($this->languages as $language) {
-				$doc = $byName[$language][$name] ?? null;
-				$csvs[$language] = is_array($doc) ? SheetAndCostsTablePage::fromTable((array) ($doc['columns'] ?? []), (array) ($doc['rows'] ?? [])) : null;
-				$titles[$language] = is_array($doc) ? ($doc['title'] ?? null) : null;
-			}
-			if(($titles[$this->defaultLanguage()] ?? '') === '') $titles[$this->defaultLanguage()] = ucfirst($name);
-			$data = [
-				'title' => $this->mergeText($titles, $this->inherits($template, 'title')),
-				'fields' => ['csv' => $this->mergeText($csvs, $this->inherits($template, 'csv'))],
-			];
-			if($this->languageStatusSupported()) $data['languageStatus'] = $this->languageStatus($byName, $name);
-			if(!$this->upsert($container, 'sheet_and_costs_table', $name, $data, "sheet and costs table $name")) return;
-		}
+	public function ___importSections(): void {
+	}
+
+	/** The website being imported (once importWebsite() ran) */
+	public function website(): ?WebsitePage {
+		return $this->website;
+	}
+
+	/** @return string[] Language names, the website's default first */
+	public function languages(): array {
+		return $this->languages;
+	}
+
+	/** Add a warning to the report */
+	public function warn(string $message): void {
+		$this->warnings[] = $message;
+	}
+
+	/** Errors so far: the import stops after a step with errors */
+	public function hasErrors(): bool {
+		return count($this->errors) > 0;
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -999,7 +994,7 @@ class WebsiteImporter extends Wire {
 	 *
 	 * @return Page|null Null on errors (added to $this->errors)
 	 */
-	protected function upsert(Page $parent, string $template, string $name, array $data, string $where): ?Page {
+	public function upsert(Page $parent, string $template, string $name, array $data, string $where): ?Page {
 		$existing = $parent->child("name=$name, include=all");
 		// Active in every language, unless the content says otherwise
 		if($this->languageStatusSupported() && !isset($data['languageStatus'])) {
@@ -1051,7 +1046,7 @@ class WebsiteImporter extends Wire {
 	 * @param array $byLanguage language => text or null
 	 * @return array language => text
 	 */
-	protected function mergeText(array $byLanguage, bool $inherit): array {
+	public function mergeText(array $byLanguage, bool $inherit): array {
 		$default = (string) ($byLanguage[$this->defaultLanguage()] ?? '');
 		$out = [$this->defaultLanguage() => $default];
 		foreach(array_slice($this->languages, 1) as $language) {
@@ -1073,14 +1068,14 @@ class WebsiteImporter extends Wire {
 	}
 
 	/** Does a blank value of this field use the default language's? (as WebsiteApi::inherits()) */
-	protected function inherits(Template $template, string $fieldName): bool {
+	public function inherits(Template $template, string $fieldName): bool {
 		$field = $this->wire()->fields->get($fieldName);
 		if(!$field) return true;
 		if($template->fieldgroup->hasFieldContext($field)) $field = $template->fieldgroup->getFieldContext($field);
 		return (int) $field->get('langBlankInherit') === LanguagesPageFieldValue::langBlankInheritDefault;
 	}
 
-	protected function languageStatusSupported(): bool {
+	public function languageStatusSupported(): bool {
 		return count($this->languages) > 1 && $this->wire()->modules->isInstalled('LanguageSupportPageNames');
 	}
 
@@ -1096,7 +1091,7 @@ class WebsiteImporter extends Wire {
 	}
 
 	/** Active in the languages whose documents have it: { es: true, de: false } */
-	protected function languageStatus(array $byLanguage, string $key): array {
+	public function languageStatus(array $byLanguage, string $key): array {
 		$out = [];
 		foreach(array_slice($this->languages, 1) as $language) $out[$language] = isset($byLanguage[$language][$key]);
 		return $out;

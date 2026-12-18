@@ -9,6 +9,7 @@ those files, runs Auth first, and documents every route in the OpenApi spec.
 |---|---|---|
 | `site/api/` | `/api/…` | Site endpoints. **Win** when the same URL also exists in a module |
 | `site/modules/{Module}/api/` | `/api/{module-name}/…` | Installed site modules only. `ProjectTracking` → `project-tracking`, `MyAPIClient` → `my-api-client` |
+| `site/modules/{Module}/api/[website]/` | `/api/{website}/{module-name}/…` | Only with `'apiScopes' => ['website']` in the module info (any `[param]` name works); `$params['website']` as usual. Without it the folder is an ordinary `[website]` parameter below `/api/{module-name}/` |
 
 Reserved, never routed here: `/api/auth/` (Auth), `/api/openapi/` (OpenApi) and JsonApi's
 prefix (`/api/pw/` by default, read from its config). Files that would map there are skipped.

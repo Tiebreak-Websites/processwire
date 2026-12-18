@@ -656,7 +656,7 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
         onOpenChange={setDeleting}
         onDeleted={async () => {
           leaving.current = true // the table is gone: its unsaved changes too
-          await navigate({ to: "/$site/sheet-and-costs", params: { site: website.name } })
+          await navigate({ to: "/$site/modules/sheet-and-costs", params: { site: website.name } })
         }}
       />
     </form>

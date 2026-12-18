@@ -416,10 +416,19 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 - Core's errors show under their cells; column errors in an alert above the card.
 
 
+## Modules
+
+- The sidebar's **Modules** group lists the website modules that are on for the website (below
+  Collections). A module with one screen is a plain item; a module with several (`screens` in its
+  `module.ts`) is an item with a chevron that expands its sub-items (shadcn Collapsible +
+  `SidebarMenuSub`), open while one of its screens is shown.
+- A module's first screen is at its URL (a dashboard of cards, each leading to a screen); its
+  Settings screen (website admins) is its settings form in a card, as a global's Content.
+
 ## Sheet and costs
 
-- One sidebar item, **Sheet and costs**, below Data tables. Not shown when the website's sheet
-  and costs are off (its `sheet-and-costs` page unpublished in ProcessWire).
+- One sidebar item, **Sheet and costs**, in the Modules group (a CMS module). Not shown when the
+  website's sheet and costs are off (its `sheet-and-costs` page deleted or unpublished in ProcessWire).
 - **The list** is the collection items table (`ItemsTable`): title, status badges, row menu,
   drag and drop in manual order (the order of the front end's tabs). **New table** (website
   admins) is the data tables' dialog; the table starts unpublished and empty.

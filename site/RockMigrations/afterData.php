@@ -44,7 +44,17 @@ $rm->installModule('Login');
 $rm->installModule('Mcp');
 $rm->installModule('Oauth');
 
-// Containers added after websites were created (data-tables, globals, documents and sheet-and-costs, 2026-12): every website gets
+// Website modules (WebsiteModule: a section of every website, its CMS screen in cms/src/modules/)
+// come out of the box: installed wherever their folder is. To remove one, uninstall it (its pages
+// and templates go) and delete site/modules/{Module}/ and cms/src/modules/{name}/, or the next
+// run installs it again
+foreach (['Blueprint', 'SheetAndCosts'] as $name) {
+	if (is_file(wire()->config->paths->siteModules . "$name/$name.module.php")) $rm->installModule($name);
+}
+// Their settings schemas (websiteModule() 'settings', the code is the source) in every container
+Websites::instance()->syncModuleSettings();
+
+// Containers added after websites were created (data-tables, globals and documents, 2026-12): every website gets
 // the ones it misses. New websites get them when they are saved (create-containers hook)
 foreach (wire()->pages->find('parent=1, template=website, include=all') as $website) {
 	if (!$website instanceof WebsitePage) continue;

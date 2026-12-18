@@ -66,7 +66,9 @@ Unexpected exceptions return a generic `500`; details go to the `errors` log.
 ## Site and module endpoints
 
 - **Module endpoints** live in `site/modules/{Module}/api/` and are served under
-  `/api/{module-name}/`. Only installed modules are routed.
+  `/api/{module-name}/`. Only installed modules are routed. A module with
+  `'apiScopes' => ['website']` in its module info has its `api/[website]/` served at
+  `/api/{website}/{module-name}/` instead, below a parameter of the site's routes.
 - **Site endpoints** live in `site/api/` and are served directly under `/api/`. They take
   priority: `site/api/project-tracking/new.php` replaces the ProjectTracking module's
   `new.php` without touching the module.

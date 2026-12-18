@@ -84,7 +84,7 @@ GET returns 405 (no SSE stream). An unsupported `MCP-Protocol-Version` header re
 | `list_documents`, `get_document`, `create_document`, `update_document` | `site/documents-*` | Documents |
 | `list_globals`, `get_global`, `update_global` | `site/globals-*` | Globals (header, footer…) |
 | `list_data_tables`, `get_data_table`, `create_data_table`, `update_data_table` | `site/data-tables-*` | Data tables |
-| `list_sheet_and_costs_tables`, `get_sheet_and_costs_table`, `create_sheet_and_costs_table`, `update_sheet_and_costs_table` | `site/sheet-and-costs-*` | Sheet and costs (a trading website's product sheet: one table per tab, its CSV per language; update sends the whole CSV) |
+| `list_sheet_and_costs_tables`, `get_sheet_and_costs_table`, `create_sheet_and_costs_table`, `update_sheet_and_costs_table` | `sheet-and-costs/*` (SheetAndCosts module) | Sheet and costs (a trading website's product sheet: one table per tab, its CSV per language; update sends the whole CSV) |
 | `list_page_revisions`, `compare_page_revision`, `restore_page_revision` | WebsiteRevisions | Revisions |
 | `list_website_snapshots`, `take_website_snapshot`, `restore_website_snapshot` | WebsiteSnapshots | Superusers only |
 

@@ -27,5 +27,7 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  // Run by the route generator in Node (tsconfig.node.json)
+  "exclude": ["src/routes/**/__virtual.ts"]
 }

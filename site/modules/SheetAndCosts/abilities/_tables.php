@@ -5,7 +5,7 @@ namespace ProcessWire;
 use Abilities\AbilityException;
 
 /**
- * Shared by the sheet and costs abilities (site/sheet-and-costs-*): find a website the user
+ * Shared by the sheet and costs abilities (sheet-and-costs/*): find a website the user
  * works on, its sheet-and-costs page, a table by name, a table as the abilities return it (its
  * CSV per language and the default language's columns and rows); JsonApi and structure-rule
  * errors as ability errors. Access to pages is JsonApi's (the same as in the CMS app).

@@ -2,18 +2,17 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, notFound } from "@tanstack/react-router"
 import { z } from "zod"
 
-import { publicApi } from "@/components/api-links"
-import { sheetTableQueryOptions } from "@/features/sheet-and-costs/api"
-import { SheetEditor } from "@/features/sheet-and-costs/sheet-editor"
-import { SHEET_AND_COSTS_TABLE_TEMPLATE, useWebsite } from "@/lib/cms"
+import { useWebsite } from "@/lib/cms"
+import { SHEET_AND_COSTS_TABLE_TEMPLATE, sheetAndCostsApi, sheetTableQueryOptions } from "../api"
+import { SheetEditor } from "../sheet-editor"
 
 /** One sheet and costs table: its grid (SheetEditor), a spreadsheet of its CSV */
-export const Route = createFileRoute("/_app/$site/sheet-and-costs/$id")({
+export const Route = createFileRoute("/_app/$site/modules/sheet-and-costs/$id")({
   params: { parse: (p) => ({ ...p, id: z.coerce.number().int().positive().parse(p.id) }), stringify: (p) => ({ ...p, id: String(p.id) }) },
   loader: async ({ context, params }) => {
     const page = await context.queryClient.ensureQueryData(sheetTableQueryOptions(params.id))
     if (page.template !== SHEET_AND_COSTS_TABLE_TEMPLATE) throw notFound()
-    return { crumb: page.title, api: publicApi.sheetAndCostsTable(params.site, page.name) }
+    return { crumb: page.title, api: sheetAndCostsApi.table(params.site, page.name) }
   },
   component: SheetTablePage,
 })

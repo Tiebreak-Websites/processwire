@@ -7,8 +7,9 @@
  * request language as JSON. Labels are the CSV's headers, names made from them
  * ("spread_retail_clients"). Every row has every column.
  */
-return WebsiteApi::forRequest($params['website'])->cached(function (WebsiteApi $api) use ($params) {
-	$table = $api->findSheetAndCostsTable($params['table']);
+$sheets = new SheetAndCostsApi(WebsiteApi::forRequest($params['website']));
+return $sheets->api->cached(function () use ($sheets, $params) {
+	$table = $sheets->find($params['table']);
 	if (!$table) throw new ApiRouterException('Table not found', 404);
-	return $api->sheetAndCostsTable($table);
+	return $sheets->table($table);
 });

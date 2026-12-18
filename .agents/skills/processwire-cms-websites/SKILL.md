@@ -187,11 +187,12 @@ at most; items that need real fields, files or their own status are a collection
 
 A trading website's product sheet and costs (formerly TablePress): `sheet_and_costs_table` pages
 under the website's `sheet-and-costs/`, one per front-end tab, each holding its **CSV per
-language** in `csv` (first line the headers; `site/classes/SheetAndCostsTablePage.php`). Not a data
-table: no typed columns.
+language** in `csv` (first line the headers; `SheetAndCostsTablePage`). Not a data
+table: no typed columns. A website module: `site/modules/SheetAndCosts/` (`API.md`) + its screen
+`cms/src/modules/sheet-and-costs/`.
 
-- **Turn on or off per website:** publish or unpublish the website's `sheet-and-costs` page.
-- **Create:** CMS → Sheet and costs → New table (website admins), then Import CSV (the TablePress
+- **Turn on or off per website:** publish or unpublish (or delete) the website's `sheet-and-costs` page.
+- **Create:** CMS → Modules → Sheet and costs → New table (website admins), then Import CSV (the TablePress
   export as is) and Save; publish it. Order: drag and drop in the list (the front end's tabs).
 - **Translate:** switch the language, "Copy from …" or import that language's CSV. A language
   without its own CSV has no table on the website (the `csv` field remains blank).
@@ -199,7 +200,7 @@ table: no typed columns.
   language + the default language's columns and rows), `create_sheet_and_costs_table` (website
   admins; starts hidden), `update_sheet_and_costs_table` (send the whole `csv`: a string for the
   default language or `{ language: csv }`; other languages stay). Abilities
-  `site/sheet-and-costs-*` (`site/abilities/sheet-and-costs/`).
+  `sheet-and-costs/list|get|create|update` (the module's `abilities/`).
 - **Astro starter:** `src/content/sheet-and-costs/{lang}/{name}.json` (`npm run sync` writes it,
   `npm run sync-up` imports it: each language's CSV rebuilt from labels and rows); skill
   `astro-sheet-and-costs` in the starter.
@@ -247,7 +248,7 @@ table: no typed columns.
 | Page template not offered in New page | Not in the website's Page templates field |
 | Website name rejected | Reserved name or taken by an ApiRouter route |
 | No Documents in the CMS sidebar | The website's `documents` page is unpublished (turned off) or missing (run the migration) |
-| No Sheet and costs in the CMS sidebar | The website's `sheet-and-costs` page is unpublished (turned off) or missing (run the migration) |
+| No Sheet and costs in the CMS sidebar (Modules) | The website's `sheet-and-costs` page is unpublished or deleted (turned off), or the SheetAndCosts module isn't installed (run the migration) |
 | 422 "Invalid table: At most …" saving a sheet and costs table | Its CSV has more than 2000 rows or 50 columns in some language |
 | No Data tables in the CMS sidebar | The website's `data-tables` page is unpublished (turned off) or missing (run the migration) |
 | 422 "Only developers can change the fields of a global" / "rename" | A website user sent `json_schema` or a new name; they edit `json_data` only |
