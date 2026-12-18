@@ -419,10 +419,14 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 ## Modules
 
 - The sidebar's **Modules** group lists the website modules that are on for the website (below
-  Collections). A module with one screen is a plain item; a module with several (`screens` in its
-  `module.ts`) is an item with a chevron that expands its sub-items (shadcn Collapsible +
-  `SidebarMenuSub`), open while one of its screens is shown.
-- A module's first screen is at its URL (a dashboard of cards, each leading to a screen); its
+  Collections). A module's name links to its first screen. A module with more screens (`screens` in its
+  `module.ts`) also has a chevron on the right of its item (`SidebarMenuAction` as the
+  Collapsible's trigger) that shows and hides all its screens, the first one included
+  (`SidebarMenuSub`), without navigating, as WordPress's admin menu (Posts → All Posts); it
+  opens on one of its screens and closes when another sidebar item's screen is shown. The name is active on all its screens (the usual active item); a sub-item on its own, by its
+  font color only (`sidebar-accent-foreground`: white on a dark sidebar; no background).
+- A module's first screen is a dashboard of cards, each leading to a screen, or its main list when
+  a dashboard would have nothing to show; its
   Settings screen (website admins) is its settings form in a card, as a global's Content.
 
 ## Sheet and costs

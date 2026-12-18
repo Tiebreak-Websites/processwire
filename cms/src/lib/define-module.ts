@@ -11,11 +11,15 @@ export type CmsModule = {
   name: string
   /** Sidebar icon */
   icon: Icon
-  /** Its screen: /$site/modules/{name} (the first of its screens when it has several) */
+  /**
+   * Its (first) screen, where its sidebar item links to: /$site/modules/{name} (a dashboard, or
+   * its main list when a dashboard has nothing to show), or a screen below it
+   */
   to: FileRouteTypes["to"]
   /**
-   * Its screens, when it has several: the sidebar item expands (chevron) to one item each.
-   * None: the item links to `to`.
+   * Its screens when it has several, the first one (`to`) included and first, as in WordPress's
+   * admin menu: a chevron next to its sidebar item shows them, an item each (open while one of
+   * them is shown). None, or one the user sees: the item only links to `to`.
    */
   screens?: CmsModuleScreen[]
 }
@@ -24,8 +28,6 @@ export type CmsModule = {
 export type CmsModuleScreen = {
   title: string
   to: FileRouteTypes["to"]
-  /** Active on its own URL only, not below it: the screen at the module's URL (`to`), e.g. its dashboard */
-  exact?: boolean
   /** Only for website admins (and superusers) */
   admin?: boolean
   /** The module's settings: only when it has settings (`settings` of the website's module) and for website admins */

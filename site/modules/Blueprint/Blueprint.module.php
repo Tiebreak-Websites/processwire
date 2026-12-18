@@ -1,4 +1,6 @@
-<?php namespace ProcessWire;
+<?php
+
+namespace ProcessWire;
 
 // Site classes are autoloaded from site/init.php, after modules are loaded
 require_once wire()->config->paths->classes . 'WebsiteModule.php';
@@ -103,7 +105,7 @@ class Blueprint extends WireData implements Module, WebsiteModule {
 	 */
 	public function items(WebsitePage $website): Page {
 		$container = $website->container(self::name);
-		if(!$container->id) return $this->wire()->pages->newNullPage();
+		if (!$container->id) return $this->wire()->pages->newNullPage();
 		return $container->child('name=' . self::itemsName . ', template=' . self::templateItems . ', include=all');
 	}
 
@@ -121,8 +123,8 @@ class Blueprint extends WireData implements Module, WebsiteModule {
 	public function ___uninstall(): void {
 		$deleted = Websites::instance()->uninstallModule($this);
 		$rm = $this->wire()->modules->get('RockMigrations');
-		foreach([self::templateItem, self::templateItems, self::template] as $name) {
-			if($rm && $this->wire()->templates->get($name)) $rm->deleteTemplate($name, true);
+		foreach ([self::templateItem, self::templateItems, self::template] as $name) {
+			if ($rm && $this->wire()->templates->get($name)) $rm->deleteTemplate($name, true);
 		}
 		$this->message(sprintf('Blueprint removed: %d page(s) deleted', $deleted));
 	}

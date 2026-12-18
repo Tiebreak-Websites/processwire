@@ -12,7 +12,7 @@ for website modules are in `site/AGENTS.md` → "Website modules".
 | Schema | `migrations/templates/`: `blueprint`, `blueprint_items`, `blueprint_item` (MigrationHelper) | |
 | Classes | `classes/BlueprintApi.php` (public API), `page-classes/BlueprintItemPage.php` | `api.ts`: template, items as a collection, API drawer targets |
 | Endpoints | `api/` → `/api/blueprint/…` (logged in); `api/[website]/` → `/api/{website}/blueprint/…` (public, `apiScopes`) | |
-| Screens | | `module.ts` `screens` + `routes/`: Dashboard (`/{site}/modules/blueprint`), Items (`…/items`, new, edit), Settings (`…/settings`, website admins) |
+| Screens | | `module.ts` `to` + `screens`, `routes/`: Dashboard (`/{site}/modules/blueprint`, the sidebar item's link), Items (`…/items`, new, edit), Settings (`…/settings`, website admins) |
 | Settings per website | `websiteModule()` `settings` (block schema fields) → the container's `json_schema`; values in its `json_data` | `routes/settings.tsx` (`GlobalContent` on the container) |
 | Agents | `abilities/`: `blueprint/list`, `blueprint/get` (MCP `list_blueprint_items`, `get_blueprint_item`) | |
 | Hooks | `hooks/` (AutoloadHooks, one per file), when needed | |
@@ -56,10 +56,12 @@ nothing else of the container); editors don't see the screen. Read them in PHP w
 
 ## Screens
 
-A CMS module with several screens lists them in `module.ts` (`screens`: title, `to`; `exact` for
-the one at the module's URL; `admin` / `settings` to show it only to website admins / only when
-the module has settings). Its sidebar item then expands (chevron) to an item per screen. Without
-`screens` the item links to `to` (Sheet and costs). Each screen is a route in `routes/`; a group
+A CMS module's sidebar item links to its first screen, `to` in `module.ts`: a dashboard, or its
+main list when a dashboard would have nothing to show. With several screens, `screens` lists them
+all, the first one (`to`) first, as WordPress's admin menu (title, `to`; `admin` / `settings` to
+show one only to website admins / only when the module has settings): a chevron next to the item
+shows them, an item each, without leaving the current screen; they are open while one of them is
+shown. Without `screens` (or with one the user sees) the item only links to `to` (Sheet and costs). Each screen is a route in `routes/`; a group
 of routes (Items: list, new, edit) gets a `route.tsx` with its `crumb`.
 
 ## Start a new module from it

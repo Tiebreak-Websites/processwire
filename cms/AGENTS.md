@@ -50,8 +50,10 @@ tree, blocks, access, APIs).
   module needs. `src/lib/modules.ts` finds them (`import.meta.glob`); the sidebar's Modules group
   lists those that are on for the website (`modules` in `/api/me/websites/{name}/`). The app
   never imports a module (ESLint `no-restricted-imports`): removing the folder removes it.
-  Several screens: `screens` in `module.ts` (`define-module.ts`): the sidebar item expands to
-  an item per screen (Blueprint: Dashboard, Items, Settings). Settings screens edit the module's
+  Several screens (as WordPress's admin menu): the sidebar item links to `to` (its first screen)
+  and a chevron next to it shows `screens` from `module.ts` (`define-module.ts`), the first one
+  included, an item each (Blueprint: the name opens the dashboard, the chevron shows Dashboard,
+  Items and Settings). Settings screens edit the module's
   container with `GlobalContent` (`features/globals/`). A
   new module folder needs a restart of the dev server. `src/modules/blueprint/` is the one to copy.
 - `src/features/collections/items-table.tsx`: the table of a collection's items, also the
