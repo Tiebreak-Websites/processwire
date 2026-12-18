@@ -42,7 +42,7 @@ Only [public](/api/website/overview/#whats-public) pages are returned.
 
 | Key | Is |
 |---|---|
-| `template` | The [page template](/content/templates/): `blocks-page`, `basic-page`… |
+| `template` | The [page template](/content/templates/): `basic-page`, `custom-page`, `blocks-page`… |
 | `path` | Its path on the website, in the request language. The home page (`home`) is `/` |
 | `paths` | Its path in every language of the website |
 | `parentId`, `depth` | `null` and `0` at the top level |
@@ -77,7 +77,7 @@ The list's keys, plus:
 | Key | Is |
 |---|---|
 | `seo` | `{ title, description, image }`. `title` falls back to the page title |
-| `data` | The values of the page template's other fields by name, e.g. `body` on `basic-page` |
+| `data` | The values of the page template's other fields by name, e.g. `body` on `basic-page`. A custom page: its own fields' values |
 | `blocks` | The page's published blocks that show in this language, in order. `type` is the [block type](/api/website/blocks/)'s name, `data` its values in the request language |
 
 Values in `data` (the page's and each block's) have the shapes of the [field kinds](/content/blocks/#field-kinds):
@@ -85,8 +85,11 @@ text in the request language, page references as `{ id, name, template, title, p
 `null` when not public), images and files as `{ url, description, width, height, … }`.
 
 With `?schema=1` the page adds `schema`, its template's fields (as a
-[block type's](/api/website/blocks/), `{ "fields": [ … ] }`), and each block its type's
-`schema`.
+[block type's](/api/website/blocks/), `{ "fields": [ … ] }`; a custom page: its own fields), and
+each block its type's `schema`.
+
+A [custom page](/content/templates/#custom-pages) (`"template": "custom-page"`) has `blocks: []`;
+its content is `data`, by its own `schema`.
 
 ### `GET /api/{website}/pages/?path={path}`
 

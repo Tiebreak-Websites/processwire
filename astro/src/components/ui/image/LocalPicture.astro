@@ -22,29 +22,20 @@
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 
-const {
-  lang = import.meta.env.SITE_LANG || "en",
-  name,
-  className,
-  alt,
-} = Astro.props;
+const { lang = import.meta.env.SITE_LANG || "en", name, className, alt } = Astro.props;
 
 const basePath = `/src/assets/images/${lang}/`;
 
 // Dynamically import images - must use static pattern
-const images = import.meta.glob(
-  "/src/assets/images/*/**/*.{png,jpg,jpeg,webp,svg}",
-);
+const images = import.meta.glob("/src/assets/images/*/**/*.{png,jpg,jpeg,webp,svg}");
 
 const desktop = `${basePath}${name.desktop}`;
 const tablet = name.tablet ? `${basePath}${name.tablet}` : null;
 const mobile = name.mobile ? `${basePath}${name.mobile}` : null;
 
 const imgModule = images[desktop] ? await images[desktop]() : null;
-const imgTabletModule =
-  tablet && images[tablet] ? await images[tablet]() : null;
-const imgMobileModule =
-  mobile && images[mobile] ? await images[mobile]() : null;
+const imgTabletModule = tablet && images[tablet] ? await images[tablet]() : null;
+const imgMobileModule = mobile && images[mobile] ? await images[mobile]() : null;
 
 const img = (imgModule as { default: ImageMetadata })?.default;
 const imgTablet = (imgTabletModule as { default: ImageMetadata })?.default;

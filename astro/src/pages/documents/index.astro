@@ -19,19 +19,17 @@ const title = i18n("documents", lang);
   <section class="py-12 md:py-24">
     <Container class="space-y-10">
       <h1 class="text-3xl font-bold md:text-5xl">{title}</h1>
-      {
-        documents.length ? (
-          <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {documents.map((document) => (
-              <li>
-                <DocumentCard document={document} href={`${base}${document.name}/`} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p class="text-muted-foreground">{i18n("no_documents", lang)}</p>
-        )
-      }
+      {documents.length ? (
+        <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {documents.map((document) => (
+            <li>
+              <DocumentCard document={document} href={`${base}${document.name}/`} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="text-muted-foreground">{i18n("no_documents", lang)}</p>
+      )}
     </Container>
   </section>
 </Layout>

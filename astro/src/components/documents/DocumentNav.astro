@@ -12,21 +12,21 @@ const lang = getLang(Astro);
 
 <nav aria-labelledby="document-nav-title">
   <h2 id="document-nav-title" class="mb-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
-    <a href={base} class="hover:text-primary">{i18n("documents", lang)}</a>
+    <a href={base} class="hover:text-primary">
+      {i18n("documents", lang)}
+    </a>
   </h2>
   <ul class="space-y-1">
-    {
-      documents.map((item) => (
-        <li>
-          <a
-            href={`${base}${item.name}/`}
-            aria-current={item.name === current ? "page" : undefined}
-            class="block rounded-lg px-3 py-2 transition-colors hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-primary"
-          >
-            {item.title}
-          </a>
-        </li>
-      ))
-    }
+    {documents.map((item) => (
+      <li>
+        <a
+          href={`${base}${item.name}/`}
+          aria-current={item.name === current ? "page" : undefined}
+          class="block rounded-lg px-3 py-2 transition-colors hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+        >
+          {item.title}
+        </a>
+      </li>
+    ))}
   </ul>
 </nav>

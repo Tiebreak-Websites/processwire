@@ -9,7 +9,9 @@
     "start": "HOST=0.0.0.0 PORT=4321 node ./dist/server/entry.mjs --host",
     "astro": "astro",
     "sync": "node --env-file-if-exists=.env scripts/sync.mjs",
-    "sync-up": "node --env-file-if-exists=.env scripts/sync-up.mjs"
+    "sync-up": "node --env-file-if-exists=.env scripts/sync-up.mjs",
+    "format": "prettier --write",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@astrojs/node": "^11.1.5",
@@ -21,5 +23,10 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "prettier-plugin-tailwindcss": "^0.8.1"
   }
 }

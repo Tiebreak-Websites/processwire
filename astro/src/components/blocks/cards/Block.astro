@@ -14,24 +14,25 @@ const cards = data.cards ?? [];
   <Container class="space-y-8">
     {data.heading && <h2 class="text-2xl font-bold md:text-3xl">{data.heading}</h2>}
     <ul class:list={["grid gap-6", data.layout !== "list" && "sm:grid-cols-2 lg:grid-cols-3"]}>
-      {
-        cards.map((card) => (
-          <li>
-            <Card
-              headingLevel={3}
-              title={card.link?.path ? undefined : card.title}
-              description={card.text}
-              class:list={["h-full", card.link?.path && "relative transition-colors hover:bg-muted/50 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"]}
-            >
-              {card.link?.path && (
-                <a slot="title" class="outline-none after:absolute after:inset-0" href={card.link.path}>
-                  {card.title}
-                </a>
-              )}
-            </Card>
-          </li>
-        ))
-      }
+      {cards.map((card) => (
+        <li>
+          <Card
+            headingLevel={3}
+            title={card.link?.path ? undefined : card.title}
+            description={card.text}
+            class:list={[
+              "h-full",
+              card.link?.path && "relative transition-colors hover:bg-muted/50 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
+            ]}
+          >
+            {card.link?.path && (
+              <a slot="title" class="outline-none after:absolute after:inset-0" href={card.link.path}>
+                {card.title}
+              </a>
+            )}
+          </Card>
+        </li>
+      ))}
     </ul>
   </Container>
 </section>

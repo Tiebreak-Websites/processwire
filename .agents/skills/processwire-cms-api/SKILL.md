@@ -28,7 +28,9 @@ this skill.
   *and* `?env=dev` or an `Env: dev` header (a front end's dev mode). Production and staging
   ignore both. Hidden repeater "ready" items are never content.
 - **Front-end content only.** Values are `data` everywhere (a page's own fields, collection
-  items, blocks, globals); title, `seo` and `blocks` have their own keys. Field definitions
+  items, blocks, globals; a custom page's values by its own schema, with `blocks: []`); title,
+  `seo` and `blocks` have their own keys. A blocks page's blocks are stored in its `json_data`
+  (`PageBlocks`), returned as `blocks: [ { id, type, data } ]`. Field definitions
   (`schema`, block schema format) only with `?schema=1`, on every endpoint
   (`WebsiteApi::showsSchema()`): a page's template and each block, a collection once, an item,
   a global, block types. `endpoint()` links keep it. A new endpoint returning values follows

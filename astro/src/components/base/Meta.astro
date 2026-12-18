@@ -17,13 +17,7 @@ let currentPath = new URL(Astro.request.url).pathname.slice(1);
 // (hrefs may or may not end in "/", and may include a path like "/es").
 const pageUrl = (href: string) => href.replace(/\/+$/, "") + "/" + currentPath;
 
-const {
-  favicon,
-  title,
-  description,
-  image,
-  sitemap = "/sitemap-index.xml",
-} = Astro.props;
+const { favicon, title, description, image, sitemap = "/sitemap-index.xml" } = Astro.props;
 ---
 
 {favicon ? (
@@ -47,13 +41,7 @@ const {
 {languages &&
   languages.map((language: { code: string; href: string }) => {
     let href = pageUrl(language.href);
-    return (
-      <link
-        rel="alternate"
-        href={href}
-        hreflang={language.code == "en" ? "x-default" : language.code}
-      />
-    );
+    return <link rel="alternate" href={href} hreflang={language.code == "en" ? "x-default" : language.code} />;
   })}
 
 <!-- Open Graph Meta Tags -->

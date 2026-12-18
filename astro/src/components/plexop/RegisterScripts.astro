@@ -12,7 +12,9 @@ const scripts = [
 ];
 ---
 
-{scripts.map((script) => <script is:inline src={script} defer />)}
+{scripts.map((script) => (
+  <script is:inline src={script} defer />
+))}
 
 <!-- register.js -->
 <script is:inline src="/js/register.js?v=1.0.0" defer></script>

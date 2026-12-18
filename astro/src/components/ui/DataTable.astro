@@ -20,50 +20,48 @@ const columns = table?.columns ?? [];
 const align = (type) => (type === "number" ? "text-right tabular-nums" : type === "checkbox" ? "text-center" : "text-left");
 ---
 
-{
-  columns.length > 0 && (
-    <div class:list={["table-container", className]}>
-      <table class="table">
-        {caption && table.title && <caption class="mt-0 mb-3 caption-top text-start text-lg font-semibold text-foreground">{table.title}</caption>}
-        <thead>
-          <tr>
-            {columns.map((column) => (
-              <th scope="col" class={align(column.type)}>
-                {column.label || column.name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {table.rows.map((row) => (
-            <tr>
-              {columns.map((column) => {
-                const value = row[column.name];
-                return (
-                  <td class:list={["align-top", align(column.type), column.type === "textarea" && "whitespace-pre-line"]}>
-                    {column.type === "checkbox" ? (
-                      value ? (
-                        <>
-                          <span aria-hidden="true">✓</span>
-                          <span class="sr-only">{i18n("yes", lang)}</span>
-                        </>
-                      ) : (
-                        <span class="sr-only">{i18n("no", lang)}</span>
-                      )
-                    ) : column.type === "url" && value ? (
-                      <a href={value} class="text-primary underline-offset-4 hover:underline">
-                        {value}
-                      </a>
-                    ) : (
-                      (value ?? "")
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
+{columns.length > 0 && (
+  <div class:list={["table-container", className]}>
+    <table class="table">
+      {caption && table.title && <caption class="mt-0 mb-3 caption-top text-start text-lg font-semibold text-foreground">{table.title}</caption>}
+      <thead>
+        <tr>
+          {columns.map((column) => (
+            <th scope="col" class={align(column.type)}>
+              {column.label || column.name}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
+        </tr>
+      </thead>
+      <tbody>
+        {table.rows.map((row) => (
+          <tr>
+            {columns.map((column) => {
+              const value = row[column.name];
+              return (
+                <td class:list={["align-top", align(column.type), column.type === "textarea" && "whitespace-pre-line"]}>
+                  {column.type === "checkbox" ? (
+                    value ? (
+                      <>
+                        <span aria-hidden="true">✓</span>
+                        <span class="sr-only">{i18n("yes", lang)}</span>
+                      </>
+                    ) : (
+                      <span class="sr-only">{i18n("no", lang)}</span>
+                    )
+                  ) : column.type === "url" && value ? (
+                    <a href={value} class="text-primary underline-offset-4 hover:underline">
+                      {value}
+                    </a>
+                  ) : (
+                    (value ?? "")
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}

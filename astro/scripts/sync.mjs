@@ -58,7 +58,9 @@ async function fetchLanguage(apiLang) {
   for (const [sort, item] of pages.items.entries()) {
     const name = item.path.replace(/^\/|\/$/g, "") || "index";
     // sort: the API's order (local.js lists files by it; file names can't keep it)
-    files[`pages/${name}.json`] = { sort, ...(await get(`pages/${item.id}/`, apiLang)) };
+    // A custom page with its schema (?schema=1: npm run sync-up creates its fields in the CMS)
+    const query = item.template === "custom-page" ? { schema: 1 } : undefined;
+    files[`pages/${name}.json`] = { sort, ...(await get(`pages/${item.id}/`, apiLang, query)) };
   }
 
   for (const [sort, menu] of (await get("menus/", apiLang)).items.entries()) {
@@ -192,4 +194,6 @@ for (const dir of Object.values(targets)) {
     if (!(await readdir(sub)).length) await rm(sub, { recursive: true });
   }
 }
-console.log(`files: ${downloaded.length} downloaded (images: src/assets/images/cms/, other files: public/files/cms/)${removed ? `, ${removed} removed` : ""}`);
+console.log(
+  `files: ${downloaded.length} downloaded (images: src/assets/images/cms/, other files: public/files/cms/)${removed ? `, ${removed} removed` : ""}`,
+);

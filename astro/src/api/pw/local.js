@@ -95,24 +95,16 @@ const routes = {
   },
 
   documents: (lang, [name]) =>
-    name
-      ? file("documents", lang, name)
-      : { items: entries("documents", lang).map(({ name, data }) => ({ ...withoutText(data), name })) },
+    name ? file("documents", lang, name) : { items: entries("documents", lang).map(({ name, data }) => ({ ...withoutText(data), name })) },
 
   menus: (lang, [name]) =>
-    name
-      ? file("menus", lang, name)
-      : { items: entries("menus", lang).map(({ name, data }) => ({ name, title: data.title ?? name })) },
+    name ? file("menus", lang, name) : { items: entries("menus", lang).map(({ name, data }) => ({ name, title: data.title ?? name })) },
 
   "data-tables": (lang, [name]) =>
-    name
-      ? file("data-tables", lang, name)
-      : { items: entries("data-tables", lang).map(({ name, data }) => ({ name, title: data.title ?? name })) },
+    name ? file("data-tables", lang, name) : { items: entries("data-tables", lang).map(({ name, data }) => ({ name, title: data.title ?? name })) },
 
   "sheet-and-costs": (lang, [name]) =>
-    name
-      ? file("sheet-and-costs", lang, name)
-      : { items: entries("sheet-and-costs", lang).map(({ name, data }) => ({ ...data, name })) },
+    name ? file("sheet-and-costs", lang, name) : { items: entries("sheet-and-costs", lang).map(({ name, data }) => ({ ...data, name })) },
 
   globals: (lang, [name], query) =>
     name

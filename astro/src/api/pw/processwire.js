@@ -52,15 +52,17 @@ export async function pwFetch({ path = "", astro, lang, query, headers, ...init 
     if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
   }
 
-  const response = isLocal() ? localFetch(url, apiUrl) : await fetch(url, {
-    ...init,
-    headers: {
-      Accept: "application/json",
-      ...(env.PW_ENV === "dev" ? { Env: "dev" } : {}),
-      ...(env.PW_API_KEY ? { Authorization: `Bearer ${env.PW_API_KEY}` } : {}),
-      ...headers,
-    },
-  });
+  const response = isLocal()
+    ? localFetch(url, apiUrl)
+    : await fetch(url, {
+        ...init,
+        headers: {
+          Accept: "application/json",
+          ...(env.PW_ENV === "dev" ? { Env: "dev" } : {}),
+          ...(env.PW_API_KEY ? { Authorization: `Bearer ${env.PW_API_KEY}` } : {}),
+          ...headers,
+        },
+      });
 
   if (!response.ok) {
     const error = new Error(`ProcessWire ${isLocal() ? "local content" : "API"} ${response.status}: ${url}`);

@@ -26,10 +26,7 @@ const { title, description, image, scripts, styles, noindex } = Astro.props;
 {scripts && scripts.map((script) => <script is:inline src={script} defer />)}
 
 <!-- GTM -->
-{import.meta.env.GTM && <script
-  is:inline
-  define:vars={{ GTM_ID: import.meta.env.GTM }}
->
+{import.meta.env.GTM && <script is:inline define:vars={{ GTM_ID: import.meta.env.GTM }}>
   (function (w, d, s, l, i) {
     w[l] = w[l] || [];
     w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });

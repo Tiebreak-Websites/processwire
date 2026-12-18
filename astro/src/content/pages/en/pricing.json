@@ -1,0 +1,88 @@
+{
+  "sort": 5,
+  "id": 7124,
+  "name": "pricing",
+  "template": "custom-page",
+  "title": "Pricing",
+  "path": "/pricing/",
+  "paths": {
+    "default": "/pricing/"
+  },
+  "parentId": null,
+  "depth": 0,
+  "published": "2026-12-18T08:19:06+02:00",
+  "modified": "2026-12-18T09:00:17+02:00",
+  "link": "https://example.com/pricing/",
+  "api": "https://processwire.ddev.site/api/example/pages/7124/?lang=default&schema=1",
+  "seo": {
+    "title": "Pricing",
+    "description": "",
+    "image": null
+  },
+  "data": {
+    "intro": "This page shows the custom page template: fields of its own, without block types.",
+    "plans": [
+      {
+        "name": "Starter",
+        "price": "€9 / month",
+        "features": "1 website\nEmail support"
+      },
+      {
+        "name": "Pro",
+        "price": "€29 / month",
+        "features": "5 websites\nPriority support"
+      }
+    ],
+    "contact": {
+      "id": 1058,
+      "name": "contact",
+      "template": "blocks-page",
+      "title": "Contact",
+      "path": "/contact/"
+    }
+  },
+  "blocks": [],
+  "schema": {
+    "fields": [
+      {
+        "name": "intro",
+        "kind": "textarea",
+        "label": "Intro",
+        "multilanguage": true
+      },
+      {
+        "name": "plans",
+        "kind": "repeater",
+        "label": "Plans",
+        "fields": [
+          {
+            "name": "name",
+            "kind": "text",
+            "label": "Name",
+            "required": true,
+            "multilanguage": true
+          },
+          {
+            "name": "price",
+            "kind": "text",
+            "label": "Price",
+            "multilanguage": true
+          },
+          {
+            "name": "features",
+            "kind": "textarea",
+            "label": "Features",
+            "multilanguage": true
+          }
+        ]
+      },
+      {
+        "name": "contact",
+        "kind": "page",
+        "label": "Contact page",
+        "templates": [],
+        "multiple": false
+      }
+    ]
+  }
+}

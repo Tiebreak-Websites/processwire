@@ -4,12 +4,9 @@ const required = field.required ? "required" : "";
 const options = field.options.split("\r\n");
 ---
 
-<select
-  id=`input-${field.name}`
-  class="select input-select w-full"
-  name={field.name}
-  {required}
->
+<select id=`input-${field.name}` class="select input-select w-full" name={field.name} {required}>
   <option value="">- {field.placeholder} -</option>
-  {options.map((option) => <option value={option}>{option}</option>)}
+  {options.map((option) => (
+    <option value={option}>{option}</option>
+  ))}
 </select>

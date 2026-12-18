@@ -20,8 +20,9 @@ contact     /contact/
 ## Templates and fields
 
 Every page uses a [template](/content/templates/), and the template decides which fields the page
-has. Two come with the CMS: `blocks-page` (title, blocks, SEO) and `basic-page` (title, rich
-text, SEO). Custom templates are possible, but they're rarely the right choice.
+has. Three come with the CMS: `basic-page` (title, rich text, SEO), `custom-page` (title, fields of
+its own, SEO: see [Custom pages](/content/templates/#custom-pages)) and `blocks-page` (title, blocks,
+SEO). New templates are possible, but they're rarely the right choice.
 
 ## Build pages with blocks
 
@@ -54,6 +55,6 @@ Add a template only when the page's data must be real fields: see
 }
 ```
 
-`data` holds the values of the template's fields except title, SEO and blocks; `blocks` the page's
-[blocks](/content/blocks/) in order. Pages that aren't public don't exist in the API
+`data` holds the values of the template's fields except title, SEO and blocks (a custom page: its
+own fields' values); `blocks` the page's [blocks](/content/blocks/) in order. Pages that aren't public don't exist in the API
 ([Published and hidden](/content/status/)).

@@ -47,42 +47,38 @@ const link = (item) => ({
     class="site-menu max-h-[calc(100dvh-var(--spacing-header)-1rem)] w-[min(80dvw,20rem)] overflow-auto rounded-lg border border-border bg-background p-2 shadow-lg md:static md:m-0 md:flex md:max-h-none md:w-auto md:items-center md:gap-1 md:overflow-visible md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop:hidden"
     popover="auto"
   >
-    {
-      items.map((item) =>
-        item.children.length ? (
-          <li>
-            <Dropdown
-              id={`submenu-${item.id}`}
-              label={item.title}
-              class:list={[itemClass, "w-full justify-between md:w-auto", isCurrent(item) && "font-semibold"]}
-              inlineBelow="48rem"
-            >
-              {item.url && (
-                <li>
-                  <a {...link(item)}>{item.title}</a>
-                </li>
-              )}
-              {item.children.map((child) => (
-                <li>
-                  <a {...link(child)}>{child.title}</a>
-                </li>
-              ))}
-            </Dropdown>
-          </li>
-        ) : (
-          <li>
-            <a {...link(item)}>{item.title}</a>
-          </li>
-        )
-      )
-    }
-    {
-      Astro.slots.has("default") && (
-        <li class="px-1 pt-2 pb-1 md:ps-2 md:pt-0 md:pb-0">
-          <slot />
+    {items.map((item) =>
+      item.children.length ? (
+        <li>
+          <Dropdown
+            id={`submenu-${item.id}`}
+            label={item.title}
+            class:list={[itemClass, "w-full justify-between md:w-auto", isCurrent(item) && "font-semibold"]}
+            inlineBelow="48rem"
+          >
+            {item.url && (
+              <li>
+                <a {...link(item)}>{item.title}</a>
+              </li>
+            )}
+            {item.children.map((child) => (
+              <li>
+                <a {...link(child)}>{child.title}</a>
+              </li>
+            ))}
+          </Dropdown>
         </li>
-      )
-    }
+      ) : (
+        <li>
+          <a {...link(item)}>{item.title}</a>
+        </li>
+      ),
+    )}
+    {Astro.slots.has("default") && (
+      <li class="px-1 pt-2 pb-1 md:ps-2 md:pt-0 md:pb-0">
+        <slot />
+      </li>
+    )}
   </ul>
 </nav>
 

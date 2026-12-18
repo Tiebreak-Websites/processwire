@@ -22,14 +22,7 @@ const {
 } = Astro.props;
 ---
 
-<input
-  type="range"
-  min={min}
-  max={max}
-  value={value}
-  id={sliderId}
-  class={`range-slider ${className}`}
-/>
+<input type="range" min={min} max={max} value={value} id={sliderId} class={`range-slider ${className}`} />
 
 <script is:inline define:vars={{ sliderId, connectedInputId }}>
   function updateSliderBackground(slider) {
@@ -43,9 +36,7 @@ const {
 
   // Initialize slider with dynamic ID
   const slider = document.getElementById(sliderId);
-  const connectedInput = connectedInputId
-    ? document.getElementById(connectedInputId)
-    : null;
+  const connectedInput = connectedInputId ? document.getElementById(connectedInputId) : null;
 
   // Add event listener for slider
   slider.addEventListener("input", function () {

@@ -1,17 +1,36 @@
 ---
 title: "Templates"
-description: "The two page templates, blocks-page and basic-page, and why templates are kept to a minimum."
+description: "The three page templates, basic-page, custom-page and blocks-page, and why templates are kept to a minimum."
 ---
 
-A template decides which fields a [page](/content/pages/) has. The CMS has two:
+A template decides which fields a [page](/content/pages/) has. The CMS has three:
 
 | Template | Has | Use |
 |---|---|---|
-| `blocks-page` | Title, blocks, SEO | Almost every page |
 | `basic-page` | Title, `body` (rich text), SEO | Simple text pages |
+| `custom-page` | Title, fields of its own, SEO | A page unlike any other: pricing, a campaign |
+| `blocks-page` | Title, [blocks](/content/blocks/), SEO | Almost every page |
 
-A website only offers the templates in its **Page templates** setting (empty = `blocks-page`).
-Each template maps to an Astro template ([Routing and templates](/astro/routing/)).
+A website only offers the templates in its **Page templates** setting (empty = `blocks-page`);
+**New page** lists them in this order. Each template maps to an Astro template
+([Routing and templates](/astro/routing/)).
+
+## Custom pages
+
+A custom page has fields of its own, like a [global](/content/globals/): developers build them on
+the page's **Fields** tab with the same field list as block types, or copy another custom page's
+(**Copy fields from**, or **Fields from** in New page), then change them. Editors create custom
+pages and fill in their fields; only developers change the fields.
+
+Use one for a page whose sections no other page will reuse, instead of block types made for one
+page. A layout that several pages share is a block type on `blocks-page`.
+
+The API returns a custom page like any page: its values in `data` (in the same shapes as a block's
+`data`), its own fields in `schema` with `?schema=1`, and no blocks. Its Astro component is found by
+the page's name ([Custom pages](/astro/routing/#custom-pages)).
+
+Custom pages cost no templates or fields: every custom page uses the one `custom-page` template,
+its fields stored as JSON on the page.
 
 ## Keep templates to a minimum
 

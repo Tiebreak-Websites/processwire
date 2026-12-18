@@ -13,20 +13,9 @@ const required = field.required ? "required" : "";
     onchange="handleFileInputChange(event)"
     data-placeholder={field.placeholder}
   />
-  <div
-    class="file-input-btn btn cursor-pointer" data-variant="outline"
-    id={`file-input-btn-${field.name}`}
-  >
+  <div class="file-input-btn btn cursor-pointer" data-variant="outline" id={`file-input-btn-${field.name}`}>
     {icon && (
-      <svg
-                width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        aria-hidden="true"
-      >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
         <path d="M4 20h16" />
       </svg>
@@ -39,10 +28,7 @@ const required = field.required ? "required" : "";
   function handleFileInputChange(event) {
     const input = event?.target;
     const placeholder = input?.dataset?.placeholder;
-    const fileName =
-      input && input.files && input.files[0]
-        ? input.files[0].name
-        : placeholder;
+    const fileName = input && input.files && input.files[0] ? input.files[0].name : placeholder;
     const btn = document.getElementById(`file-input-btn-${input?.name}`);
     if (btn) btn.textContent = fileName;
   }

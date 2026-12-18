@@ -3,11 +3,4 @@ const { field } = Astro.props;
 const required = field.required ? "required" : "";
 ---
 
-<input
-  class="input input-email"
-  type="email"
-  name={field.name}
-  id=`input-${field.name}`
-  placeholder={field.placeholder}
-  {required}
-/>
+<input class="input input-email" type="email" name={field.name} id=`input-${field.name}` placeholder={field.placeholder} {required} />

@@ -10,9 +10,7 @@ import { getTemplate } from "@src/templates";
 
 export const getStaticPaths = getPaths;
 
-const page = Astro.props.id
-  ? await getPage(Astro.props.id, Astro)
-  : await getPage(Astro.params.slug ?? "/", Astro);
+const page = Astro.props.id ? await getPage(Astro.props.id, Astro) : await getPage(Astro.params.slug ?? "/", Astro);
 
 if (!page) return new Response(null, { status: 404, statusText: "Not found" });
 

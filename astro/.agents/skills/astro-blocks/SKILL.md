@@ -17,7 +17,11 @@ If this skill disagrees with those files, the files win; update this skill.
 ## The rule
 
 A block type named `hero` in the CMS renders with `src/components/blocks/hero/Block.astro`.
-Nothing is registered: the folder name is the block type's name. A type without a component
+Nothing is registered: the folder name is the block type's name. The name never changes once pages
+use the type (the CMS refuses to rename it: blocks name their type), so the folder stays right.
+A block's `id` is a number, stable across edits: use it as a key or anchor if needed.
+Sections that only one page would ever have belong on a custom page instead (`astro-pages` →
+"Custom pages"). A type without a component
 shows a dashed notice in dev and is skipped in builds (with a warning).
 
 ## Add a block component

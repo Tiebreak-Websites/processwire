@@ -88,7 +88,10 @@ export function renderSheet(tables: SheetTable[], options: SheetOptions): string
           <table class="w-full min-w-[40rem] border-collapse text-sm text-muted-foreground">
             <thead class="sticky top-0 z-[1] bg-background">
               <tr>${head
-                .map((c) => `<th scope="col" class="border-b border-border px-3 py-4 text-left align-bottom text-xs font-bold text-foreground uppercase">${escape(c.label)}</th>`)
+                .map(
+                  (c) =>
+                    `<th scope="col" class="border-b border-border px-3 py-4 text-left align-bottom text-xs font-bold text-foreground uppercase">${escape(c.label)}</th>`,
+                )
                 .join("")}</tr>
             </thead>
             ${rows}
@@ -129,7 +132,8 @@ export function initSheet(root: HTMLElement) {
     const target = event.target as HTMLElement;
     const tab = target.closest<HTMLButtonElement>('[role="tab"]');
     if (tab) return select(tab);
-    const button = target.closest<HTMLButtonElement>(".sheet-toggle") ?? target.closest(".sheet-row")?.querySelector<HTMLButtonElement>(".sheet-toggle");
+    const button =
+      target.closest<HTMLButtonElement>(".sheet-toggle") ?? target.closest(".sheet-row")?.querySelector<HTMLButtonElement>(".sheet-toggle");
     if (button) toggle(button);
   });
   root.addEventListener("keydown", (event) => {

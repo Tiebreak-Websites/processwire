@@ -5,7 +5,7 @@ export function getLang(astro) {
   if (astro?.locals?.lang) {
     return astro.locals.lang;
   }
-  return import.meta.env.SITE_LANG || 'en';
+  return import.meta.env.SITE_LANG || "en";
 }
 
 export function i18n(key, s = "", language = null) {
@@ -20,7 +20,7 @@ export function i18n(key, s = "", language = null) {
 
   if (!key) return data;
   let string = data[key] || key;
-  string = string.replace(/\\n/g, '\n').replace(/{s}/g, s || '');
+  string = string.replace(/\\n/g, "\n").replace(/{s}/g, s || "");
   return string;
 }
 
@@ -28,7 +28,6 @@ export function getLanguageData(lang = "en") {
   const data = languages.find((l) => l.code === lang) || languages[0];
   return data;
 }
-
 
 export function decodeAmpEntities(value) {
   if (typeof value === "string") {
@@ -38,9 +37,7 @@ export function decodeAmpEntities(value) {
     return value.map(decodeAmpEntities);
   }
   if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, val]) => [key, decodeAmpEntities(val)]),
-    );
+    return Object.fromEntries(Object.entries(value).map(([key, val]) => [key, decodeAmpEntities(val)]));
   }
   return value;
 }

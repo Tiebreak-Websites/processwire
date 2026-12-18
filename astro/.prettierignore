@@ -1,0 +1,22 @@
+# Built and installed
+dist/
+.astro/
+node_modules/
+package-lock.json
+
+# Third-party code, kept as delivered (to compare with upstream): Basecoat UI's components and
+# CSS (tabs, upstream style), the nxreg sign-up widget's HTML and CSS
+src/components/basecoatui/
+src/assets/css/basecoatui.css
+src/components/nxreg/*.html
+src/assets/nxreg/
+
+# Content written by npm run sync (JSON.stringify) and downloaded files
+src/content/
+src/assets/images/cms/
+public/
+
+# Docs and agent skills (Markdown written by hand; Prettier would reflow its tables)
+*.md
+.agents/
+.claude/

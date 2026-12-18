@@ -88,6 +88,23 @@ The API leaves out blocks that are unpublished, empty, or not shown in the reque
 (a block can be limited to some languages). Values are filtered through the block type's
 schema: removed fields disappear, new fields are missing on old blocks until edited.
 
+A block's `id` is a number that stays the same while the block exists, unique on its page.
+
+### How blocks are stored
+
+A page's blocks are JSON on the page itself (its `json_data` field), not pages of their own:
+
+```json
+{ "blocks": [
+  { "id": 1181, "type": "hero", "published": true, "languages": [], "data": { "headline": { "default": "Welcome" } } }
+] }
+```
+
+`type` is the block type's name, `languages` the languages it shows in (none = all), `data` its
+values with every language. Images and files belong to the page and the values name them; a file
+no block names any more is deleted when the page is saved. The CMS checks every save: unknown block
+types and languages are refused, values are checked against their type's schema.
+
 ## Changing a block type in use
 
 | Change | Effect | Do |
@@ -96,6 +113,7 @@ schema: removed fields disappear, new fields are missing on old blocks until edi
 | Remove a field | Its values disappear from the API | Update the component first |
 | Rename a field | Not possible once it has content | Add a new field, move the content, remove the old one |
 | Change a field's kind | Only between text, textarea and rich text once it has content. The content is converted: plain text gets paragraphs and line breaks as HTML; rich text loses its formatting (text: one line) | Check the component renders the new kind (HTML or plain text) |
+| Rename a block type | Not possible once a page uses it: blocks name their type | Create a new type and move the content |
 | Delete a block type | Only when no page uses it | |
 
 Front end side: [Block components](/astro/blocks/).

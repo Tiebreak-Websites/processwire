@@ -34,13 +34,7 @@
  * hero/LCP image), sizes, widths, layout.
  */
 import { Image } from "astro:assets";
-import {
-  resolveImage,
-  dimension,
-  rawSrc,
-  needsInferSize,
-  loadingAttributes,
-} from "./image-utils.js";
+import { resolveImage, dimension, rawSrc, needsInferSize, loadingAttributes } from "./image-utils.js";
 
 const {
   url,
@@ -65,36 +59,31 @@ const imageHeight = dimension(height);
 const loadingAttrs = loadingAttributes(priority, loading);
 // Only set when needed: Astro downloads remote images whenever inferSize is
 // present, and getImage() leaves a falsy inferSize in the options.
-const inferSizeAttr =
-  image && needsInferSize(image.src, imageWidth, imageHeight)
-    ? ({ inferSize: true } as const)
-    : {};
+const inferSizeAttr = image && needsInferSize(image.src, imageWidth, imageHeight) ? ({ inferSize: true } as const) : {};
 ---
 
-{
-  image &&
-    (image.optimize ? (
-      <Image
-        src={image.src}
-        alt={imageAlt}
-        class={className}
-        width={imageWidth}
-        height={imageHeight}
-        format={format}
-        sizes={sizes}
-        widths={widths}
-        layout={layout}
-        {...loadingAttrs}
-        {...inferSizeAttr}
-      />
-    ) : (
-      <img
-        src={rawSrc(image.src)}
-        alt={imageAlt}
-        class={className}
-        width={imageWidth ?? image.src.width}
-        height={imageHeight ?? image.src.height}
-        {...loadingAttrs}
-      />
-    ))
-}
+{image &&
+  (image.optimize ? (
+    <Image
+      src={image.src}
+      alt={imageAlt}
+      class={className}
+      width={imageWidth}
+      height={imageHeight}
+      format={format}
+      sizes={sizes}
+      widths={widths}
+      layout={layout}
+      {...loadingAttrs}
+      {...inferSizeAttr}
+    />
+  ) : (
+    <img
+      src={rawSrc(image.src)}
+      alt={imageAlt}
+      class={className}
+      width={imageWidth ?? image.src.width}
+      height={imageHeight ?? image.src.height}
+      {...loadingAttrs}
+    />
+  ))}

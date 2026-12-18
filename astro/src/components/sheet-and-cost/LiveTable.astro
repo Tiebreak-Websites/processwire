@@ -24,9 +24,15 @@ const options = { id, main, hide, labels: { tabs: i18n("sheet_and_costs", lang),
 ---
 
 <div class:list={["sheet-and-cost-live", className]} data-src={url.href} data-options={JSON.stringify(options)} aria-busy="true">
-  <p class="py-8 text-center text-muted-foreground" data-status>{i18n("loading", lang)}…</p>
-  <p class="py-8 text-center text-muted-foreground" data-empty hidden>{i18n("no_sheet_and_costs", lang)}</p>
-  <p class="py-8 text-center text-muted-foreground" data-error hidden>{i18n("sheet_and_costs_unavailable", lang)}</p>
+  <p class="py-8 text-center text-muted-foreground" data-status>
+    {i18n("loading", lang)}…
+  </p>
+  <p class="py-8 text-center text-muted-foreground" data-empty hidden>
+    {i18n("no_sheet_and_costs", lang)}
+  </p>
+  <p class="py-8 text-center text-muted-foreground" data-error hidden>
+    {i18n("sheet_and_costs_unavailable", lang)}
+  </p>
 </div>
 
 <script>

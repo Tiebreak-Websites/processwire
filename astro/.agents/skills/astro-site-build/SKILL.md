@@ -18,6 +18,10 @@ editors can take over. Read the area skills as you go: `astro-content`, `astro-p
 2. **Sections are blocks.** Each kind of section (hero, feature grid, testimonials, CTA band,
    text) is a block type: a schema in `src/content/global/{lang}/blocks.json` and a component
    `src/components/blocks/<type>/Block.astro`. Pages list their blocks; templates stay thin.
+   A page unlike any other (pricing, a campaign, a landing page), whose sections no other page
+   would reuse, is a **custom page** instead (template `custom-page`: fields of its own in its
+   `schema`, a component in `src/components/custom-pages/<page name>/Page.astro`, `astro-pages`
+   → "Custom pages"), not a set of block types used once.
 3. **Navigation is menus, lists are collections, site-wide content is globals.** Header/footer
    links → menus (`main`, `footer`, …); repeated items (team, FAQ, testimonials, logos) →
    collections; content shown on every page that an editor would change (contact details,
@@ -61,7 +65,8 @@ editors can take over. Read the area skills as you go: `astro-content`, `astro-p
 Write a short plan:
 
 - **Pages:** path → template (`blocks-page` for section-built pages, `basic-page` for a title +
-  rich text page such as legal texts) → its blocks in order.
+  rich text page such as legal texts, `custom-page` for a one-of-a-kind page with its own
+  fields) → its blocks in order, or a custom page's fields.
 - **Block types:** one per kind of section, not per page: two heroes that differ only in
   content are one `hero`; fields for everything an editor would change (texts, images,
   links, options for variants such as `layout: left|right`).

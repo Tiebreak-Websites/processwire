@@ -1,0 +1,32 @@
+---
+/**
+ * Custom page (CMS template "custom-page"): a unique page with fields of its own. Its
+ * component, src/components/custom-pages/<page name>/Page.astro, gets `data` (the page's
+ * values, as a block's), `page` and `parent`. A page without a component: its title, and a
+ * notice in dev (a warning in builds).
+ */
+import Layout from "@src/layouts/Layout.astro";
+import Container from "@src/components/ui/Container.astro";
+import { customPageComponents } from "@src/components/custom-pages";
+
+const { page, parent } = Astro.props;
+const Page = customPageComponents[page?.name];
+if (!Page) console.warn(`[custom-pages] No component for custom page "${page?.name}": src/components/custom-pages/${page?.name}/Page.astro`);
+---
+
+<Layout title={page?.seo?.title || page?.title} description={page?.seo?.description} image={page?.seo?.image}>
+  {Page ? (
+    <Page data={page?.data ?? {}} page={page} parent={parent} />
+  ) : (
+    <section class="py-12 md:py-24">
+      <Container class="space-y-4">
+        <h1 class="text-3xl font-bold md:text-5xl">{page?.title}</h1>
+        {import.meta.env.DEV && (
+          <div class="rounded-lg border-2 border-dashed border-border p-4 text-sm text-muted-foreground">
+            Missing custom page component <code>src/components/custom-pages/{page?.name}/Page.astro</code>
+          </div>
+        )}
+      </Container>
+    </section>
+  )}
+</Layout>

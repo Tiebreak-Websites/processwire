@@ -26,12 +26,15 @@ assets, or from scratch (`astro-site-build` skill). Always:
 2. **Sections are blocks:** a block type in `src/content/global/{lang}/blocks.json` + a
    component in `src/components/blocks/<type>/` (`astro-blocks`). Navigation is menus,
    repeated lists are collections, site-wide content (contact details, footer texts) is
-   globals.
+   globals. A page unlike any other (pricing, a campaign), whose sections no other page
+   reuses, is a **custom page** (template `custom-page`): its fields in the page's own
+   `schema`, a component in `src/components/custom-pages/<page name>/` (`astro-pages`),
+   instead of block types used once.
 3. **Static strings in `src/data/i18n.json`**, shown with `i18n(key, getLang(Astro))` from
    `src/api/utility/util.js`. No hardcoded text, aria-labels included (`astro-i18n`).
 4. **Components by scope:** generic → `src/components/ui/`, on every page →
    `src/components/global/`, one page only → `src/components/<page>/`, a CMS block type →
-   `src/components/blocks/<type>/` (`astro-ui`).
+   `src/components/blocks/<type>/`, a custom page → `src/components/custom-pages/<name>/` (`astro-ui`).
 5. **A component with parts gets its own folder** (`<name>/<Name>.astro` + its parts); big
    components are split into parts.
 6. **UI by source:** from scratch → Basecoat UI components (`src/components/basecoatui/`) +
@@ -39,6 +42,14 @@ assets, or from scratch (`astro-site-build` skill). Always:
    (`astro-basecoatui`); from provided HTML/CSS/JS files → convert those files to Astro, keep
    their CSS and JS, don't rebuild them (`astro-site-build`). Images in `src/assets/images/`,
    other files in `public/` (`astro-ui`, `astro-images`).
+
+## Formatting
+
+Prettier (`.prettierrc.json`: 150 columns, semicolons, double quotes; `prettier-plugin-astro`,
+`prettier-plugin-tailwindcss` sorts Tailwind classes). Format the files you changed:
+`npm run format -- src/components/blocks/hero/Block.astro …`; `npm run format:check` checks
+everything. Not formatted (`.prettierignore`): third-party code (Basecoat UI's components and
+CSS, nxreg), synced content in `src/content/`, Markdown and skills.
 
 ## The starter
 
@@ -48,7 +59,7 @@ A website front end for the headless ProcessWire CMS: content from its public we
 | Area | Where | Skill |
 |---|---|---|
 | Content: SDK, local content, `npm run sync` / `sync-up`, languages | `src/api/pw/`, `src/content/`, `scripts/` | `astro-content` |
-| Pages: `[...slug].astro`, templates, static or server output | `src/pages/`, `src/templates/`, `src/layouts/` | `astro-pages` |
+| Pages: `[...slug].astro`, templates, custom pages, static or server output | `src/pages/`, `src/templates/`, `src/components/custom-pages/`, `src/layouts/` | `astro-pages` |
 | Blocks: one component per CMS block type | `src/components/blocks/<type>/Block.astro` | `astro-blocks` |
 | Collections: lists of items (FAQ, team…) in blocks and templates | `src/api/pw/collections.js` | `astro-collections` |
 | Menus: header, footer, other CMS menus | `src/api/pw/menus.js`, `src/components/global/` | `astro-menus` |

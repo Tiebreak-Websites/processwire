@@ -75,6 +75,21 @@
       "external": false,
       "newTab": false,
       "children": []
+    },
+    {
+      "id": 7135,
+      "title": "Pricing",
+      "url": "/pricing/",
+      "page": {
+        "id": 7124,
+        "name": "pricing",
+        "template": "custom-page",
+        "title": "Pricing",
+        "path": "/pricing/"
+      },
+      "external": false,
+      "newTab": false,
+      "children": []
     }
   ]
 }

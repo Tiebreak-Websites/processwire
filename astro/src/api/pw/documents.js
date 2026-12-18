@@ -46,5 +46,7 @@ export function formatFileSize(bytes, lang = "en") {
     value /= 1000;
     unit++;
   }
-  return new Intl.NumberFormat(lang, { style: "unit", unit: units[unit], unitDisplay: "short", maximumFractionDigits: unit > 1 ? 1 : 0 }).format(value);
+  return new Intl.NumberFormat(lang, { style: "unit", unit: units[unit], unitDisplay: "short", maximumFractionDigits: unit > 1 ? 1 : 0 }).format(
+    value,
+  );
 }

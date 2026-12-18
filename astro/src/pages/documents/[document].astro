@@ -31,27 +31,23 @@ const base = Astro.url.pathname.replace(/[^/]+\/?$/, "");
         <header class="space-y-4">
           <h1 class="text-3xl font-bold md:text-5xl">{document.title}</h1>
           {document.summary && <p class="text-lg text-muted-foreground">{document.summary}</p>}
-          {
-            document.pdf && (
-              <Button href={document.pdf.url} download={document.pdf.basename} size="lg" class="forced-colors:border">
-                <PdfIcon class="size-5" data-icon="inline-start" />
-                {i18n("download_pdf", lang)}
-                <span class="font-normal opacity-80">({formatFileSize(document.pdf.filesize, lang)})</span>
-              </Button>
-            )
-          }
+          {document.pdf && (
+            <Button href={document.pdf.url} download={document.pdf.basename} size="lg" class="forced-colors:border">
+              <PdfIcon class="size-5" data-icon="inline-start" />
+              {i18n("download_pdf", lang)}
+              <span class="font-normal opacity-80">({formatFileSize(document.pdf.filesize, lang)})</span>
+            </Button>
+          )}
         </header>
         <RichText html={document.body} />
       </article>
-      {
-        documents.length > 1 && (
-          <aside class="lg:col-start-1 lg:row-start-1">
-            <div class="lg:sticky lg:top-[calc(var(--spacing-header)+1.5rem)]">
-              <DocumentNav documents={documents} current={document.name} base={base} />
-            </div>
-          </aside>
-        )
-      }
+      {documents.length > 1 && (
+        <aside class="lg:col-start-1 lg:row-start-1">
+          <div class="lg:sticky lg:top-[calc(var(--spacing-header)+1.5rem)]">
+            <DocumentNav documents={documents} current={document.name} base={base} />
+          </div>
+        </aside>
+      )}
     </Container>
   </section>
 </Layout>

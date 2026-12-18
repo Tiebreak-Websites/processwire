@@ -4,12 +4,5 @@ const required = field.required ? "required" : "";
 const rows = field.rows || 7;
 ---
 
-<textarea
-  class="textarea input-textarea"
-  name={field.name}
-  id={`input-${field.name}`}
-  placeholder={field.placeholder}
-  {required}
-  rows={rows}
->
+<textarea class="textarea input-textarea" name={field.name} id={`input-${field.name}`} placeholder={field.placeholder} {required} rows={rows}>
 </textarea>

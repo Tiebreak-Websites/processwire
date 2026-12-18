@@ -1,20 +1,12 @@
 {
   "extends": "astro/tsconfigs/base",
-  "exclude": [
-    "dist"
-  ],
+  "exclude": ["dist"],
   "compilerOptions": {
     "strict": false,
     "noImplicitAny": false,
-    "ignoreDeprecations": "6.0",
-    "baseUrl": ".",
     "paths": {
-      "@src/*": [
-        "./src/*"
-      ],
-      "@tiebreak/*": [
-        "./node_modules/@tiebreak-websites/astro/*"
-      ],
+      "@src/*": ["./src/*"],
+      "@tiebreak/*": ["./node_modules/@tiebreak-websites/astro/*"]
     },
     "jsx": "react-jsx",
     "jsxImportSource": "react"

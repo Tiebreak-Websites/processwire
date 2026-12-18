@@ -117,7 +117,9 @@ async function collectUploads(value) {
 }
 await collectUploads(content);
 if (missing.length) {
-  console.error(`Not found ("/images/…" in src/assets/images/, other "/…" in public/; run npm run sync, or fix the urls):\n  ${[...new Set(missing)].join("\n  ")}`);
+  console.error(
+    `Not found ("/images/…" in src/assets/images/, other "/…" in public/; run npm run sync, or fix the urls):\n  ${[...new Set(missing)].join("\n  ")}`,
+  );
   process.exit(1);
 }
 
@@ -139,7 +141,9 @@ if (!PW_API_KEY) throw new Error("PW_API_KEY is not set (.env): the API key of a
 // API_URL is …/api/{website}/: the import is …/api/website-import/import/ (WebsiteImport module)
 const url = new URL("../website-import/import/", API_URL.replace(/\/?$/, "/"));
 const size = Object.values(uploads).reduce((sum, file) => sum + file.data.length * 0.75, 0);
-console.log(`${body.dryRun ? "Dry run" : "Importing"}: website "${body.website}" (${body.languages.join(", ")}), ${Object.keys(uploads).length} files (${(size / 1048576).toFixed(1)} MB) → ${url}`);
+console.log(
+  `${body.dryRun ? "Dry run" : "Importing"}: website "${body.website}" (${body.languages.join(", ")}), ${Object.keys(uploads).length} files (${(size / 1048576).toFixed(1)} MB) → ${url}`,
+);
 
 const res = await fetch(url, {
   method: "POST",
@@ -157,7 +161,10 @@ list("Created", report.created);
 list("Updated", report.updated);
 list("Warnings", report.warnings);
 const errors = Object.entries(report.errors ?? {});
-list("Errors", errors.map(([key, message]) => `${key}: ${message}`));
+list(
+  "Errors",
+  errors.map(([key, message]) => `${key}: ${message}`),
+);
 
 if (errors.length) {
   console.error("\nNothing was saved: fix the errors and run again.");

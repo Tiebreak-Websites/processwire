@@ -43,6 +43,7 @@ Each CMS [page template](/content/templates/) maps to an Astro template:
 ```ts title="src/templates/index.ts"
 export const templates = {
   "basic-page": Default,     // title + body rich text
+  "custom-page": Custom,     // the page's own component (below)
   "blocks-page": Blocks,     // title + the page's blocks
 };
 ```
@@ -50,6 +51,28 @@ export const templates = {
 Templates get `page` (as `pages/{id}/` returns it) and `parent` (`null` at the top level).
 Unmapped templates use `Default`. `Blocks` leaves out the page title when the first block is a
 `hero`, which has the page's heading.
+
+### Custom pages
+
+A [custom page](/content/templates/#custom-pages) renders with
+`src/components/custom-pages/{page name}/Page.astro`, found by its folder name like
+[block components](/astro/blocks/): the page named `pricing` uses
+`custom-pages/pricing/Page.astro`. It gets `data` (the page's values, shaped like a block's),
+`page` and `parent`, and renders inside the layout, heading included:
+
+```astro title="src/components/custom-pages/pricing/Page.astro"
+---
+const { data, page } = Astro.props;
+---
+<section>
+  <h1>{page.title}</h1>
+  <p>{data.intro}</p>
+  <ul>{data.plans?.map((plan) => <li>{plan.name}: {plan.price}</li>)}</ul>
+</section>
+```
+
+A custom page without a component shows its title, with a "Missing custom page component" notice in
+dev and a warning in builds.
 
 ### Adding a template
 

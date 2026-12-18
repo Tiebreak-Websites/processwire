@@ -9,6 +9,6 @@ import { getLang, i18n } from "@src/api/utility/util";
 const { title = i18n("get_started", getLang(Astro)), url = "/contact/", target, class: className } = Astro.props;
 ---
 
-<Button size="lg" class:list={["forced-colors:border", className]} href={url} target={target} rel={target === "_blank" ? "noopener" : undefined}
-	>{title}</Button
->
+<Button size="lg" class:list={["forced-colors:border", className]} href={url} target={target} rel={target === "_blank" ? "noopener" : undefined}>
+  {title}
+</Button>

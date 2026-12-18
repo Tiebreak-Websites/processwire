@@ -79,7 +79,8 @@ src/content/
 - `{lang}` is the site's language code from `src/data/languages.json` (`en`, `es`), not the
   API's name: `apiLang` maps them (`en` → `default`).
 - A page's path comes from its file; `id`, `parentId` and `depth` are filled in when missing,
-  so a hand-written page needs only `title`, `template` and `fields` / `blocks`.
+  so a hand-written page needs only `title`, `template` and `data` / `blocks` (a custom page
+  also its `schema`).
 - `sort` (set by sync) keeps the API's order; files without it come after, by name.
 - Images: `url` `/images/cms/{page id}/{name}` = `src/assets/images/cms/…` (optimized by Astro);
   other files `/files/cms/…` = `public/files/cms/…`. Own images: `/images/…` in
@@ -118,7 +119,7 @@ every language, translated.
   "title": "About us",
   "template": "blocks-page",
   "seo": { "title": "", "description": "Who we are.", "image": null },
-  "fields": {},
+  "data": {},
   "blocks": [
     { "type": "hero", "data": {
       "headline": "We build things",
@@ -129,8 +130,34 @@ every language, translated.
 }
 ```
 
-- `template`: `blocks-page` (built from blocks) or `basic-page` (`fields.body`: rich text).
-  Another template must exist in the CMS first.
+- `template`: `blocks-page` (built from blocks), `basic-page` (`data.body`: rich text) or
+  `custom-page` (fields of its own, below). Another template must exist in the CMS first.
+  (`fields` instead of `data` in older content still imports.)
+- A **custom page** (`"template": "custom-page"`, `"blocks": []`) holds its fields in
+  `schema` (`{ "fields": [ … ] }`, the block schema format, `astro-blocks` → "Define a block
+  type") and their values in `data`, in the same shapes as block data. `npm run sync-up`
+  creates the page with that schema, then its values; `npm run sync` reads custom pages with
+  `?schema=1` so their file keeps it. Write the schema in the default language's file
+  (labels there); other languages need only `data`. Its component:
+  `src/components/custom-pages/{page name}/Page.astro` (`astro-pages`).
+
+```json title="pages/en/pricing.json"
+{
+  "title": "Pricing",
+  "template": "custom-page",
+  "seo": { "title": "", "description": "Plans and prices.", "image": null },
+  "schema": { "fields": [
+    { "name": "intro", "kind": "textarea", "label": "Intro" },
+    { "name": "plans", "kind": "repeater", "label": "Plans", "fields": [
+      { "name": "name", "kind": "text", "label": "Name", "required": true },
+      { "name": "price", "kind": "text", "label": "Price" }
+    ] }
+  ] },
+  "data": { "intro": "Simple plans.", "plans": [ { "name": "Starter", "price": "€9 / month" } ] },
+  "blocks": []
+}
+```
+
 - Block `data` holds values as the API returns them, in this file's language: text as
   strings, rich text as HTML, images `{ url, description }` (`/images/…` = a file in
   `src/assets/images/`), links to pages `{ "path": "/contact/", "title": "Contact" }`, a

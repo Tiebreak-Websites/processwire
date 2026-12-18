@@ -14,9 +14,7 @@
  */
 
 // Must be a static pattern; resolved relative to the consuming site's root.
-const localImages = import.meta.glob(
-  "/src/assets/images/**/*.{png,jpg,jpeg,webp,avif,gif}",
-);
+const localImages = import.meta.glob("/src/assets/images/**/*.{png,jpg,jpeg,webp,avif,gif}");
 
 const RASTER_EXT = /\.(png|jpe?g|webp|avif|gif)$/i;
 const SVG_EXT = /\.svg$/i;
@@ -28,16 +26,12 @@ export function isRemoteUrl(src) {
 
 /** ImageMetadata from `import img from "..."` (or an imported SVG component). */
 export function isImageObject(src) {
-  return (
-    !!src && (typeof src === "object" || typeof src === "function") && "src" in src
-  );
+  return !!src && (typeof src === "object" || typeof src === "function") && "src" in src;
 }
 
 /** "auto", "" and nullish mean "not set" -> undefined, so it can be omitted. */
 export function dimension(value) {
-  return value === undefined || value === null || value === "" || value === "auto"
-    ? undefined
-    : value;
+  return value === undefined || value === null || value === "" || value === "auto" ? undefined : value;
 }
 
 /**
@@ -46,10 +40,7 @@ export function dimension(value) {
  * carry their dimensions, so `inferSize` would only cost an extra fetch.
  */
 export function needsInferSize(src, width, height) {
-  return (
-    isRemoteUrl(src) &&
-    (dimension(width) === undefined || dimension(height) === undefined)
-  );
+  return isRemoteUrl(src) && (dimension(width) === undefined || dimension(height) === undefined);
 }
 
 /**
@@ -63,9 +54,7 @@ export function needsInferSize(src, width, height) {
  * @returns {{ loading: "eager", fetchpriority: "high" } | { loading: "lazy" | "eager", fetchpriority?: undefined }}
  */
 export function loadingAttributes(priority, loading = "lazy") {
-  return priority
-    ? { loading: "eager", fetchpriority: "high" }
-    : { loading: loading ?? "lazy" };
+  return priority ? { loading: "eager", fetchpriority: "high" } : { loading: loading ?? "lazy" };
 }
 
 /** Map "/images/x/y.jpg" -> "/src/assets/images/x/y.jpg". */

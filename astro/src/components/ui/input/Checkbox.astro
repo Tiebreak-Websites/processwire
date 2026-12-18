@@ -4,12 +4,6 @@ const required = field.required ? "required" : "";
 ---
 
 <label class="label items-start gap-2 font-normal">
-  <input
-    class="input input-checkbox mt-0.5"
-    type="checkbox"
-    name={field.name}
-    id=`input-${field.name}`
-    {required}
-  />
+  <input class="input input-checkbox mt-0.5" type="checkbox" name={field.name} id=`input-${field.name}` {required} />
   <span>{field.placeholder}</span>
 </label>

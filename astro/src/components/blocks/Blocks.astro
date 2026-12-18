@@ -14,16 +14,14 @@ for (const type of new Set(blocks.map((block) => block.type))) {
 }
 ---
 
-{
-  blocks.map((block) => {
-    const Block = blockComponents[block.type];
-    if (Block) return <Block data={block.data} block={block} page={page} />;
-    return (
-      import.meta.env.DEV && (
-        <div class="mx-auto my-6 max-w-6xl rounded-lg border-2 border-dashed border-border p-4 text-sm text-muted-foreground">
-          Missing block component <code>src/components/blocks/{block.type}/Block.astro</code>
-        </div>
-      )
-    );
-  })
-}
+{blocks.map((block) => {
+  const Block = blockComponents[block.type];
+  if (Block) return <Block data={block.data} block={block} page={page} />;
+  return (
+    import.meta.env.DEV && (
+      <div class="mx-auto my-6 max-w-6xl rounded-lg border-2 border-dashed border-border p-4 text-sm text-muted-foreground">
+        Missing block component <code>src/components/blocks/{block.type}/Block.astro</code>
+      </div>
+    )
+  );
+})}

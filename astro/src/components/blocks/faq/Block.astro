@@ -19,13 +19,11 @@ const items = faq?.items ?? [];
     <div class="max-w-3xl space-y-6">
       {data.heading && <h2 class="text-2xl font-bold md:text-3xl">{data.heading}</h2>}
       <Accordion multiple>
-        {
-          items.map((item) => (
-            <AccordionItem title={item.title}>
-              <RichText html={item.data?.body} />
-            </AccordionItem>
-          ))
-        }
+        {items.map((item) => (
+          <AccordionItem title={item.title}>
+            <RichText html={item.data?.body} />
+          </AccordionItem>
+        ))}
       </Accordion>
     </div>
   </Container>

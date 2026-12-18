@@ -12,19 +12,13 @@ const { document, href } = Astro.props;
 const lang = getLang(Astro);
 ---
 
-<article
-  class="relative flex h-full flex-col gap-4 rounded-xl border border-border bg-background p-6 transition-colors focus-within:border-primary hover:border-primary"
->
+<article class="relative flex h-full flex-col gap-4 rounded-xl border border-border bg-background p-6 transition-colors focus-within:border-primary hover:border-primary">
   <PdfIcon class="size-10 text-primary" />
   <h2 class="text-lg leading-snug font-semibold">
-    <a href={href} class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">{document.title}</a>
+    <a href={href} class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
+      {document.title}
+    </a>
   </h2>
   {document.summary && <p class="line-clamp-3 text-muted-foreground">{document.summary}</p>}
-  {
-    document.pdf && (
-      <p class="mt-auto text-sm text-muted-foreground">
-        {i18n("pdf_size", formatFileSize(document.pdf.filesize, lang), lang)}
-      </p>
-    )
-  }
+  {document.pdf && <p class="mt-auto text-sm text-muted-foreground">{i18n("pdf_size", formatFileSize(document.pdf.filesize, lang), lang)}</p>}
 </article>
