@@ -178,12 +178,15 @@ set_github_repo() { # set_github_repo OLD NEW: where create-website downloads th
 
 if [ ! -f .env ]; then
 	current="$(ddev_name)"
-	ask name "Project name (lowercase, e.g. acme; keep '$current' for a teammate's clone)" "$current" "${PROJECT_NAME:-}"
+	echo "The project name is also the namespace of the local domains: {name}.ddev.site, cms.{name}.ddev.site,"
+	echo "docs.{name}.ddev.site and astro.{name}.ddev.site. Keep '$current' for a teammate's clone."
+	ask name "Project name (lowercase, e.g. multisite)" "$current" "${PROJECT_NAME:-}"
 	[[ "$name" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "Invalid project name '$name': use lowercase letters, digits and dashes"
 	[[ " ${SUBS[*]} " == *" $name "* ]] && die "'$name' is taken by a subdomain, choose another name"
 
 	if [ "$name" != "$current" ]; then
 		step "New instance: $name"
+		printf 'Local domains: %s.ddev.site' "$name"; for s in "${SUBS[@]}"; do printf ', %s.%s.ddev.site' "$s" "$name"; done; echo
 		echo "Answers can be changed later in the files they're written to; Enter keeps the default."
 		ask brand "Brand name (CMS app, docs title, AI apps)" "CMS" "${BRAND_NAME:-}"
 		[[ "$brand" =~ ^[^\"\\]+$ ]] || die "Invalid brand name '$brand'"

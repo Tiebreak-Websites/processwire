@@ -6,10 +6,6 @@ front end that reads its content from a public JSON API. Editors work in a React
 ProcessWire admin. AI apps (Claude, ChatGPT, Cursor…) can work on the websites through an MCP
 server.
 
-The platform is **white label**: nothing in it is branded. Each deployment is an **instance** with
-its own name, brand and repository, and every instance can make a new, unbranded instance of
-itself with `setup.sh`.
-
 ## What's in the box
 
 | Part | Folder | Local URL |
@@ -67,7 +63,7 @@ On the first run (when there is no `.env` yet), `setup.sh` asks for:
 
 | Question | Default | Used for |
 |---|---|---|
-| **Project name**: lowercase, e.g. `acme` | the current name | DDEV project, local hostnames |
+| **Project name**: lowercase, e.g. `multisite` | the current name | DDEV project and the namespace of the local domains: `multisite.ddev.site`, `cms.multisite.ddev.site`, `docs.multisite.ddev.site`, `astro.multisite.ddev.site` |
 | **Brand name**, e.g. `Acme` | `CMS` (no brand) | The CMS app's name and browser tab, the docs title, the MCP server's name in AI apps, the passkey prompt |
 | **GitHub repository** (`owner/name`), optional | none | The new repository's remote |
 | **npm scope**, optional (asked with a repository) | none: no package | The `create-website` package, `npx @{scope}/create-website`, which downloads the Astro starter from the repository |
