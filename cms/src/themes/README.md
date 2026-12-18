@@ -7,8 +7,7 @@ the chosen theme is bundled; an unknown name stops the build with the list of th
 | Theme | |
 |---|---|
 | `default` | Neutral, unbranded: pure grays, a light gray sidebar, a slightly darker main area, white cards; green accent |
-| `tiebreak` | Tiebreak: dark teal sidebar in both modes, teal/cyan accent, light teal-gray main area with white cards, dark teal dark mode |
-| `horizon` | Horizon: `default`'s light main area and white cards with a night navy sidebar in both modes, green accent (mint on dark), navy dark mode |
+| `duo` | `default` with a dark gray sidebar in both modes (light main area and white cards in light mode) |
 
 ```bash
 VITE_CMS_THEME={name} ddev cms build
@@ -39,7 +38,7 @@ In `:root` (light) and `.dark`, the shadcn tokens:
 | Token | |
 |---|---|
 | `--brand` | The accent color (`:root` only). `--primary`, `--accent`, `--ring`, `--chart-1` and the sidebar highlight derive from it in `src/index.css`, for light and dark mode |
-| `--brand-on-dark` | Optional: the accent on dark backgrounds (dark mode, a dark sidebar) when the derived one isn't right, e.g. a brand color too light for text on white: `--brand` is then a deeper shade for light mode (`tiebreak.css`). A website's accent color replaces both |
+| `--brand-on-dark` | Optional: the accent on dark backgrounds (dark mode, a dark sidebar) when the derived one isn't right, e.g. a brand color too light for text on white: `--brand` is then a deeper shade for light mode. A website's accent color replaces both |
 | `--radius` | Corner radius (`sm` to `4xl` scale from it) |
 | `--app-font` | Optional font stack; default Inter. A web font must be loaded (`@import "@fontsource-variable/…"` at the top of the theme; install the package) |
 | `--app-text-offset` | Optional: added to every text size (`text-xs` to `text-xl`), e.g. `1px` for larger text; default `0px`. Hard-coded sizes (`text-[13px]`) stay |
@@ -51,12 +50,12 @@ In `:root` (light) and `.dark`, the shadcn tokens:
 Derived tokens may be set too (they win over the derived ones). The derived sidebar ones assume a
 light sidebar in light mode and a dark one in dark mode; a theme whose sidebar is dark in light
 mode too sets `--sidebar-primary` and `--sidebar-ring` to `var(--brand-light)` and its own
-`--sidebar-primary-foreground` (`tiebreak.css`). A theme that
+`--sidebar-primary-foreground` (`duo.css`). A theme that
 sets one in `:root` sets it in `.dark` as well, or light's value applies in both modes.
 
 ## Add a theme
 
-1. Copy `default.css` (light sidebar) or `tiebreak.css` (dark sidebar) to `{name}.css` (lowercase, digits, dashes) and change the values
+1. Copy `default.css` (light sidebar) or `duo.css` (dark sidebar) to `{name}.css` (lowercase, digits, dashes) and change the values
    (oklch). Keep text readable: 4.5:1 contrast for text on its background.
 2. Try it: `VITE_CMS_THEME={name}` in `.env`, restart the dev server (`ddev restart` or
    restart Vite), check light and dark mode, the sidebar, a form, a dialog.

@@ -296,10 +296,15 @@ function ModuleItem({
       <CollapsibleContent>
         <SidebarMenuSub>
           {screens.map((screen) => (
-            <SidebarMenuSubItem key={screen.to}>
+            // The current screen: medium text and a bar in the accent on the guide line (its
+            // parent item is already the highlighted box)
+            <SidebarMenuSubItem
+              key={screen.to}
+              className="before:bg-sidebar-primary before:pointer-events-none before:absolute before:inset-y-1 before:-left-3 before:w-0.5 before:rounded-full before:opacity-0 has-data-active:before:opacity-100"
+            >
               <SidebarMenuSubButton
                 isActive={screen === onScreen}
-                className="data-active:text-sidebar-accent-foreground data-active:bg-transparent data-active:inset-ring-0"
+                className="data-active:text-sidebar-accent-foreground data-active:bg-transparent data-active:font-medium data-active:inset-ring-0"
                 render={<Link to={screen.to} params={params} />}
               >
                 <span>{screen.title}</span>

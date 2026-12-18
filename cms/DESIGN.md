@@ -22,7 +22,7 @@ descriptions, required, column widths), so both editors stay in sync:
 
 - **Colors, radius and font come from a theme** (`src/themes/`, chosen with
   `VITE_CMS_THEME`; `default`: neutral grays, light gray sidebar, slightly darker main area, white cards,
-  green accent, Inter; `tiebreak`: dark teal sidebar, cyan accent). Use
+  green accent, Inter; `duo`: `default` with a dark gray sidebar). Use
   the shadcn tokens (`bg-primary`, `text-muted-foreground`, `border`, `bg-sidebar`…), never
   palette colors (`bg-green-600`) or color values in components, so every theme applies.
 - A website may have its own **accent color** (its Accent color setting): it replaces the
