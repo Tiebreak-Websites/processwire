@@ -1,6 +1,6 @@
 # @tiebreak-websites/create-website
 
-Creates a website front end from the Tiebreak Astro starter. The website reads its pages,
+Creates a website front end from the CMS's Astro starter. The website reads its pages,
 blocks, menus and collections from the public API of the headless ProcessWire CMS.
 
 ```sh

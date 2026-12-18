@@ -22,7 +22,7 @@ COPY cms/ ./
 # Build-time settings (vite.config.ts): name, theme, and Core's public URL for API links.
 # VITE_API_URL stays empty: the app calls /api/ on its own origin (nginx proxies it to processwire).
 ARG VITE_CMS_NAME=CMS
-ARG VITE_CMS_THEME=tiebreak
+ARG VITE_CMS_THEME=default
 ARG CORE_URL=
 ENV VITE_CMS_NAME=$VITE_CMS_NAME VITE_CMS_THEME=$VITE_CMS_THEME VITE_API_URL= CMS_API_PROXY=$CORE_URL
 RUN npm run build
@@ -34,6 +34,9 @@ WORKDIR /src/docs
 COPY docs/package.json docs/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY docs/ ./
+# The brand in the docs title (astro.config.mjs)
+ARG VITE_CMS_NAME=CMS
+ENV VITE_CMS_NAME=$VITE_CMS_NAME
 RUN npm run build
 
 # --- cms ---------------------------------------------------------------------------------

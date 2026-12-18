@@ -211,8 +211,7 @@ class WebsiteApi extends Wire {
 
 	/**
 	 * When a page was first published (ISO 8601): ProcessWire's `published`, its creation for
-	 * pages saved before it was recorded. Content from the WordPress migration keeps its
-	 * WordPress date.
+	 * pages saved before it was recorded.
 	 */
 	protected function publishedAt(Page $page): string {
 		return date('c', $page->published ?: $page->created);

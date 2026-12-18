@@ -1,11 +1,11 @@
 /*
- * Theme "tiebreak": the look of tiebreak.dev. Dark mode is the site's own colors (dark teal
- * #001e22, cyan #00eaec with #002024 text) in Inter; light mode keeps its dark teal sidebar,
+ * Theme "default": the platform's own look. Dark mode is dark teal
+ * (#001e22) with cyan (#00eaec, #002024 text) in Inter; light mode keeps the dark teal sidebar,
  * with a deeper teal accent so it stays readable as text on white.
  * See README.md in this folder for what a theme sets.
  */
 :root {
-  /* Light mode accent (white text on it); dark mode and the sidebar use the site's cyan */
+  /* Light mode accent (white text on it); dark mode and the sidebar use the cyan */
   --brand: oklch(0.5 0.09 196);
   --brand-on-dark: #00eaec;
   --radius: 0.375rem;

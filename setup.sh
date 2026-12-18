@@ -12,11 +12,15 @@
 #   CMS app      https://cms.acme.ddev.site
 #   Docs         https://docs.acme.ddev.site
 #   Astro        https://astro.acme.ddev.site
-# A new name is written everywhere (DDEV config, routes, .env, docs, CMS theme), the
-# template's git history is removed and a new repository can be started. Keeping the
-# project's current name (a teammate's clone) changes nothing and keeps .git.
+# Keeping the current name (a teammate's clone) changes nothing and keeps .git.
+# A new name makes a new, unbranded instance, from the template or from any instance:
+# it also asks for the brand name (default CMS) and, optionally, the GitHub repository and the
+# npm scope of the create-website package (no scope: the package and the text about it, between
+# create-website:start/end markers, are removed), writes them in place of the current ones,
+# removes the git history and can start a new repository. setup.sh itself never changes.
 #
-# Without a terminal, answers come from: PROJECT_NAME, INIT_GIT (y/n), ADMIN_PASSWORD.
+# Without a terminal, answers come from: PROJECT_NAME, BRAND_NAME, NPM_SCOPE, GITHUB_REPO,
+# INIT_GIT (y/n), ADMIN_PASSWORD.
 
 set -euo pipefail
 
@@ -28,7 +32,7 @@ RESET=0
 case "${1:-}" in
 	--reset) RESET=1 ;;
 	"") ;;
-	*) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+	*) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
 
 step() { printf '\n\033[1;34m→ %s\033[0m\n' "$*"; }
@@ -58,7 +62,7 @@ project_files() {
 	else
 		find . -type f \( -path ./.git -o -path '*/node_modules/*' -o -path './wire/*' \
 			-o -path './site/assets/*' -o -path '*/dist/*' \) -prune -o -type f -print0 | sed -z 's|^\./||'
-	fi | xargs -0 grep -lIE "$1" -- 2>/dev/null || true
+	fi | grep -zvxF setup.sh | xargs -0 grep -lIE "$1" -- 2>/dev/null || true
 }
 
 # --- 1. Prerequisites ------------------------------------------------------------------
@@ -95,10 +99,27 @@ for f in db.sql.gz files.tar.gz seed.env; do
 	[ -f "$SEED/$f" ] || die "Missing docker/seed/$f — run docker/seed/export.sh on a machine with the database."
 done
 
-# --- 2. Project name (first run only) -----------------------------------------------------
+# --- 2. New instance (first run only) ---------------------------------------------------
+#
+# Every instance can make a new, unbranded one: setup.sh reads the current values from the
+# files (DDEV name, npm scope, GitHub repository, brand in .env.example) and writes the new
+# ones in their place. setup.sh itself is never rewritten.
+
+npm_scope() { sed -n 's/^[[:space:]]*"name": *"@\([^/"]*\)\/.*/\1/p' packages/create-website/package.json 2>/dev/null | head -1 || true; }
+github_repo() { sed -n "s/^const REPO = '\([^']*\)'.*/\1/p" packages/create-website/index.mjs 2>/dev/null | head -1 || true; }
+brand_name() { local b; b="$(env_val VITE_CMS_NAME .env.example)"; b="${b#[\"\']}"; b="${b%[\"\']}"; echo "${b:-CMS}"; }
+
+ask() { # ask VAR "Question" default [preset]: preset (env var) > answer > default
+	local __v="${4:-}"
+	if [ -z "$__v" ] && interactive; then read -r -p "$2 [${3:-none}]: " __v; fi
+	printf -v "$1" '%s' "${__v:-$3}"
+}
+
+# rewrite PATTERN PERL_EXPR: apply a perl substitution to the project's files that match
+rewrite() { project_files "$1" | while IFS= read -r f; do perl ${3:-} -pi -e "$2" "$f"; done; }
 
 rename_project() { # rename_project NEW
-	local old new="$1" s oldhost newhost oldtheme
+	local old new="$1" s oldhost
 	old="$(ddev_name)"
 	step "Renaming the project: $old → $new"
 
@@ -108,7 +129,7 @@ rename_project() { # rename_project NEW
 		oldhost="$(sub_host "$s")"
 		expr+="s/\\b\\Q$oldhost.ddev.site\\E/$s.$new.ddev.site/g;"
 	done
-	project_files '\.ddev\.site' | while IFS= read -r f; do perl -pi -e "$expr" "$f"; done
+	rewrite '\.ddev\.site' "$expr"
 
 	# DDEV: project name, additional hostnames, Traefik routes (they name the web container)
 	perl -pi -e "s/^name: .*/name: $new/" .ddev/config.yaml
@@ -121,42 +142,82 @@ rename_project() { # rename_project NEW
 		fi
 	done
 	[ -f docker/compose.local.yml ] && perl -pi -e "s/^name: .*-local\$/name: $new-local/" docker/compose.local.yml
+	echo "Project ✓"
+}
 
-	# CMS theme: cms/src/themes/OLD.css → NEW.css, the default everywhere
-	oldtheme="$(env_val VITE_CMS_THEME .env.example)"
-	if [ -n "$oldtheme" ] && [ "$oldtheme" != "$new" ] && [ -f "cms/src/themes/$oldtheme.css" ]; then
-		mv "cms/src/themes/$oldtheme.css" "cms/src/themes/$new.css"
-		for f in .env.example cms/vite.config.ts cms/src/themes/README.md "cms/src/themes/$new.css" \
-			Dockerfile docker-compose.yml docker/deploy.env.example; do
-			[ -f "$f" ] && perl -pi -e "s/\\b\\Q$oldtheme\\E\\b(?!\\.dev)/$new/g" "$f"
-		done
+set_brand() { # set_brand NAME: the CMS app's name, docs title, MCP server name (VITE_CMS_NAME)
+	local v="$1"
+	[[ "$v" =~ [[:space:]\#] ]] && v="\"$v\""
+	VAL="$v" perl -pi -e 's/^VITE_CMS_NAME=.*/VITE_CMS_NAME=$ENV{VAL}/' .env.example
+	if [ "$1" = CMS ]; then
+		perl -pi -e 's/^#?CMS_NAME=.*/#CMS_NAME=CMS/' docker/deploy.env.example
+	else
+		VAL="$v" perl -pi -e 's/^#?CMS_NAME=.*/CMS_NAME=$ENV{VAL}/' docker/deploy.env.example
 	fi
-	echo "Project renamed ✓"
+	echo "Brand ✓ ($1)"
+}
+
+set_npm_scope() { # set_npm_scope OLD NEW: @OLD/create-website → @NEW/create-website
+	[ -n "$1" ] && [ "$1" != "$2" ] || return 0
+	rewrite "@$1/|$1-create-website" "s/\\@\\Q$1\\E(?=\\/)/\\@$2/g; s/\\b\\Q$1\\E-create-website-/$2-create-website-/g"
+	echo "npm scope ✓ (@$2)"
+}
+
+remove_create_website() { # no npm package: its folder, and the text about it between markers
+	rm -rf packages/create-website
+	rmdir packages 2>/dev/null || true
+	rewrite 'create-website:start' 's/^[^\n]*create-website:start.*?create-website:end[^\n]*\n//gms; s/\n{3,}/\n\n/g' -0
+	echo "No create-website package ✓"
+}
+
+set_github_repo() { # set_github_repo OLD NEW: where create-website downloads the starter from
+	[ -n "$1" ] && [ "$1" != "$2" ] || return 0
+	rewrite "$1" "s{\\Q$1\\E}{$2}g"
+	echo "GitHub repository ✓ ($2)"
 }
 
 if [ ! -f .env ]; then
 	current="$(ddev_name)"
-	name="${PROJECT_NAME:-}"
-	if [ -z "$name" ] && interactive; then
-		read -r -p "Project name (lowercase, e.g. acme) [$current]: " name
-	fi
-	name="${name:-$current}"
+	ask name "Project name (lowercase, e.g. acme; keep '$current' for a teammate's clone)" "$current" "${PROJECT_NAME:-}"
 	[[ "$name" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "Invalid project name '$name': use lowercase letters, digits and dashes"
 	[[ " ${SUBS[*]} " == *" $name "* ]] && die "'$name' is taken by a subdomain, choose another name"
 
 	if [ "$name" != "$current" ]; then
+		step "New instance: $name"
+		echo "Answers can be changed later in the files they're written to; Enter keeps the default."
+		ask brand "Brand name (CMS app, docs title, AI apps)" "CMS" "${BRAND_NAME:-}"
+		[[ "$brand" =~ ^[^\"\\]+$ ]] || die "Invalid brand name '$brand'"
+		ask repo "GitHub repository of this instance, owner/name (optional)" "" "${GITHUB_REPO:-}"
+		[ -z "$repo" ] || [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "Invalid repository '$repo': use owner/name"
+		old_scope="$(npm_scope)"; old_repo="$(github_repo)"
+		scope=""
+		# The package downloads the Astro starter from the repository: no repository, no package
+		if [ -n "$repo" ] && [ -n "$old_scope" ]; then
+			ask scope "npm scope for a create-website package, without @ (optional)" "" "${NPM_SCOPE:-}"
+			scope="${scope#@}"
+			[ -z "$scope" ] || [[ "$scope" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || die "Invalid npm scope '$scope'"
+		fi
+
 		rename_project "$name"
+		set_brand "$brand"
+		if [ -n "$scope" ]; then
+			set_npm_scope "$old_scope" "$scope"
+			set_github_repo "$old_repo" "$repo"
+		elif [ -d packages/create-website ]; then
+			remove_create_website
+		fi
 
 		if [ -d .git ]; then
 			step "Git"
 			rm -rf .git
-			echo "Removed the template's git history"
+			echo "Removed the previous instance's git history"
 		fi
 		if confirm "Initialize a new git repository?" y "${INIT_GIT:-}"; then
 			git init -q -b main
 			git add -A
+			[ -z "$repo" ] || git remote add origin "git@github.com:$repo.git"
 			if git -c core.hooksPath=/dev/null commit -q -m "Initial commit: $name" 2>/dev/null; then
-				echo "New repository with an initial commit ✓"
+				echo "New repository with an initial commit ✓${repo:+ (remote: $repo, not pushed)}"
 			else
 				echo "New repository ✓ (no commit: set git user.name / user.email, then commit)"
 			fi

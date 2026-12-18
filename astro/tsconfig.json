@@ -5,8 +5,7 @@
     "strict": false,
     "noImplicitAny": false,
     "paths": {
-      "@src/*": ["./src/*"],
-      "@tiebreak/*": ["./node_modules/@tiebreak-websites/astro/*"]
+      "@src/*": ["./src/*"]
     },
     "jsx": "react-jsx",
     "jsxImportSource": "react"

@@ -26,6 +26,6 @@ at `/api/openapi/ui/`: explain how things work and link to those instead of repe
 
 ## Look
 
-Compact, Mintlify-like theme in `src/styles/custom.css`, full width (`--sl-content-width: 100%`), colors from
-https://tiebreak.dev/ (cyan `#00eaec` on `#001e22`; Starlight tokens + overrides, Inter
+Compact, Mintlify-like theme in `src/styles/custom.css`, full width (`--sl-content-width: 100%`), colors matching the CMS
+app's default theme (cyan `#00eaec` on `#001e22`; Starlight tokens + overrides, Inter
 via `@fontsource-variable/inter`); code block styling in `expressiveCode` in `astro.config.mjs`.

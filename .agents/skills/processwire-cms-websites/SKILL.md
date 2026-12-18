@@ -64,9 +64,7 @@ unpublished page hides its subtree.
 From code (seeds, tests): see `site/seeds/example.php`. From a front end's content (public API
 documents per language, e.g. the Astro starter's `src/content/`): the WebsiteImport module,
 `POST /api/website-import/import/` (developers; `site/modules/WebsiteImport/API.md`,
-`npm run sync-up` in `astro/`). From a headless WordPress site (ACF, WPML): the
-WordPressMigration module, Setup → WordPress migration or its `cli.php`
-(`processwire-wordpress-migration`).
+`npm run sync-up` in `astro/`).
 
 ## 2. Add a page template (rare)
 

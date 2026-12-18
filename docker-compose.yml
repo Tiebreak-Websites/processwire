@@ -54,7 +54,7 @@ services:
       target: cms
       args:
         VITE_CMS_NAME: ${CMS_NAME:-CMS}
-        VITE_CMS_THEME: ${CMS_THEME:-tiebreak}
+        VITE_CMS_THEME: ${CMS_THEME:-default}
         CORE_URL: https://${PW_HOST}
     restart: unless-stopped
     expose:
@@ -66,6 +66,8 @@ services:
     build:
       context: .
       target: docs
+      args:
+        VITE_CMS_NAME: ${CMS_NAME:-CMS}
     restart: unless-stopped
     expose:
       - "80"

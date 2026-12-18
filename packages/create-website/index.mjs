@@ -2,7 +2,7 @@
 /**
  * npx @tiebreak-websites/create-website [directory] [options]
  *
- * Creates a website front end from the Tiebreak Astro starter.
+ * Creates a website front end from the CMS's Astro starter.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -17,7 +17,7 @@ const REPO_URLS = [`git@github.com:${REPO}.git`, `https://github.com/${REPO}.git
 const STARTER_DIR = 'astro';
 
 const HELP = `
-Create a website front end from the Tiebreak Astro starter.
+Create a website front end from the CMS's Astro starter.
 The starter is downloaded from GitHub with your own git access (SSH key or
 saved HTTPS credentials), so you need access to the repository.
 
@@ -212,7 +212,7 @@ async function main() {
 		return answer ? answer.startsWith('y') : fallback;
 	};
 
-	console.log(`\n${bold('Tiebreak Astro website')}\n`);
+	console.log(`\n${bold('New website')}\n`);
 
 	const dir = opts.dir ?? (await ask('Where should the website be created?', 'my-website'));
 	const dest = path.resolve(dir);

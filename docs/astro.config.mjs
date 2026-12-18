@@ -1,6 +1,11 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { readFileSync } from 'node:fs';
+
+// The brand: VITE_CMS_NAME, as in the CMS app (environment, else the project's .env), default CMS
+const envFile = (() => { try { return readFileSync(new URL('../.env', import.meta.url), 'utf8'); } catch { return ''; } })();
+const cmsName = (process.env.VITE_CMS_NAME ?? envFile.match(/^VITE_CMS_NAME=(.*)$/m)?.[1] ?? '').trim().replace(/^(["'])(.*)\1$/, '$2') || 'CMS';
 
 // Inside DDEV the dev server is reached through the DDEV router on https://docs.ddev.site
 // (additional hostname in .ddev/config.docs.yaml, routed to port 4322 by Traefik)
@@ -27,7 +32,7 @@ export default defineConfig({
 
 	integrations: [
 		starlight({
-			title: 'CMS Documentation',
+			title: `${cmsName} Documentation`,
 			customCss: ['@fontsource-variable/inter', './src/styles/custom.css'],
 			// Sidebar topics (CMS and API / Astro) with a switcher on top of the sidebar: src/topics.ts
 			routeMiddleware: './src/routeData.ts',

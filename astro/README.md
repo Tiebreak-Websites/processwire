@@ -1,23 +1,30 @@
-# Tiebreak Astro website
+# Astro website starter
 
 The front end of a website on the headless ProcessWire CMS. It reads pages, blocks, menus and
 collections from the website's public API (`/api/{website}/`), or from the same JSON in
 `src/content/`, and renders them with Astro and Tailwind 4.
 
-Start a new website from this starter with:
+Start a new website by copying this folder out of the CMS repository:
+
+```sh
+mkdir ../my-website && git archive HEAD:astro | tar -x -C ../my-website   # from the CMS repository
+```
+
+<!-- create-website:start -->
+Or with the instance's npm package, which downloads this folder from the CMS repository (you need
+access to the repository):
 
 ```sh
 npx @tiebreak-websites/create-website my-website
 ```
-
-It downloads this folder from the CMS repository, so you need access to the repository.
+<!-- create-website:end -->
 
 ## Getting started
 
 Node 24 or newer is needed.
 
 ```sh
-cp .env.example .env   # done for you by @tiebreak-websites/create-website
+cp .env.example .env
 npm install
 npm run dev            # http://localhost:4321
 ```

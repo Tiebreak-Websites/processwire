@@ -6,6 +6,10 @@ front end that reads its content from a public JSON API. Editors work in a React
 ProcessWire admin. AI apps (Claude, ChatGPT, Cursor…) can work on the websites through an MCP
 server.
 
+The platform is **white label**: nothing in it is branded. Each deployment is an **instance** with
+its own name, brand and repository, and every instance can make a new, unbranded instance of
+itself with `setup.sh`.
+
 ## What's in the box
 
 | Part | Folder | Local URL |
@@ -16,8 +20,8 @@ server.
 | **Documentation**: developer docs (content model, APIs, access and AI, Astro) | `docs/` | https://docs.ddev.site |
 | **OpenAPI**: one spec for the whole API, with interactive docs | `site/modules/OpenApi` | https://processwire.ddev.site/api/openapi/ui/ |
 
-The URLs use the project's name (`processwire` here). A project set up under another name, such as
-`acme`, is at `https://acme.ddev.site`, `https://cms.acme.ddev.site` and so on.
+The URLs use the project's name (`processwire` here). An instance set up under another name is at
+`https://{project}.ddev.site`, `https://cms.{project}.ddev.site` and so on.
 
 ### The APIs
 
@@ -36,7 +40,7 @@ The URLs use the project's name (`processwire` here). A project set up under ano
 |---|---|
 | API | JsonApi, ApiRouter, OpenApi, Validation, Abilities |
 | Login and access | Auth, Login (passkeys, login links, 2FA), Oauth, Mcp |
-| Content | Blocks, BlocksBuilder, CollectionBuilder, WebsiteRevisions, WebsiteSnapshots, WebsiteImport, WordPressMigration |
+| Content | Blocks, BlocksBuilder, CollectionBuilder, WebsiteRevisions, WebsiteSnapshots, WebsiteImport |
 | Development | RockMigrations + MigrationHelper (schema in code), AutoloadHooks, AgentTools, TracyDebugger |
 | Operations | WireMailTransport (SMTP, Amazon SES, Resend), CronjobDatabaseBackup, ProcessDatabaseBackups |
 
@@ -48,40 +52,63 @@ Most modules have an `API.md` that documents their use. Start with [AGENTS.md](A
 You need **Docker** (Docker CE in WSL2, Docker Desktop or OrbStack) and **DDEV**. `setup.sh`
 offers to install DDEV if it's missing. Node runs inside DDEV, so you don't need it on your machine.
 
-### A new project
+### A new instance
+
+Clone this repository, or any instance's repository, into a folder named after the new
+instance, and run `setup.sh`:
 
 ```sh
-git clone git@github.com:Tiebreak-Websites/processwire.git acme
-cd acme
+git clone <repository-url> {project}
+cd {project}
 ./setup.sh
 ```
 
-On the first run (when there is no `.env` yet), `setup.sh` asks for a **project name**, for
-example `acme`, and then:
+On the first run (when there is no `.env` yet), `setup.sh` asks for:
 
-1. Renames the project everywhere: the DDEV config, hostnames, routes, `.env`, docs and the CMS
-   theme (`cms/src/themes/acme.css`).
-2. Removes the template's git history and can start a new repository with an initial commit.
-3. Creates `.env` from `.env.example` and copies in the seed's salts.
-4. Starts DDEV. The first start downloads the images and installs the npm packages of the CMS,
+| Question | Default | Used for |
+|---|---|---|
+| **Project name**: lowercase, e.g. `acme` | the current name | DDEV project, local hostnames |
+| **Brand name**, e.g. `Acme` | `CMS` (no brand) | The CMS app's name and browser tab, the docs title, the MCP server's name in AI apps, the passkey prompt |
+| **GitHub repository** (`owner/name`), optional | none | The new repository's remote |
+| **npm scope**, optional (asked with a repository) | none: no package | The `create-website` package, `npx @{scope}/create-website`, which downloads the Astro starter from the repository |
+
+A new project name makes a new instance. `setup.sh` reads the current values from the files and
+writes the new ones in their place, so it works the same from the template or from any instance.
+It doesn't change itself. Then it:
+
+1. Removes the previous git history and can start a new repository, with an initial commit and
+   the GitHub repository as its remote (not pushed).
+2. Creates `.env` from `.env.example` and copies in the seed's salts.
+3. Starts DDEV. The first start downloads the images and installs the npm packages of the CMS,
    docs and Astro apps, which takes a few minutes.
-5. Imports the **base seed** (`docker/seed/`): the database with the `example` website, and the
-   uploads.
-6. Runs the schema migrations.
-7. Asks for a new password for the superuser.
+4. Imports the **base seed** (`docker/seed/`): the database and the uploads of the instance it
+   was made from.
+5. Runs the schema migrations.
+6. Asks for a new password for the superuser.
 
 At the end it prints the URLs:
 
 ```text
-ProcessWire  https://acme.ddev.site/admin/
-CMS app      https://cms.acme.ddev.site
-Docs         https://docs.acme.ddev.site
-Astro        https://astro.acme.ddev.site
+ProcessWire  https://{project}.ddev.site/admin/
+CMS app      https://cms.{project}.ddev.site
+Docs         https://docs.{project}.ddev.site
+Astro        https://astro.{project}.ddev.site
 ```
+
+### Where the brand lives
+
+The brand is config, never code:
+
+- **Name:** `VITE_CMS_NAME` in `.env.example`, which `.env` is made from, and `CMS_NAME` in
+  `docker/deploy.env.example` for Docker.
+- **Look:** the CMS theme `VITE_CMS_THEME` (default `default`, see
+  [cms/src/themes/README.md](cms/src/themes/README.md)), and a website's own accent color in its
+  settings.
+- **Email sender:** the WireMailTransport module's settings.
 
 ### A teammate's clone
 
-Clone the project's own repository and run `./setup.sh`. Keep the project's name when asked:
+Clone the instance's own repository and run `./setup.sh`. Keep the project's name when asked:
 then nothing is renamed and `.git` stays as it is.
 
 ### Options
@@ -95,12 +122,13 @@ then nothing is renamed and `.git` stays as it is.
 Without a terminal, for example in CI, the answers come from environment variables:
 
 ```sh
-PROJECT_NAME=acme INIT_GIT=y ADMIN_PASSWORD='…' ./setup.sh
+PROJECT_NAME=acme BRAND_NAME=Acme NPM_SCOPE=acme GITHUB_REPO=acme/platform \
+  INIT_GIT=y ADMIN_PASSWORD='…' ./setup.sh
 ```
 
 ### Updating the base seed
 
-The seed is what new projects start with. To make a new one from your local database, run:
+The seed is what new instances start with. To make a new one from your local database, run:
 
 ```sh
 docker/seed/export.sh
@@ -124,8 +152,12 @@ ddev logs -s web -f                             # dev server output
 - **Schema** (fields, templates, roles) is defined in code in `site/RockMigrations/` and in
   modules' `migrations/` folders. Don't change it only in the admin.
 - **Settings** are in `.env` (see `.env.example`). Real environment variables take precedence.
-- **New website front end:** `npx @tiebreak-websites/create-website my-website` copies the Astro
-  starter into a project of its own (`packages/create-website`).
+- **New website front end:** copy `astro/` to a folder of its own (see
+  [astro/README.md](astro/README.md)).
+<!-- create-website:start -->
+- **Or with the instance's npm package:** `npx @tiebreak-websites/create-website my-website`
+  (`packages/create-website`).
+<!-- create-website:end -->
 
 ## Deploying
 
@@ -141,7 +173,6 @@ wire/          ProcessWire core: don't edit
 cms/           CMS app (React)
 astro/         Astro website starter
 docs/          Documentation website (Astro Starlight)
-packages/      create-website npm package
 docker/        Production Docker setup and the base seed (docker/seed/)
 setup.sh       Local setup
 ```

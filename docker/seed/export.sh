@@ -33,7 +33,6 @@ NO_DATA=(
 
 # Module settings removed from the seed: "Class:key1,key2"
 SCRUB=(
-	"ProcessWordPressMigration:wpUser,wpPassword"
 	"WireMailTransport:smtpPass,smtpPassword,sesSecretKey,resendApiKey"
 )
 

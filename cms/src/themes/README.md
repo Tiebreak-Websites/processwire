@@ -1,7 +1,7 @@
 # CMS themes
 
 The look of the CMS app for one brand or network of websites. A theme is one CSS file here,
-chosen at build time with `VITE_CMS_THEME` in the project's `.env` (default: `tiebreak`). Only
+chosen at build time with `VITE_CMS_THEME` in the project's `.env` (default: `default`). Only
 the chosen theme is bundled; an unknown name stops the build with the list of themes.
 
 ```bash
@@ -26,7 +26,7 @@ In `:root` (light) and `.dark`, the shadcn tokens:
 | Token | |
 |---|---|
 | `--brand` | The accent color (`:root` only). `--primary`, `--accent`, `--ring`, `--chart-1` and the sidebar highlight derive from it in `src/index.css`, for light and dark mode |
-| `--brand-on-dark` | Optional: the accent on dark backgrounds (dark mode, a dark sidebar) when the derived one isn't right, e.g. a brand color too light for text on white: `--brand` is then a deeper shade for light mode (`tiebreak.css`). A website's accent color replaces both |
+| `--brand-on-dark` | Optional: the accent on dark backgrounds (dark mode, a dark sidebar) when the derived one isn't right, e.g. a brand color too light for text on white: `--brand` is then a deeper shade for light mode (`default.css`). A website's accent color replaces both |
 | `--radius` | Corner radius (`sm` to `4xl` scale from it) |
 | `--app-font` | Optional font stack; default Inter. A web font must be loaded (`@import "@fontsource-variable/…"` at the top of the theme; install the package) |
 | `--background`, `--foreground`, `--card*`, `--popover*`, `--secondary*`, `--muted*`, `--destructive`, `--border`, `--input`, `--chart-2` to `--chart-5` | Neutrals and the rest |
@@ -38,7 +38,7 @@ sets one in `:root` sets it in `.dark` as well, or light's value applies in both
 
 ## Add a theme
 
-1. Copy `tiebreak.css` to `{name}.css` (lowercase, digits, dashes) and change the values
+1. Copy `default.css` to `{name}.css` (lowercase, digits, dashes) and change the values
    (oklch). Keep text readable: 4.5:1 contrast for text on its background.
 2. Try it: `VITE_CMS_THEME={name}` in `.env`, restart the dev server (`ddev restart` or
    restart Vite), check light and dark mode, the sidebar, a form, a dialog.

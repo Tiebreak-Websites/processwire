@@ -9,20 +9,29 @@ type with one component.
 
 ## Create a front end
 
-From a clone of the CMS repository:
+From a clone of the CMS repository, copy the starter and set its API:
 
 ```bash
-node packages/create-website/index.mjs my-website \
+mkdir ../my-website && git archive HEAD:astro | tar -x -C ../my-website
+cd ../my-website
+cp .env.example .env   # then set API_URL
+npm install
+npm run dev            # http://localhost:4321
+```
+
+{/* create-website:start */}
+Or with the CMS's npm package, without a clone:
+
+```bash
+npx @tiebreak-websites/create-website my-website \
   --api-url https://cms.example.com/api/my-website/
-cd my-website
-npm run dev     # http://localhost:4321
 ```
 
 It downloads the starter with your own git access, writes `API_URL` to `.env`, and offers to
-install dependencies (`--help` lists the options). The new folder has no git repository: run
-`git init` in it when you want one. Once the
-package is published, `npx @tiebreak-websites/create-website my-website` does the
-same without a clone.
+install dependencies (`--help` lists the options). From a clone, `node
+packages/create-website/index.mjs` does the same. The new folder has no git repository: run
+`git init` in it when you want one.
+{/* create-website:end */}
 
 `API_URL` is the website's API, `https://{cms}/api/{website}/`. Open it in a browser: you
 should see the website's title, languages and endpoints. No website yet? Build with local

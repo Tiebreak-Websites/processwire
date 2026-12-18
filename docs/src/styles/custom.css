@@ -27,7 +27,7 @@
 
 	--radius: 0.75rem;
 
-	/* Dark: tiebreak.dev palette (primary #00eaec, dark #001e22, muted #112e32, border #34666d) */
+	/* Dark: the default palette (as the CMS app's default theme) (primary #00eaec, dark #001e22, muted #112e32, border #34666d) */
 	--brand: #00eaec;
 	--brand-ink: #002024;
 
