@@ -303,8 +303,10 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   (files in `images` / `files`), checked on save as a global's. Website admins change only them
   (`Websites::checkModuleContainer()`); read with `Websites::moduleSettings()` /
   `WebsiteApi::moduleSettings()`.
-- **Rules on save** of its templates: a hook file in its `hooks/` on `Pages::saveReady(template=…)`
-  throwing `WebsiteRuleException` (422 in JsonApi), as the core structure rules.
+- **Rules on save** of its templates: a hook file in its `hooks/` (AutoloadHooks) on
+  `Pages::saveReady(template=…)` throwing `WebsiteRuleException` (422 in JsonApi), as the core
+  structure rules; the rules in its page class (Blueprint: `hooks/check-item.php`,
+  `BlueprintItemPage::problems()`).
 - **Website import** (WebsiteImport): its documents through a hook after
   `WebsiteImporter::importSections()` (never fires where WebsiteImport isn't installed).
 

@@ -64,7 +64,7 @@ site/modules/{Module}/
   api/                     /api/{name}/…              logged-in endpoints (the CMS app)
   api/[website]/           /api/{website}/{name}/…    public website API ('apiScopes' => ['website'])
   abilities/               {name}/list, get, create… (MCP names explicit), _shared helper
-  hooks/                   one hook per file: rules on save, WebsiteImporter::importSections…
+  hooks/                   one hook per file (AutoloadHooks): check-item.php (rules on save), …
 
 cms/src/modules/{name}/
   module.ts                manifest: name, icon, to, screens (defineModule from @/lib/define-module)
@@ -85,7 +85,8 @@ cms/src/modules/{name}/
 2. **PHP renames:** class and file name, `const name`, template constants, `getModuleInfo()`
    (title, summary, icon), migration files and their contents (`parentTemplates`,
    `childTemplates`, `pageClass`), page class, `{Module}Api`, endpoint files, ability files
-   (names `{name}/…`, MCP names, labels, descriptions), `API.md`.
+   (names `{name}/…`, MCP names, labels, descriptions), hook files (templates in `hook`,
+   `Hook: {name}/…` docblocks; delete the ones you don't need), `API.md`.
 3. **CMS renames:** `module.ts` (`name` = the PHP `const name`, `icon`, `to`, `screens`), `api.ts`
    constants, every `createFileRoute("/_app/$site/modules/{name}/…")` path, `Link to` paths, texts.
 4. **Install:** add the module to the list in `site/RockMigrations/afterData.php`, then
@@ -173,9 +174,16 @@ class Shop extends WireData implements Module, WebsiteModule {
   touch the `website` template's `childTemplates` (`installModule()` adds the container).
 - Templates and fields: `processwire-migrations` §7 (reuse generic fields, specific template names).
 
-## 3. Rules on save
+## 3. Hooks (rules on save and more)
 
-Rules for the module's own templates (limits, formats) go in a hook file, not in `Websites`:
+A module's hooks are files in its `hooks/` folder, one hook per file, attached by AutoloadHooks
+(`processwire-autoload-hooks`): no `addHook()` in `init()` / `ready()`. Each is named
+`{module-name}/{file}` (`blueprint/check-item`). Use them for what the module owns: rules on save
+of its templates, reacting to its pages, hooking another module (website import, section 8).
+Site-wide behaviour stays in `site/hooks/`.
+
+The example is Blueprint's `hooks/check-item.php`; the rule itself is in the page class, the
+handler only calls it:
 
 ```php
 <?php
@@ -183,19 +191,30 @@ Rules for the module's own templates (limits, formats) go in a hook file, not in
 namespace ProcessWire;
 
 /**
- * Hook: shop/check-product
+ * Hook: blueprint/check-item
  */
 return [
-	'hook' => 'Pages::saveReady(template=shop_product)',
+	'hook' => 'Pages::saveReady(template=' . Blueprint::templateItem . ')',
 	'handler' => function (HookEvent $event) {
-		$product = $event->arguments(0);
-		if ($product->price < 0) throw new WebsiteRuleException('Invalid product', ['price' => 'Must be 0 or more']);
+		$item = $event->arguments(0);
+		if(!$item instanceof BlueprintItemPage) return;
+		$problems = $item->problems();                 // field name => message
+		if($problems) throw new WebsiteRuleException('Invalid blueprint item', $problems);
 	},
 ];
 ```
 
-`WebsiteRuleException` errors are keyed by field and become 422 in JsonApi (see
-`site/modules/SheetAndCosts/hooks/check-table.php` and `processwire-autoload-hooks`).
+- **Rules on save** throw `WebsiteRuleException` with errors keyed by field: JsonApi answers 422
+  and the CMS shows them on the fields. Keep the rules in a page class method
+  (`BlueprintItemPage::problems()`, `SheetAndCostsTablePage::problems()`) so abilities and imports
+  can check them too. Never put a module's rules in `Websites`.
+- **Discovery** happens on Modules → Refresh, on module install and on migrate; a new file in an
+  installed module's `hooks/` needs one of these (or
+  `$modules->get('AutoloadHooks')->refresh()`). Changes inside `handler` apply at once.
+- Module constants work at top level (`Blueprint::templateItem`); the module's `classes/` and
+  `page-classes/` are registered in its `init()`, which has run whenever the handler fires.
+- More examples: `site/modules/SheetAndCosts/hooks/check-table.php` (rename only by admins, limits),
+  `hooks/website-import.php` (hooking another module).
 
 ## 4. Settings per website
 
@@ -340,3 +359,4 @@ curl -sk 'https://processwire.ddev.site/api/example/' | grep -o '"shop[^,]*'
 | Settings screen not in the submenu | User isn't a website admin, or `settings` is empty (`ref.settings` false) |
 | 422 "Only the settings of a module can be changed here" | A website user changed the container's title, name, status or schema |
 | Settings schema reverted | Expected: code wins. Change `websiteModule()` `'settings'` and migrate |
+| A new hook file doesn't fire | Not discovered yet: Modules → Refresh or migrate; `$modules->get('AutoloadHooks')->getAll()` lists `{module-name}/{file}`; errors in the `autoload-hooks` / `errors` log |

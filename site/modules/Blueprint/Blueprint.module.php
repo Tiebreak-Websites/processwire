@@ -21,7 +21,7 @@ require_once wire()->config->paths->classes . 'WebsiteModule.php';
  *   api/                   /api/blueprint/…: endpoints for logged-in users (the CMS app)
  *   api/[website]/         /api/{website}/blueprint/…: the public website API (apiScopes)
  *   abilities/             blueprint/list, blueprint/get (MCP tools list_blueprint_items, get_blueprint_item)
- *   hooks/                 hooks of the module, one per file (AutoloadHooks); none yet
+ *   hooks/                 hooks of the module, one per file (AutoloadHooks): check-item (rules on save)
  *
  * Page tree, in every website:
  *

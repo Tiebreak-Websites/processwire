@@ -15,6 +15,31 @@
  */
 class BlueprintItemPage extends Page {
 
+	/** Longest summary, in characters, in any language (checked on save: hooks/check-item.php) */
+	const maxSummary = 300;
+
+	/**
+	 * What breaks the item's rules, by field name (none: an empty array)
+	 *
+	 * Checked before every save by the module's hook (hooks/check-item.php), which turns them into
+	 * a WebsiteRuleException (JsonApi: 422 keyed by field).
+	 *
+	 * @return array field name => message
+	 *
+	 */
+	public function problems(): array {
+		$problems = [];
+		$summary = $this->getUnformatted('summary');
+		$values = $summary instanceof LanguagesPageFieldValue ? $summary->getArray() : [(string) $summary];
+		foreach($values as $value) {
+			if(mb_strlen((string) $value) > self::maxSummary) {
+				$problems['summary'] = sprintf('At most %d characters, in every language', self::maxSummary);
+				break;
+			}
+		}
+		return $problems;
+	}
+
 	/**
 	 * The item for the public website API: name, title, summary, body, image, in the request language
 	 *

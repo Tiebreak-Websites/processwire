@@ -15,7 +15,7 @@ for website modules are in `site/AGENTS.md` → "Website modules".
 | Screens | | `module.ts` `to` + `screens`, `routes/`: Dashboard (`/{site}/modules/blueprint`, the sidebar item's link), Items (`…/items`, new, edit), Settings (`…/settings`, website admins) |
 | Settings per website | `websiteModule()` `settings` (block schema fields) → the container's `json_schema`; values in its `json_data` | `routes/settings.tsx` (`GlobalContent` on the container) |
 | Agents | `abilities/`: `blueprint/list`, `blueprint/get` (MCP `list_blueprint_items`, `get_blueprint_item`) | |
-| Hooks | `hooks/` (AutoloadHooks, one per file), when needed | |
+| Hooks | `hooks/` (AutoloadHooks, one per file, named `blueprint/{file}`): `check-item.php`, the item's rules on save (`BlueprintItemPage::problems()`) | |
 
 ## Page tree
 
@@ -26,7 +26,8 @@ for website modules are in `site/AGENTS.md` → "Website modules".
     {item}                           blueprint_item (BlueprintItemPage): title, summary, body, image
 ```
 
-Website editors add, edit, sort and delete items. Website admins change the container's
+Website editors add, edit, sort and delete items. An item's summary is at most 300 characters in
+every language (`hooks/check-item.php`: 422 `summary`). Website admins change the container's
 settings, nothing else of it; nobody but superusers touches `items/`
 (`Websites::containerTemplates()`). Website admins may add a deleted container again in the
 ProcessWire admin, which turns the module back on and makes its `items/` page.
