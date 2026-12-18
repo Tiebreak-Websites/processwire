@@ -97,6 +97,27 @@ return ['success' => true];
   ];
   ```
 
+## Website endpoints in a module
+
+A [website module](/modules/overview/) also serves the public website API of each website:
+with `'apiScopes' => ['website']` in its module info, its `api/[website]/` folder is served at
+`/api/{website}/{module-name}/…` instead of under the module's own path.
+
+```
+site/modules/Blueprint/
+├── Blueprint.module.php              'apiScopes' => ['website']
+└── api/
+    ├── index.get.php                 GET /api/blueprint/                     (logged in)
+    └── [website]/
+        ├── index.get.php             GET /api/example/blueprint/             (public)
+        └── items/[name].get.php      GET /api/example/blueprint/items/first-item/
+```
+
+`$params['website']` is the website's name. Build the answer on `WebsiteApi`
+(`WebsiteApi::forRequest($params['website'])`), which applies the website API's rules: only
+published content, `?lang`, caching. Answer 404 while the module is off for the website. A
+module never adds routes at `/api/` itself.
+
 ## Routes are cached
 
 Routes are found once and cached. After adding, renaming or removing a file, run **Modules →

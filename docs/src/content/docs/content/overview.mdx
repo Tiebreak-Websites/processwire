@@ -14,7 +14,7 @@ what editors can do and how the front end reads it.
 | [Menu](/content/menus/) | Nested navigation links | `getMenu()` | None |
 | [Global](/content/globals/) | Site-wide content: contact details, footer texts | `getGlobal()` | None |
 | [Data table](/content/data-tables/) | Rows and columns: prices, specs, hours | `getDataTable()` | None |
-| [Sheet and costs](/content/sheet-and-costs/) | A trading website's product sheet: one CSV table per tab | `getSheetAndCosts()` | None |
+| [Sheet and costs](/modules/sheet-and-costs/) | A trading website's product sheet: one CSV table per tab | `getSheetAndCosts()` | None |
 | [Document](/content/documents/) | A text with an optional PDF: terms, privacy | `getDocument()` | `/documents/{name}/` |
 
 ## Which one?
@@ -27,6 +27,8 @@ what editors can do and how the front end reads it.
 - **The same on every page** (phone number, social links, a cookie text)? A global.
 - **Links in the header or footer?** A menu.
 - **A legal or reference text, maybe with a PDF?** A document.
+- **A feature with its own screens and rules that only some websites need?** A
+  [website module](/modules/overview/), such as sheet and costs.
 
 :::caution[Never hardcode content]
 Anything an editor might want to change belongs in the CMS. Only interface strings ("Menu",

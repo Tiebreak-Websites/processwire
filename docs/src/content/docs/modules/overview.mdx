@@ -1,0 +1,83 @@
+---
+title: "Overview"
+description: "Features every website can have, each a ProcessWire module plus its CMS screens: what they are, how they are built, and how to add or remove one."
+---
+
+A **website module** is a feature that every website of the CMS can have, beyond the content
+types every website has. It ships with the CMS, and a website or the whole CMS can do without it.
+[Sheet and costs](/modules/sheet-and-costs/) is one; **Blueprint** is the example to copy
+([Building a module](/modules/building/)).
+
+Each module is two folders:
+
+- **A ProcessWire module** in `site/modules/{Module}/`: its templates, rules, endpoints and AI tools.
+- **Its CMS screens** in `cms/src/modules/{name}/`, shown in the CMS sidebar's **Modules** group.
+
+Nothing else in the code refers to a module, so adding or removing one changes nothing else.
+
+**Module or content type?** Something only some websites need, with its own screens and rules
+(a product sheet, a shop, job openings): a module. Lists and texts any website could use are
+better made with the existing [content types](/content/overview/), without code.
+
+## In each website
+
+A module adds a **section** to every website: a page next to `pages/`, `menus/` and the others,
+with the module's pages below it.
+
+```
+example/                      website
+  pages/ menus/ …
+  blueprint/                  the module's section (its settings, see below)
+    items/                    made with the section
+      first-item              what editors add
+  sheet-and-costs/            another module's section
+    fx-spot
+```
+
+Editors work on what's inside; nobody but superusers adds, renames or deletes the section and
+the pages that come with it.
+
+| | |
+|---|---|
+| Installed | Every website gets the section; new websites get it when they are created |
+| Turned off for one website | A superuser deletes or unpublishes the website's section page in the admin: no screens in the CMS, no endpoints in the API |
+| Turned on again | Add the section page again in the admin (its pages are made with it) |
+| Uninstalled | The sections are deleted in every website, **with their content** |
+
+## Settings per website
+
+A module may have settings that each website sets on its own (Blueprint: an introduction, show
+images, items per page). The module defines them in code, with the same fields as a
+[global](/content/globals/): the CMS shows them as a form on the module's **Settings** screen,
+for website admins only, and checks them on save. They are stored on the website's section page.
+
+Front ends get them where the module's endpoints include them:
+
+```json title="GET /api/example/blueprint/"
+{
+  "settings": { "intro": "Hello", "show_images": true, "per_page": 12 },
+  "items": [ { "id": 7171, "name": "first-item", "title": "First item", "summary": "…", "api": "…" } ]
+}
+```
+
+## In the CMS
+
+A module's sidebar item opens its first screen. A module with more screens has a chevron next to
+it that shows them all, like WordPress's admin menu: Blueprint has **Dashboard**, **Items** and
+**Settings**. Sheet and costs has one screen and no chevron. Editors don't see Settings.
+
+## Endpoints
+
+| Folder | Address | For |
+|---|---|---|
+| `api/` | `/api/{module}/…` | The CMS app, logged in |
+| `api/[website]/` | `/api/{website}/{module}/…` | Front ends: part of the [website API](/api/website/overview/), public, 404 while the module is off |
+
+The website's index (`GET /api/{website}/`) links the module's endpoint while it is on. See
+[ApiRouter](/api/api-router/#endpoints-in-a-module).
+
+## Removing one
+
+Uninstalling deletes the module's sections in every website **with their content**: take a
+[snapshot](/content/websites/#snapshots) first if it may be needed again. The steps are in
+[Building a module](/modules/building/#removing-one).

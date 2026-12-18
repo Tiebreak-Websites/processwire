@@ -43,7 +43,7 @@ import { moduleScreens, websiteModules, type CmsModule, type CmsModuleScreen } f
  * The current website's parts, as Core lists them (GET /api/me/websites/{name}/): its dashboard, its pages, its
  * documents (not when the website's documents page is unpublished in ProcessWire), its menus (one screen, a tab per menu), its globals (once it has one; developers always, to add
  * them), its data tables (one screen, a tab per table; not when
- * the website's data-tables page is unpublished in ProcessWire), each collection, for developers the block builder
+ * the website's data-tables page is unpublished in ProcessWire), each collection (all under Content), for developers the block builder
  * and the collection builder, for superusers the snapshots (Website settings is in the
  * user menu), and the website modules that are on for it and have a screen here
  * (src/lib/modules.ts): an item each, linking to its (first) screen; with several screens, a chevron
@@ -154,40 +154,31 @@ export function AppSidebar() {
                         fuzzy: true,
                       }),
                     )}
+                  {website.collections.map((collection) =>
+                    item(
+                      `c-${collection.id}`,
+                      collection.title,
+                      <IconDatabase />,
+                      <Link
+                        to="/$site/collections/$collection"
+                        params={{
+                          site: website.name,
+                          collection: collection.name,
+                        }}
+                      />,
+                      !!matchRoute({
+                        to: "/$site/collections/$collection",
+                        params: {
+                          site: website.name,
+                          collection: collection.name,
+                        },
+                        fuzzy: true,
+                      }),
+                    ),
+                  )}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-            {website.collections.length > 0 && (
-              <SidebarGroup>
-                <SidebarGroupLabel>Collections</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {website.collections.map((collection) =>
-                      item(
-                        `c-${collection.id}`,
-                        collection.title,
-                        <IconDatabase />,
-                        <Link
-                          to="/$site/collections/$collection"
-                          params={{
-                            site: website.name,
-                            collection: collection.name,
-                          }}
-                        />,
-                        !!matchRoute({
-                          to: "/$site/collections/$collection",
-                          params: {
-                            site: website.name,
-                            collection: collection.name,
-                          },
-                          fuzzy: true,
-                        }),
-                      ),
-                    )}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            )}
             {website && modules.length > 0 && (
               <SidebarGroup>
                 <SidebarGroupLabel>Modules</SidebarGroupLabel>

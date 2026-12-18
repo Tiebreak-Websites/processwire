@@ -13,6 +13,9 @@ const ddevHost = process.env.DDEV_HOSTNAME?.split(',').find((host) => host.start
 
 // https://astro.build/config
 export default defineConfig({
+	redirects: {
+		'/content/sheet-and-costs/': '/modules/sheet-and-costs/',
+	},
 	server: {
 		host: '0.0.0.0',
 		port: 4322,
@@ -61,10 +64,17 @@ export default defineConfig({
 						{ label: 'Menus', slug: 'content/menus' },
 						{ label: 'Globals', slug: 'content/globals' },
 						{ label: 'Data tables', slug: 'content/data-tables' },
-						{ label: 'Sheet and costs', slug: 'content/sheet-and-costs' },
 						{ label: 'Documents', slug: 'content/documents' },
 						{ label: 'Published and hidden', slug: 'content/status' },
 						{ label: 'Languages', slug: 'content/languages' },
+					],
+				},
+				{
+					label: 'Modules',
+					items: [
+						{ label: 'Overview', slug: 'modules/overview' },
+						{ label: 'Building a module', slug: 'modules/building' },
+						{ label: 'Sheet and costs', slug: 'modules/sheet-and-costs' },
 					],
 				},
 				{
