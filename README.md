@@ -1,208 +1,157 @@
-# Welcome to ProcessWire 3.x 
+# Headless multisite CMS
 
-This document is in Markdown. An HTML formatted version of this document 
-can be read at: https://github.com/processwire/processwire/blob/master/README.md
+A headless CMS on [ProcessWire](https://processwire.com). One install holds many websites. Each
+website has its own pages, blocks, menus, collections, documents and globals, and gets its own
+front end that reads its content from a public JSON API. Editors work in a React app, not the
+ProcessWire admin. AI apps (Claude, ChatGPT, Cursor…) can work on the websites through an MCP
+server.
 
+## What's in the box
 
-## Table of Contents
+| Part | Folder | Local URL |
+|---|---|---|
+| **ProcessWire**: content, users and access, all APIs, the admin for superusers | `site/`, `wire/` | https://processwire.ddev.site/admin/ |
+| **CMS app**: the editors' dashboard, React 19 + TanStack + shadcn/ui | `cms/` | https://cms.ddev.site |
+| **Astro starter**: a website front end, ready to copy for each new website | `astro/` | https://astro.ddev.site |
+| **Documentation**: developer docs (content model, APIs, access and AI, Astro) | `docs/` | https://docs.ddev.site |
+| **OpenAPI**: one spec for the whole API, with interactive docs | `site/modules/OpenApi` | https://processwire.ddev.site/api/openapi/ui/ |
 
-1. [About](#about-processwire)
-2. [Installation](#installing-processwire)
-3. [Upgrading](#upgrading-processwire)
-4. [Troubleshooting](https://processwire.com/docs/start/install/troubleshooting/)
-5. [Support](#support-and-links)
+The URLs use the project's name (`processwire` here). A project set up under another name, such as
+`acme`, is at `https://acme.ddev.site`, `https://cms.acme.ddev.site` and so on.
 
+### The APIs
 
-## About ProcessWire
+- `/api/{website}/`: the **public website API** that the front ends read: pages, blocks, menus,
+  collections, globals and documents. No login needed.
+- `/api/pw/`: **JsonApi**, read and write any page. The CMS app uses it.
+- `/api/…`: **custom endpoints**, one PHP file per endpoint (`site/api/`, `ApiRouter` module).
+- `/api/mcp/`: the **MCP server** for AI apps, with OAuth or a personal API key.
+- `/api/openapi/`: the **OpenAPI 3.1 spec** of all of the above. Its interactive docs are at
+  `/api/openapi/ui/`; log in to the admin or the CMS app first, because they answer 401 to
+  visitors who aren't logged in.
 
-ProcessWire is a friendly and powerful open source CMS with an API that is a 
-joy to use at any scale. It is both a content management system (CMS) and 
-framework (CMF) built to save you time and work the way you do. With all custom 
-fields, a secure foundation, proven scalability and performance, ProcessWire 
-connects all of your content seamlessly, making your job fast, easy and fun.
+### Custom modules (`site/modules/`)
 
-ProcessWire gives you more control over your fields, templates and markup than 
-other platforms, while ProcessWire’s API makes working with your content easy and 
-enjoyable. Managing and developing a site in ProcessWire is shockingly simple 
-compared to what you may be used to.
+| Area | Modules |
+|---|---|
+| API | JsonApi, ApiRouter, OpenApi, Validation, Abilities |
+| Login and access | Auth, Login (passkeys, login links, 2FA), Oauth, Mcp |
+| Content | Blocks, BlocksBuilder, CollectionBuilder, WebsiteRevisions, WebsiteSnapshots, WebsiteImport, WordPressMigration |
+| Development | RockMigrations + MigrationHelper (schema in code), AutoloadHooks, AgentTools, TracyDebugger |
+| Operations | WireMailTransport (SMTP, Amazon SES, Resend), CronjobDatabaseBackup, ProcessDatabaseBackups |
 
-ProcessWire is widely trusted by web professionals for its exceptional consistency, 
-stability and security; revered by web developers for its API that saves time and 
-makes work fun; valued by web designers for its adaptability and flexibility with 
-modern website/application content management needs; and loved by clients for its 
-no-nonsense interface and ease-of-use in adding, updating and maintaining content. 
-New versions of ProcessWire are released just about every week on the
-development branch. 
+Most modules have an `API.md` that documents their use. Start with [AGENTS.md](AGENTS.md) and
+[site/AGENTS.md](site/AGENTS.md).
 
+## Getting started
 
-### Background
+You need **Docker** (Docker CE in WSL2, Docker Desktop or OrbStack) and **DDEV**. `setup.sh`
+offers to install DDEV if it's missing. Node runs inside DDEV, so you don't need it on your machine.
 
-ProcessWire is a timeless tool for web professionals that has always been 
-committed to the long term. It started in 2003, gained the name ProcessWire
-in 2006, and has been in active development as an open source project since 2010. 
-Now more than a decade later (2026), we’re just getting started, as ProcessWire 
-continues to grow and develop into the next 10 years and beyond. 
+### A new project
 
-While ProcessWire has been around for a long time, don’t feel bad if you haven’t 
-heard of it till today. We are fundamentally different from other projects in 
-that we don’t make a lot of noise, we’re not into promotion, we value quality 
-over quantity, sustainability over growth, and a friendly community over 
-popularity. ProcessWire is designed to be a silent partner, not easily 
-identified from the front-end of any website. We don’t aim to be big, we are 
-instead focused on being best-in-class. 
-
-Web developers find ProcessWire when the time is right, after they’ve tried 
-some other platforms. And once they start using ProcessWire, they tend to 
-stay. ProcessWire is addictive, easy to maintain for the long term, and doesn’t
-have the security and upgrade woes of other platforms. But don’t take our word 
-for it; unless your livelihood depends on some other platform, find out for 
-yourself. 
-
-
-### Community
-
-ProcessWire is more than just software, it is also a friendly community
-of web professionals dedicated to building great sites and applications, and 
-helping others do so too. 
-
-Please visit and join our 
-[friendly community](https://processwire.com/talk/)
-in the ProcessWire forums, subscribe to our
-[weekly newsletter](https://processwire.com/community/newsletter/subscribe/)
-for the latest ProcessWire news, check out our
-[website showcase](https://processwire.com/sites/)
-to see what others are building with ProcessWire.
-
-Weekly ProcessWire news is posted by Teppo Koivula on his site 
-[ProcessWire Weekly](https://weekly.pw). 
-Weekly core updates and related topics are posted by Ryan Cramer in the 
-ProcessWire support forum 
-[News and Announcements](https://processwire.com/talk/forum/7-news-amp-announcements/) 
-board. 
-
-### Learn more 
-
-* [ProcessWire website](https://processwire.com)
-* [About ProcessWire](https://processwire.com/about/)
-* [Support forums](https://processwire.com/talk/)
-* [Documentation](https://processwire.com/docs/)
-* [API reference](https://processwire.com/api/ref/)
-* [Downloads](https://processwire.com/download/)
-* [Modules/plugins](https://processwire.com/modules/)
-* [Showcase](https://processwire.com/sites/)
-
------------------------------------------------------------------
-
-## Installing ProcessWire
-
-ProcessWire can be installed from your web browser via http, or 
-it can be installed from the command line (CLI).
-
-### HTTP instalation
-Extract the ProcessWire files to an http accessible location and
-load the URL in your web browser. This will start the installer. Complete the
-installation promptly after uploading the files. The installer's `noindex`
-directive only asks search engines not to index it; it does not prevent other
-visitors from accessing an incomplete installation.
-
-### CLI installation
-Extract or place the ProcessWire files in a directory. Change to the directory
-and type: 
+```sh
+git clone git@github.com:Tiebreak-Websites/processwire.git acme
+cd acme
+./setup.sh
 ```
-php install.php
+
+On the first run (when there is no `.env` yet), `setup.sh` asks for a **project name**, for
+example `acme`, and then:
+
+1. Renames the project everywhere: the DDEV config, hostnames, routes, `.env`, docs and the CMS
+   theme (`cms/src/themes/acme.css`).
+2. Removes the template's git history and can start a new repository with an initial commit.
+3. Creates `.env` from `.env.example` and copies in the seed's salts.
+4. Starts DDEV. The first start downloads the images and installs the npm packages of the CMS,
+   docs and Astro apps, which takes a few minutes.
+5. Imports the **base seed** (`docker/seed/`): the database with the `example` website, and the
+   uploads.
+6. Runs the schema migrations.
+7. Asks for a new password for the superuser.
+
+At the end it prints the URLs:
+
+```text
+ProcessWire  https://acme.ddev.site/admin/
+CMS app      https://cms.acme.ddev.site
+Docs         https://docs.acme.ddev.site
+Astro        https://astro.acme.ddev.site
 ```
-Note that to use CLI installation `php` must be in your path. If it 
-isn’t, then you will either have to add it to your path, or type in path to it, 
-like this: 
+
+### A teammate's clone
+
+Clone the project's own repository and run `./setup.sh`. Keep the project's name when asked:
+then nothing is renamed and `.git` stays as it is.
+
+### Options
+
+```sh
+./setup.sh            # set up; skips the import if the database already has content
+./setup.sh --reset    # replace the database and site/assets/files with the seed
+                      # (takes a DDEV snapshot first: ddev snapshot restore --latest to undo)
 ```
-/path/to/php install.php
+
+Without a terminal, for example in CI, the answers come from environment variables:
+
+```sh
+PROJECT_NAME=acme INIT_GIT=y ADMIN_PASSWORD='…' ./setup.sh
 ```
-After starting the CLI installer, it will provide further instructions. 
 
-### More details
-See our [Installation Guide](https://processwire.com/docs/start/install/new/) for more 
-details and instructions. If you run into any trouble, please see our 
-[Troubleshooting Guide](https://processwire.com/docs/start/install/troubleshooting/). 
+### Updating the base seed
 
---------
+The seed is what new projects start with. To make a new one from your local database, run:
 
-## Upgrading ProcessWire
-
-Upgrading is easy and usually just a matter of replacing your `/wire/` directory
-with the one from the new version. But to be safe, before proceeding with any version upgrade, please see the
-[Upgrading ProcessWire](https://processwire.com/docs/start/install/upgrade/)
-guide and perhaps keep it open during your upgrade in case you need to refer back to it. 
-
-When upgrading from one 3.x version to another, please use the 
-[general upgrade process](https://processwire.com/docs/start/install/upgrade/#general-upgrade-process).
-This consists primarily of making sure you've got everything backed up and then just 
-replacing your `/wire/` directory with the one from the newer version.
-
-### Version-specific upgrade notes
-
-- If using PHP 8.4+, you might want to replace your /index.php file with a copy from the new version to avoid an unnecessary PHP notification in debug mode. 
-
-- If you are upgrading from a 3.x version prior to 3.0.135 then please also follow 
-  [these instructions](https://processwire.com/docs/start/install/upgrade/from-3.x/). 
-
-- If you are upgrading from any 2.x version then please see 
-  [upgrading from ProcessWire 2.x](https://processwire.com/docs/start/install/upgrade/from-2.x/).
-
-- If you run into any trouble upgrading, please see our 
-  [troubleshooting upgrades guide](https://processwire.com/docs/start/install/troubleshooting/#troubleshooting-upgrades).
-
-
-### Pro module version upgrade notes (if applicable)
-
-- [FormBuilder](https://processwire.com/store/form-builder/)
-  version 0.5.5 or newer recommended.
-- [ListerPro](https://processwire.com/store/lister-pro/)
-  version 1.1.6 or newer recommended. 
-- [ProFields](https://processwire.com/store/pro-fields/)
-  the latest versions of all ProFields (10 modules) are recommended.
-- [LoginRegisterPro](https://processwire.com/store/login-register-pro/)
-  version 8 or newer recommended.   
-- [ProCache](https://processwire.com/store/pro-cache/)
-  version 4.0.5 or newer recommended. After upgrading, go to your ProCache 
-  settings in the admin (Setup > ProCache) and see if it suggests any 
-  modifications to your .htaccess file.
- 
-- For all other Pro modules not mentioned above we recommend using the 
-  latest available versions when possible.
-
-## Debug Mode
-
-Debug mode causes all errors to be reported to the screen. This can be
-helpful during development or troubleshooting. When in the admin, it also
-enables a “Debug” link (see footer) for reporting of extra information in a 
-panel. Debug mode is not intended for live or production sites, as the 
-information reported is for the developer only. Do not leave debug mode 
-on for any live/production sites, as it could be a security concern. However, 
-we think you'll find it very handy during development or when resolving issues. 
-
-1. Edit this file: `/site/config.php`
-2. Find this line: `$config->debug = false;` 
-3. Change the `false` to `true` like below, and save. 
-
+```sh
+docker/seed/export.sh
 ```
-$config->debug = true; 
+
+It writes `docker/seed/db.sql.gz`, `files.tar.gz` and `seed.env` (the salts). It leaves out cache
+and secret rows (OAuth tokens, login links, passkeys, revisions), module passwords and API keys,
+and the uploads of deleted pages. Commit the three files.
+
+## Day to day
+
+```sh
+ddev start / ddev stop
+ddev cms typecheck | lint | build | install     # CMS app
+ddev docs build | install                       # documentation
+ddev astro build | check | install              # Astro starter
+ddev exec php site/modules/RockMigrations/migrate.php   # apply schema migrations
+ddev logs -s web -f                             # dev server output
 ```
-This can be found near the bottom of the file, or you can add it if not
-already there. It will make PHP and ProcessWire report all errors, warnings,
-notices, etc. Of course, you'll want to set it back to false once you've 
-resolved any issues. 
 
+- **Schema** (fields, templates, roles) is defined in code in `site/RockMigrations/` and in
+  modules' `migrations/` folders. Don't change it only in the admin.
+- **Settings** are in `.env` (see `.env.example`). Real environment variables take precedence.
+- **New website front end:** `npx @tiebreak-websites/create-website my-website` copies the Astro
+  starter into a project of its own (`packages/create-website`).
 
-## Support and Links
+## Deploying
 
-* [ProcessWire Support Forums](https://processwire.com/talk/)
-* [ProcessWire Weekly News](https://weekly.pw/)
-* [Sites running ProcessWire](https://processwire.com/sites/)
-* [Subscribe to ProcessWire Weekly email](https://processwire.com/community/newsletter/subscribe/)
-* [Submit your site to our directory](https://processwire.com/sites/submit/)
-* [Contact ProcessWire developer](https://processwire.com/contact/)
-* [Report issue](https://github.com/processwire/processwire-issues/issues)
+`docker-compose.yml` runs ProcessWire, the CMS app, the docs and MariaDB in production, on
+Dokploy, Coolify or any Docker host. An empty database starts from the same seed. See
+[docker/README.md](docker/README.md).
 
-------
+## Project layout
 
-Copyright 2026 by Ryan Cramer / Ryan Cramer Design, LLC
+```text
+site/          ProcessWire site: modules, api/, hooks/, abilities/, RockMigrations/, classes/
+wire/          ProcessWire core: don't edit
+cms/           CMS app (React)
+astro/         Astro website starter
+docs/          Documentation website (Astro Starlight)
+packages/      create-website npm package
+docker/        Production Docker setup and the base seed (docker/seed/)
+setup.sh       Local setup
+```
+
+## ProcessWire
+
+The core in `wire/` is ProcessWire 3.x. To upgrade it, replace `wire/`. See
+[Upgrading ProcessWire](https://processwire.com/docs/start/install/upgrade/). For the ProcessWire
+API, see the [documentation](https://processwire.com/docs/) and the
+[API reference](https://processwire.com/api/ref/).
+
+ProcessWire is copyright Ryan Cramer / Ryan Cramer Design, LLC. Its license is in
+[LICENSE.TXT](LICENSE.TXT).

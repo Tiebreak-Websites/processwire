@@ -234,6 +234,11 @@ else
 	echo "Database already has content: import skipped (use --reset to replace it)"
 fi
 
+# Schema in code (site/RockMigrations/, modules' migrations/) may be newer than the seed
+step "Running migrations"
+ddev exec php site/modules/RockMigrations/migrate.php >/dev/null \
+	&& echo "Migrations ✓" || warn "Migrations failed: run 'ddev exec php site/modules/RockMigrations/migrate.php' to see why"
+
 # --- 7. Admin password -----------------------------------------------------------------
 
 step "Admin password"
