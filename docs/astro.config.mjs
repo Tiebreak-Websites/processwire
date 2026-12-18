@@ -29,6 +29,9 @@ export default defineConfig({
 		starlight({
 			title: 'CMS Documentation',
 			customCss: ['@fontsource-variable/inter', './src/styles/custom.css'],
+			// Sidebar topics (CMS and API / Astro) with a switcher on top of the sidebar: src/topics.ts
+			routeMiddleware: './src/routeData.ts',
+			components: { Sidebar: './src/components/Sidebar.astro' },
 			// Internal docs: keep them out of search engines. No robots.txt Disallow: crawlers must read this tag
 			head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' } }],
 			expressiveCode: {
@@ -77,6 +80,13 @@ export default defineConfig({
 								{ label: 'Data tables', slug: 'api/website/data-tables' },
 								{ label: 'Sheet and costs', slug: 'api/website/sheet-and-costs' },
 								{ label: 'Documents', slug: 'api/website/documents' },
+							],
+						},
+						{
+							label: 'Network API',
+							items: [
+								{ label: 'Overview', slug: 'api/network/overview' },
+								{ label: 'Contact form', slug: 'api/network/contact-form' },
 							],
 						},
 					],

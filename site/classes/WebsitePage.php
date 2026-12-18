@@ -5,6 +5,7 @@
  *
  * @property string $title
  * @property string $link_url Front-end URL of the website
+ * @property string $contact_email Where its contact form is sent: addresses, comma-separated (translatable)
  * @property PageArray $languages Languages of the website, default first
  * @property string $templates Page templates the website offers, space separated
  *

@@ -19,9 +19,10 @@ Its settings:
 
 | Setting | Is | Who |
 |---|---|---|
-| Name | The API path, `/api/{name}/`. Can't be a reserved name (`auth`, `pw`, `openapi`, `mcp`, `oauth`, `me`…) | Superuser |
+| Name | The API path, `/api/{name}/`. Can't be a reserved name (`auth`, `pw`, `openapi`, `mcp`, `oauth`, `me`, `network`…) | Superuser |
 | Title | Shown in the CMS and returned by the API | Admins |
 | Website URL | The front end's address; the API returns page links with it | Admins |
+| Contact email | Where the website's [contact form](/api/network/contact-form/) is sent: one or more addresses, comma-separated, per language (blank: the default language's). Never returned by the public API | Admins |
 | Languages | The languages the website is in, default first | Superuser |
 | Page templates | Which [page templates](/content/pages/#page-templates) pages can use (empty = blocks pages only) | Superuser |
 | Accent color | Tells websites apart in the CMS | Admins |
@@ -40,7 +41,7 @@ const { website } = await getCommon(Astro);   // { name, title, url, languages, 
 ```
 
 `settings` holds any fields a superuser added to the website template in the admin, for
-website-wide options that aren't content.
+website-wide options that aren't content (not the contact email, which stays private).
 
 ## Turning features off
 

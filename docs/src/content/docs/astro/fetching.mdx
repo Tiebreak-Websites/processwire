@@ -16,6 +16,7 @@ import { getDataTable, getDataTables } from "@src/api/pw/data-tables";
 import { getSheetAndCosts, getSheetAndCostsTable } from "@src/api/pw/sheet-and-costs";
 import { getDocument, getDocuments, formatFileSize } from "@src/api/pw/documents";
 import { getCommon } from "@src/api/pw/global";
+import { contactForm } from "@src/api/pw/network";
 ```
 
 | Call | Returns | Not found |
@@ -35,6 +36,7 @@ import { getCommon } from "@src/api/pw/global";
 | `getDocuments(Astro)` | Every document, without its body | `[]` |
 | `getDocument("terms", Astro)` | The document with `body` and `seo` | `null` |
 | `getCommon(Astro)` | `{ website, … }`: title, URL, languages, settings | |
+| `contactForm(Astro)` | `{ action, website }` for the website's [contact form](/api/network/contact-form/) | |
 
 **Always pass `Astro`:** it carries the request's language (and, in server mode, the API URL
 of that language).

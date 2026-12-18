@@ -34,7 +34,7 @@ class Websites extends Wire {
 	 * ("Blank behavior": inherit). Every other multi-language field remains blank: new ones get
 	 * it when they are created (hook site/websites-blank-language-values)
 	 */
-	const inheritBlankFields = ['title', 'link_url'];
+	const inheritBlankFields = ['title', 'link_url', 'contact_email'];
 
 	/**
 	 * Tag of collection item templates (Setup → Templates → Basics → Tags): only templates with
@@ -1178,6 +1178,38 @@ class Websites extends Wire {
 		if(count($invalid)) {
 			throw new WebsiteRuleException('Not page templates: ' . implode(', ', $invalid), ['templates' => 'Not page templates: ' . implode(', ', $invalid)]);
 		}
+		$this->checkContactEmail($website);
+	}
+
+	/**
+	 * Website: its contact email is a list of valid addresses in every language
+	 *
+	 * @param WebsitePage $website
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkContactEmail(WebsitePage $website): void {
+		if(!$website->template->hasField('contact_email')) return;
+		$value = $website->getUnformatted('contact_email');
+		$values = $value instanceof LanguagesPageFieldValue ? $value->getArray() : [(string) $value];
+		foreach($values as $text) {
+			$invalid = array_filter(self::splitEmails((string) $text), fn(string $email) => $this->wire()->sanitizer->email($email) !== $email);
+			if(count($invalid)) {
+				$message = 'Not email addresses: ' . implode(', ', $invalid);
+				throw new WebsiteRuleException($message, ['contact_email' => $message]);
+			}
+		}
+	}
+
+	/**
+	 * Addresses of a comma-separated list (as in the contact_email field), blanks left out
+	 *
+	 * @param string $value
+	 * @return string[]
+	 *
+	 */
+	public static function splitEmails(string $value): array {
+		return array_values(array_filter(array_map('trim', preg_split('/[,;\s]+/', $value) ?: []), 'strlen'));
 	}
 
 	/**

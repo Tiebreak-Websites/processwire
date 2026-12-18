@@ -1,0 +1,79 @@
+---
+/*
+  Topic switcher (CMS and API / Astro) on top of the sidebar, like the Astro docs.
+  Each topic is a link: routeData.ts shows only the current topic's pages. Topics: src/topics.ts
+*/
+import { Icon } from '@astrojs/starlight/components';
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import { getTopic, topics } from '../topics';
+
+const current = getTopic(Astro.locals.starlightRoute.id);
+---
+
+<nav class="topic-switcher" aria-label="Documentation">
+	<ul>
+		{
+			topics.map((topic) => (
+				<li>
+					<a href={topic.link} aria-current={topic.id === current.id ? 'true' : undefined}>
+						<Icon class="icon" name={topic.icon as any} />
+						{topic.label}
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</nav>
+
+<Default><slot /></Default>
+
+<style>
+	.topic-switcher ul {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		padding: 0.25rem;
+		margin: 0 0 1.5rem;
+		list-style: none;
+		border: 1px solid var(--sl-color-hairline);
+		border-radius: var(--radius, 0.75rem);
+	}
+
+	.topic-switcher a {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: calc(0.5rem - 1px);
+		border: 1px solid transparent;
+		border-radius: 0.5rem;
+		font-size: var(--sl-text-body-sm);
+		font-weight: 600;
+		text-decoration: none;
+		color: var(--sl-color-gray-2);
+	}
+
+	.topic-switcher a:hover {
+		color: var(--sl-color-white);
+		background: var(--sl-color-gray-6);
+	}
+
+	.topic-switcher a[aria-current='true'] {
+		color: var(--sl-color-white);
+		background: var(--sl-color-gray-6);
+		border-color: var(--sl-color-hairline-light);
+	}
+
+	.icon {
+		margin: 0.25rem;
+		font-size: 1rem;
+		color: var(--sl-color-gray-4);
+	}
+
+	a:hover .icon {
+		color: inherit;
+	}
+
+	a[aria-current='true'] .icon {
+		color: var(--sl-color-text-accent);
+	}
+</style>

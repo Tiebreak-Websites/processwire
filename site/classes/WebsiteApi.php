@@ -33,6 +33,9 @@ class WebsiteApi extends Wire {
 	/** Core fields of the website page: not part of its settings */
 	const websiteCoreFields = ['title', 'link_url', 'languages', 'templates'];
 
+	/** Fields of the website page never in its public `settings`: addresses scrapers must not find */
+	const websitePrivateFields = ['contact_email'];
+
 	/** Whether hidden pages are included (null: not checked yet), see showsHidden() */
 	protected ?bool $showsHidden = null;
 
@@ -88,6 +91,20 @@ class WebsiteApi extends Wire {
 
 	public function website(): WebsitePage {
 		return $this->website;
+	}
+
+	/**
+	 * Where the website's contact form goes: the addresses of its contact_email in the request
+	 * language (blank: the website's default language's, as other inherited text)
+	 *
+	 * @return string[] Valid addresses only; none when the website has no contact email
+	 *
+	 */
+	public function contactEmails(): array {
+		if(!$this->website->template->hasField('contact_email')) return [];
+		$sanitizer = $this->wire()->sanitizer;
+		$emails = array_filter(Websites::splitEmails($this->textOf($this->website, 'contact_email')), fn(string $email) => $sanitizer->email($email) === $email);
+		return array_values(array_unique($emails));
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -441,7 +458,8 @@ class WebsiteApi extends Wire {
 	public function info(): array {
 		$settings = [];
 		foreach($this->website->template->fieldgroup as $field) {
-			if(!in_array($field->name, self::websiteCoreFields, true)) $settings[] = $field->name;
+			if(in_array($field->name, self::websiteCoreFields, true) || in_array($field->name, self::websitePrivateFields, true)) continue;
+			$settings[] = $field->name;
 		}
 		return [
 			'name' => $this->website->name,

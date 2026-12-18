@@ -1,0 +1,125 @@
+---
+title: "Contact form"
+description: "POST /api/network/submit-contact-form/: emails a website's contact form to its contact email."
+---
+
+One contact form endpoint serves every website. It emails the message to the website's
+**Contact email** ([website settings](/content/websites/)) in the request language. The
+visitor's address becomes the email's Reply-To, so the website owner can answer it with
+Reply.
+
+The recipient always comes from the website's settings. A `recipient` or `to` field in the
+request is ignored. Otherwise anyone could use the endpoint to send email to any address
+through the network's mail server.
+
+## Set it up
+
+1. In the CMS, open the website's **Settings** and fill in **Contact email**. Separate several
+   addresses with commas. A language can have its own address; a language left blank uses the
+   default language's address.
+2. On the website, post the form to `/api/network/submit-contact-form/` (see below).
+
+A website without a contact email has no contact form: the endpoint answers `404`. The address
+is never part of the public website API, so scrapers can't read it there.
+
+## `POST /api/network/submit-contact-form/`
+
+Form data, with `?lang` for the website's language ([Overview](/api/network/overview/)).
+
+| Field | | Is |
+|---|---|---|
+| `website` | required | The website's name (as in `/api/{website}/`) |
+| `name` | required | The visitor's name, max. 200 characters |
+| `email` | required | The visitor's email address: the Reply-To |
+| `message` | required | Max. 10,000 characters |
+| `phone` | optional | Max. 50 characters |
+| `subject` | optional | Added to the email's subject, max. 200 characters |
+| `page` | optional | The URL of the page the form was sent from, shown in the email |
+| `homepage` | honeypot | Keep it in the form, hidden and empty |
+
+```sh title="Example"
+curl -X POST "https://cms.example.com/api/network/submit-contact-form/?lang=es" \
+  --form-string website=example \
+  --form-string name="Ana López" \
+  --form-string email=ana@example.org \
+  --form-string message="Hola, …"
+```
+
+```json title="200"
+{ "success": true }
+```
+
+```json title="422"
+{
+  "success": false,
+  "message": "Validation failed",
+  "errors": { "email": "Must be a valid email address", "message": "Required" }
+}
+```
+
+| Status | When |
+|---|---|
+| `404` | `Website not found` (unknown or unpublished), or `This website has no contact form` (no contact email) |
+| `422` | Missing or invalid fields, one message per field |
+| `429` | More than 5 messages from one visitor IP in 10 minutes, across all websites; `Retry-After` gives the seconds to wait |
+| `503` | The email couldn't be sent. The message is kept in the CMS's `contact-form` log, so it can be passed on by hand |
+
+### Spam
+
+- **Honeypot:** people never see the `homepage` field, but bots fill in every field. When it
+  has a value, the response is still `{ "success": true }`, so the bot learns nothing, but no
+  email is sent.
+- **Rate limit:** 5 messages per visitor IP in 10 minutes.
+
+Every sent message is logged without its text in the `contact-form` log (Setup → Logs in the
+ProcessWire admin): the website, the language and the recipients.
+
+## In Astro
+
+`contactForm(Astro)` from the SDK returns the form's `action`, including `?lang` for the page's
+language, and the website's name, both taken from `API_URL`:
+
+```astro title="src/components/ContactForm.astro"
+---
+import { contactForm } from "@src/api/pw/network";
+
+const { action, website } = contactForm(Astro);
+---
+<form method="post" action={action} data-contact-form>
+  <input type="hidden" name="website" value={website} />
+  <input type="hidden" name="page" value={Astro.url.href} />
+  <!-- Honeypot: hidden from people, left empty -->
+  <div aria-hidden="true" style="position: absolute; left: -9999px">
+    <input type="text" name="homepage" tabindex="-1" autocomplete="off" />
+  </div>
+
+  <input name="name" required maxlength="200" />
+  <input name="email" type="email" required />
+  <textarea name="message" required maxlength="10000"></textarea>
+  <button>Send</button>
+  <p data-status role="status"></p>
+</form>
+
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>("[data-contact-form]")) {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const status = form.querySelector("[data-status]")!;
+      // FormData: sent as multipart/form-data, no CORS preflight
+      const response = await fetch(form.action, { method: "POST", body: new FormData(form) });
+      const result = await response.json().catch(() => ({}));
+      if (response.ok) {
+        form.reset();
+        status.textContent = "Thank you, we'll be in touch.";
+      } else {
+        status.textContent = result.message ?? "Something went wrong, please try again.";
+      }
+    });
+  }
+</script>
+```
+
+Send the form with `fetch()` and `FormData`, as above. Don't set a `Content-Type` header
+yourself and don't send JSON: both trigger a CORS preflight, which the endpoint doesn't
+answer for every origin. Without JavaScript the form still posts, but the visitor ends up on
+the JSON response. Put the visible texts in `src/data/i18n.json` ([Languages](/astro/languages/)).

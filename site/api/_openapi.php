@@ -124,4 +124,23 @@ return [
 		'parameters' => $query,
 		'responses' => [200 => ['items' => 'array']],
 	],
+	// Form data, not JSON (a .form endpoint): described as raw OpenAPI
+	'network/submit-contact-form' => [
+		'tags' => ['Network'],
+		'responses' => [200 => ['success' => 'boolean'], 404 => ['message' => 'string'], 422 => ['message' => 'string', 'errors' => 'object'], 429 => ['message' => 'string'], 503 => ['message' => 'string']],
+		'operation' => ['requestBody' => ['required' => true, 'content' => array_fill_keys(['application/x-www-form-urlencoded', 'multipart/form-data'], ['schema' => [
+			'type' => 'object',
+			'required' => ['website', 'name', 'email', 'message'],
+			'properties' => [
+				'website' => ['type' => 'string', 'description' => 'Name of the website (as in /api/{website}/)'],
+				'name' => ['type' => 'string', 'maxLength' => 200],
+				'email' => ['type' => 'string', 'format' => 'email', 'description' => 'The visitor\'s address: Reply-To of the email'],
+				'phone' => ['type' => 'string', 'maxLength' => 50],
+				'subject' => ['type' => 'string', 'maxLength' => 200],
+				'message' => ['type' => 'string', 'maxLength' => 10000],
+				'page' => ['type' => 'string', 'description' => 'URL of the page the form was sent from'],
+				'homepage' => ['type' => 'string', 'description' => 'Honeypot: keep it hidden and empty'],
+			],
+		]])]],
+	],
 ];

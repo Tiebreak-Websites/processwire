@@ -1,0 +1,41 @@
+---
+title: "Overview"
+description: "/api/network/: endpoints every website of the CMS shares, such as the contact form."
+---
+
+The network endpoints are shared by every website of the CMS. They live at `/api/network/`,
+next to the websites' own APIs (`/api/{website}/`). Each request says which website it is for
+with a `website` field, which holds the website's name.
+
+The [Website API](/api/website/overview/) only reads content. Network endpoints are actions,
+such as sending a form. They need no login, and everything that belongs to a website (where its
+email goes, whether it has a contact form) comes from the website's settings in the CMS, never
+from the request.
+
+| Endpoint | Does |
+|---|---|
+| [`POST /api/network/submit-contact-form/`](/api/network/contact-form/) | Emails a website's contact form to its contact email |
+
+The exact schemas are in OpenAPI, tag *Network*, at `/api/openapi/ui/`.
+
+## Requests
+
+- **Form data** (`application/x-www-form-urlencoded` or `multipart/form-data`), not JSON. A
+  browser on any website can post form data without a CORS preflight, so it works from every
+  front end and from a plain HTML `<form>`. JSON gets `415`.
+- **Language:** `?lang={name}`, as in the website API. It must be one of the website's
+  languages (`400` otherwise), and it decides which language's settings apply. Without it,
+  the website's default language is used.
+- **Any origin** can read the response (`Access-Control-Allow-Origin: *`); no cookies are sent.
+
+## Responses
+
+| Status | Body | When |
+|---|---|---|
+| `200` | `{ "success": true }` | Done |
+| `400` | `{ "success": false, "message" }` | Language not used by the website |
+| `404` | `{ "success": false, "message" }` | Unknown or unpublished website, or the feature is off for it |
+| `405` | | Another method than `POST` |
+| `415` | | JSON instead of form data |
+| `422` | `{ "success": false, "message", "errors": { field: message } }` | Invalid fields |
+| `429` | `{ "success": false, "message" }` and `Retry-After` | Too many requests from one visitor |

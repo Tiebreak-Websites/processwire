@@ -15,6 +15,7 @@ return [
 	'fields' => [
 		'title' => ['label' => 'Website name'],
 		'link_url' => ['label' => 'Website URL', 'description' => 'Address of the website front end, e.g. https://acme.com'],
+		'contact_email',
 		'languages',
 		'accent_color',
 		'dashboard_hidden',
