@@ -15,7 +15,7 @@ use Mcp\Server;
  * POST /api/mcp/: people connect Claude, ChatGPT or another MCP client (OAuth through the Oauth
  * module, or a personal API key) and work on the websites they are assigned to, as themselves.
  * Users need the role ai-agent (people who use an AI agent, and users that are one). Tools are
- * abilities with 'mcp' (site/abilities/: websites, pages, blocks, documents, globals, data
+ * abilities with 'mcp' (the Multisite module's: websites, pages, blocks, documents, globals, data
  * tables; the WebsiteRevisions and WebsiteSnapshots modules), plus typed content tools for
  * templates that opt in with an "mcp" setting. Other modules may serve their own servers
  * through the same handler (Mcp::handleHttp($message, $server), classes/Server.php).

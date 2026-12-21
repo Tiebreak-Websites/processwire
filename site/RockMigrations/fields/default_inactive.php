@@ -9,9 +9,9 @@ namespace ProcessWire;
  * not on the website in the install's default language, as an unchecked "Active" box
  * (LanguageSupportPageNames status{id}) does for the other languages. Published still applies.
  * WebsiteApi (isActiveInLanguage, publicChildren) and Page::viewable($defaultLanguage)
- * (site/hooks/websites/default-inactive-viewable.php) read it. On every content template: page and
+ * (site/modules/Multisite/hooks/websites/default-inactive-viewable.php) read it. On every content template: page and
  * collection item templates get it from afterData.php and when they are added
- * (site/hooks/websites/default-inactive-field.php).
+ * (site/modules/Multisite/hooks/websites/default-inactive-field.php).
  * The CMS app shows it as the default language in "Active languages", not in the form.
  */
 return [

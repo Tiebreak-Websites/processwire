@@ -70,7 +70,7 @@ foreach (wire()->pages->find('parent=1, template=website, include=all') as $webs
 
 // One-off (2026-12-15): multi-language fields remain blank in a language without a value
 // (Websites::inheritBlankFields excepted), also those made in the admin before the
-// site/websites-blank-language-values hook. Once per environment, so a field set back to
+// multisite/websites-blank-language-values hook. Once per environment, so a field set back to
 // inherit in the admin stays that way.
 if (!wire()->cache->get('migrations.blank-language-values')) {
 	foreach (wire()->fields as $field) {
@@ -127,7 +127,7 @@ if ($alternates->languages()) {
 
 // The default language's "Active" status (default_inactive) on every content template: page and
 // collection item templates made in the admin too. New ones get it when they are added
-// (site/hooks/websites/default-inactive-field.php)
+// (site/modules/Multisite/hooks/websites/default-inactive-field.php)
 foreach (array_keys(Websites::instance()->contentTemplates()) as $name) {
 	$template = wire()->templates->get($name);
 	if ($template) Websites::instance()->addDefaultInactive($template);

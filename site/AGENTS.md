@@ -162,8 +162,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - Published, unpublished or hidden like a page. Active in every language; text values are
   translated in the JSON (`{ "default": "…", "es": "…" }`).
 - Public: `GET /api/{website}/globals/` (all, with their values; schemas with `?schema=1`) and `…/globals/{name}/`.
-- **Abilities** (`site/abilities/globals/`, REST `/api/abilities/site/globals-…/run/`, not MCP
-  tools): `site/globals-list`, `-get` (schema, stored values in every language, file names) and
+- **Abilities** (`site/modules/Multisite/abilities/globals/`, REST `/api/abilities/multisite/globals-…/run/`, not MCP
+  tools): `multisite/globals-list`, `-get` (schema, stored values in every language, file names) and
   `-update` (values merged by field name, title, published, hidden), through JsonApi, so access
   and the rules are the CMS's. No create or schema ability: developers build globals in the CMS.
 - In **snapshots** (values and files included) and **website import** (`globals` documents
@@ -207,8 +207,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - Public: `GET /api/{website}/documents/` (list: id, name, title, summary, pdf, modified, api)
   and `…/documents/{name}/` (also body and seo). Front ends choose their URLs: the CMS doesn't
   know them, so menu items link to them with a custom address (`link_url`, e.g. `/documents/`).
-- **Abilities** (`site/abilities/documents/`, REST `/api/abilities/site/documents-…/run/`, not
-  MCP tools yet): `site/documents-list`, `-get` (text in every language, PDF), `-create` and
+- **Abilities** (`site/modules/Multisite/abilities/documents/`, REST `/api/abilities/multisite/documents-…/run/`, not
+  MCP tools yet): `multisite/documents-list`, `-get` (text in every language, PDF), `-create` and
   `-update` (title, summary, body, name, published, hidden), through JsonApi. The PDF is
   uploaded in the CMS.
 - In **snapshots** (PDFs included) and **website import** (`documents` documents, the PDF
@@ -233,8 +233,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   reference, one table of the same website), from blocks with the block field kind
   `datatable`. The public API returns the referenced table itself (`{ name, title, columns,
   rows }`), null when it isn't public.
-- **Abilities** (`site/abilities/data-tables/`, REST `/api/abilities/site/data-tables-…/run/`,
-  not MCP tools): `site/data-tables-list`, `-get` (stored form, every language), `-create`
+- **Abilities** (`site/modules/Multisite/abilities/data-tables/`, REST `/api/abilities/multisite/data-tables-…/run/`,
+  not MCP tools): `multisite/data-tables-list`, `-get` (stored form, every language), `-create`
   (website admins) and `-update` (title, rows, appendRows, columns, name, published, hidden),
   through JsonApi, so access and the structure rules are the CMS's.
 - In **snapshots** (rows included) and **website import** (`dataTables` documents, `npm run
@@ -286,7 +286,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   add or delete the container and its pages; `adminOnly` / `adminStructure` as for core templates.
 - **Install** (`Websites::installModule()`, from the module's `___install()`): every website
   gets the container; new websites get it when they are added (hook
-  `site/websites-add-module-containers`). **Uninstall** (`uninstallModule()`): the containers
+  `multisite/websites-add-module-containers`). **Uninstall** (`uninstallModule()`): the containers
   and every page below them are deleted, then the module deletes its templates.
 - **Per website:** deleting or unpublishing the container turns the module off (left out of
   `modules` in `/api/me/websites/{name}/` and of the public API). Saving the website doesn't
@@ -323,7 +323,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   the CMS app's block builder (BlocksBuilder module). Globals: website users edit their values;
   adding, deleting, sorting, renaming and their schema are superusers only
   (`Websites::superuserStructureTemplates`).
-- Access is enforced with hooks (`site/hooks/access/`, logic in `site/modules/Multisite/classes/Websites.php`),
+- Access is enforced with hooks (`site/modules/Multisite/hooks/access/`, logic in `site/modules/Multisite/classes/Websites.php`),
   not with template access settings, so templates made in the admin need no access setup.
   For website users they decide `editable`, `addable`, `deleteable`, `trashable`,
   `sortable` and page-context permissions (`$user->hasPermission('page-move', $page)`):
@@ -331,19 +331,19 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   websites' pages through JsonApi either. Guests and superusers keep ProcessWire's rules.
 - Only superusers change a website's `languages` and `templates`.
 - The admin's user dropdown links to the CMS app ("CMS app", `CMS_URL`,
-  `site/hooks/admin/cms-app-link.php`) and to the docs site ("Docs", `DOCS_URL`,
-  `site/hooks/admin/docs-link.php`); the CMS user menu links back to the admin for
+  `site/modules/Multisite/hooks/admin/cms-app-link.php`) and to the docs site ("Docs", `DOCS_URL`,
+  `site/modules/Multisite/hooks/admin/docs-link.php`); the CMS user menu links back to the admin for
   superusers and to the docs for superusers and website admins (`docsUrl` from `/api/me/websites/`, null for editors).
 - **developer** role: a label for the people who build the CMS and the websites' front ends.
   Developers get both `superuser` and `developer`, so their rights are a superuser's; the
   role only says who is a developer, for developer-only things: "UI kit", "API docs" and
   "OpenAPI spec" in the CMS user menu (`isDeveloper()`, `cms/src/data/user-menu.json`) and in the
-  admin's user dropdown (`site/hooks/admin/developer-api-links.php`). It has no permissions
+  admin's user dropdown (`site/modules/Multisite/hooks/admin/developer-api-links.php`). It has no permissions
   of its own: never give it without `superuser`. Check it with `$user->hasRole('developer')`.
 
 ## Structure rules (enforced on every save, for everyone)
 
-`Websites::checkSave()` (hook `site/hooks/websites/check-structure-rules.php`) rejects a
+`Websites::checkSave()` (hook `site/modules/Multisite/hooks/websites/check-structure-rules.php`) rejects a
 save that breaks the structure with `WebsiteRuleException` (JsonApi: `422` with `errors`):
 
 - Templates per parent: containers under a website; pages (the website's page templates)
@@ -421,14 +421,14 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   inherits blank values ("Blank behavior", `langBlankInherit`; block text: the `json_data`
   field's setting). **Remain blank is the default**: every multi-language field except
   `title` and `link_url` (`Websites::inheritBlankFields`), new ones too (hook
-  `site/websites-blank-language-values`); change it per field in the admin. A page inactive in a language (the "Active" checkbox of
+  `multisite/websites-blank-language-values`); change it per field in the admin. A page inactive in a language (the "Active" checkbox of
   LanguageSupportPageNames, JsonApi's `languageStatus`) is a 404 and left out of lists in it.
   Responses are cached per website (`WebsiteApi::cached()`, WireCache); saving, sorting or
   deleting a page of a website clears its cache. A field, template or language change clears
   only the websites it affects: those with pages of templates using the field (also through
   repeaters and field groups) or block types and globals using it as a field group, those with
   pages of the template or naming it, those using the language (the default language: all)
-  (`site/hooks/websites/clear-api-cache.php`, `Websites::websitesUsingField()` and the like).
+  (`site/modules/Multisite/hooks/websites/clear-api-cache.php`, `Websites::websitesUsingField()` and the like).
   `?env=dev` responses aren't cached.
 - **CMS app:** `GET /api/me/websites/` (the current user's websites, a short summary of each
   for the website switcher), `GET /api/me/websites/{name}/` (one website with what the CMS needs
@@ -481,7 +481,7 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   `/api/login/…`. Auth's password login hands 2FA users to it.
 - **AI apps and agents:** the Mcp module's MCP server at `/api/mcp/` (`site/modules/Mcp/AGENTS.md`)
   for the whole network: tools for websites, pages (with blocks), block types, documents, globals,
-  data tables, revisions (`site/abilities/` and the modules). Each request acts as one user and
+  data tables, revisions (the Multisite module's abilities and other modules'). Each request acts as one user and
   reaches only their websites. AI access is the opt-in role `ai-agent`, for people and for
   separate users made for an AI agent (a website role and their Websites). Connectors (Claude, ChatGPT) sign in with
   OAuth (`site/modules/Oauth`), approved on the CMS app's `/oauth/consent`.
@@ -503,13 +503,13 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | What | Where |
 |---|---|
 | Core schema | `site/RockMigrations/{fields,templates,roles}/` |
-| Hooks | `site/hooks/` (AutoloadHooks, one hook per file) |
+| Hooks | `site/modules/Multisite/hooks/` (AutoloadHooks, one hook per file: `access/`, `websites/`, `admin/`, `fixes/`); `site/hooks/` for this instance's own |
 | Public and CMS endpoints | `site/modules/Multisite/api/_/` (ApiRouter): `[website]/`, `me/`, `cms/`, `network/` |
 | This instance's endpoints and overrides | `site/api/`: a file with the same path (and method) as a module's overrides it |
 | Structure, access, page classes | `site/modules/Multisite/classes/` (`Websites`, `WebsiteApi`, `BlockSchema`, `PageBlocks`…), `site/modules/Multisite/page-classes/` (`WebsitePage`, `CollectionPage`, `DataTablePage`) |
 | This instance's classes | `site/classes/` (autoloaded from `site/init.php`) |
 | Website modules | `site/modules/Multisite/classes/WebsiteModule.php` (the interface), `site/modules/Blueprint` (the blueprint), `site/modules/SheetAndCosts`, screens in `cms/src/modules/` |
-| Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`; `globals/`: `site/globals-list|get|update`; `documents/`: `site/documents-list|get|create|update`) |
+| Network abilities | `site/modules/Multisite/abilities/` (names `multisite/…`; `pages/`, `websites/`, `blocks/`, `data-tables/`: `multisite/data-tables-list|get|create|update`; `globals/`: `multisite/globals-list|get|update`; `documents/`: `multisite/documents-list|get|create|update`); `site/abilities/` for this instance's own |
 | Development seed | `site/seeds/example.php` |
 | CMS app | `cms/` |
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |
@@ -519,4 +519,4 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Revisions of pages and documents | `site/modules/WebsiteRevisions` (`/api/website-revisions/`, abilities, the page editor's Revisions tab; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Passkeys, login links, 2FA | `site/modules/Login` (`/api/login/`, admin login form and Profile, CMS login and Account; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Blocks on pages | `site/modules/Multisite/classes/PageBlocks.php` (format), `Websites::checkBlocksPage()` (rules); field groups for the CMS: `site/modules/Blocks` (`/api/blocks/groups/`) |
-| AI apps and agents (MCP, OAuth) | `site/modules/Mcp` (`/api/mcp/`, the network's MCP server, scoped by the user's Websites; tools in `site/abilities/`; role `ai-agent`; the user editor's AI & MCP tab) and `site/modules/Oauth` (connectors, consent screen in the CMS app); installed everywhere by `site/RockMigrations/afterData.php` |
+| AI apps and agents (MCP, OAuth) | `site/modules/Mcp` (`/api/mcp/`, the network's MCP server, scoped by the user's Websites; tools in `site/modules/Multisite/abilities/`; role `ai-agent`; the user editor's AI & MCP tab) and `site/modules/Oauth` (connectors, consent screen in the CMS app); installed everywhere by `site/RockMigrations/afterData.php` |

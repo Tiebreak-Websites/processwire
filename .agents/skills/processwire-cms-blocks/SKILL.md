@@ -32,7 +32,7 @@ this skill.
 | Data table field | kind `datatable` | a data table of the website (`data_table` page) by ID; the public API embeds the table `{ name, title, columns, rows }` (`site/AGENTS.md` → "Data tables") |
 
 - **Block types belong to one website.** The `block` field only offers the page's website's
-  types (`site/hooks/websites/block-type-options.php`); references across websites are rejected.
+  types (`site/modules/Multisite/hooks/websites/block-type-options.php`); references across websites are rejected.
 - **Prefer a new block type over a new page template** (`site/AGENTS.md`, rule 2).
 - **The schema is never copied to pages.** Values are normalized against the current schema
   on every save, whoever writes (CMS, JsonApi, MCP), and filtered through it on read, so

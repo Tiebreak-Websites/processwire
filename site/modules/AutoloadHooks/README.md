@@ -27,7 +27,7 @@ return [
 ```
 
 Hooks in a module's folder are active only while that module is installed. Files starting with
-`_` are skipped. `site/hooks/websites/create-containers.php` is a working example.
+`_` are skipped. `site/modules/Multisite/hooks/websites/create-containers.php` is a working example.
 
 ## All settings
 

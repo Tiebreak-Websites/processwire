@@ -3,7 +3,7 @@
 /**
  * Websites: structure rules and access of the multisite CMS (see site/AGENTS.md)
  *
- * Used by the hooks in site/hooks/access/ and site/hooks/websites/. Get it with
+ * Used by the hooks in site/modules/Multisite/hooks/access/ and site/modules/Multisite/hooks/websites/. Get it with
  * `Websites::instance()`.
  *
  * Access: users with the website-admin or website-editor role (not superusers) may only
@@ -31,7 +31,7 @@ class Websites extends Wire {
 	/**
 	 * Multi-language fields that use the default language's value when a language has none
 	 * ("Blank behavior": inherit). Every other multi-language field remains blank: new ones get
-	 * it when they are created (hook site/websites-blank-language-values)
+	 * it when they are created (hook multisite/websites-blank-language-values)
 	 */
 	const inheritBlankFields = ['title', 'link_url', 'contact_email'];
 
@@ -1314,7 +1314,7 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * After a page is saved (Pages::saved, site/hooks/websites/convert-text-kinds.php): when it
+	 * After a page is saved (Pages::saved, site/modules/Multisite/hooks/websites/convert-text-kinds.php): when it
 	 * is a block type whose fields changed between text kinds (text, textarea, richtext),
 	 * convert those fields' values in every block of that type on the website's blocks pages
 	 * (also unpublished ones), so their content stays

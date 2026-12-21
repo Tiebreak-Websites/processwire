@@ -26,7 +26,7 @@ tree, blocks, access, APIs).
 
 - Never hard-code access: use the role in `/api/me/websites/` (admin / editor) and the
   `access` flags JsonApi returns per page (`edit`, `delete`, `addChildren`…). Core checks
-  everything again (`site/hooks/access/`).
+  everything again (`site/modules/Multisite/hooks/access/`).
 - After a write, invalidate what shows it: `pwKeys.all`, `cmsKeys.all` (sidebar, counts),
   `blockKeys.all`.
 - The language being edited is `?lang` on `/$site/…` routes (`src/lib/edit-language.ts`:

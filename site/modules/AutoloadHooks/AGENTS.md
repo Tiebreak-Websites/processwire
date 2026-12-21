@@ -105,5 +105,5 @@ hook in code, use `$wire->addHook*()` directly.
 Full example with every key: `README.md` → All settings.
 
 
-`site/hooks/websites/create-containers.php` (`site/websites-create-containers`) creates a
-website's containers after it is saved; `site/hooks/access/` holds hooks on permission methods.
+`site/modules/Multisite/hooks/websites/create-containers.php` (`multisite/websites-create-containers`) creates a
+website's containers after it is saved; `site/modules/Multisite/hooks/access/` holds hooks on permission methods.

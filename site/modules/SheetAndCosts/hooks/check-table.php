@@ -8,7 +8,7 @@ namespace ProcessWire;
  * Before a sheet and costs table is saved, by anyone: only website admins rename it; new tables
  * are active in every language (their CSV is per language); its CSV in each language within
  * the limits (SheetAndCostsTablePage::problems()). A broken rule throws WebsiteRuleException
- * (JsonApi: 422), as the structure rules (site/websites-check-structure-rules).
+ * (JsonApi: 422), as the structure rules (multisite/websites-check-structure-rules).
  */
 
 return [

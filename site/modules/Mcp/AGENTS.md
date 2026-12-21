@@ -12,7 +12,7 @@ Workflows (giving someone AI access, agent accounts, adding a tool, testing): `p
 
 `POST /api/mcp/` serves every website. **Scope comes from the user, not the server**: every tool
 takes a `website` name and goes through `Websites::hasWebsite()` and JsonApi (the access hooks in
-`site/hooks/access/`), so a user reaches only the websites in their **Websites** field and does
+`site/modules/Multisite/hooks/access/`), so a user reaches only the websites in their **Websites** field and does
 only what their website role (website-admin, website-editor) allows. Superusers reach every
 website. `list_websites` returns the user's websites; the `initialize` instructions list them too.
 
@@ -77,13 +77,13 @@ GET returns 405 (no SSE stream). An unsupported `MCP-Protocol-Version` header re
 
 | Tool | Ability | What |
 |---|---|---|
-| `list_websites` | `site/websites-list` | The user's websites, a summary of each: name, title, role, published, hidden |
-| `get_website` | `site/websites-get` | One website: role, URL, languages, page templates, collections, menus, globals, data tables, documents, sheet and costs, block types |
-| `find_pages`, `get_page`, `create_page`, `update_page`, `trash_page` | `site/pages-*` | Pages, collection items and menu items of a website (JsonApi): values in every language, blocks with `json_data` as objects and the block type by name, field schema, child templates. New pages are **hidden** (published, left out of the public website, shown by front ends in development with `?env=dev`) unless `hidden: false` |
-| `list_block_types` | `site/blocks-types` | Block types with their schemas (`BlockSchema`) |
-| `list_documents`, `get_document`, `create_document`, `update_document` | `site/documents-*` | Documents |
-| `list_globals`, `get_global`, `update_global` | `site/globals-*` | Globals (header, footer…) |
-| `list_data_tables`, `get_data_table`, `create_data_table`, `update_data_table` | `site/data-tables-*` | Data tables |
+| `list_websites` | `multisite/websites-list` | The user's websites, a summary of each: name, title, role, published, hidden |
+| `get_website` | `multisite/websites-get` | One website: role, URL, languages, page templates, collections, menus, globals, data tables, documents, sheet and costs, block types |
+| `find_pages`, `get_page`, `create_page`, `update_page`, `trash_page` | `multisite/pages-*` | Pages, collection items and menu items of a website (JsonApi): values in every language, blocks with `json_data` as objects and the block type by name, field schema, child templates. New pages are **hidden** (published, left out of the public website, shown by front ends in development with `?env=dev`) unless `hidden: false` |
+| `list_block_types` | `multisite/blocks-types` | Block types with their schemas (`BlockSchema`) |
+| `list_documents`, `get_document`, `create_document`, `update_document` | `multisite/documents-*` | Documents |
+| `list_globals`, `get_global`, `update_global` | `multisite/globals-*` | Globals (header, footer…) |
+| `list_data_tables`, `get_data_table`, `create_data_table`, `update_data_table` | `multisite/data-tables-*` | Data tables |
 | `list_sheet_and_costs_tables`, `get_sheet_and_costs_table`, `create_sheet_and_costs_table`, `update_sheet_and_costs_table` | `sheet-and-costs/*` (SheetAndCosts module) | Sheet and costs (a trading website's product sheet: one table per tab, its CSV per language; update sends the whole CSV) |
 | `list_page_revisions`, `compare_page_revision`, `restore_page_revision` | WebsiteRevisions | Revisions |
 | `list_website_snapshots`, `take_website_snapshot`, `restore_website_snapshot` | WebsiteSnapshots | Superusers only |

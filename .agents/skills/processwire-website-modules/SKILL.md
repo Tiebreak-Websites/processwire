@@ -46,7 +46,7 @@ only edits them. No CMS-only module.
 | Action | Effect |
 |---|---|
 | Install (migrate, `afterData.php`) | Every website gets the container and its `pages`; settings schema synced |
-| New website | Gets every module's container (hook `site/hooks/websites/add-module-containers.php`) |
+| New website | Gets every module's container (hook `site/modules/Multisite/hooks/websites/add-module-containers.php`) |
 | Delete or unpublish the container | Off for that website: no sidebar item, no public endpoints, not in `modules` of `/api/me/websites/{name}/` |
 | Add the container again (admin) | On again, its `pages` re-created |
 | Uninstall | Every container and all pages below deleted, then the module deletes its templates |
@@ -179,7 +179,7 @@ A module's hooks are files in its `hooks/` folder, one hook per file, attached b
 (`processwire-autoload-hooks`): no `addHook()` in `init()` / `ready()`. Each is named
 `{module-name}/{file}` (`blueprint/check-item`). Use them for what the module owns: rules on save
 of its templates, reacting to its pages, hooking another module (website import, section 8).
-Site-wide behaviour stays in `site/hooks/`.
+Network-wide behaviour is in the Multisite module's `hooks/`; `site/hooks/` is for one instance.
 
 The example is Blueprint's `hooks/check-item.php`; the rule itself is in the page class, the
 handler only calls it:

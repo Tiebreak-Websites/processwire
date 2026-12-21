@@ -9,10 +9,11 @@ description: Workflows for the Abilities module (site/modules/Abilities), the re
 
 - `site/modules/Abilities/AGENTS.md`: file format, every definition key, run pipeline, REST.
 - `site/modules/Abilities/API.md`: PHP API (`run`, `getAbility`, `getAllowed`, `register`, hooks).
-- Site abilities go in `site/abilities/`: `data-tables/` (`site/data-tables-list|get|create|update`,
+- The network's abilities are in the Multisite module (`site/modules/Multisite/abilities/`,
+  names `multisite/…`); `site/abilities/` is for abilities only one instance needs. Multisite has `data-tables/` (`multisite/data-tables-list|get|create|update`,
   shared `_data-tables.php` for website/table lookup and error mapping, `_schema.php` for input
-  schemas), `globals/` (`site/globals-list|get|update`, shared `_globals.php`; update merges
-  values by field name) and `documents/` (`site/documents-list|get|create|update`, shared
+  schemas), `globals/` (`multisite/globals-list|get|update`, shared `_globals.php`; update merges
+  values by field name) and `documents/` (`multisite/documents-list|get|create|update`, shared
   `_documents.php`; text only, the PDF is uploaded in the CMS). Module example:
   `site/modules/WebsiteSnapshots/abilities/` (list, create, restore; shared `_website.php` maps
   module errors to `AbilityException`).

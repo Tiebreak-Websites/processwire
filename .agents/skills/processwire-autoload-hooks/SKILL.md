@@ -9,7 +9,8 @@ description: Workflows for the AutoloadHooks module (site/modules/AutoloadHooks)
 
 - `site/modules/AutoloadHooks/AGENTS.md`: folders, ids, file format, cache, PHP API.
 - `site/modules/AutoloadHooks/README.md` → "All settings": a full example with every key.
-- `site/hooks/` and `site/modules/Mcp/hooks/`: working examples (site and module).
+- `site/modules/Multisite/hooks/` and `site/modules/Mcp/hooks/`: working examples (module hooks;
+  `site/hooks/` works the same for one instance's hooks, ids `site/…`).
 - Hook API (`HookEvent`, conditional hooks, priorities): `wire/core/WireHooks/API.md`.
 
 This skill covers workflows only. If it disagrees with those docs, the docs win; update this skill.
@@ -25,7 +26,7 @@ This skill covers workflows only. If it disagrees with those docs, the docs win;
   Files and folders starting with `_` or `.` are never loaded (helpers).
 - **Headless:** no `Page::render`, markup or front-end hooks.
 - **Access control:** website access (website-admin, website-editor) is decided by the hooks
-  in `site/hooks/access/` with the logic in `site/modules/Multisite/classes/Websites.php`, not by template
+  in `site/modules/Multisite/hooks/access/` with the logic in `site/modules/Multisite/classes/Websites.php`, not by template
   access (see `site/AGENTS.md`). Change it there; other roles use roles, permissions and
   template access (`processwire-auth`).
 - **Thin handlers.** Put logic in module methods or `classes/` and call them from the handler.

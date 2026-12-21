@@ -44,14 +44,14 @@ this skill.
   `title` field in the template's context; block text: the `json_data` field,
   `WebsiteApi::inherits()`). Only `title` and `link_url` inherit; every other multi-language
   field, block text included, remains blank (`Websites::inheritBlankFields`, new fields get it
-  from the hook `site/websites-blank-language-values`). Never hardcode a fallback of our own.
+  from the hook `multisite/websites-blank-language-values`). Never hardcode a fallback of our own.
 - **Pages inactive in a language** (ProcessWire's "Active" checkbox next to each language's
   page name, JsonApi `languageStatus`) aren't public in it: `isPublic()` checks it for the
   page and its parents, and core `find()`/`children()` leave them out of lists.
 - **Cached per website:** endpoints return through `$api->cached(fn(WebsiteApi $api) => …)`
   (WireCache, keyed by URL, query and language). Any save, sort or delete of a page in a
   website clears that website's cache; a field, template or language change clears only the
-  websites it affects (`site/hooks/websites/clear-api-cache.php`, `Websites::websitesUsingField()`,
+  websites it affects (`site/modules/Multisite/hooks/websites/clear-api-cache.php`, `Websites::websitesUsingField()`,
   `websitesUsingTemplate()`, `websitesUsingLanguage()`; `WebsiteApi::clearCacheOf($ids)`), so
   server-rendered front ends don't all rebuild at once. Not cached with `?env=dev` (hidden content) or
   for errors. Output that depends on anything else (time, the user, outside data) must

@@ -18,6 +18,11 @@ wire()->classLoader->addNamespace('ProcessWire', __DIR__ . '/page-classes/');
  *                          WebsiteModule (interface of website modules), WebsiteRuleException
  *   page-classes/          WebsitePage, CollectionPage, DataTablePage (templates website,
  *                          collection, data_table)
+ *   hooks/                 AutoloadHooks, ids multisite/{folder}-{file}: access/ (website users
+ *                          stay in their websites), websites/ (structure rules, containers, API
+ *                          cache, languages), admin/ (links and notices), fixes/
+ *   abilities/             multisite/pages-*, websites-*, blocks-types, documents-*, globals-*,
+ *                          data-tables-* (MCP tools find_pages, get_website…)
  *   api/_/[website]/       /api/{website}/…: the public website API (pages, menus, collections…)
  *   api/_/me/              /api/me/…: the current user's websites and API keys (the CMS app)
  *   api/_/cms/             /api/cms/…: the CMS app's settings (brand, theme)

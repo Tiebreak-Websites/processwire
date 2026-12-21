@@ -55,7 +55,7 @@ Rule errors are `WebsiteRuleException`s with `errors` keyed by input path (`fiel
 A field that changes between `text`, `textarea` and `richtext` (also inside a repeater) keeps
 its content: the values are converted between plain text and HTML (`BlockSchema::convertValues()`)
 in every block of the type, after the type is saved (`Websites::afterSave()`, hook
-`site/hooks/websites/convert-text-kinds.php`), and in a global's values as its schema is
+`site/modules/Multisite/hooks/websites/convert-text-kinds.php`), and in a global's values as its schema is
 saved (`Websites::checkSchemaValues()`), and the same in a custom page's. The CMS's builders offer only these kind changes for fields
 with content.
 

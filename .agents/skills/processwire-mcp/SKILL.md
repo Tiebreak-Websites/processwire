@@ -11,8 +11,8 @@ description: Workflows for the Mcp module (site/modules/Mcp), the network's MCP 
 - `site/modules/Abilities/AGENTS.md`: abilities (custom tools are abilities with `'mcp' => true`).
 - `site/modules/Auth/AGENTS.md` → "API keys": personal keys (`pwk_…`).
 - `site/modules/Oauth/AGENTS.md`: OAuth (connectors), the consent screen in the CMS app.
-- Website tools: `site/abilities/pages/` (`_pages.php`: website scope, blocks format),
-  `site/abilities/websites/`, `site/abilities/blocks/`, documents, globals, data tables, sheet and costs.
+- Website tools: `site/modules/Multisite/abilities/pages/` (`_pages.php`: website scope, blocks format),
+  `site/modules/Multisite/abilities/websites/`, `site/modules/Multisite/abilities/blocks/`, documents, globals, data tables, sheet and costs.
 
 This skill covers workflows only. If it disagrees with those docs, the docs win; update this skill.
 
@@ -23,7 +23,7 @@ schema, code or settings through it. For developer tooling, use AgentTools (`--a
 
 `/api/mcp/` serves the whole network. Scope comes from the **user** the request runs as: their
 **Websites** field and website role (website-admin / website-editor), checked by every tool
-(`Websites::hasWebsite()`, JsonApi and `site/hooks/access/`). Never scope by server or by a tool
+(`Websites::hasWebsite()`, JsonApi and `site/modules/Multisite/hooks/access/`). Never scope by server or by a tool
 argument alone: a website name in the input is only a choice among the user's websites.
 
 AI access is one opt-in role, **`ai-agent`** (`site/modules/Mcp/migrations/roles/ai-agent.php`,
@@ -42,7 +42,7 @@ AI apps. OAuth itself: **`processwire-oauth`**.
 
 **Not for website content.** Template content tools (`find_article`…) list every page of the
 template, across websites; website content goes through the website tools (`find_pages`,
-`get_page`, … in `site/abilities/`), which are scoped per website. `ContentAbilities` already
+`get_page`, … in `site/modules/Multisite/abilities/`), which are scoped per website. `ContentAbilities` already
 skips `website*` templates; don't give `blocks-page`, `basic-page`, `document`, collection item
 templates or menu templates an `mcp` setting. Use this workflow only for content outside the
 websites.

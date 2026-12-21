@@ -60,7 +60,7 @@ class ContentAbilities extends Wire {
 		foreach ($this->wire()->templates as $template) {
 			/** @var Template $template */
 			if ($template->flags & Template::flagSystem) continue;
-			// Website structure templates: website content goes through the website tools (site/abilities/pages/), scoped per website
+			// Website structure templates: website content goes through the website tools (site/modules/Multisite/abilities/pages/), scoped per website
 			if ($template->name === 'website' || str_starts_with($template->name, 'website_')) continue;
 			$ops = $template->get('mcp');
 			if (!is_array($ops) || !$ops) continue;

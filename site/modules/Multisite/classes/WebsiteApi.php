@@ -134,7 +134,7 @@ class WebsiteApi extends Wire {
 	 * A response from the cache, or built and cached
 	 *
 	 * Cached per website, endpoint, query string and language until the website changes
-	 * (clearCache() from site/hooks/websites/clear-api-cache.php). Not cached when hidden pages
+	 * (clearCache() from site/modules/Multisite/hooks/websites/clear-api-cache.php). Not cached when hidden pages
 	 * are shown (development). Errors (ApiRouterException) aren't cached.
 	 *
 	 * ~~~~~

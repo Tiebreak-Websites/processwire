@@ -17,6 +17,24 @@ is included; `'autoload' => 5000` includes it before the other site modules, whi
 A website module loads `classes/WebsiteModule.php` itself (`require_once`) and requires
 Multisite. Classes only one instance needs go in `site/classes/`.
 
+## Hooks
+
+`hooks/` (AutoloadHooks), one hook per file, ids `multisite/{folder}-{file}`:
+
+| Folder | What |
+|---|---|
+| `access/` | Website users reach only their websites: `Page::editable`, `addable`, `deleteable`, `sortable`, `trashable`, field access, the admin for superusers only (logic in `Websites`) |
+| `websites/` | Structure rules on save (`check-structure-rules`), containers of new websites and of website modules, the public API's cache, blank language values, text kind conversion, field options |
+| `admin/` | Links to the CMS app and the docs, developer API links, the network settings notice |
+| `fixes/` | `track-multilanguage-values` |
+
+## Abilities
+
+`abilities/`, names `multisite/{folder}-{file}` (REST `/api/abilities/multisite/{name}/run/`):
+`pages-*`, `websites-list|get`, `blocks-types`, `documents-*`, `globals-*`, `data-tables-*`.
+Each sets its MCP tool name (`find_pages`, `get_website`, `list_globals`…). Helpers shared by a
+folder are its `_` files (`pages/_pages.php`: website scope).
+
 ## Endpoints
 
 All of them are in `api/_/`, which ApiRouter serves at `/api/` itself (not under
