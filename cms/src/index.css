@@ -21,6 +21,7 @@
     --color-sidebar-active: var(--sidebar-active);
     --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-text: var(--sidebar-primary-text);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
     --color-chart-5: var(--chart-5);
@@ -88,6 +89,8 @@
   /* A light sidebar in light mode (a theme with a dark one sets these to --brand-light) */
   --sidebar-primary: var(--brand-base);
   --sidebar-primary-foreground: var(--primary-foreground);
+  /* The accent as an icon or text on the sidebar (the current item): readable on a light one */
+  --sidebar-primary-text: var(--primary-text);
   --sidebar-ring: var(--brand-base);
 }
 
@@ -102,6 +105,7 @@
   --warning: oklch(0.828 0.189 84.4);
   --sidebar-primary: var(--brand-light);
   --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-primary-text: var(--brand-light);
   --sidebar-ring: var(--brand-light);
 }
 

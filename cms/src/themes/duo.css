@@ -41,6 +41,7 @@
   /* A dark sidebar in light mode too: its accent is the one for dark backgrounds */
   --sidebar-primary: var(--brand-light);
   --sidebar-primary-foreground: oklch(0.188 0.028 264.8);
+  --sidebar-primary-text: var(--brand-light);
   --sidebar-ring: var(--brand-light);
 }
 

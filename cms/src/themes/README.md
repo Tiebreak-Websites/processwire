@@ -69,7 +69,8 @@ In `:root` (light) and `.dark`, the shadcn tokens:
 
 Derived tokens may be set too (they win over the derived ones). The derived sidebar ones assume a
 light sidebar in light mode and a dark one in dark mode; a theme whose sidebar is dark in light
-mode too sets `--sidebar-primary` and `--sidebar-ring` to `var(--brand-light)` and its own
+mode too sets `--sidebar-primary`, `--sidebar-primary-text` (the current item's icon) and
+`--sidebar-ring` to `var(--brand-light)` and its own
 `--sidebar-primary-foreground` (`duo.css`). A theme that
 sets one in `:root` sets it in `.dark` as well, or light's value applies in both modes.
 
