@@ -32,21 +32,23 @@ export function DashboardWidget({ name, website }: { name: WidgetName; website: 
 
 // ─── Website info ───────────────────────────────────────────────────────────
 
-/** The website's address, languages, status and the user's role on it */
+/** An address that opens in a new tab, shown without its scheme; "Not set" when empty */
+function ExternalAddress({ url }: { url: string }) {
+  if (!url) return <span className="text-muted-foreground">Not set</span>
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 underline-offset-4 hover:underline">
+      <span className="truncate">{url.replace(/^https?:\/\//, "")}</span>
+      <ArrowSquareOutIcon className="size-3.5 shrink-0" />
+    </a>
+  )
+}
+
+/** The website's address, staging address, languages, status and the user's role on it */
 function WebsiteWidget({ website }: { website: Website }) {
   const languages = useWebsiteLanguages()
   const rows: { label: string; value: ReactNode }[] = [
-    {
-      label: "Address",
-      value: website.url ? (
-        <a href={website.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:underline">
-          <span className="truncate">{website.url.replace(/^https?:\/\//, "")}</span>
-          <ArrowSquareOutIcon className="size-3.5 shrink-0" />
-        </a>
-      ) : (
-        <span className="text-muted-foreground">Not set</span>
-      ),
-    },
+    { label: "Address", value: <ExternalAddress url={website.url} /> },
+    { label: "Staging", value: <ExternalAddress url={website.stagingUrl} /> },
     {
       label: languages.length > 1 ? "Languages" : "Language",
       value: languages.map((l, i) => (i === 0 ? `${l.title || l.name} (default)` : l.title || l.name)).join(", "),

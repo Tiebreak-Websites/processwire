@@ -740,8 +740,8 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * A website's (or the home page's) accent color in the CMS app: its accent_color as
-	 * #rrggbb, or "" when it is empty or not a hex color (the CMS then uses its theme's accent)
+	 * The network's accent color in the CMS app: the home page's accent_color as #rrggbb, or ""
+	 * when it is empty or not a hex color (the CMS then uses VITE_CMS_ACCENT or its theme's)
 	 *
 	 * @param Page $website
 	 * @return string
@@ -902,8 +902,8 @@ class Websites extends Wire {
 				'hidden' => $website->isHidden(),
 				'role' => $role,
 				'url' => (string) $website->getUnformatted('link_url'),
-				// The CMS app's accent while editing this website: a hex color, or "" for the theme's
-				'accentColor' => $this->accentColor($website),
+				// Address of its staging front end ("" when not set)
+				'stagingUrl' => $website->template->hasField('staging_url') ? (string) $website->getUnformatted('staging_url') : '',
 				// Widgets left off its dashboard in the CMS app (option values of dashboard_hidden)
 				'dashboardHidden' => $this->dashboardHidden($website),
 				'languages' => $website->languageNames(),

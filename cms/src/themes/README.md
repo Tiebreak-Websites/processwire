@@ -43,13 +43,10 @@ never get it. `duo.css` darkens it to at most lightness 0.3 (`--sidebar-base`), 
 text stays readable, and derives the hover and current item (a step lighter) and the text (light,
 a hint of its hue) from it, in light and dark mode. Empty: duo's dark gray.
 
-## Accent color per website
+## No accent color per website
 
-A website's **Accent color** (`accent_color` on the `website` template, a hex value such as
-`#0f766e`, edited in its settings) replaces the instance's accent (`--brand`) while that website is open
-(`src/routes/_app/$site/route.tsx`, from `accentColor` in `/api/me/websites/{name}/`). Empty or not a
-hex color: the theme's own accent. Everything derived from `--brand` follows, in light and
-dark mode; the rest of the theme stays.
+The accent is the network's only: every website uses the same one. Websites have no accent color
+of their own.
 
 ## What a theme sets
 
@@ -58,7 +55,7 @@ In `:root` (light) and `.dark`, the shadcn tokens:
 | Token | |
 |---|---|
 | `--brand` | The accent color (`:root` only). `--primary`, `--primary-text` (the accent as text on light backgrounds, darkened to at most lightness 0.48 so a light accent still reads: `text-primary-text`), `--accent`, `--ring`, `--chart-1` and the sidebar highlight derive from it in `src/index.css`, for light and dark mode |
-| `--brand-on-dark` | Optional: the accent on dark backgrounds (dark mode, a dark sidebar) when the derived one isn't right, e.g. a brand color too light for text on white: `--brand` is then a deeper shade for light mode. A website's accent color replaces both |
+| `--brand-on-dark` | Optional: the accent on dark backgrounds (dark mode, a dark sidebar) when the derived one isn't right, e.g. a brand color too light for text on white: `--brand` is then a deeper shade for light mode. |
 | `--radius` | Corner radius (`sm` to `4xl` scale from it) |
 | `--app-font` | Optional font stack; default Inter. A web font must be loaded (`@import "@fontsource-variable/…"` at the top of the theme; install the package) |
 | `--app-text-offset` | Optional: added to every text size (`text-xs` to `text-xl`), e.g. `1px` for larger text; default `0px`. Hard-coded sizes (`text-[13px]`) stay |

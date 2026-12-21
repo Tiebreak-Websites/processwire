@@ -99,8 +99,8 @@ export type WebsiteSummary = z.infer<typeof websiteSummarySchema>
 export const websiteSchema = websiteSummarySchema.extend({
   /** Front-end address of the website ("" when not set) */
   url: z.string(),
-  /** Accent color in the CMS while editing it, #rrggbb ("": the theme's accent) */
-  accentColor: z.string(),
+  /** Address of its staging front end ("" when not set) */
+  stagingUrl: z.string().default(""),
   /** Widgets left off its dashboard (its Hidden dashboard widgets in ProcessWire): none, every widget shows */
   dashboardHidden: z.array(z.string()).default([]),
   /** Language names the website uses, default first */

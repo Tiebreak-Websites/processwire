@@ -1,10 +1,9 @@
-import { useEffect } from "react"
 import { createFileRoute, Outlet, retainSearchParams } from "@tanstack/react-router"
 import { z } from "zod"
 
 import { publicApi } from "@/components/api-links"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { ensureWebsite, lastWebsite, useCurrentWebsite } from "@/lib/cms"
+import { ensureWebsite, lastWebsite } from "@/lib/cms"
 
 /**
  * One website: everything under /$site/ works on it. Unknown or not allowed names are 404.
@@ -30,24 +29,6 @@ export const Route = createFileRoute("/_app/$site")({
   ),
 })
 
-/**
- * The website's accent color (its accent_color in ProcessWire) as the theme's --brand while
- * it is open; without one, the theme's own accent (src/themes/README.md).
- */
 function WebsiteLayout() {
-  const accentColor = useCurrentWebsite()?.accentColor ?? ""
-
-  useEffect(() => {
-    if (!accentColor) return
-    const root = document.documentElement
-    root.style.setProperty("--brand", accentColor)
-    // The theme's own dark-background accent gives way: derived from this color instead
-    root.style.setProperty("--brand-on-dark", "initial")
-    return () => {
-      root.style.removeProperty("--brand")
-      root.style.removeProperty("--brand-on-dark")
-    }
-  }, [accentColor])
-
   return <Outlet />
 }

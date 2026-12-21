@@ -197,7 +197,7 @@ export function AppSidebar() {
             )}
             {(showBlocks || developer || superuser) && (
               <SidebarGroup>
-                <SidebarGroupLabel>Website</SidebarGroupLabel>
+                <SidebarGroupLabel>Administration</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
                     {showBlocks &&

@@ -40,7 +40,7 @@ return [
 		'tags' => ['CMS'],
 		'responses' => [200 => [
 			'id' => 'integer', 'name' => 'string', 'title' => 'string', 'published' => 'boolean', 'hidden' => 'boolean', 'role' => 'string',
-			'url' => 'string', 'accentColor' => 'string', 'dashboardHidden' => 'array', 'languages' => 'array', 'pageTemplates' => 'array',
+			'url' => 'string', 'stagingUrl' => 'string', 'dashboardHidden' => 'array', 'languages' => 'array', 'pageTemplates' => 'array',
 			'collections' => 'array', 'menus' => 'array', 'dataTables' => 'array', 'globals' => 'array', 'blocks' => 'array',
 		], 404 => ['message' => 'string']],
 	],

@@ -17,7 +17,7 @@ return [
 		],
 		'cms_theme',
 		'accent_color' => [
-			'description' => 'Color of buttons and highlights in the CMS app for every website, e.g. #0f766e. A website\'s own accent color replaces it. Shows after the CMS app is built again. Empty: VITE_CMS_ACCENT, else the theme\'s.',
+			'description' => 'Color of buttons and highlights in the CMS app for every website, e.g. #0f766e. Shows after the CMS app is built again. Empty: VITE_CMS_ACCENT, else the theme\'s.',
 		],
 		// The duo theme only (option 2 of cms_theme)
 		'cms_sidebar_color' => ['showIf' => 'cms_theme=2'],
