@@ -1366,7 +1366,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		$f->attr('name', 'publicPaths');
 		$f->label       = __('Public paths');
 		$f->description = __('URL path prefixes that never require a login, even for the APIs checked above. One per line, relative to the site root; a prefix covers everything below it.');
-		$f->notes       = __('Example: /api/acme/ (a public website API in site/api/). Require API Key, CSRF and page/template access still apply.');
+		$f->notes       = __('Example: /api/acme/ (a public website API, Multisite module). Require API Key, CSRF and page/template access still apply.');
 		$f->value       = (string) ($data['publicPaths'] ?? '');
 		$f->rows        = 3;
 		$wrap->add($f);

@@ -11,7 +11,7 @@ tree, blocks, access, APIs).
 | Session, CSRF, current user | `src/lib/auth.ts`, `src/lib/api.ts` | `/api/auth/…` (Auth module) |
 | Logging in (password, passkeys, login links, 2FA step) and the Account screen (passkeys, 2FA) | `src/lib/login.ts` | `/api/auth/login/`, `/api/login/…` (Login module) |
 | AI apps: Account → AI apps (MCP address, steps, connected apps) and the OAuth consent screen (`routes/oauth.consent.tsx`) | `src/lib/mcp.ts` | `/api/mcp/connect/` (Mcp), `/api/oauth/…` (Oauth) |
-| Websites of the user (summaries for the website switcher) | `src/lib/cms.ts` (`websitesQueryOptions`) | `GET /api/me/websites/` (`site/api/me/`) |
+| Websites of the user (summaries for the website switcher) | `src/lib/cms.ts` (`websitesQueryOptions`) | `GET /api/me/websites/` (`site/modules/Multisite/api/me/`) |
 | The open website: role, containers, documents, collections, menus, data tables, sheet and costs, globals, block types | `src/lib/cms.ts` (`websiteQueryOptions`, `useWebsite()`, `ensureWebsite()` in loaders) | `GET /api/me/websites/{name}/` |
 | Dashboard: widgets hidden per website (`dashboardHidden`) | `src/features/dashboard/api.ts` | `GET /api/me/websites/{name}/`; `dashboard_hidden` through JsonApi |
 | Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/classes/DataTablePage.php` is the format) |

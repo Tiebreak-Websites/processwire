@@ -9,8 +9,8 @@ under `/api/` by a few site modules.
 | Path | Module | What | Who |
 |---|---|---|---|
 | `/api/pw/` | [JsonApi](/api/json-api/) | Read and write any page, its fields, files and schema | Logged-in users (the CMS app) |
-| `/api/{website}/` | [Website API](/api/website/overview/) (ApiRouter, `site/api/[website]/`) | A website's public content | Anyone, read-only |
-| `/api/me/` | ApiRouter, `site/api/me/` | The current user's websites | The CMS app |
+| `/api/{website}/` | [Website API](/api/website/overview/) (Multisite module, `api/[website]/`) | A website's public content | Anyone, read-only |
+| `/api/me/` | Multisite module, `api/me/` | The current user's websites | The CMS app |
 | `/api/{module}/` | [ApiRouter](/api/api-router/), a module's `api/` folder | Module endpoints (`/api/login/`, `/api/website-snapshots/`…) | Per endpoint |
 | `/api/auth/` | Auth | Login, logout, current user, CSRF | Anyone |
 | `/api/mcp/` | [Mcp](/access/mcp/) | MCP server for AI apps | Users with the *ai-agent* role |

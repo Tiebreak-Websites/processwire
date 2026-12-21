@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-api
-description: Workflows for the public website API of the headless multisite CMS (site/api/[website]/, shaped by site/classes/WebsiteApi.php), the API that websites' front ends (Astro) read content from with no login, at /api/{website}/ (pages, static-paths for Astro, documents, menus, collections, globals, blocks, common). Use when adding or changing a website endpoint (a top-level one is linked from the website index on its own), deciding what the public may see (isPublic, unpublished, hidden content and ?env=dev / Env: dev in development, never in production), ?lang and language fallback, writing front-end fetch code for a website, adding a screen's API drawer target in the CMS app (publicApi in cms/src/components/api-links.tsx), or debugging a 404/400 or missing content from /api/{website}/.
+description: Workflows for the public website API of the headless multisite CMS (site/modules/Multisite/api/[website]/, shaped by site/classes/WebsiteApi.php), the API that websites' front ends (Astro) read content from with no login, at /api/{website}/ (pages, static-paths for Astro, documents, menus, collections, globals, blocks, common). Use when adding or changing a website endpoint (a top-level one is linked from the website index on its own), deciding what the public may see (isPublic, unpublished, hidden content and ?env=dev / Env: dev in development, never in production), ?lang and language fallback, writing front-end fetch code for a website, adding a screen's API drawer target in the CMS app (publicApi in cms/src/components/api-links.tsx), or debugging a 404/400 or missing content from /api/{website}/.
 ---
 
 # Public website API workflows
@@ -9,7 +9,9 @@ description: Workflows for the public website API of the headless multisite CMS 
 
 - `site/AGENTS.md` → "APIs": the endpoint table and the visibility rules.
 - `site/classes/WebsiteApi.php`: every response shape and visibility decision.
-- `site/api/[website]/`: one file per endpoint; `site/api/_openapi.php`: their OpenAPI entries.
+- `site/modules/Multisite/api/[website]/`: one file per endpoint; `site/modules/Multisite/api/_openapi.php`: their OpenAPI entries.
+  An endpoint only one instance needs goes in `site/api/[website]/` instead (same URL rules; a
+  file with the same path overrides the module's).
 - `processwire-api-router` skill: how endpoint files are routed, validated and documented.
 - `processwire-cms-websites` (structure), `processwire-cms-blocks` (block values in `blocks`).
 
@@ -67,14 +69,14 @@ this skill.
    `publicChildren()` / `publicChild()` / `isPublic()` for every page it returns and
    `titleOf()` / `pageRef()` / `route()` for consistent shapes. Never call `$page->children()`
    or `$pages->find()` directly for public content: you'd bypass the hidden/unpublished rules.
-2. **Add the file** `site/api/[website]/{name}.get.php` (or a folder with `[param]`s). Start
+2. **Add the file** `site/modules/Multisite/api/[website]/{name}.get.php` (or a folder with `[param]`s). Start
    with `WebsiteApi::forRequest($params['website'])` (404 for unknown websites, applies
    `?lang`) and return through `->cached(fn(WebsiteApi $api) => …)`: put the lookups and
    404s inside the function (errors aren't cached). Validate query input with the
    Validation module (`processwire-validation`) before it.
 3. **The docblock's first line is the endpoint's summary** in OpenAPI. Make it a short noun
    phrase ("Menus of the website").
-4. **Add its `site/api/_openapi.php` entry** (`'[website]/{name}' => $tags + [...]`) with
+4. **Add its `site/modules/Multisite/api/_openapi.php` entry** (`'[website]/{name}' => $tags + [...]`) with
    `parameters` (include `$lang`) and the `200` response shape.
 5. **List items link to their endpoint:** return `api` from `$api->endpoint('menus/main')`
    for things that have their own endpoint (see `menuList()`, `collectionList()`). It's a
@@ -99,7 +101,7 @@ return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) =>
 There is nothing to register. The website index (`GET /api/{website}/`) is name, title,
 url, language, languages, settings, then links: `pages`, `documents`, `menus`, `collections`,
 `globals`, `blocks`, `data-tables`, `sheet-and-costs`, `static-paths`
-and every other top-level GET endpoint (`site/api/[website]/{name}.get.php`) as a full URL,
+and every other top-level GET endpoint (`site/modules/Multisite/api/[website]/{name}.get.php`) as a full URL,
 built from ApiRouter's route table (`WebsiteApi::links()`). Not linked: `route` (needs
 `?path`) and `common` (repeats the website); add names to `WebsiteApi::indexSkip` for
 endpoints that can't be opened without parameters. Endpoints with `[params]` aren't linked

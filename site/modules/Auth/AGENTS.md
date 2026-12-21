@@ -244,7 +244,7 @@ Either kind satisfies **Require API Key** and skips the CSRF check.
   `api_key_used` (saved at most once per `Auth::apiKeyUsedInterval`, an hour). The item's
   `created` is the key's. Lookup is one selector on the repeater's template (`api_key=hash`).
 - Users manage their own in the CMS app (Account → API keys) through `/api/me/api-keys/`
-  (`site/api/me/`: GET list, POST `{name, expiresInDays: 30|90|365|null}` → the key once
+  (`site/modules/Multisite/api/me/`: GET list, POST `{name, expiresInDays: 30|90|365|null}` → the key once
   (201), PATCH `{id}` `{name}`, DELETE `{id}`). Only with a session: a request authenticated by
   a key or an OAuth token gets 403, so a leaked key can't make more keys.
 - Admins: edit the user → **API keys** tab (after Content): a list with **Revoke** checkboxes

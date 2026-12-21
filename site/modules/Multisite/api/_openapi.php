@@ -3,7 +3,7 @@
 namespace ProcessWire;
 
 /**
- * OpenAPI details for site endpoints in site/api/, keyed by file path relative to this
+ * OpenAPI details for the Multisite endpoints, keyed by file path relative to this
  * folder (without .php and method suffix). Summary and description come from each file's
  * docblock. See site/modules/ApiRouter/README.md → "Metadata reference".
  */
@@ -30,6 +30,19 @@ return [
 		'auth' => true,
 		'tags' => ['CMS'],
 		'responses' => [200 => ['items' => 'array', 'adminUrl' => 'string', 'docsUrl' => 'string', 'astroUrl' => 'string']],
+	],
+	'me/api-keys' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'get' => [],
+		'post' => ['requestBody' => ['name' => 'string', 'expiresInDays' => 'integer'], 'responses' => [201 => 'object']],
+	],
+	'me/api-keys/[id]' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'pathParameters' => ['id' => 'integer'],
+		'patch' => ['requestBody' => ['name' => 'string']],
+		'delete' => [],
 	],
 	'cms/settings' => [
 		'tags' => ['CMS'],

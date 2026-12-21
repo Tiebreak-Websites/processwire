@@ -1,5 +1,5 @@
 <?php namespace ProcessWire;
-// site/api/network/submit-contact-form.form.php → POST /api/network/submit-contact-form/
+// site/modules/Multisite/api/network/submit-contact-form.form.php → POST /api/network/submit-contact-form/
 
 /**
  * Send a website's contact form

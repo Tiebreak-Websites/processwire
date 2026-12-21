@@ -8,7 +8,7 @@ import { useHighlightedCode } from "@/hooks/use-highlighted-code"
 import { useCurrentWebsite } from "@/lib/cms"
 
 /**
- * What a screen shows, in the public website API (site/api/[website]/): a route's loader
+ * What a screen shows, in the public website API (site/modules/Multisite/api/[website]/): a route's loader
  * returns it as `{ api }` (next to `crumb`), and the top bar uses the deepest one.
  */
 export type ApiTarget = {

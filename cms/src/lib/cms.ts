@@ -5,7 +5,7 @@ import { z } from "zod"
 import { api, ApiError } from "@/lib/api"
 
 /**
- * The websites the current user works on (`GET /api/me/websites/`, site/api/me/): a short
+ * The websites the current user works on (`GET /api/me/websites/`, site/modules/Multisite/api/me/): a short
  * summary of each for the website switcher. The website being edited, with its role,
  * containers, documents, collections, menus, data tables, globals, block types and website modules, comes from
  * `GET /api/me/websites/{name}/`, so the app stays fast with hundreds of websites. Everything

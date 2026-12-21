@@ -7,10 +7,10 @@ ApiRouter (`site/modules/ApiRouter`) turns PHP files into endpoints. There's not
 register: the file's path is the URL, its name says which HTTP method it answers.
 
 ```
-site/modules/WebsiteSnapshots/api/[website].get.php   → GET  /api/website-snapshots/acme/
-site/modules/Login/api/passkey.post.php               → POST /api/login/passkey/
-site/api/contact.post.php                             → POST /api/contact/
-site/api/[website]/menus/[menu].get.php               → GET  /api/acme/menus/main/
+site/modules/WebsiteSnapshots/api/website-snapshots/[website].get.php  → GET  /api/website-snapshots/acme/
+site/modules/Login/api/login/passkey.post.php                        → POST /api/login/passkey/
+site/modules/Multisite/api/[website]/menus/[menu].get.php            → GET  /api/acme/menus/main/
+site/api/contact.post.php                                            → POST /api/contact/
 ```
 
 Every route goes through [Auth](/api/overview/#auth-one-place-for-every-api) first (CORS,
@@ -48,20 +48,23 @@ The first docblock is the endpoint's summary and description in OpenAPI.
 
 ## Endpoints in a module
 
-A module's endpoints live in its `api/` folder and are served under `/api/{module-name}/`
-(the class name in kebab-case: `WebsiteSnapshots` → `/api/website-snapshots/`). Only
-installed modules are routed.
+A module's `api/` folder is mounted at `/api/`, like `site/api/`: the path inside it is the
+URL. Its endpoints go in a folder named after the module, which namespaces them
+(`WebsiteSnapshots` → `api/website-snapshots/`); files straight in `api/` are skipped. Only
+installed modules are routed. When two modules claim the same route, the first by class name
+keeps it and the other file is skipped (listed on **Modules → API Router**).
 
 ```
 site/modules/Newsletter/
 ├── Newsletter.module.php
 └── api/
-    ├── index.get.php           GET  /api/newsletter/
-    ├── subscribe.post.php      POST /api/newsletter/subscribe/
-    └── _openapi.php            request and response shapes for OpenAPI
+    └── newsletter/
+        ├── index.get.php           GET  /api/newsletter/
+        ├── subscribe.post.php      POST /api/newsletter/subscribe/
+        └── _openapi.php            request and response shapes for OpenAPI
 ```
 
-```php title="site/modules/Newsletter/api/subscribe.post.php"
+```php title="site/modules/Newsletter/api/newsletter/subscribe.post.php"
 <?php namespace ProcessWire;
 
 /**
@@ -84,9 +87,9 @@ return ['success' => true];
 - **Check access** yourself: `$apiRouter->requireLogin()`, `$apiRouter->requirePermission('name')`,
   or ProcessWire checks (`$page->editable()`). Routes are public unless Auth requires a login
   for ApiRouter.
-- **Document the shapes** in `api/_openapi.php`, keyed by path relative to the folder:
+- **Document the shapes** in `_openapi.php`, keyed by path relative to its folder:
 
-  ```php title="site/modules/Newsletter/api/_openapi.php"
+  ```php title="site/modules/Newsletter/api/newsletter/_openapi.php"
   <?php namespace ProcessWire;
   return [
   	'subscribe' => [
@@ -99,24 +102,24 @@ return ['success' => true];
 
 ## Website endpoints in a module
 
-A [website module](/modules/overview/) also serves the public website API of each website:
-with `'apiScopes' => ['website']` in its module info, its `api/[website]/` folder is served at
-`/api/{website}/{module-name}/…` instead of under the module's own path.
+A [website module](/modules/overview/) also serves the public website API of each website,
+from a folder named after it in `api/[website]/`:
 
 ```
 site/modules/Blueprint/
-├── Blueprint.module.php              'apiScopes' => ['website']
+├── Blueprint.module.php
 └── api/
-    ├── index.get.php                 GET /api/blueprint/                     (logged in)
+    ├── blueprint/
+    │   └── index.get.php             GET /api/blueprint/                     (logged in)
     └── [website]/
-        ├── index.get.php             GET /api/example/blueprint/             (public)
-        └── items/[name].get.php      GET /api/example/blueprint/items/first-item/
+        └── blueprint/
+            ├── index.get.php         GET /api/example/blueprint/             (public)
+            └── items/[name].get.php  GET /api/example/blueprint/items/first-item/
 ```
 
 `$params['website']` is the website's name. Build the answer on `WebsiteApi`
 (`WebsiteApi::forRequest($params['website'])`), which applies the website API's rules: only
-published content, `?lang`, caching. Answer 404 while the module is off for the website. A
-module never adds routes at `/api/` itself.
+published content, `?lang`, caching. Answer 404 while the module is off for the website.
 
 ## Routes are cached
 

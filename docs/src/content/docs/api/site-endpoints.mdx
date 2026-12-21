@@ -1,29 +1,20 @@
 ---
 title: "Custom endpoints"
-description: "site/api/: endpoints of this site, website endpoints, and overriding a module's endpoint."
+description: "site/api/: endpoints of this instance, website endpoints, and overriding a module's endpoint."
 ---
 
-`site/api/` is ApiRouter's folder for the site's own endpoints. The rules are the same as in a
-module ([ApiRouter](/api/api-router/)), with two differences:
+`site/api/` is ApiRouter's folder for this instance's own endpoints. It is empty out of the
+box: the network's endpoints (the website API, `/api/me/`, `/api/cms/`, `/api/network/`) are
+in the Multisite module (`site/modules/Multisite/api/`). The rules are the same as in a module
+([ApiRouter](/api/api-router/)), with one difference:
 
-- **No prefix.** `site/api/contact.post.php` is `POST /api/contact/`, not under a module name.
-- **They win.** A file in `site/api/` replaces a module's file at the same path:
-  `site/api/newsletter/subscribe.post.php` replaces the Newsletter module's
-  `subscribe.post.php` without touching the module.
-
-```
-site/api/
-├── _openapi.php                 OpenAPI shapes for everything below
-├── [website]/                   the public website API: /api/{website}/…
-│   ├── index.get.php
-│   ├── pages.get.php
-│   ├── pages/[id].get.php
-│   └── …
-└── me/                          the CMS app: /api/me/websites/…
-```
+- **They win.** A file in `site/api/` replaces a module's file at the same path (and method):
+  `site/api/[website]/pages.get.php` replaces Multisite's, and
+  `site/api/newsletter/subscribe.post.php` the Newsletter module's, without touching the
+  module.
 
 Prefer a module when the endpoints belong to a feature with its own code, settings or
-tables; use `site/api/` for small site-specific endpoints and for the website API.
+tables; use `site/api/` for small endpoints only this instance needs, and for overrides.
 
 ## A site endpoint
 
@@ -49,11 +40,11 @@ return ['success' => true];
 ```
 
 Then **Modules → Refresh**, and it's at `POST /api/contact/` and in OpenAPI. Add its request
-and response shapes to `site/api/_openapi.php`.
+and response shapes to `site/api/_openapi.php` (keyed by path relative to `site/api/`).
 
 ## A website endpoint
 
-Files in `site/api/[website]/` are served for every website: `[website]` is the website's
+Files in `site/api/[website]/` are served for every website, next to Multisite's: `[website]` is the website's
 name. They are public (the website API is one of Auth's public paths), so they must only
 return public content. Build them with `WebsiteApi` (`site/classes/WebsiteApi.php`):
 

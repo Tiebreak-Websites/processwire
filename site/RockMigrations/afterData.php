@@ -9,6 +9,10 @@ namespace ProcessWire;
 
 $rm = rockmigrations();
 
+// The multisite network: the public website API (/api/{website}/…) and the CMS app's
+// endpoints (/api/me/, /api/cms/, /api/network/). Until it is installed those return 404
+$rm->installModule('Multisite');
+
 // Field groups for block forms in the CMS app (GET /api/blocks/groups/): editors need it
 $rm->installModule('Blocks');
 

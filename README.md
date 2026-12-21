@@ -22,9 +22,10 @@ The URLs use the project's name (`processwire` here). An instance set up under a
 ### The APIs
 
 - `/api/{website}/`: the **public website API** that the front ends read: pages, blocks, menus,
-  collections, globals and documents. No login needed.
+  collections, globals and documents. No login needed (`site/modules/Multisite`).
 - `/api/pw/`: **JsonApi**, read and write any page. The CMS app uses it.
-- `/api/…`: **custom endpoints**, one PHP file per endpoint (`site/api/`, `ApiRouter` module).
+- `/api/…`: **custom endpoints**, one PHP file per endpoint (`ApiRouter` module): modules' `api/`
+  folders, and `site/api/` for this instance's own endpoints and overrides.
 - `/api/mcp/`: the **MCP server** for AI apps, with OAuth or a personal API key.
 - `/api/openapi/`: the **OpenAPI 3.1 spec** of all of the above. Its interactive docs are at
   `/api/openapi/ui/`; log in to the admin or the CMS app first, because they answer 401 to

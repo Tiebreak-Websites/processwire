@@ -375,7 +375,7 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 
 ## APIs
 
-- **Public website API** (`site/api/[website]/…`, ApiRouter; responses shaped by
+- **Public website API** (`site/modules/Multisite/api/[website]/…`, ApiRouter; responses shaped by
   `site/classes/WebsiteApi.php`), no API key:
 
   | Endpoint | Returns |
@@ -504,7 +504,8 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 |---|---|
 | Core schema | `site/RockMigrations/{fields,templates,roles}/` |
 | Hooks | `site/hooks/` (AutoloadHooks, one hook per file) |
-| Public and CMS endpoints | `site/api/` (ApiRouter) |
+| Public and CMS endpoints | `site/modules/Multisite/api/` (ApiRouter): `[website]/`, `me/`, `cms/`, `network/` |
+| This instance's endpoints and overrides | `site/api/`: a file with the same path (and method) as a module's overrides it |
 | Structure, access, page classes | `site/classes/` (`Websites`, `WebsitePage`, `CollectionPage`, `DataTablePage`) |
 | Website modules | `site/classes/WebsiteModule.php` (the interface), `site/modules/Blueprint` (the blueprint), `site/modules/SheetAndCosts`, screens in `cms/src/modules/` |
 | Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`; `globals/`: `site/globals-list|get|update`; `documents/`: `site/documents-list|get|create|update`) |

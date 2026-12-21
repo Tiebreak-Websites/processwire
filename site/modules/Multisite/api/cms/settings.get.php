@@ -1,5 +1,5 @@
 <?php namespace ProcessWire;
-// site/api/cms/settings.get.php → GET /api/cms/settings/
+// site/modules/Multisite/api/cms/settings.get.php → GET /api/cms/settings/
 
 /**
  * Network settings of the CMS app
