@@ -35,7 +35,7 @@ where (`page /about/.fields.body`). Nothing is saved when there are errors or on
 
 ## Endpoint
 
-`POST /api/website-import/import/` (`api/website-import/import.post.php`), JSON body
+`POST /api/website-import/import/` (`api/import.post.php`), JSON body
 `{ website, languages, content, files?, dryRun? }` (`dryRun` defaults to true): 200 with the
 report, 422 with it when anything failed, 403 for anyone but developers.
 

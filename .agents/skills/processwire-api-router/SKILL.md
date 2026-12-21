@@ -30,10 +30,12 @@ this skill.
 
 1. **Pick the folder.**
    - Site-specific → `site/api/` (URL `/api/…`).
-   - Belongs to a module you ship → a folder in `site/modules/{Module}/api/`, which is
-     mounted at `/api/` (the module must be installed): `api/shop/…` → `/api/shop/…`,
-     `api/[website]/shop/…` → `/api/{website}/shop/…`. Never files straight in the module's
-     `api/` (skipped); the folder namespaces them.
+   - Belongs to a module you ship → `site/modules/{Module}/api/` (the module must be
+     installed), under its namespace `{module-name}` (class name in kebab-case, `Shop` →
+     `shop`): `api/cart.get.php` → `/api/shop/cart/`; `api/[website]/…` →
+     `/api/{website}/shop/…` (website endpoints; a parameter of the module's own is
+     `[site]/`, never a top-level `[website]/`); `api/_/…` → `/api/…` (the root, no
+     namespace: only for endpoints that must sit there).
 2. **Name the file** for its URL and method: `orders.get.php` (list), `orders.post.php`
    (create), `orders/[id].get.php`, `orders/[id].patch.php`, `orders/[id].delete.php`.
    Prefer per-method files over branching on `$method`: you get `405` + `Allow` for free and
@@ -130,7 +132,7 @@ key; that needs an Auth exemption first.
 ## 2. Override a module endpoint for this site
 
 Copy the module file to the same path under `site/api/`, e.g.
-`site/modules/Shop/api/shop/cart.get.php` → `site/api/shop/cart.get.php`, and change it there.
+`site/modules/Shop/api/cart.get.php` → `site/api/shop/cart.get.php` (the same URL), and change it there.
 `site/api/` always wins, so the module stays untouched and upgradable. A plain file in
 `site/api/` (`cart.php`) overrides all of the module's method files for that URL. Refresh
 routes; the config page shows the module file as overridden.
@@ -143,9 +145,10 @@ routes; the config page shows the module file as overridden.
 - Tags: a module's endpoints get the module's tag (`CollectionBuilder`), site endpoints
   `Site`. Set `tags` only to group endpoints differently (Multisite uses `CMS` and
   `Websites`); every tag in use is declared in the spec, so it gets its own section.
-- `_openapi.php` can sit in any folder (`site/api/_openapi.php`, a module's
-  `api/shop/_openapi.php`) and documents that folder and below, keyed by path relative to it,
-  with `[param]` as in the file name (`index` = the folder itself):
+- `_openapi.php` can sit in any folder (`site/api/_openapi.php`, a module's `api/_openapi.php`,
+  `api/[website]/_openapi.php`, `api/_/_openapi.php`) and documents that folder and below,
+  keyed by path relative to it (without the module's namespace), with `[param]` as in the
+  file name (`index` = the folder itself):
 
 ```php
 <?php namespace ProcessWire;
@@ -186,7 +189,7 @@ installed module and an uninstalled one; always cleaned up):
 .agents/skills/processwire-api-router/scripts/api-router-smoke-test.sh https://pw.ddev.site
 ```
 
-It checks site and module routes, trailing slashes, `[param]` files and folders, per-method
+It checks site and module routes (a module's namespace, `[website]/` and `_/`), trailing slashes, `[param]` files and folders, per-method
 files with `405` + `Allow`, HEAD, `index.php`, site overrides, `_` files, uninstalled modules,
 reserved routes, isolated scope, errors (`422`, `400`, generic `500`), `requireLogin()`, CSRF,
 and the routes in the OpenAPI spec.
@@ -198,7 +201,8 @@ and the routes in the OpenAPI spec.
 | `404` for a new file | Routes not refreshed (debug off): Modules → Refresh. Name valid? Letters, digits, `-`, `_`, or `[param]`; no `_`/`.` prefix anywhere in the path. Module installed? Config page lists skipped files |
 | `404` under `/api/auth/`, `/api/openapi/`, `/api/pw/` | Reserved for Auth, OpenApi, JsonApi; the file is skipped. Pick another path |
 | Wrong file runs | Read from the left, the first literal segment beats a `[param]` at the same position; `site/api/` beats module files; two modules on one route: the first by class name wins, the other is skipped; see the route table on Modules → API Router |
-| Module file skipped | Straight in the module's `api/` (put it in a folder), or another module already has that route and method |
+| Module file skipped | Another module already has that route and method (Modules → API Router says which) |
+| Module endpoint at the wrong URL | `api/x.php` is `/api/{module-name}/x/`; `api/[website]/` is `/api/{website}/{module-name}/`; for `/api/x/` use `api/_/x.php` |
 | `405` | Only method-specific files exist for that URL; the `Allow` header lists the methods |
 | `401` / `403` before your code runs | Auth (API key, Require Login → API Router, CSRF): `processwire-auth` skill, workflow 3 |
 | `500` | Read the `errors` log (Setup → Logs → errors): `ApiRouter /api/…: message in file:line` |

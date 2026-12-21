@@ -291,10 +291,10 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - **Per website:** deleting or unpublishing the container turns the module off (left out of
   `modules` in `/api/me/websites/{name}/` and of the public API). Saving the website doesn't
   bring it back; adding the container again in the admin does (with its pages).
-- **Endpoints:** a module's `api/` folder is mounted at `/api/`, its endpoints in folders:
-  `api/{name}/` → `/api/{name}/…` (e.g. for logged-in users) and `api/[website]/{name}/` →
-  `/api/{website}/{name}/…`, the public website API (built on `WebsiteApi`; `moduleContainer()`
-  is null when it is off). The website index links the module's index while it is on.
+- **Endpoints:** ApiRouter namespaces a module's endpoints by its class name in kebab-case
+  (the website module's `name`): `api/` → `/api/{name}/…` (e.g. for logged-in users) and
+  `api/[website]/` → `/api/{website}/{name}/…`, the public website API (built on `WebsiteApi`;
+  `moduleContainer()` is null when it is off). The website index links the module's index while it is on.
 - Out of the box: `site/RockMigrations/afterData.php` installs the website modules whose
   folder exists. To remove one: uninstall, then delete both folders.
 - **Settings per website:** `settings` in `websiteModule()` (block schema fields) is written to
@@ -375,12 +375,12 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 
 ## APIs
 
-- **Public website API** (`site/modules/Multisite/api/[website]/…`, ApiRouter; responses shaped by
+- **Public website API** (`site/modules/Multisite/api/_/[website]/…`, ApiRouter; responses shaped by
   `site/classes/WebsiteApi.php`), no API key:
 
   | Endpoint | Returns |
   |---|---|
-  | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `documents`, `menus`, `collections`, `globals`, `blocks`, `static-paths`: full URLs of those endpoints (any new top-level endpoint file in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
+  | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `documents`, `menus`, `collections`, `globals`, `blocks`, `static-paths`: full URLs of those endpoints (any new top-level endpoint file in Multisite's `api/_/[website]/` or in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
   | `GET /api/{website}/common/` | what every page needs: `website` (as the index, without links) + URLs of global endpoints (`static-paths`) |
   | `GET /api/{website}/static-paths/` | for Astro's `getStaticPaths()`: [ { params: { slug }, props: { id, template, title, parentId, depth, api } } ]: `slug` is the full path (`about/team`), the home page has none; one `[...slug].astro` builds every level |
   | `GET /api/{website}/pages/` | `total`, `items`: id, name, template, title, path, paths per language, parentId, depth, published, modified, link (address on the website), api (the page's endpoint) |
@@ -504,7 +504,7 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 |---|---|
 | Core schema | `site/RockMigrations/{fields,templates,roles}/` |
 | Hooks | `site/hooks/` (AutoloadHooks, one hook per file) |
-| Public and CMS endpoints | `site/modules/Multisite/api/` (ApiRouter): `[website]/`, `me/`, `cms/`, `network/` |
+| Public and CMS endpoints | `site/modules/Multisite/api/_/` (ApiRouter): `[website]/`, `me/`, `cms/`, `network/` |
 | This instance's endpoints and overrides | `site/api/`: a file with the same path (and method) as a module's overrides it |
 | Structure, access, page classes | `site/classes/` (`Websites`, `WebsitePage`, `CollectionPage`, `DataTablePage`) |
 | Website modules | `site/classes/WebsiteModule.php` (the interface), `site/modules/Blueprint` (the blueprint), `site/modules/SheetAndCosts`, screens in `cms/src/modules/` |

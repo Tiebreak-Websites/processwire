@@ -1,7 +1,7 @@
 <?php namespace ProcessWire;
 
 /**
- * Public website API: shapes the responses of site/modules/Multisite/api/[website]/ (see site/AGENTS.md)
+ * Public website API: shapes the responses of site/modules/Multisite/api/_/[website]/ (see site/AGENTS.md)
  *
  * Only published, non-hidden pages of the website are returned. Hidden pages, collection
  * items and menu items are returned too only in development (`$config->env`) to requests that
@@ -479,10 +479,10 @@ class WebsiteApi extends Wire {
 	/**
 	 * Links of the website index: { pages, menus, collections, blocks, … } => endpoint URL
 	 *
-	 * From ApiRouter's route table: every top-level GET endpoint in api/[website]/ (Multisite's,
-	 * site/api/'s)
+	 * From ApiRouter's route table: every top-level GET endpoint at /api/{website}/{name}/
+	 * (Multisite's api/_/[website]/, site/api/[website]/)
 	 * ({name}.get.php), so a new one appears on its own, and the index of each website
-	 * module's endpoints (its api/[website]/{name}/index.get.php) when the module is on for this
+	 * module's endpoints (its api/[website]/index.get.php) when the module is on for this
 	 * website (moduleContainer()). Left out: `route` (needs ?path) and `common` (the website
 	 * again, with the global endpoints). pages, menus, collections and blocks come first.
 	 *

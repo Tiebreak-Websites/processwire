@@ -17,7 +17,7 @@ use Abilities\SchemaValidator;
  *   Abilities.module.php   registry, run pipeline (access → input → handler → output → log)
  *   Abilities.config.php   settings (AbilitiesConfig)
  *   classes/               Ability, AbilityException, SchemaValidator (namespace Abilities)
- *   api/abilities/         ApiRouter endpoints → /api/abilities/…
+ *   api/                   ApiRouter endpoints → /api/abilities/…
  *
  * Abilities are defined in files, one per ability, returning a definition array:
  *

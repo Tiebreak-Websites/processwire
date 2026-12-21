@@ -8,16 +8,21 @@ namespace ProcessWire;
  * File-based API routes for ProcessWire, authenticated by the Auth module and documented
  * in the OpenApi spec.
  *
- * Endpoints are PHP files in api/ folders, all mounted at /api/: the folder path is the URL.
+ * Endpoints are PHP files in api/ folders. A module's endpoints are namespaced by its name
+ * ({module-name}: the class name in kebab-case, ProjectTracking → project-tracking):
  *
- *   site/api/                    → /api/…  (site endpoints; override module files)
- *   site/modules/{Module}/api/   → /api/…  (installed site modules only)
+ *   site/modules/{Module}/api/orders.get.php            → /api/{module-name}/orders/
+ *   site/modules/{Module}/api/[website]/orders.get.php  → /api/{website}/{module-name}/orders/
+ *   site/modules/{Module}/api/_/custom.get.php          → /api/custom/
+ *   site/modules/{Module}/api/_/[website]/pages.get.php → /api/{website}/pages/
+ *   site/api/…                                          → /api/… (site endpoints)
  *
- * A module's endpoints go in folders, which namespace them: api/shop/orders.get.php is
- * /api/shop/orders/, api/[website]/shop/index.get.php is /api/{website}/shop/. Files directly
- * in a module's api/ folder are skipped. A site file with the same path (and method) overrides
- * a module file; when two modules claim the same route and method, the first module by class
- * name keeps it and the other file is skipped.
+ * A module's top-level [website]/ folder is reserved for website endpoints (use another name,
+ * e.g. [site]/, for a parameter in its own namespace); its top-level folder named exactly "_"
+ * is mounted at /api/ itself. Only installed site modules are routed.
+ *
+ * A site file with the same URL and method overrides a module file. When two modules claim the
+ * same route and method, the first module by class name keeps it and the other file is skipped.
  *
  * File conventions inside those folders:
  *
@@ -28,7 +33,7 @@ namespace ProcessWire;
  *   reports/index.php        /api/reports/
  *   products/[id].php        /api/products/123/         $params['id'] = '123'
  *   [slug]/comments.php      /api/hello/comments/       $params['slug'] = 'hello'
- *   _helpers.php, _openapi.php, _anything/             never routed
+ *   _helpers.php, _openapi.php, _anything/             never routed (except a module's _/)
  *
  * _openapi.php documents the endpoints of its folder and below, keyed by path relative to it.
  *
@@ -73,7 +78,7 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 	public static function getModuleInfo(): array {
 		return [
 			'title'    => 'API Router',
-			'version'  => 400,
+			'version'  => 500,
 			'summary'  => 'File-based API routes from site/api/ and module api/ folders. Authentication via Auth, documented in OpenApi.',
 			'author'   => 'Ivan Milincic',
 			'icon'     => 'code-fork',
@@ -140,9 +145,13 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 
 	/**
 	 * Folders containing endpoints, highest priority first: site/api/, then the api/ folders
-	 * of installed site modules by class name. Every folder is mounted at /api/.
+	 * of installed site modules by class name
 	 *
-	 * @return array List of ['source' => 'site' or module class, 'dir' => absolute path, 'module' => class or null]
+	 * Each module's api/ folder is three sources: api/ itself at /api/{module-name}/ (without
+	 * its top-level [website]/ and _/ folders), api/[website]/ at /api/{website}/{module-name}/
+	 * and api/_/ at /api/.
+	 *
+	 * @return array List of ['source' => name, 'dir' => absolute path, 'base' => URL path below /api/ ('' or segments joined by /), 'module' => class or null, 'exclude' => top-level folders to skip]
 	 */
 	public function ___getSources(): array {
 		$config  = $this->wire()->config;
@@ -158,14 +167,20 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 			if (!is_dir($dir)) continue;
 			// One owner per folder when several modules share one (Login, TfaEmailCode…): the
 			// module named like the folder, else the first by class name
-			$owner = $sources[$dir]['module'] ?? null;
+			$owner = $sources[$dir] ?? null;
 			if ($owner !== null && ($owner === basename(dirname($dir)) || ($name !== basename(dirname($dir)) && strcasecmp($owner, $name) < 0))) continue;
-			$sources[$dir] = ['source' => $name, 'dir' => $dir, 'module' => $name];
+			$sources[$dir] = $name;
 		}
-		$sources = array_values($sources);
-		usort($sources, fn($a, $b) => strcasecmp($a['module'], $b['module']));
+		uasort($sources, fn($a, $b) => strcasecmp($a, $b));
 
-		return array_merge([['source' => 'site', 'dir' => $config->paths->site . 'api/', 'module' => null]], $sources);
+		$list = [['source' => 'site', 'dir' => $config->paths->site . 'api/', 'base' => '', 'module' => null, 'exclude' => []]];
+		foreach ($sources as $dir => $name) {
+			$route  = self::routeName($name);
+			$list[] = ['source' => $name, 'dir' => $dir, 'base' => $route, 'module' => $name, 'exclude' => ['[website]', '_']];
+			if (is_dir($dir . '[website]/')) $list[] = ['source' => "$name [website]", 'dir' => $dir . '[website]/', 'base' => "[website]/$route", 'module' => $name, 'exclude' => []];
+			if (is_dir($dir . '_/')) $list[] = ['source' => "$name _", 'dir' => $dir . '_/', 'base' => '', 'module' => $name, 'exclude' => []];
+		}
+		return $list;
 	}
 
 	/**
@@ -185,15 +200,10 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 				if (!$info->isFile() || $info->getExtension() !== 'php') continue;
 				$relative = substr($info->getPathname(), strlen($src['dir']));
 				$parts    = explode('/', substr($relative, 0, -4));
+				if (count($parts) > 1 && in_array($parts[0], $src['exclude'] ?? [], true)) continue; // a source of its own
 
 				// Hidden and private: any part starting with "_" or "."
 				foreach ($parts as $part) if ($part === '' || $part[0] === '_' || $part[0] === '.') continue 2;
-
-				// A module's endpoints go in folders (its namespace), never straight in /api/
-				if ($src['module'] && count($parts) === 1) {
-					$this->skipped[substr($info->getPathname(), strlen($root))] = 'module endpoints go in a folder, e.g. api/' . self::folderName($src['module']) . '/' . $relative;
-					continue;
-				}
 
 				$name   = array_pop($parts);
 				$method = '*';
@@ -204,7 +214,8 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 				}
 				if ($name !== 'index') $parts[] = $name;
 
-				$segments = array_values(array_filter($parts, 'strlen'));
+				$base     = (string) ($src['base'] ?? '');
+				$segments = array_values(array_filter(array_merge($base === '' ? [] : explode('/', $base), $parts), 'strlen'));
 				$params   = [];
 				$valid    = true;
 				foreach ($segments as $segment) {
@@ -232,6 +243,7 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 					'file'     => $file,
 					'module'   => $src['module'],
 					'source'   => $src['source'],
+					'base'     => $base,
 					'params'   => $params,
 					'priority' => $priority,
 					'form'     => $form,
@@ -346,10 +358,10 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 	}
 
 	/**
-	 * Suggested folder for a module's endpoints: "ProjectTracking" → "project-tracking",
+	 * A module's namespace below /api/: "ProjectTracking" → "project-tracking",
 	 * "MyAPIClient" → "my-api-client"
 	 */
-	public static function folderName(string $className): string {
+	public static function routeName(string $className): string {
 		$name = preg_replace(['/([A-Z]+)([A-Z][a-z])/', '/([a-z0-9])([A-Z])/'], '$1-$2', $className);
 		return strtolower(trim(preg_replace('/[^A-Za-z0-9]+/', '-', $name), '-'));
 	}
@@ -656,16 +668,19 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 	}
 
 	/**
-	 * Path of a route with its handler's parameter names ("products/[id]"), the key of its
-	 * _openapi.php details
+	 * Path of a route relative to its handler's source, with the handler's own parameter names
+	 * ("products/[id]", "index" for the source's folder): the key of its _openapi.php details
 	 */
 	protected function relativePath(array $route, array $handler): string {
+		// The handler's parameter names, in order over the whole route (the base's included),
+		// then the base (e.g. "[website]/blueprint") cut off
 		$segments = $route['segments'];
-		// Use the handler's own parameter names
 		$i = 0;
 		foreach ($segments as $n => $segment) {
 			if ($segment[0] === '[') $segments[$n] = '[' . ($handler['params'][$i++] ?? substr($segment, 1, -1)) . ']';
 		}
+		$base = (string) ($handler['base'] ?? '');
+		if ($base !== '') $segments = array_slice($segments, count(explode('/', $base)));
 		return $segments ? implode('/', $segments) : 'index';
 	}
 
@@ -673,8 +688,8 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 	 * _openapi.php files of every source: [source => [route path => metadata]]
 	 *
 	 * An _openapi.php file documents its folder and below, keyed by path relative to that
-	 * folder: "orders/[id]" in api/shop/_openapi.php is shop/orders/[id]; "index" (or
-	 * "reports/index") is the folder itself.
+	 * folder; the result is keyed by path relative to the source: "[id]" in a module's
+	 * api/orders/_openapi.php is orders/[id]; "index" (or "reports/index") is the folder itself.
 	 */
 	protected function loadOpenApiMeta(): array {
 		$meta = [];
@@ -685,7 +700,8 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 				/** @var \SplFileInfo $info */
 				if ($info->getFilename() !== self::openApiFile) continue;
 				$folder = trim(substr($info->getPath(), strlen($src['dir'])), '/');
-				// Not inside a private folder (_lib/, .git/…)
+				// Not in a folder that is a source of its own ([website]/, _/) or private (_lib/, .git/…)
+				if ($folder !== '' && in_array(explode('/', $folder)[0], $src['exclude'] ?? [], true)) continue;
 				if ($folder !== '' && preg_grep('/^[_.]/', explode('/', $folder))) continue;
 				$file = $info->getPathname();
 				try {

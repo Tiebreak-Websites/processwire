@@ -11,7 +11,7 @@ for website modules are in `site/AGENTS.md` → "Website modules".
 | Entry | `Blueprint.module.php`: autoload, `implements WebsiteModule` (`websiteModule()`), install / uninstall | `module.ts`: manifest (name, sidebar icon, screens) |
 | Schema | `migrations/templates/`: `blueprint`, `blueprint_items`, `blueprint_item` (MigrationHelper) | |
 | Classes | `classes/BlueprintApi.php` (public API), `page-classes/BlueprintItemPage.php` | `api.ts`: template, items as a collection, API drawer targets |
-| Endpoints | `api/blueprint/` → `/api/blueprint/…` (logged in); `api/[website]/blueprint/` → `/api/{website}/blueprint/…` (public) | |
+| Endpoints | `api/` → `/api/blueprint/…` (logged in); `api/[website]/` → `/api/{website}/blueprint/…` (public) | |
 | Screens | | `module.ts` `to` + `screens`, `routes/`: Dashboard (`/{site}/modules/blueprint`, the sidebar item's link), Items (`…/items`, new, edit), Settings (`…/settings`, website admins) |
 | Settings per website | `websiteModule()` `settings` (block schema fields) → the container's `json_schema`; values in its `json_data` | `routes/settings.tsx` (`GlobalContent` on the container) |
 | Agents | `abilities/`: `blueprint/list`, `blueprint/get` (MCP `list_blueprint_items`, `get_blueprint_item`) | |

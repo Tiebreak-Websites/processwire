@@ -11,7 +11,7 @@ namespace ProcessWire;
  * it Auth works with API keys only.
  *
  *   OAuth.module.php    module class (this file): clients, grants, tokens, metadata
- *   api/oauth/          ApiRouter endpoints → /api/oauth/…
+ *   api/                ApiRouter endpoints → /api/oauth/…
  *   hooks/              Auth::authenticateBearer, Auth::wwwAuthenticate, /.well-known/ documents
  *
  * Endpoints

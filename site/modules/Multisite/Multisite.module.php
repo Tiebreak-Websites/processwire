@@ -7,10 +7,13 @@
  * and read by their front ends through the public website API.
  *
  *   Multisite.module.php   the module
- *   api/[website]/         /api/{website}/…: the public website API (pages, menus, collections…)
- *   api/me/                /api/me/…: the current user's websites and API keys (the CMS app)
- *   api/cms/               /api/cms/…: the CMS app's settings (brand, theme)
- *   api/network/           /api/network/…: network-wide endpoints (contact form)
+ *   api/_/[website]/       /api/{website}/…: the public website API (pages, menus, collections…)
+ *   api/_/me/              /api/me/…: the current user's websites and API keys (the CMS app)
+ *   api/_/cms/             /api/cms/…: the CMS app's settings (brand, theme)
+ *   api/_/network/         /api/network/…: network-wide endpoints (contact form)
+ *
+ * Every endpoint is in api/_/, the root: the network owns these URLs, so they have no
+ * /api/multisite/ namespace.
  *
  * site/api/ stays for this instance: a file there with the same path (and method) overrides
  * the module's, and other files there add endpoints.

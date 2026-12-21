@@ -5,10 +5,12 @@ folder and it becomes an endpoint under `/api/`, protected by the **Auth** modul
 the **OpenApi** spec. The full reference is in [AGENTS.md](AGENTS.md).
 
 ```
-site/api/contact.post.php                     → POST /api/contact/
-site/api/products/[id].get.php                → GET  /api/products/123/
-site/modules/ProjectTracking/api/project-tracking/index.php  → /api/project-tracking/
-site/modules/ProjectTracking/api/project-tracking/new.php    → /api/project-tracking/new/
+site/api/contact.post.php                                → POST /api/contact/
+site/api/products/[id].get.php                           → GET  /api/products/123/
+site/modules/ProjectTracking/api/index.php               → /api/project-tracking/
+site/modules/ProjectTracking/api/new.php                 → /api/project-tracking/new/
+site/modules/ProjectTracking/api/[website]/tasks.get.php → GET  /api/acme/project-tracking/tasks/
+site/modules/ProjectTracking/api/_/status.get.php        → GET  /api/status/
 ```
 
 ## Installation
@@ -65,24 +67,33 @@ Unexpected exceptions return a generic `500`; details go to the `errors` log.
 
 ## Site and module endpoints
 
-Every `api/` folder is mounted at `/api/`: the path inside it is the URL.
+| In a module's `api/` | URL |
+|---|---|
+| `orders.get.php` | `/api/{module-name}/orders/` |
+| `[website]/orders.get.php` | `/api/{website}/{module-name}/orders/` |
+| `_/custom.get.php` | `/api/custom/` |
+| `_/[website]/pages.get.php` | `/api/{website}/pages/` |
+| `site/api/…` | `/api/…` (overrides a module file with the same URL and method) |
 
-- **Module endpoints** live in folders inside `site/modules/{Module}/api/`, which namespace
-  them: `api/project-tracking/new.php` → `/api/project-tracking/new/`,
-  `api/[website]/project-tracking/index.php` → `/api/{website}/project-tracking/`. Files
-  straight in a module's `api/` folder are skipped. Only installed modules are routed. When
-  two modules claim the same route and method, the first by class name keeps it and the
+- **Module endpoints** live in `site/modules/{Module}/api/`, under the module's namespace:
+  `{module-name}` is its class name in kebab-case (`ProjectTracking` → `project-tracking`).
+  Only installed modules are routed.
+- **Website endpoints:** a module's top-level `[website]/` folder is served at
+  `/api/{website}/{module-name}/`. That name is reserved for it: for a parameter in the
+  module's own namespace, use another one (`[site]/`).
+- **The root:** a module's top-level folder named exactly `_` is served at `/api/` itself
+  (`_/[website]/` at `/api/{website}/`). Every other name starting with `_` stays private.
+- **Site endpoints** live in `site/api/` and take priority: `site/api/project-tracking/new.php`
+  replaces the ProjectTracking module's `api/new.php` without touching the module.
+- When two modules claim the same route and method, the first by class name keeps it and the
   other file is skipped (listed on Modules → API Router).
-- **Site endpoints** live in `site/api/`. They take priority:
-  `site/api/project-tracking/new.php` replaces the ProjectTracking module's
-  `api/project-tracking/new.php` without touching the module.
 
 ## Route discovery
 
 Routes are found automatically and cached. After adding, renaming or removing files, run
 **Modules → Refresh**. While `$config->debug` is on, routes are found again on every request.
 **Modules → API Router** shows every route, which file serves it, overridden module files and
-skipped files (invalid names, reserved paths, files outside a folder, conflicts between modules).
+skipped files (invalid names, reserved paths, conflicts between modules).
 
 ## OpenAPI
 
@@ -93,8 +104,9 @@ the docs at `/api/openapi/ui/`, without running any endpoint:
 - methods come from the file name; plain files are documented as GET
 - `[param]` segments become path parameters
 
-Add request and response details in `_openapi.php` next to the endpoints (`site/api/_openapi.php`
-or a module's `api/project-tracking/_openapi.php`), keyed by path relative to that folder:
+Add request and response details in `_openapi.php` next to the endpoints (`site/api/_openapi.php`,
+a module's `api/_openapi.php`, `api/[website]/_openapi.php` or `api/_/_openapi.php`), keyed by
+path relative to that folder (without the module's namespace):
 
 ```php
 <?php namespace ProcessWire;
@@ -148,15 +160,26 @@ apply) are added automatically.
 | 4xx | `ApiRouterException` | `{"success": false, "message": "…", "errors"?: {…}}` |
 | 500 | Uncaught exception | `{"success": false, "message": "Server error"}` (details in the `errors` log) |
 
+## Upgrading from 4.x
+
+- Module endpoints are namespaced again: move `api/{module-name}/…` back to `api/…` and
+  `api/[website]/{module-name}/…` to `api/[website]/…` (URLs stay the same), with their
+  `_openapi.php` files (keys stay the same).
+- Endpoints at `/api/` itself go in the module's `api/_/` folder.
+- A module's top-level `[website]/` folder is always website endpoints: rename a parameter
+  folder in the module's own namespace (`api/{module-name}/[website]/` → `api/[site]/`).
+- `folderName()` is `routeName()` again; handlers have a `base` again.
+- Files straight in a module's `api/` folder are routed again (under its namespace).
+
 ## Upgrading from 3.x
 
-- A module's `api/` folder is now mounted at `/api/`, not at `/api/{module-name}/`. Move its
-  files into a folder with the old name to keep the URLs: `api/new.php` →
-  `api/project-tracking/new.php`, and `_openapi.php` with them (its keys stay the same).
-- `apiScopes` is gone: move `api/[website]/…` to `api/[website]/{module-name}/…`.
-- `ApiRouter::routeName()` is now `folderName()`; handlers no longer have a `base`.
+- `apiScopes` is gone: a module's top-level `[website]/` folder is always served at
+  `/api/{website}/{module-name}/`. Rename a parameter folder of that name in the module's own
+  namespace (`[website]/` → `[site]/`).
+- New: `api/_/` for endpoints at `/api/` itself.
 - Modules sharing one folder (e.g. a module and its Process module) no longer serve the same
   files twice under each module's name.
+- `_openapi.php` may sit in any folder, keyed relative to it.
 
 ## Upgrading from 2.x
 

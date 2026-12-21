@@ -5,17 +5,25 @@ those files, runs Auth first, and documents every route in the OpenApi spec.
 
 ## Where endpoints live
 
-| Folder | URL | Notes |
+| In a module's `api/` | URL | Notes |
 |---|---|---|
-| `site/api/` | `/api/…` | Site endpoints. **Override** a module file with the same path (and method) |
-| `site/modules/{Module}/api/` | `/api/…` | Installed site modules only. Endpoints go in folders, their namespace: `api/shop/orders.get.php` → `/api/shop/orders/`, `api/[website]/shop/index.get.php` → `/api/{website}/shop/` |
+| `orders.get.php` | `/api/{module-name}/orders/` | The module's namespace |
+| `[website]/orders.get.php` | `/api/{website}/{module-name}/orders/` | Website endpoints; `$params['website']` |
+| `_/custom.get.php` | `/api/custom/` | The root, no namespace |
+| `_/[website]/pages.get.php` | `/api/{website}/pages/` | Website endpoints at the root |
+| `site/api/…` | `/api/…` | Site endpoints. **Override** a module file with the same URL and method |
 
-Every `api/` folder is mounted at `/api/`: the path inside it is the URL. A module's files
-straight in its `api/` folder (`api/orders.php`) are skipped; put them in a folder named after
-the module (`project-tracking/`) or a `[param]/` folder. When two modules claim the same route
-and method (or one of them any method), the first module by class name keeps it and the other
-file is skipped. Several modules in one folder (Login, TfaEmailCode…) share one `api/`, routed
-once, for the module named like the folder.
+- **`{module-name}`** is the module's class name in kebab-case: `ProjectTracking` →
+  `project-tracking`, `MyAPIClient` → `my-api-client` (`ApiRouter::routeName()`).
+- **A top-level `[website]/`** in a module's `api/` is reserved for website endpoints. For a
+  parameter in the module's own namespace, use another name: `api/[site]/…` →
+  `/api/{module-name}/{site}/…`.
+- **A folder named exactly `_`** at the top of a module's `api/` is the root (`/api/`). Any
+  other name starting with `_` (`_helpers.php`, `_openapi.php`, `_lib/`, a nested `_/`) is private.
+- Only installed site modules are routed. When two modules claim the same route and method (or
+  one of them any method), the first module by class name keeps it and the other file is
+  skipped. Several modules in one folder (Login, TfaEmailCode…) share one `api/`, routed once,
+  for the module named like the folder (else the first by class name).
 
 Reserved, never routed here: `/api/auth/` (Auth), `/api/openapi/` (OpenApi) and JsonApi's
 prefix (`/api/pw/` by default, read from its config). Files that would map there are skipped.
@@ -31,7 +39,7 @@ prefix (`/api/pw/` by default, read from its config). Files that would map there
 | `reports/index.php` | `/api/reports/` | any |
 | `products/[id].php` | `/api/products/123/` | any; `$params['id'] === '123'` |
 | `[slug]/comments.get.php` | `/api/hello/comments/` | GET; `$params['slug']` |
-| `_helpers.php`, `_openapi.php`, `_lib/…` | — | Never routed (anything starting with `_` or `.`) |
+| `_helpers.php`, `_openapi.php`, `_lib/…` | — | Never routed (anything starting with `_` or `.`, except a module's top-level `_/`) |
 
 Matching: read from the left, the first segment where routes differ decides and a literal beats
 a `[param]` (`abilities/[namespace]/[name]` beats `[website]/pages/[id]`); site beats module; a method-specific file
@@ -156,8 +164,10 @@ Every route appears in the OpenApi spec without running any endpoint:
 - Summary/description: the file's first docblock (first line = summary).
 - Path parameters from `[name]`, tag = module name or `Site`, security from Auth.
 - Details in an `_openapi.php` file in any folder (`site/api/_openapi.php`, a module's
-  `api/shop/_openapi.php`), for the endpoints in that folder and below, keyed by path relative
-  to that folder (`index` or `reports/index` = the folder itself):
+  `api/_openapi.php`, `api/[website]/_openapi.php` or `api/_/_openapi.php`), for the endpoints
+  in that folder and below, keyed by path relative to that folder (without the module's
+  namespace; `index` or `reports/index` = the folder itself), with `[param]` names as in the
+  file names:
 
 ```php
 <?php namespace ProcessWire;

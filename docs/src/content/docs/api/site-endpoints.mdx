@@ -5,13 +5,14 @@ description: "site/api/: endpoints of this instance, website endpoints, and over
 
 `site/api/` is ApiRouter's folder for this instance's own endpoints. It is empty out of the
 box: the network's endpoints (the website API, `/api/me/`, `/api/cms/`, `/api/network/`) are
-in the Multisite module (`site/modules/Multisite/api/`). The rules are the same as in a module
-([ApiRouter](/api/api-router/)), with one difference:
+in the Multisite module (`site/modules/Multisite/api/_/`). The file rules are the same as in a
+module ([ApiRouter](/api/api-router/)), with two differences:
 
-- **They win.** A file in `site/api/` replaces a module's file at the same path (and method):
-  `site/api/[website]/pages.get.php` replaces Multisite's, and
-  `site/api/newsletter/subscribe.post.php` the Newsletter module's, without touching the
-  module.
+- **No namespace.** `site/api/contact.post.php` is `POST /api/contact/`, like a module's `_/`.
+- **They win.** A file in `site/api/` replaces a module's file with the same URL and method:
+  `site/api/[website]/pages.get.php` replaces Multisite's `api/_/[website]/pages.get.php`, and
+  `site/api/newsletter/subscribe.post.php` the Newsletter module's `api/subscribe.post.php`,
+  without touching the module.
 
 Prefer a module when the endpoints belong to a feature with its own code, settings or
 tables; use `site/api/` for small endpoints only this instance needs, and for overrides.

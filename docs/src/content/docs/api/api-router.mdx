@@ -7,10 +7,11 @@ ApiRouter (`site/modules/ApiRouter`) turns PHP files into endpoints. There's not
 register: the file's path is the URL, its name says which HTTP method it answers.
 
 ```
-site/modules/WebsiteSnapshots/api/website-snapshots/[website].get.php  → GET  /api/website-snapshots/acme/
-site/modules/Login/api/login/passkey.post.php                        → POST /api/login/passkey/
-site/modules/Multisite/api/[website]/menus/[menu].get.php            → GET  /api/acme/menus/main/
-site/api/contact.post.php                                            → POST /api/contact/
+site/modules/WebsiteSnapshots/api/[site].get.php             → GET  /api/website-snapshots/acme/
+site/modules/Login/api/passkey.post.php                       → POST /api/login/passkey/
+site/modules/Blueprint/api/[website]/index.get.php            → GET  /api/acme/blueprint/
+site/modules/Multisite/api/_/[website]/menus/[menu].get.php   → GET  /api/acme/menus/main/
+site/api/contact.post.php                                     → POST /api/contact/
 ```
 
 Every route goes through [Auth](/api/overview/#auth-one-place-for-every-api) first (CORS,
@@ -48,23 +49,31 @@ The first docblock is the endpoint's summary and description in OpenAPI.
 
 ## Endpoints in a module
 
-A module's `api/` folder is mounted at `/api/`, like `site/api/`: the path inside it is the
-URL. Its endpoints go in a folder named after the module, which namespaces them
-(`WebsiteSnapshots` → `api/website-snapshots/`); files straight in `api/` are skipped. Only
-installed modules are routed. When two modules claim the same route, the first by class name
-keeps it and the other file is skipped (listed on **Modules → API Router**).
+A module's endpoints live in its `api/` folder and are served under its namespace,
+`/api/{module-name}/`: the class name in kebab-case (`WebsiteSnapshots` →
+`/api/website-snapshots/`). Only installed modules are routed.
+
+| In a module's `api/` | URL |
+|---|---|
+| `orders.get.php` | `/api/{module-name}/orders/` |
+| `[website]/orders.get.php` | `/api/{website}/{module-name}/orders/` ([website endpoints](#website-endpoints-in-a-module)) |
+| `_/custom.get.php` | `/api/custom/` ([the root](#endpoints-at-the-root-_)) |
+| `_/[website]/pages.get.php` | `/api/{website}/pages/` |
+
+When two modules claim the same route and method, the first by class name keeps it and the
+other file is skipped (listed on **Modules → API Router**). A file in `site/api/` with the same
+URL and method overrides the module's ([Custom endpoints](/api/site-endpoints/)).
 
 ```
 site/modules/Newsletter/
 ├── Newsletter.module.php
 └── api/
-    └── newsletter/
-        ├── index.get.php           GET  /api/newsletter/
-        ├── subscribe.post.php      POST /api/newsletter/subscribe/
-        └── _openapi.php            request and response shapes for OpenAPI
+    ├── index.get.php           GET  /api/newsletter/
+    ├── subscribe.post.php      POST /api/newsletter/subscribe/
+    └── _openapi.php            request and response shapes for OpenAPI
 ```
 
-```php title="site/modules/Newsletter/api/newsletter/subscribe.post.php"
+```php title="site/modules/Newsletter/api/subscribe.post.php"
 <?php namespace ProcessWire;
 
 /**
@@ -87,9 +96,10 @@ return ['success' => true];
 - **Check access** yourself: `$apiRouter->requireLogin()`, `$apiRouter->requirePermission('name')`,
   or ProcessWire checks (`$page->editable()`). Routes are public unless Auth requires a login
   for ApiRouter.
-- **Document the shapes** in `_openapi.php`, keyed by path relative to its folder:
+- **Document the shapes** in `_openapi.php`, keyed by path relative to its folder (without
+  the `/api/newsletter/` namespace):
 
-  ```php title="site/modules/Newsletter/api/newsletter/_openapi.php"
+  ```php title="site/modules/Newsletter/api/_openapi.php"
   <?php namespace ProcessWire;
   return [
   	'subscribe' => [
@@ -103,23 +113,48 @@ return ['success' => true];
 ## Website endpoints in a module
 
 A [website module](/modules/overview/) also serves the public website API of each website,
-from a folder named after it in `api/[website]/`:
+from its top-level `[website]/` folder, at `/api/{website}/{module-name}/`:
 
 ```
 site/modules/Blueprint/
 ├── Blueprint.module.php
 └── api/
-    ├── blueprint/
-    │   └── index.get.php             GET /api/blueprint/                     (logged in)
+    ├── index.get.php                 GET /api/blueprint/                     (logged in)
     └── [website]/
-        └── blueprint/
-            ├── index.get.php         GET /api/example/blueprint/             (public)
-            └── items/[name].get.php  GET /api/example/blueprint/items/first-item/
+        ├── index.get.php             GET /api/example/blueprint/             (public)
+        └── items/[name].get.php      GET /api/example/blueprint/items/first-item/
 ```
+
+That top-level name is reserved for website endpoints. For a parameter in the module's own
+namespace, use another name: WebsiteSnapshots has `api/[site].get.php` and
+`api/[site]/[snapshot].get.php` for `/api/website-snapshots/{site}/…`.
 
 `$params['website']` is the website's name. Build the answer on `WebsiteApi`
 (`WebsiteApi::forRequest($params['website'])`), which applies the website API's rules: only
 published content, `?lang`, caching. Answer 404 while the module is off for the website.
+
+## Endpoints at the root (`_/`)
+
+A module's top-level folder named exactly `_` is served at `/api/` itself, without the
+module's namespace. Use it for URLs the module must own at the root: the Multisite module
+serves the website API (`/api/{website}/…`), `/api/me/`, `/api/cms/` and `/api/network/`
+from it.
+
+```
+site/modules/Multisite/
+└── api/
+    └── _/
+        ├── [website]/
+        │   ├── index.get.php         GET /api/example/
+        │   └── pages.get.php         GET /api/example/pages/
+        ├── me/websites.get.php       GET /api/me/websites/
+        ├── cms/settings.get.php      GET /api/cms/settings/
+        └── _openapi.php              keys relative to _/: '[website]/pages', 'me/websites'
+```
+
+Only that exact name: every other name starting with `_` stays private (`_helpers.php`,
+`_lib/`, and a `_/` deeper down). Prefer the namespace; root URLs are shared by every module
+and `site/api/`, so two modules can collide there (the first by class name wins).
 
 ## Routes are cached
 

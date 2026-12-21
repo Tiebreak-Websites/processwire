@@ -15,7 +15,7 @@ require_once __DIR__ . '/WebsiteImporter.php';
  *
  *   WebsiteImport.module.php   import(), canImport()
  *   WebsiteImporter.php        the import (format, rules, steps)
- *   api/website-import/import.post.php POST /api/website-import/import/
+ *   api/import.post.php        POST /api/website-import/import/
  *
  * Developers only: superusers with the developer role (it creates websites and templates).
  *

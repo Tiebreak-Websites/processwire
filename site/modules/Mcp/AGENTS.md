@@ -178,12 +178,12 @@ A field with `maxFiles = 1` replaces its file.
 | `classes/RemoteFile.php` | Safe downloads |
 | `hooks/user-connectors-tab.php` | **AI & MCP** tab in the user editor (user admins): what MCP is, whether this user may connect, the address, the websites the AI reaches, steps for Claude, ChatGPT, Claude Code and Cursor, the API key route, connected apps (checkboxes to disconnect) |
 | `hooks/user-connectors-disconnect.php` | Disconnects the apps checked on that tab when the user is saved |
-| `api/mcp/connect.get.php` | `GET /api/mcp/connect/`: `connectInfo()` for the CMS app's Account → AI apps tab |
+| `api/connect.get.php` | `GET /api/mcp/connect/`: `connectInfo()` for the CMS app's Account → AI apps tab |
 | `classes/Server.php` | One MCP server: id, permission, title, instructions, which abilities |
 | `migrations/roles/ai-agent.php` | May connect an AI app (`mcp-use`): people and accounts made for an AI agent |
 | `classes/TemplateTab.php` | Read-only MCP tab in the template editor |
 | `hooks/template-editor-tab.php` | `ProcessTemplate::buildEditForm`: adds the tab (AutoloadHooks) |
-| `api/mcp/index.post.php` | `POST /api/mcp/` (thin: calls `handleHttp()`) |
+| `api/index.post.php` | `POST /api/mcp/` (thin: calls `handleHttp()`) |
 | `migrations/permissions/mcp-use.php` | `mcp-use` |
 
 Hookable: `Mcp::getTools()`, `Mcp::fieldInputSchema()`. Requires Auth, ApiRouter, JsonApi, Abilities,

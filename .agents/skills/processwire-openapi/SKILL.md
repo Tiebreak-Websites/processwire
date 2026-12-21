@@ -20,7 +20,7 @@ this skill.
 `GET /api/openapi/` is built on every request by merging what each loaded module returns from
 a public `getOpenApi(): array` method: Auth (auth endpoints, security schemes), JsonApi (pages
 API plus a typed schema per template, generated from the fields) and ApiRouter (endpoints from
-the `_openapi.php` in a module's endpoint folder, e.g. `api/shop/_openapi.php`). Security on every operation comes from
+the `_openapi.php` files in `site/api/` and modules' `api/` folders, e.g. `site/modules/Shop/api/_openapi.php`). Security on every operation comes from
 `Auth::getOpenApiSecurity()`, so it follows Auth's settings. The spec requires login by default
 (Modules → Auth → Require Login → OpenAPI).
 
@@ -40,7 +40,7 @@ ApiRouter metadata (read without running the endpoint):
 
 ```php
 <?php namespace ProcessWire;
-// site/modules/Shop/api/_openapi.php (keys relative to this api/ folder): metadata only, no side effects
+// site/modules/Shop/api/_openapi.php (keys relative to this folder, without the /api/shop/ namespace): metadata only, no side effects
 return [
     'cart' => [
         'method'    => 'get',

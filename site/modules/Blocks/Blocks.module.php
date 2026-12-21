@@ -9,7 +9,7 @@
  * format and checks are site/classes/BlockSchema.php.
  *
  *   Blocks.module.php   groups()
- *   api/blocks/         /api/blocks/… (logged-in users)
+ *   api/                /api/blocks/… (logged-in users)
  *
  * Installed on every environment by site/RockMigrations/afterData.php: block forms with field
  * groups need it.

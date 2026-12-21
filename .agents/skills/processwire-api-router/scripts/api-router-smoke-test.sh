@@ -4,7 +4,8 @@
 # Usage: api-router-smoke-test.sh <base-url>     e.g. https://pw.ddev.site
 #
 # Creates temporary endpoints in site/api/zz-art*/ and a temporary installed module
-# (ZzArtModule) plus an uninstalled one (ZzArtOff), refreshes routes, checks routing,
+# (ZzArtModule: api/ at /api/zz-art-module/, api/[website]/ at /api/{website}/zz-art-module/,
+# api/_/ at /api/) plus an uninstalled one (ZzArtOff), refreshes routes, checks routing,
 # methods, params, overrides, privacy rules, errors, CSRF and the OpenAPI listing, then
 # removes everything, even when a step fails. Run from the ProcessWire root. PW_PHP
 # overrides the PHP command ("ddev exec php" is used automatically when .ddev/ exists).
@@ -51,7 +52,7 @@ PY
 }
 
 echo "== Fixtures"
-mkdir -p "$MOD/api/products" "$MOD/api/reports" "$OFF/api" "$SITE/zz-art/[name]" "$SITE/zz-art-module" "$SITE/auth"
+mkdir -p "$MOD/api/products" "$MOD/api/reports" "$MOD/api/_/zz-art-root" "$MOD/api/[website]" "$OFF/api" "$SITE/zz-art/[name]" "$SITE/zz-art-module" "$SITE/auth"
 cat > "$MOD/ZzArtModule.module.php" <<'EOF'
 <?php namespace ProcessWire;
 class ZzArtModule extends WireData implements Module {
@@ -79,6 +80,9 @@ printf '<?php namespace ProcessWire;\n/** Get a product */\nreturn ["id" => $par
 printf '<?php namespace ProcessWire;\nreturn ["where" => "reports index"];\n' > "$MOD/api/reports/index.php"
 printf '<?php namespace ProcessWire;\nreturn ["where" => "module ping"];\n' > "$MOD/api/ping.php"
 printf '<?php namespace ProcessWire;\nreturn ["leak" => true];\n' > "$MOD/api/_private.php"
+printf '<?php namespace ProcessWire;\nreturn ["where" => "module root", "module" => $apiModule?->hello()];\n' > "$MOD/api/_/zz-art-root/ping.get.php"
+printf '<?php namespace ProcessWire;\nreturn ["leak" => true];\n' > "$MOD/api/_/_private.get.php"
+printf '<?php namespace ProcessWire;\nreturn ["website" => $params["website"]];\n' > "$MOD/api/[website]/zz-site.get.php"
 cat > "$MOD/api/_openapi.php" <<'EOF'
 <?php namespace ProcessWire;
 return ['items' => ['get' => ['summary' => 'List items (from _openapi)'], 'post' => ['requestBody' => ['title' => 'string']]],
@@ -129,6 +133,10 @@ t "folder/index.php" 200 "d['where'] == 'reports index'" -- "$A/zz-art-module/re
 t "site/api overrides module file" 200 "d['where'] == 'site override'" -- "$A/zz-art-module/ping/"
 t "_private.php not routable" 404 "" -- "$A/zz-art-module/_private/"
 t "_openapi.php not routable" 404 "" -- "$A/zz-art-module/_openapi/"
+t "module _/ is mounted at /api/" 200 "d['where'] == 'module root' and d['module'] == 'from module'" -- "$A/zz-art-root/ping/"
+t "module _/ not under its namespace" 404 "" -- "$A/zz-art-module/zz-art-root/ping/"
+t "private file in _/ not routable" 404 "" -- "$A/zz-art-module/_private/"
+t "module [website]/ -> /api/{website}/{module}/" 200 "d['website'] == 'zz-somewhere'" -- "$A/zz-somewhere/zz-art-module/zz-site/"
 t "uninstalled module not routable" 404 "" -- "$A/zz-art-off/secret/"
 t "reserved /api/auth/ not hijacked" 404 "'hijacked' not in str(d)" -- "$A/auth/zz-art-hijack/"
 t "unknown route -> JSON 404" 404 "d['success'] is False" -- "$A/zz-art-nope/"

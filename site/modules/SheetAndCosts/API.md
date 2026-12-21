@@ -11,7 +11,7 @@ each its CSV per language. Its CMS screen: `cms/src/modules/sheet-and-costs/`.
 | Section (container `sheet-and-costs`, tables directly in it; `adminStructure`: editors change CSV and titles) | `SheetAndCosts.module.php` (`websiteModule()`) |
 | Templates `website_sheet_and_costs`, `sheet_and_costs_table` (`pageClass`), field `csv` | `migrations/` |
 | CSV → `{ columns, rows }`, limits, `fromTable()` | `page-classes/SheetAndCostsTablePage.php` |
-| Public API | `classes/SheetAndCostsApi.php`, `api/[website]/sheet-and-costs/` |
+| Public API | `classes/SheetAndCostsApi.php`, `api/[website]/` |
 | Rules on save (rename by admins, active in every language, limits; 422) | `hooks/check-table.php` |
 | Website import (`sheetAndCosts` documents) | `hooks/website-import.php` (`WebsiteImporter::importSections()`) |
 | Abilities `sheet-and-costs/list|get|create|update` (MCP `list_sheet_and_costs_tables`, `get_sheet_and_costs_table`, `create_sheet_and_costs_table`, `update_sheet_and_costs_table`) | `abilities/` |

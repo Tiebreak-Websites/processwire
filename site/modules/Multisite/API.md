@@ -6,16 +6,17 @@ read by their front ends through the public website API. The architecture and ru
 
 ## Endpoints
 
-ApiRouter mounts `api/` at `/api/`: the path inside it is the URL.
+All of them are in `api/_/`, which ApiRouter serves at `/api/` itself (not under
+`/api/multisite/`): the network owns these URLs.
 
 | Folder | URL | Who |
 |---|---|---|
-| `api/[website]/` | `/api/{website}/…`: index, pages, route, static-paths, menus, collections, globals, documents, data tables, blocks, common | Anyone (published content only); responses shaped by `site/classes/WebsiteApi.php` |
-| `api/me/` | `/api/me/websites/…`, `/api/me/api-keys/…` | The logged-in user (the CMS app) |
-| `api/cms/` | `/api/cms/settings/` | Anyone: the CMS app's brand and theme, before login |
-| `api/network/` | `/api/network/submit-contact-form/` | Anyone (form post) |
+| `api/_/[website]/` | `/api/{website}/…`: index, pages, route, static-paths, menus, collections, globals, documents, data tables, blocks, common | Anyone (published content only); responses shaped by `site/classes/WebsiteApi.php` |
+| `api/_/me/` | `/api/me/websites/…`, `/api/me/api-keys/…` | The logged-in user (the CMS app) |
+| `api/_/cms/` | `/api/cms/settings/` | Anyone: the CMS app's brand and theme, before login |
+| `api/_/network/` | `/api/network/submit-contact-form/` | Anyone (form post) |
 
-`api/_openapi.php` holds their OpenAPI details (tags `Websites`, `CMS`, `Network`).
+`api/_/_openapi.php` holds their OpenAPI details (tags `Websites`, `CMS`, `Network`).
 
 ## Overrides and instance endpoints
 

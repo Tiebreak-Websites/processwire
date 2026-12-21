@@ -14,7 +14,7 @@ require_once wire()->config->paths->classes . 'WebsiteModule.php';
  *   classes/                   SheetAndCostsApi: the section in the public website API
  *   page-classes/              SheetAndCostsTablePage: a table's CSV, converted to columns and rows
  *   migrations/                templates website_sheet_and_costs, sheet_and_costs_table; field csv
- *   api/[website]/sheet-and-costs/  /api/{website}/sheet-and-costs/… (public)
+ *   api/[website]/             /api/{website}/sheet-and-costs/… (public)
  *   abilities/                 sheet-and-costs/list, get, create, update (MCP tools *_sheet_and_costs_table*)
  *   hooks/                     table rules on save; website import (WebsiteImport)
  *
