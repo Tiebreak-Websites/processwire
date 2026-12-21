@@ -8,11 +8,14 @@
  * of the website being edited come from GET /api/me/websites/{name}/. Superusers get every
  * website as admin, and `adminUrl` (the ProcessWire admin; null for others). `docsUrl` is the
  * documentation site ($config->docsUrl, DOCS_URL) for superusers (developers too) and website
- * admins; null for website editors and when not set.
+ * admins; null for website editors and when not set. `astroUrl` is the Astro starter
+ * ($config->astroUrl, ASTRO_URL) for developers (superusers with the developer role); null for
+ * others and when not set.
  */
 $apiRouter->requireLogin();
 return [
 	'items' => Websites::instance()->cmsWebsites(),
 	'adminUrl' => $user->isSuperuser() ? $pages->get($config->adminRootPageID)->httpUrl() : null,
+	'astroUrl' => $config->astroUrl && $user->isSuperuser() && $user->hasRole('developer') ? $config->astroUrl . '/' : null,
 	'docsUrl' => $config->docsUrl && ($user->isSuperuser() || Websites::instance()->isWebsiteAdmin($user)) ? $config->docsUrl . '/' : null,
 ];

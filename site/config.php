@@ -59,6 +59,9 @@ $config->cmsName = trim((string) env('VITE_CMS_NAME', ''));
 // Origin of the documentation site (docs/), linked from the admin's and the CMS app's user menus
 $config->docsUrl = rtrim((string) env('DOCS_URL', ''), '/');
 
+// Where the Astro starter (astro/) runs, linked from the CMS app's user menu for developers
+$config->astroUrl = rtrim((string) env('ASTRO_URL', ''), '/');
+
 $config->timezone = env('TIMEZONE', 'UTC');
 
 // The database session in PHP's timezone, so NOW() and timestamps match PHP's time. As an

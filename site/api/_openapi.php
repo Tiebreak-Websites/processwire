@@ -29,7 +29,7 @@ return [
 	'me/websites' => [
 		'auth' => true,
 		'tags' => ['CMS'],
-		'responses' => [200 => ['items' => 'array', 'adminUrl' => 'string', 'docsUrl' => 'string']],
+		'responses' => [200 => ['items' => 'array', 'adminUrl' => 'string', 'docsUrl' => 'string', 'astroUrl' => 'string']],
 	],
 	'cms/settings' => [
 		'tags' => ['CMS'],

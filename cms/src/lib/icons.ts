@@ -1,4 +1,14 @@
-import { BookIcon, BracketsCurlyIcon, GearIcon, HardDrivesIcon, PuzzlePieceIcon, SignOutIcon, UserIcon, type Icon } from "@phosphor-icons/react"
+import {
+  BookIcon,
+  BracketsCurlyIcon,
+  RocketLaunchIcon,
+  GearIcon,
+  HardDrivesIcon,
+  PuzzlePieceIcon,
+  SignOutIcon,
+  UserIcon,
+  type Icon,
+} from "@phosphor-icons/react"
 
 /**
  * Icons that data files (src/data/*.json) may name, by short kebab-case name (the names in use
@@ -10,6 +20,7 @@ export const icons = {
   book: BookIcon,
   components: PuzzlePieceIcon,
   logout: SignOutIcon,
+  rocket: RocketLaunchIcon,
   "server-cog": HardDrivesIcon,
   settings: GearIcon,
   user: UserIcon,

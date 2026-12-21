@@ -20,20 +20,21 @@ import { userMenu, type UserMenuItem } from "@/data"
 import { apiUrl } from "@/lib/api"
 import { displayName, initials, isDeveloper, logout, meQueryOptions } from "@/lib/auth"
 import { icons } from "@/lib/icons"
-import { adminUrlQueryOptions, docsUrlQueryOptions, useCurrentWebsite } from "@/lib/cms"
+import { adminUrlQueryOptions, astroUrlQueryOptions, docsUrlQueryOptions, useCurrentWebsite } from "@/lib/cms"
 
 /**
  * User menu at the bottom of the sidebar, about the user. Entries come from
  * src/data/user-menu.json: Account, Website settings for admins of the current website, theme,
  * then the ProcessWire admin for superusers, the docs site (DOCS_URL) for superusers and website
- * admins (Core sends docsUrl only to them), the UI kit, API docs and the OpenAPI spec for
- * developers, then log out. Entries that don't apply to the user are left
+ * admins (Core sends docsUrl only to them), the Astro starter (ASTRO_URL), the UI kit, API docs
+ * and the OpenAPI spec for developers, then log out. Entries that don't apply to the user are left
  * out, and so are groups left empty.
  */
 export function NavUser() {
   const { theme, setTheme } = useTheme()
   const { data: me } = useQuery(meQueryOptions)
   const { data: docsUrl } = useQuery(docsUrlQueryOptions)
+  const { data: astroUrl } = useQuery(astroUrlQueryOptions)
   const { data: adminUrl } = useQuery(adminUrlQueryOptions)
   const website = useCurrentWebsite()
   const queryClient = useQueryClient()
@@ -66,6 +67,8 @@ export function NavUser() {
         return website?.role === "admin"
       case "docs":
         return !!docsUrl
+      case "astro":
+        return !!astroUrl
       case "admin":
         return !!adminUrl
       case "ui-kit":
@@ -103,6 +106,16 @@ export function NavUser() {
         const ItemIcon = icons[item.icon]
         return (
           <DropdownMenuItem key={index} render={<a href={docsUrl ?? undefined} target="_blank" rel="noopener" />}>
+            <ItemIcon />
+            {item.label}
+            <ArrowUpRightIcon className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
+          </DropdownMenuItem>
+        )
+      }
+      case "astro": {
+        const ItemIcon = icons[item.icon]
+        return (
+          <DropdownMenuItem key={index} render={<a href={astroUrl ?? undefined} target="_blank" rel="noopener" />}>
             <ItemIcon />
             {item.label}
             <ArrowUpRightIcon className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />

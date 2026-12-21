@@ -21,6 +21,8 @@ const userMenuItemSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("docs"), label: z.string(), icon }),
   /** The ProcessWire admin, in a new tab; only for superusers (adminUrl from /api/me/websites/) */
   z.object({ type: z.literal("admin"), label: z.string(), icon }),
+  /** The Astro starter, in a new tab; for developers (astroUrl from /api/me/websites/, null for others) */
+  z.object({ type: z.literal("astro"), label: z.string(), icon }),
   /** The UI kit screen, only for developers (superuser + developer role) */
   z.object({ type: z.literal("ui-kit"), label: z.string(), icon }),
   /**

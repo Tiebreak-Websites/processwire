@@ -135,6 +135,8 @@ const websitesSchema = z.object({
   adminUrl: z.string().nullable(),
   /** The documentation site (DOCS_URL; null when not set) */
   docsUrl: z.string().nullable(),
+  /** The Astro starter (ASTRO_URL), for developers (null for others and when not set) */
+  astroUrl: z.string().nullable().default(null),
 })
 
 export const cmsKeys = {
@@ -182,6 +184,13 @@ export async function ensureWebsite(queryClient: QueryClient, name: string): Pro
 export const adminUrlQueryOptions = queryOptions({
   queryKey: [...cmsKeys.all, "adminUrl"] as const,
   queryFn: async ({ client }) => (await client.fetchQuery(websitesResponseQueryOptions)).adminUrl,
+  staleTime: 60 * 1000,
+})
+
+/** The Astro starter's URL (developers; null for others and when ASTRO_URL isn't set) */
+export const astroUrlQueryOptions = queryOptions({
+  queryKey: [...cmsKeys.all, "astroUrl"] as const,
+  queryFn: async ({ client }) => (await client.fetchQuery(websitesResponseQueryOptions)).astroUrl,
   staleTime: 60 * 1000,
 })
 

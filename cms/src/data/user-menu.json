@@ -9,6 +9,7 @@
       { "type": "ui-kit", "label": "UI kit", "icon": "components" },
       { "type": "admin", "label": "ProcessWire admin", "icon": "server-cog" },
       { "type": "docs", "label": "Docs", "icon": "book" },
+      { "type": "astro", "label": "Astro starter", "icon": "rocket" },
       { "type": "developer-link", "label": "API docs", "icon": "book", "path": "/api/openapi/ui/" },
       { "type": "developer-link", "label": "OpenAPI spec", "icon": "api", "path": "/api/openapi/" }
     ],
