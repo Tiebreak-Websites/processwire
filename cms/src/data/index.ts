@@ -30,6 +30,12 @@ const userMenuItemSchema = z.discriminatedUnion("type", [
    * Core, e.g. "/api/openapi/ui/".
    */
   z.object({ type: z.literal("developer-link"), label: z.string(), icon, path: z.string().startsWith("/") }),
+  /**
+   * A URL of the current website's public API in a new tab, only for developers, only inside a
+   * website: `path` below /api/{website}/ on Core, e.g. "openapi/ui/" (its API docs) or
+   * "openapi/" (its OpenAPI spec)
+   */
+  z.object({ type: z.literal("website-link"), label: z.string(), icon, path: z.string().regex(/^[^/]/) }),
   /** Light/dark mode switch (label and icon follow the current mode) */
   z.object({ type: z.literal("theme") }),
   z.object({ type: z.literal("logout"), label: z.string(), icon }),

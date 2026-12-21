@@ -26,8 +26,8 @@ import { adminUrlQueryOptions, astroUrlQueryOptions, docsUrlQueryOptions, useCur
  * User menu at the bottom of the sidebar, about the user. Entries come from
  * src/data/user-menu.json: Account, Website settings for admins of the current website, theme,
  * then the ProcessWire admin for superusers, the docs site (DOCS_URL) for superusers and website
- * admins (Core sends docsUrl only to them), the Astro starter (ASTRO_URL), the UI kit, API docs,
- * website API docs and the OpenAPI spec for developers, then log out. Entries that don't apply to the user are left
+ * admins (Core sends docsUrl only to them), the Astro starter (ASTRO_URL), the UI kit, and the
+ * current website's API docs and OpenAPI spec (inside a website) for developers, then log out. Entries that don't apply to the user are left
  * out, and so are groups left empty.
  */
 export function NavUser() {
@@ -74,6 +74,8 @@ export function NavUser() {
       case "ui-kit":
       case "developer-link":
         return developer
+      case "website-link":
+        return developer && !!website
       default:
         return true
     }
@@ -146,6 +148,17 @@ export function NavUser() {
         // Through apiUrl: the CMS origin in dev (proxied, with the session), Core in production
         return (
           <DropdownMenuItem key={index} render={<a href={apiUrl(item.path)} target="_blank" rel="noopener" />}>
+            <ItemIcon />
+            {item.label}
+            <ArrowUpRightIcon className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
+          </DropdownMenuItem>
+        )
+      }
+      case "website-link": {
+        if (!website) return null
+        const ItemIcon = icons[item.icon]
+        return (
+          <DropdownMenuItem key={index} render={<a href={apiUrl(`/api/${website.name}/${item.path}`)} target="_blank" rel="noopener" />}>
             <ItemIcon />
             {item.label}
             <ArrowUpRightIcon className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
