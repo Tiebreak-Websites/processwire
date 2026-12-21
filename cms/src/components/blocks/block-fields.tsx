@@ -55,7 +55,7 @@ export function BlockFields({ className, ...props }: Props & { className?: strin
   if (!props.defs.length) return <p className="text-muted-foreground text-sm">This block type has no fields yet.</p>
   if (props.defs.some((def) => def.kind === "tab")) return <BlockTabs {...props} />
   return (
-    <div className={cn("flex flex-wrap gap-x-4 gap-y-6", className)}>
+    <div className={cn("flex flex-wrap gap-x-4 gap-y-5", className)}>
       {props.defs.map((def) => (
         <div key={def.name} className="w-full min-w-0 md:w-(--field-w)" style={widthStyle(descriptor(def))}>
           <BlockField {...props} def={def} value={props.values[def.name]} onChange={(v) => props.onChange(def.name, v)} />

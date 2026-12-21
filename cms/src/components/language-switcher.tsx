@@ -45,7 +45,7 @@ export function LanguageSwitcher() {
         aria-label="Language to edit"
         className={cn(
           other &&
-            "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 dark:border-primary/40 dark:bg-primary/15 dark:hover:bg-primary/25 [&_svg]:text-primary! font-medium",
+            "border-primary/30 bg-primary/10 text-primary-text hover:bg-primary/15 dark:border-primary/40 dark:bg-primary/15 dark:hover:bg-primary/25 [&_svg]:text-primary-text! font-medium",
         )}
       >
         <TranslateIcon />
@@ -77,7 +77,7 @@ export function LanguageBar() {
   const name = edit.language.title || edit.language.name
 
   return (
-    <div role="status" className="bg-primary/10 text-primary dark:bg-primary/15 flex min-h-9 items-center gap-2 px-4 py-1 text-sm">
+    <div role="status" className="bg-primary/10 text-primary-text dark:bg-primary/15 flex min-h-9 items-center gap-2 px-4 py-1 text-sm">
       <TranslateIcon className="size-4 shrink-0" aria-hidden="true" />
       <p className="min-w-0 truncate">
         Editing <strong className="font-semibold">{name}</strong>
@@ -87,7 +87,7 @@ export function LanguageBar() {
         type="button"
         size="xs"
         variant="outline"
-        className="border-primary/30 bg-background text-primary hover:bg-primary/10 hover:text-primary dark:border-primary/40 dark:bg-background dark:hover:bg-primary/15 ml-auto shrink-0"
+        className="border-primary/30 bg-background text-primary-text hover:bg-primary/10 hover:text-primary-text dark:border-primary/40 dark:bg-background dark:hover:bg-primary/15 ml-auto shrink-0"
         onClick={() => setLanguage(edit.languages[0].name)}
       >
         <ArrowUUpLeftIcon data-icon="inline-start" />

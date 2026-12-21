@@ -31,6 +31,10 @@ return [
 		'tags' => ['CMS'],
 		'responses' => [200 => ['items' => 'array', 'adminUrl' => 'string', 'docsUrl' => 'string']],
 	],
+	'cms/settings' => [
+		'tags' => ['CMS'],
+		'responses' => [200 => ['name' => 'string', 'theme' => 'string', 'accentColor' => 'string', 'sidebarColor' => 'string']],
+	],
 	'me/websites/[website]' => [
 		'auth' => true,
 		'tags' => ['CMS'],

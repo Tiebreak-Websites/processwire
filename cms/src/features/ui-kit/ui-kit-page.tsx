@@ -310,7 +310,7 @@ function useResolvedColors(variables: readonly string[]) {
 
 function ColorsSection() {
   const colors = useResolvedColors(colorVariables)
-  const themeName = import.meta.env.VITE_CMS_THEME || "default"
+  const themeName = __CMS_THEME__
   return (
     <Specimen id="colors" title="Colors" file={`src/themes/${themeName}.css`}>
       <p className="text-muted-foreground text-sm">

@@ -56,6 +56,7 @@ services:
         VITE_CMS_NAME: ${CMS_NAME:-CMS}
         VITE_CMS_THEME: ${CMS_THEME:-default}
         VITE_CMS_ACCENT: ${CMS_ACCENT:-}
+        VITE_CMS_SIDEBAR: ${CMS_SIDEBAR:-}
         CORE_URL: https://${PW_HOST}
     restart: unless-stopped
     expose:
@@ -69,6 +70,7 @@ services:
       target: docs
       args:
         VITE_CMS_NAME: ${CMS_NAME:-CMS}
+        CORE_URL: https://${PW_HOST}
     restart: unless-stopped
     expose:
       - "80"

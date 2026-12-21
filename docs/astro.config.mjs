@@ -2,10 +2,52 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { readFileSync } from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
 
-// The brand: VITE_CMS_NAME, as in the CMS app (environment, else the project's .env), default CMS
+// A variable from the environment, else the project's .env
 const envFile = (() => { try { return readFileSync(new URL('../.env', import.meta.url), 'utf8'); } catch { return ''; } })();
-const cmsName = (process.env.VITE_CMS_NAME ?? envFile.match(/^VITE_CMS_NAME=(.*)$/m)?.[1] ?? '').trim().replace(/^(["'])(.*)\1$/, '$2') || 'CMS';
+const envValue = (/** @type {string} */ name) =>
+	(process.env[name] ?? envFile.match(new RegExp(`^${name}=(.*)$`, 'm'))?.[1] ?? '').trim().replace(/^(["'])(.*)\1$/, '$2');
+
+/**
+ * The brand, as in the CMS app: the home page's title in the ProcessWire admin (GET
+ * /api/cms/settings/ on Core, read once per build or dev server start), else VITE_CMS_NAME, else
+ * CMS. Core is tried for up to 30 s in dev (DDEV starts both at once), 3 times in a build.
+ * @returns {Promise<string>}
+ */
+async function brandName() {
+	const coreUrl = envValue('VITE_API_URL') || envValue('CMS_API_PROXY') || 'https://processwire.ddev.site';
+	const url = new URL('/api/cms/settings/', coreUrl);
+	// DDEV's certificate isn't trusted inside its containers
+	const options = { headers: { Accept: 'application/json' }, timeout: 5000, rejectUnauthorized: !/(^|\.)(ddev\.site|localhost)$/.test(url.hostname) };
+	const read = () => new Promise((done, fail) => {
+		const request = (url.protocol === 'https:' ? https : http).get(url, options, (response) => {
+			if (response.statusCode !== 200) { response.resume(); return fail(new Error(`HTTP ${response.statusCode}`)); }
+			let data = '';
+			response.setEncoding('utf8');
+			response.on('data', (chunk) => (data += chunk));
+			response.on('end', () => done(data));
+		});
+		request.on('timeout', () => request.destroy(new Error('timed out')));
+		request.on('error', fail);
+	});
+	const attempts = process.argv.includes('build') ? 3 : 30;
+	let error;
+	for (let attempt = 1; attempt <= attempts; attempt++) {
+		try {
+			const name = JSON.parse(String(await read())).name;
+			return (typeof name === 'string' ? name.trim() : '') || envValue('VITE_CMS_NAME') || 'CMS';
+		} catch (e) {
+			error = e;
+			if (attempt < attempts) await new Promise((wait) => setTimeout(wait, 1000));
+		}
+	}
+	console.warn(`Brand: ${url.href} not read (${error instanceof Error ? error.message : error}), using VITE_CMS_NAME`);
+	return envValue('VITE_CMS_NAME') || 'CMS';
+}
+
+const cmsName = await brandName();
 
 // Inside DDEV the dev server is reached through the DDEV router on https://docs.ddev.site
 // (additional hostname in .ddev/config.docs.yaml, routed to port 4322 by Traefik)
@@ -35,7 +77,7 @@ export default defineConfig({
 
 	integrations: [
 		starlight({
-			title: `${cmsName} Documentation`,
+			title: cmsName,
 			customCss: ['@fontsource-variable/inter', './src/styles/custom.css'],
 			// Sidebar topics (CMS and API / Astro) with a switcher on top of the sidebar: src/topics.ts
 			routeMiddleware: './src/routeData.ts',

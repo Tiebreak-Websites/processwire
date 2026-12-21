@@ -34,7 +34,7 @@ class McpConfig extends ModuleConfig {
 		$f = $modules->get('InputfieldText');
 		$f->attr('name', 'serverTitle');
 		$f->label = $this->_('Server title');
-		$f->description = $this->_('Name shown in MCP clients (Claude, ChatGPT…). Default: the CMS app\'s name ($config->cmsName, VITE_CMS_NAME), else the host name.');
+		$f->description = $this->_('Name shown in MCP clients (Claude, ChatGPT…). Default: the brand ($config->cmsName: the home page\'s title, else VITE_CMS_NAME), else the host name.');
 		$inputfields->add($f);
 
 		$f = $modules->get('InputfieldTextarea');

@@ -106,7 +106,7 @@ export function FileRow({
           target="_blank"
           rel="noopener"
           aria-label={`Open ${file.basename}`}
-          className={cn(thumb, "bg-accent text-accent-foreground hover:text-primary flex-col gap-1 bg-none transition-colors")}
+          className={cn(thumb, "bg-accent text-accent-foreground hover:text-primary-text flex-col gap-1 bg-none transition-colors")}
         >
           <FileIcon className="size-6" />
           <span className="text-[10px] font-semibold tracking-wide uppercase">{file.ext}</span>

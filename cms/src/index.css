@@ -41,6 +41,7 @@
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary: var(--primary);
+    --color-primary-text: var(--primary-text);
     --color-popover-foreground: var(--popover-foreground);
     --color-popover: var(--popover);
     --color-card-foreground: var(--card-foreground);
@@ -71,6 +72,9 @@
     oklch(from var(--brand-base) max(l, 0.725) min(calc(c * 1.41), 0.2) h)
   );
   --primary: var(--brand-base);
+  /* The accent as text on light backgrounds (a primary tint, the card): at most lightness 0.48,
+     so a light accent (cyan, yellow) still reads (about 5:1 or more on white) */
+  --primary-text: oklch(from var(--brand-base) min(l, 0.48) c h);
   /* White-ish text on dark accents, ink on light ones */
   --primary-foreground: oklch(from var(--brand-base) calc(0.188 + clamp(0, (0.62 - l) * 1000, 1) * 0.797) 0.01 h);
   --accent: oklch(from var(--brand-base) 0.967 min(c, 0.012) h);
@@ -89,6 +93,7 @@
 
 :where(.dark) {
   --primary: var(--brand-light);
+  --primary-text: var(--brand-light);
   --primary-foreground: oklch(0.188 0.028 264.8);
   --accent: oklch(from var(--brand-base) 0.3 min(c, 0.05) h);
   --accent-foreground: var(--foreground);

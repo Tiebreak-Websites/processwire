@@ -125,9 +125,10 @@ changing a screen.
 writing a control, find it there and use the same component and props. Something new (a
 component, a pattern, a variant) is added to the UI kit in the same change.
 
-The app's name is `VITE_CMS_NAME` (`__CMS_NAME__`, default "CMS"). Colors, radius and font
-come from a theme in `src/themes/` (`VITE_CMS_THEME`, build time;
-`src/themes/README.md`). Components use the shadcn tokens only, never palette colors.
+The app's name is the brand: the home page's title on Core, else `VITE_CMS_NAME`
+(`__CMS_NAME__`, build time, default "CMS"). Colors, radius and font
+come from a theme in `src/themes/` (the network settings on Core's home page, else
+`VITE_CMS_THEME`; build time, `__CMS_THEME__`; `src/themes/README.md`). Components use the shadcn tokens only, never palette colors.
 
 ## Forms
 

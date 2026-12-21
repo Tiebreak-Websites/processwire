@@ -51,14 +51,21 @@ $config->httpHosts = array_values(array_filter(array_map('trim', explode(',', (s
 // Origin of the CMS app (cms/), for modules that need it (CORS, links in emails)
 $config->cmsUrl = rtrim((string) env('CMS_URL', ''), '/');
 
-// Name of the CMS app (the same VITE_CMS_NAME the app shows): AI apps show it for the MCP
-// server, passkey providers next to the account
+// Name of the CMS app, the brand: the home page's title replaces it in site/ready.php (the
+// network settings); VITE_CMS_NAME is the fallback. AI apps show it for the MCP server, passkey
+// providers next to the account, login emails in their subject and sender
 $config->cmsName = trim((string) env('VITE_CMS_NAME', ''));
 
 // Origin of the documentation site (docs/), linked from the admin's and the CMS app's user menus
 $config->docsUrl = rtrim((string) env('DOCS_URL', ''), '/');
 
 $config->timezone = env('TIMEZONE', 'UTC');
+
+// The database session in PHP's timezone, so NOW() and timestamps match PHP's time. As an
+// offset for this moment (DST included): MySQL's named zones need its time zone tables, which
+// containers often don't have.
+$config->dbInitCommand = "SET NAMES '{charset}', time_zone = '"
+	. (new \DateTime('now', new \DateTimeZone($config->timezone)))->format('P') . "'";
 
 /*** DATABASE ****************************************************************************/
 

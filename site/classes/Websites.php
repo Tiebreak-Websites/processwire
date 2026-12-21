@@ -725,8 +725,23 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * A website's accent color in the CMS app: its accent_color as #rrggbb, or "" when it is
-	 * empty or not a hex color (the CMS then uses its theme's accent)
+	 * The brand name of this instance: the home page's title in the default language (the network
+	 * settings), or "" when it is empty or still ProcessWire's "Home". Used as $config->cmsName
+	 * (site/ready.php; else VITE_CMS_NAME) and by the CMS app's build (GET /api/cms/settings/).
+	 *
+	 * @return string
+	 *
+	 */
+	public function brandName(): string {
+		$title = $this->wire()->pages->get(1)->getUnformatted('title');
+		if($title instanceof LanguagesPageFieldValue) $title = $title->getDefaultValue();
+		$title = trim((string) $title);
+		return $title === 'Home' ? '' : $title;
+	}
+
+	/**
+	 * A website's (or the home page's) accent color in the CMS app: its accent_color as
+	 * #rrggbb, or "" when it is empty or not a hex color (the CMS then uses its theme's accent)
 	 *
 	 * @param Page $website
 	 * @return string

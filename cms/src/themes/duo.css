@@ -3,7 +3,9 @@
  * and white cards in light mode, with `default`'s dark gray sidebar in both modes; dark mode
  * as `default`. One green accent (buttons, links, focus, the active website); a website's
  * accent color replaces it. Its lighter version for dark backgrounds (dark mode, the sidebar)
- * is derived (src/index.css).
+ * is derived (src/index.css). The sidebar follows --sidebar-color (the home page's sidebar
+ * color or VITE_CMS_SIDEBAR, vite.config.ts) when set: darkened to at most lightness 0.3, so
+ * its light text stays readable, with hover, the current item and the text derived from it.
  * See README.md in this folder for what a theme sets.
  */
 :root {
@@ -28,12 +30,13 @@
   --chart-3: oklch(0.646 0.222 41.116);
   --chart-4: oklch(0.558 0.2 293);
   --chart-5: oklch(0.5 0 0);
-  /* default's dark-mode sidebar, in both modes */
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.922 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-active: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  /* default's dark-mode sidebar in both modes, or --sidebar-color kept dark */
+  --sidebar-base: oklch(from var(--sidebar-color, oklch(0.205 0 0)) min(l, 0.3) c h);
+  --sidebar: var(--sidebar-base);
+  --sidebar-foreground: oklch(from var(--sidebar-base) 0.922 min(c, 0.02) h);
+  --sidebar-accent: oklch(from var(--sidebar-base) calc(l + 0.064) c h);
+  --sidebar-active: oklch(from var(--sidebar-base) calc(l + 0.064) c h);
+  --sidebar-accent-foreground: oklch(from var(--sidebar-base) 0.985 min(c, 0.01) h);
   --sidebar-border: oklch(1 0 0 / 10%);
   /* A dark sidebar in light mode too: its accent is the one for dark backgrounds */
   --sidebar-primary: var(--brand-light);
@@ -59,10 +62,10 @@
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.708 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.922 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-active: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar: var(--sidebar-base);
+  --sidebar-foreground: oklch(from var(--sidebar-base) 0.922 min(c, 0.02) h);
+  --sidebar-accent: oklch(from var(--sidebar-base) calc(l + 0.064) c h);
+  --sidebar-active: oklch(from var(--sidebar-base) calc(l + 0.064) c h);
+  --sidebar-accent-foreground: oklch(from var(--sidebar-base) 0.985 min(c, 0.01) h);
   --sidebar-border: oklch(1 0 0 / 10%);
 }

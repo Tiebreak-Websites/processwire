@@ -33,8 +33,8 @@ this skill.
 - **Stock shadcn components, default variants**, Tabler icons. Customize only when a rule
   or a request asks.
 - **Theme tokens only** (`bg-primary`, `text-muted-foreground`…), never palette colors or
-  color values: colors, radius and font come from the theme (`VITE_CMS_THEME`,
-  `cms/src/themes/README.md`).
+  color values: colors, radius and font come from the theme (the home page's
+  CMS theme, else `VITE_CMS_THEME`; `cms/src/themes/README.md`).
 - **Node runs in DDEV only.** Host `npx`/`npm` don't work: use `ddev cms <script>` or
   `ddev exec -d /var/www/html/cms <command>`.
 

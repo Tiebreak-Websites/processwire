@@ -64,8 +64,12 @@ Remove it with `... down -v`.
 
 ## Notes
 
-- **Build-time settings.** `CMS_NAME`, `CMS_THEME` and `PW_HOST` are built into the CMS app,
-  so changing them needs a redeploy (rebuild).
+- **Build-time settings.** `CMS_NAME`, `CMS_THEME`, `CMS_ACCENT`, `CMS_SIDEBAR` and `PW_HOST`
+  are built into the CMS app (`CMS_NAME` also into the docs), so changing them needs a redeploy
+  (rebuild). The same goes for the brand name (the title), CMS theme, accent color and sidebar
+  color on the home page in the ProcessWire admin: the build
+  reads them from `https://PW_HOST/api/cms/settings/` and they win over the variables. The first
+  deploy, before ProcessWire is up, uses the variables.
 - **One origin for the CMS.** The CMS calls `/api/` on its own domain and nginx forwards it
   to `processwire`. That means no CORS setup and no `SameSite=None` cookies. File URLs and
   links in API responses point at `PW_HOST`.

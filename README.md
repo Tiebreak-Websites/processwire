@@ -93,13 +93,20 @@ Astro        https://astro.{project}.ddev.site
 
 ### Where the brand lives
 
-The brand is config, never code:
+The brand is settings, never code: the **network settings** on the home page in the ProcessWire
+admin (Pages → Home), with environment variables as fallbacks. The CMS app and the docs read them
+when they are built, so a change shows after a rebuild (`ddev restart`, a redeploy).
 
-- **Name:** `VITE_CMS_NAME` in `.env.example`, which `.env` is made from, and `CMS_NAME` in
-  `docker/deploy.env.example` for Docker.
-- **Look:** the CMS theme `VITE_CMS_THEME` (`default`, neutral, or `duo`, the same with a dark sidebar, see
-  [cms/src/themes/README.md](cms/src/themes/README.md)), its accent color `VITE_CMS_ACCENT`
-  (`CMS_ACCENT` for Docker; empty: the theme's), and a website's own accent color in its settings.
+- **Name:** the home page's title (**Brand name**): the CMS app (login, sidebar, browser tab),
+  the docs title, login emails (subject and sender) and the MCP server. While it is "Home":
+  `VITE_CMS_NAME` in `.env.example`, which `.env` is made from, and `CMS_NAME` in
+  `docker/deploy.env.example` for Docker. `setup.sh` sets it for a new instance.
+- **Look:** the CMS theme (`default`, neutral, or `duo`, the same with a dark sidebar) and its
+  accent color, chosen on the home page in the ProcessWire admin (the network settings), with
+  `VITE_CMS_THEME` and `VITE_CMS_ACCENT` (`CMS_THEME`, `CMS_ACCENT` for Docker) as fallbacks; both
+  are read when the CMS app is built (see [cms/src/themes/README.md](cms/src/themes/README.md)). A
+  website's own accent color in its settings replaces the accent while it's open. The duo theme
+  also takes a sidebar color (home page, else `VITE_CMS_SIDEBAR` / `CMS_SIDEBAR`).
 - **Email sender:** the WireMailTransport module's settings.
 
 ### A teammate's clone

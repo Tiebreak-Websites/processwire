@@ -26,6 +26,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SEED="$ROOT/docker/seed"
+NEW_BRAND="" # set for a new instance: its brand, written to the home page after the import
 cd "$ROOT"
 
 RESET=0
@@ -145,7 +146,7 @@ rename_project() { # rename_project NEW
 	echo "Project ✓"
 }
 
-set_brand() { # set_brand NAME: the CMS app's name, docs title, MCP server name (VITE_CMS_NAME)
+set_brand() { # set_brand NAME: the fallback brand (VITE_CMS_NAME); the home page's title is set after the import
 	local v="$1"
 	[[ "$v" =~ [[:space:]\#] ]] && v="\"$v\""
 	VAL="$v" perl -pi -e 's/^VITE_CMS_NAME=.*/VITE_CMS_NAME=$ENV{VAL}/' .env.example
@@ -203,6 +204,7 @@ if [ ! -f .env ]; then
 
 		rename_project "$name"
 		set_brand "$brand"
+		NEW_BRAND="$brand"
 		if [ -n "$scope" ]; then
 			set_npm_scope "$old_scope" "$scope"
 			set_github_repo "$old_repo" "$repo"
@@ -302,6 +304,29 @@ fi
 step "Running migrations"
 ddev exec php site/modules/RockMigrations/migrate.php >/dev/null \
 	&& echo "Migrations ✓" || warn "Migrations failed: run 'ddev exec php site/modules/RockMigrations/migrate.php' to see why"
+
+# A new instance: the network settings on the home page come from the seed (another instance's
+# brand). Its title becomes the new brand ("Home" for CMS: no brand, VITE_CMS_NAME applies) and the
+# CMS theme and colors are cleared (the VITE_CMS_* variables apply).
+if [ -n "$NEW_BRAND" ]; then
+	step "Network settings"
+	script="site/assets/cache/setup-network-settings.php"
+	cat > "$script" <<'PHP'
+<?php namespace ProcessWire;
+include 'index.php';
+$home = $pages->get(1);
+$home->of(false);
+$brand = (string) getenv('BRAND');
+$home->title = $brand === 'CMS' ? 'Home' : $brand;
+foreach (['cms_theme', 'accent_color', 'cms_sidebar_color'] as $name) {
+	if ($home->template->hasField($name)) $home->set($name, $name === 'cms_theme' ? null : '');
+}
+$home->save();
+PHP
+	ddev exec "BRAND=$(printf %q "$NEW_BRAND") php $script" >/dev/null \
+		&& echo "Network settings ✓ (brand $NEW_BRAND)" || warn "Couldn't set the network settings: edit the home page in the admin"
+	rm -f "$script"
+fi
 
 # --- 7. Admin password -----------------------------------------------------------------
 

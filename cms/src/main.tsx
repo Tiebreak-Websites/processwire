@@ -4,10 +4,11 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { createRouter, RouterProvider } from "@tanstack/react-router"
 import { IconContext } from "@phosphor-icons/react"
 
-// The theme (VITE_CMS_THEME, see src/themes/README.md), its accent from VITE_CMS_ACCENT if
-// set, then the app styles derived from them
+// The theme, its accent color and in duo its sidebar color (the network settings on Core's
+// home page, else VITE_CMS_THEME, VITE_CMS_ACCENT and VITE_CMS_SIDEBAR; see
+// src/themes/README.md), then the app styles derived from them
 import "@cms-theme"
-import "virtual:cms-accent.css"
+import "virtual:cms-colors.css"
 import "./index.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toast"

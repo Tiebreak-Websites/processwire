@@ -427,7 +427,7 @@ export function RichTextEditor({
             event.preventDefault()
             document.execCommand("insertText", false, event.clipboardData.getData("text/plain"))
           }}
-          className="prose-cms [&_a]:text-primary min-h-40 px-3 py-2 text-sm outline-none [&_a]:underline [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc"
+          className="prose-cms [&_a]:text-primary-text min-h-40 px-3 py-2 text-sm outline-none [&_a]:underline [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:list-disc"
         />
       )}
     </div>

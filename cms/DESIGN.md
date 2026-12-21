@@ -20,8 +20,8 @@ descriptions, required, column widths), so both editors stay in sync:
 
 ## Theme and style
 
-- **Colors, radius and font come from a theme** (`src/themes/`, chosen with
-  `VITE_CMS_THEME`; `default`: neutral grays, light gray sidebar, slightly darker main area, white cards,
+- **Colors, radius and font come from a theme** (`src/themes/`, chosen on the home page in
+  the ProcessWire admin or with `VITE_CMS_THEME`; `default`: neutral grays, light gray sidebar, slightly darker main area, white cards,
   green accent, Inter; `duo`: `default` with a dark gray sidebar). Use
   the shadcn tokens (`bg-primary`, `text-muted-foreground`, `border`, `bg-sidebar`…), never
   palette colors (`bg-green-600`) or color values in components, so every theme applies.

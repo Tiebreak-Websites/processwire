@@ -6,7 +6,10 @@
 additional_hostnames:
   - astro
 
+# The lock file of the last run (.astro/dev.json) is removed first: after a restart its process
+# number can belong to another dev server, and Astro then refuses to start (`--force` would kill
+# that other server). DDEV runs only one of these.
 web_extra_daemons:
   - name: astro
-    command: "bash -c '[ -d node_modules ] || npm ci; exec npm run dev'"
+    command: "bash -c '[ -d node_modules ] || npm ci; rm -f .astro/dev.json; exec npm run dev'"
     directory: /var/www/html/astro

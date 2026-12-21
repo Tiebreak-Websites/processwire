@@ -239,7 +239,7 @@ class Login extends WireData implements Module, ConfigurableModule {
 		$f = $modules->get('InputfieldText');
 		$f->attr('name', 'rpName');
 		$f->label = $this->_('Name');
-		$f->description = $this->_('Shown by the passkey provider when a passkey is added. Empty: the CMS app\'s name ($config->cmsName, VITE_CMS_NAME), else the host name.');
+		$f->description = $this->_('Shown by the passkey provider when a passkey is added. Empty: the brand ($config->cmsName: the home page\'s title, else VITE_CMS_NAME), else the host name.');
 		$f->attr('value', (string) $this->get('rpName'));
 		$f->attr('placeholder', $passkeys->rpName());
 		$f->showIf = 'passkeys=1';

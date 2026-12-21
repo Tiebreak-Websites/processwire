@@ -172,7 +172,7 @@ export function FieldList({
             ))}
           </TabsList>
           {tabs.map((tab) => (
-            <TabsContent key={tab.field.name} value={tab.field.name} className="flex flex-wrap gap-x-4 gap-y-6">
+            <TabsContent key={tab.field.name} value={tab.field.name} className="flex flex-wrap gap-x-4 gap-y-5">
               {tab.content}
             </TabsContent>
           ))}
@@ -195,11 +195,11 @@ export function FieldList({
       if (!nodes.length) return []
       return segment.card ? (
         <Card key={`card-${index}`}>
-          <CardContent className="flex flex-wrap gap-x-4 gap-y-6">{nodes}</CardContent>
+          <CardContent className="flex flex-wrap gap-x-4 gap-y-5">{nodes}</CardContent>
         </Card>
       ) : (
         nodes.map((node, i) => (
-          <div key={`own-${index}-${i}`} className="flex flex-wrap gap-x-4 gap-y-6">
+          <div key={`own-${index}-${i}`} className="flex flex-wrap gap-x-4 gap-y-5">
             {node}
           </div>
         ))
@@ -211,5 +211,5 @@ export function FieldList({
 
   const content = render(tree)
   if (!content.length) return <p className="text-muted-foreground text-sm">There are no fields you can see here.</p>
-  return <div className={cn("flex flex-wrap gap-x-4 gap-y-6", className)}>{content}</div>
+  return <div className={cn("flex flex-wrap gap-x-4 gap-y-5", className)}>{content}</div>
 }
