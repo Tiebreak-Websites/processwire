@@ -5,7 +5,7 @@ export type { CmsModule, CmsModuleScreen }
 
 /**
  * CMS modules: the screens of website modules (a ProcessWire module implementing WebsiteModule,
- * site/classes/WebsiteModule.php), each a folder in src/modules/ named after its section:
+ * site/modules/Multisite/classes/WebsiteModule.php), each a folder in src/modules/ named after its section:
  *
  *   src/modules/{name}/module.ts   its manifest (export default defineModule({ … }), from @/lib/define-module)
  *   src/modules/{name}/routes/     its routes, at /{site}/modules/{name} (routes/_app/$site/modules/__virtual.ts)

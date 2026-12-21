@@ -47,7 +47,7 @@ and response shapes to `site/api/_openapi.php` (keyed by path relative to `site/
 
 Files in `site/api/[website]/` are served for every website, next to Multisite's: `[website]` is the website's
 name. They are public (the website API is one of Auth's public paths), so they must only
-return public content. Build them with `WebsiteApi` (`site/classes/WebsiteApi.php`):
+return public content. Build them with `WebsiteApi` (`site/modules/Multisite/classes/WebsiteApi.php`):
 
 ```php title="site/api/[website]/events.get.php"
 <?php namespace ProcessWire;
@@ -80,5 +80,5 @@ front end reads it with `pwGet({ path: "events/", astro: Astro })`
 
 ## Reference
 
-- `site/AGENTS.md` and `site/classes/WebsiteApi.php`: the website API's rules
+- `site/AGENTS.md` and `site/modules/Multisite/classes/WebsiteApi.php`: the website API's rules
 - Skills: `processwire-cms-api` (website endpoints), `processwire-api-router`

@@ -3,7 +3,7 @@
 /**
  * Fields of a template as field definitions, and back (CollectionBuilder)
  *
- * Definitions use the block builder's format (site/classes/BlockSchema.php: name, kind, label,
+ * Definitions use the block builder's format (site/modules/Multisite/classes/BlockSchema.php: name, kind, label,
  * description, notes, required, columnWidth, multilanguage, maxlength, min, max, options,
  * multiple, templates, maxFiles, maxItems, fields, field), so the CMS edits collection
  * fields with the same builder. Here every definition is a real ProcessWire field:

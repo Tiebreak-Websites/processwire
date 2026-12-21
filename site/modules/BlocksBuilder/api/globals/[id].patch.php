@@ -4,7 +4,7 @@
  * Change a global (developers)
  *
  * `{ title?, name?, fields?: [block field definitions] }`: `fields` is the whole schema in order
- * (site/classes/BlockSchema.php). Its values stay, by field name; values of removed fields
+ * (site/modules/Multisite/classes/BlockSchema.php). Its values stay, by field name; values of removed fields
  * disappear from the API at once. 422 with errors keyed by path ("fields.2.kind").
  * Returns the global (as GET).
  */

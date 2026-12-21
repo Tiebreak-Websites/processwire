@@ -5,7 +5,7 @@
  *
  * Loaded from the module's page-classes/ (Blueprint::init()); the template names it in its
  * `pageClass` (migrations/templates/blueprint_item.php). Put what an item knows about itself
- * here, as in site/classes/ for core templates.
+ * here, as in the Multisite module's page-classes/ for core templates.
  *
  * @property string $title
  * @property string $summary

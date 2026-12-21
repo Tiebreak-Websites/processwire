@@ -1,12 +1,23 @@
 <?php namespace ProcessWire;
 
+// The network's classes (Websites, WebsiteApi, BlockSchema…) and page classes (WebsitePage…),
+// available as soon as this file is included: 'autoload' => 5000 includes it before other site
+// modules, so their init() and the pages they load already find them
+wire()->classLoader->addNamespace('ProcessWire', __DIR__ . '/classes/');
+wire()->classLoader->addNamespace('ProcessWire', __DIR__ . '/page-classes/');
+
 /**
  * Multisite
  *
  * The multisite network: many websites managed in one ProcessWire, edited in the CMS app (cms/)
  * and read by their front ends through the public website API.
  *
- *   Multisite.module.php   the module
+ *   Multisite.module.php   the module; registers classes/ and page-classes/ for autoloading
+ *   classes/               Websites (structure, access, website modules), WebsiteApi (the public
+ *                          API's shapes), BlockSchema, PageBlocks, LanguageAlternates,
+ *                          WebsiteModule (interface of website modules), WebsiteRuleException
+ *   page-classes/          WebsitePage, CollectionPage, DataTablePage (templates website,
+ *                          collection, data_table)
  *   api/_/[website]/       /api/{website}/…: the public website API (pages, menus, collections…)
  *   api/_/me/              /api/me/…: the current user's websites and API keys (the CMS app)
  *   api/_/cms/             /api/cms/…: the CMS app's settings (brand, theme)
@@ -30,12 +41,13 @@ class Multisite extends WireData implements Module {
 	public static function getModuleInfo(): array {
 		return [
 			'title' => 'Multisite',
-			'version' => 100,
+			'version' => 101,
 			'summary' => 'The multisite network: websites, their public API and the CMS app\'s endpoints',
 			'author' => 'Ivan Milincic',
 			'icon' => 'sitemap',
 			'singular' => true,
-			'autoload' => false,
+			// Before other site modules (higher numbers load first): they use its classes
+			'autoload' => 5000,
 			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'ApiRouter', 'JsonApi', 'Validation'],
 		];
 	}

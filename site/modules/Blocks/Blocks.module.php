@@ -4,9 +4,9 @@
  * Blocks
  *
  * What the CMS app needs to edit the blocks on pages, for every website user: the field groups
- * block forms render. A page's blocks are its json_data (site/classes/PageBlocks.php), written
+ * block forms render. A page's blocks are its json_data (site/modules/Multisite/classes/PageBlocks.php), written
  * through JsonApi; block types are built by developers (BlocksBuilder module); their schema
- * format and checks are site/classes/BlockSchema.php.
+ * format and checks are site/modules/Multisite/classes/BlockSchema.php.
  *
  *   Blocks.module.php   groups()
  *   api/                /api/blocks/… (logged-in users)

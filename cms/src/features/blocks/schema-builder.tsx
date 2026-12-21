@@ -98,7 +98,7 @@ export type SchemaBuilderProps = {
 
 /**
  * A block schema builder (block types, globals, custom pages): the title and the fields, saved as a schema
- * (site/classes/BlockSchema.php). The names of fields that hold content are locked; removing
+ * (site/modules/Multisite/classes/BlockSchema.php). The names of fields that hold content are locked; removing
  * such a field asks first.
  */
 export function SchemaBuilder({

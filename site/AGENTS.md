@@ -85,7 +85,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 8. **Files per language are language alternate fields.** File fields have no values per
    language. A field named `{field}_{language}` (`pdf_es`) next to `{field}` in a template is
    that field in that language (ProcessWire's LanguageSupportFields): used when it holds a
-   file, else `{field}`. Made by `site/classes/LanguageAlternates.php`: the document's `pdf` by
+   file, else `{field}`. Made by `site/modules/Multisite/classes/LanguageAlternates.php`: the document's `pdf` by
    `site/RockMigrations/afterData.php`, other file and image fields by the collection builder
    ("File per language": `multilanguage: true`, never listed on their own); every migration
    adds a later language's. The public API returns it as `{field}` in `?lang` (never `pdf_es`
@@ -95,14 +95,14 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 9. **Field groups are FieldsetPage fields** (e.g. `button`: label, page or address, new tab;
    a `slider`: a repeater of slides). Page templates use them as fields; every FieldsetPage
    is offered in the block builder as a field type (`group` fields,
-   `site/classes/BlockSchema.php`), with its repeaters and nested groups. A group is defined
+   `site/modules/Multisite/classes/BlockSchema.php`), with its repeaters and nested groups. A group is defined
    once, in the ProcessWire admin, and needs no code.
 
 ## Blocks
 
 - **Block type** (`block` template under `{website}/blocks/`): `title` and `json_schema`, which
   holds the block's schema `{ "fields": [ … ] }`, built in the CMS app's block builder. The
-  format is documented in `site/classes/BlockSchema.php`: field definitions use JsonApi's
+  format is documented in `site/modules/Multisite/classes/BlockSchema.php`: field definitions use JsonApi's
   field description keys (`name`, `kind`, `label`, `required`, `multilanguage`, `options`,
   `templates`, `maxFiles`, `fields`…) so the CMS renders them with its field components.
   Kinds: text, textarea, richtext, integer, decimal, checkbox, toggle, options, datetime,
@@ -114,7 +114,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   where a language has none).
 - **Blocks on a page** (`blocks-page`): the page's own `json_data` holds them,
   `{ "blocks": [ { "id", "type", "published", "languages", "data" } ] }`
-  (`site/classes/PageBlocks.php`); their files are the page's `images` and `files`, named in
+  (`site/modules/Multisite/classes/PageBlocks.php`); their files are the page's `images` and `files`, named in
   the values by basename (as a global's or a custom page's). `id`: a positive integer, unique
   on the page and stable across saves (the public API's block `id`); a block sent without one
   gets the next free number on save. `type`: the block type's **name** (a block type that
@@ -127,7 +127,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   still see it.
 - A block's `languages` (labelled "Show in"): the names of the languages it shows in; none =
   all. The public API leaves a block out of the other languages.
-- Until 2026-12 blocks were items of a `blocks` repeater; `site/classes/BlocksRepeaterMigration.php`
+- Until 2026-12 blocks were items of a `blocks` repeater; `site/modules/Multisite/classes/BlocksRepeaterMigration.php`
   moved them (ids kept), run once by `site/RockMigrations/afterData.php`.
 - The schema is never copied to pages. Saving a page rebuilds its values from the current
   schema, and the API filters values through the current schema when reading, so removed
@@ -149,7 +149,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - A **global** (`global` template, under `{website}/globals/`): one set of values used across
   the website, e.g. `header`, `footer`, `company-info`. Like a block type and its one block on
   the same page: `json_schema` holds its fields (block schema format,
-  `site/classes/BlockSchema.php`), `json_data` its values (a block's value format), `images` and
+  `site/modules/Multisite/classes/BlockSchema.php`), `json_data` its values (a block's value format), `images` and
   `files` the files they reference by name. Every global uses this one template.
 - **Developers** build them (CMS app → Globals → New global, then the Fields tab; BlocksBuilder
   module, `/api/blocks-builder/globals/`). **Website users** (admins and editors) edit the
@@ -219,7 +219,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - A **data table** (`data_table` template, `DataTablePage`, under `{website}/data-tables/`):
   `title`, `json_schema` = `{ "columns": [ { name, label, type, multilanguage } ] }` and
   `json_data` = `{ "rows": [ { column name: value } ] }`, documented in
-  `site/classes/DataTablePage.php`. Types: text,
+  `site/modules/Multisite/page-classes/DataTablePage.php`. Types: text,
   textarea (several lines of plain text), number, checkbox, url. Rows are keyed by the column's `name`, so labels and the column order
   can change freely. Labels and text cells (unless `multilanguage: false`) are translated like
   block text: `{ "default": "…", "es": "…" }`, the website's languages.
@@ -274,7 +274,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 ## Website modules
 
 - A **website module** adds a section to every website: a ProcessWire module (autoload,
-  `implements WebsiteModule`, `site/classes/WebsiteModule.php`) plus its CMS screen in
+  `implements WebsiteModule`, `site/modules/Multisite/classes/WebsiteModule.php`) plus its CMS screen in
   `cms/src/modules/{name}/`. Self-contained: everything it needs is in those two folders.
   Blueprint (`site/modules/Blueprint/API.md`) is the one to copy; SheetAndCosts
   (`site/modules/SheetAndCosts/API.md`) is a real one. How to build one: skill
@@ -323,7 +323,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   the CMS app's block builder (BlocksBuilder module). Globals: website users edit their values;
   adding, deleting, sorting, renaming and their schema are superusers only
   (`Websites::superuserStructureTemplates`).
-- Access is enforced with hooks (`site/hooks/access/`, logic in `site/classes/Websites.php`),
+- Access is enforced with hooks (`site/hooks/access/`, logic in `site/modules/Multisite/classes/Websites.php`),
   not with template access settings, so templates made in the admin need no access setup.
   For website users they decide `editable`, `addable`, `deleteable`, `trashable`,
   `sortable` and page-context permissions (`$user->hasPermission('page-move', $page)`):
@@ -376,7 +376,7 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 ## APIs
 
 - **Public website API** (`site/modules/Multisite/api/_/[website]/…`, ApiRouter; responses shaped by
-  `site/classes/WebsiteApi.php`), no API key:
+  `site/modules/Multisite/classes/WebsiteApi.php`), no API key:
 
   | Endpoint | Returns |
   |---|---|
@@ -506,8 +506,9 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Hooks | `site/hooks/` (AutoloadHooks, one hook per file) |
 | Public and CMS endpoints | `site/modules/Multisite/api/_/` (ApiRouter): `[website]/`, `me/`, `cms/`, `network/` |
 | This instance's endpoints and overrides | `site/api/`: a file with the same path (and method) as a module's overrides it |
-| Structure, access, page classes | `site/classes/` (`Websites`, `WebsitePage`, `CollectionPage`, `DataTablePage`) |
-| Website modules | `site/classes/WebsiteModule.php` (the interface), `site/modules/Blueprint` (the blueprint), `site/modules/SheetAndCosts`, screens in `cms/src/modules/` |
+| Structure, access, page classes | `site/modules/Multisite/classes/` (`Websites`, `WebsiteApi`, `BlockSchema`, `PageBlocks`…), `site/modules/Multisite/page-classes/` (`WebsitePage`, `CollectionPage`, `DataTablePage`) |
+| This instance's classes | `site/classes/` (autoloaded from `site/init.php`) |
+| Website modules | `site/modules/Multisite/classes/WebsiteModule.php` (the interface), `site/modules/Blueprint` (the blueprint), `site/modules/SheetAndCosts`, screens in `cms/src/modules/` |
 | Site abilities | `site/abilities/` (`data-tables/`: `site/data-tables-list|get|create|update`; `globals/`: `site/globals-list|get|update`; `documents/`: `site/documents-list|get|create|update`) |
 | Development seed | `site/seeds/example.php` |
 | CMS app | `cms/` |
@@ -517,5 +518,5 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Website snapshots | `site/modules/WebsiteSnapshots` (`/api/website-snapshots/`, abilities, Setup → Website snapshots; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Revisions of pages and documents | `site/modules/WebsiteRevisions` (`/api/website-revisions/`, abilities, the page editor's Revisions tab; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Passkeys, login links, 2FA | `site/modules/Login` (`/api/login/`, admin login form and Profile, CMS login and Account; installed everywhere by `site/RockMigrations/afterData.php`) |
-| Blocks on pages | `site/classes/PageBlocks.php` (format), `Websites::checkBlocksPage()` (rules); field groups for the CMS: `site/modules/Blocks` (`/api/blocks/groups/`) |
+| Blocks on pages | `site/modules/Multisite/classes/PageBlocks.php` (format), `Websites::checkBlocksPage()` (rules); field groups for the CMS: `site/modules/Blocks` (`/api/blocks/groups/`) |
 | AI apps and agents (MCP, OAuth) | `site/modules/Mcp` (`/api/mcp/`, the network's MCP server, scoped by the user's Websites; tools in `site/abilities/`; role `ai-agent`; the user editor's AI & MCP tab) and `site/modules/Oauth` (connectors, consent screen in the CMS app); installed everywhere by `site/RockMigrations/afterData.php` |

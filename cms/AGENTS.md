@@ -14,7 +14,7 @@ tree, blocks, access, APIs).
 | Websites of the user (summaries for the website switcher) | `src/lib/cms.ts` (`websitesQueryOptions`) | `GET /api/me/websites/` (`site/modules/Multisite/api/_/me/`) |
 | The open website: role, containers, documents, collections, menus, data tables, sheet and costs, globals, block types | `src/lib/cms.ts` (`websiteQueryOptions`, `useWebsite()`, `ensureWebsite()` in loaders) | `GET /api/me/websites/{name}/` |
 | Dashboard: widgets hidden per website (`dashboardHidden`) | `src/features/dashboard/api.ts` | `GET /api/me/websites/{name}/`; `dashboard_hidden` through JsonApi |
-| Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/classes/DataTablePage.php` is the format) |
+| Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/modules/Multisite/page-classes/DataTablePage.php` is the format) |
 | Sheet and costs: a table's CSV per language (`csv` of `sheet_and_costs_table` pages) | `src/modules/sheet-and-costs/api.ts` | JsonApi (`site/modules/SheetAndCosts/page-classes/SheetAndCostsTablePage.php`) |
 | Pages, items, menu items, block types, settings: read and write | `src/lib/pw.ts` | JsonApi `/api/pw/` |
 | Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, a blocks page's `json_data`) |
@@ -97,7 +97,7 @@ tree, blocks, access, APIs).
 
 ## Blocks
 
-A block type's schema uses JsonApi's field description keys (`site/classes/BlockSchema.php`
+A block type's schema uses JsonApi's field description keys (`site/modules/Multisite/classes/BlockSchema.php`
 is the reference and validates everything again on save):
 
 - `block-fields.tsx` turns a schema field into a field description for the shared field

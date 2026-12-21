@@ -10,8 +10,8 @@ description: Workflows for website modules of the headless multisite CMS - a Pro
 - `site/AGENTS.md` → "Website modules": the rules.
 - `site/modules/Blueprint/API.md`: the blueprint, its two folders side by side, page tree,
   endpoints, settings, screens, how to copy and remove it.
-- `site/classes/WebsiteModule.php`: the `websiteModule()` array, every key documented.
-- `site/classes/Websites.php`: registry (`modules()`, `installModule()`, `uninstallModule()`),
+- `site/modules/Multisite/classes/WebsiteModule.php`: the `websiteModule()` array, every key documented.
+- `site/modules/Multisite/classes/Websites.php`: registry (`modules()`, `installModule()`, `uninstallModule()`),
   settings (`moduleSettingsSchema()`, `syncModuleSettings()`, `moduleSettings()`), access and
   structure rules (`checkModuleContainer()`, `canEdit()`…). `WebsitePage::ensureModuleContainer()`,
   `WebsiteApi::moduleContainer()` / `moduleSettings()`.
@@ -108,8 +108,8 @@ cms/src/modules/{name}/
 
 namespace ProcessWire;
 
-// site/classes is autoloaded from site/init.php, after modules load
-require_once wire()->config->paths->classes . 'WebsiteModule.php';
+// The interface is needed before this class is declared, whichever module loads first
+require_once wire()->config->paths->siteModules . 'Multisite/classes/WebsiteModule.php';
 
 class Shop extends WireData implements Module, WebsiteModule {
 
@@ -218,7 +218,7 @@ return [
 ## 4. Settings per website
 
 1. **Schema in code**: `'settings'` in `websiteModule()`, a block schema field list
-   (`site/classes/BlockSchema.php`: kinds `text`, `textarea`, `richtext`, `toggle`, `integer`,
+   (`site/modules/Multisite/classes/BlockSchema.php`: kinds `text`, `textarea`, `richtext`, `toggle`, `integer`,
    `options`, `image`, `file`, `page`, `group`…, with `label`, `description`, `required`, `min`, `max`, `columnWidth`).
    ```php
    'settings' => [

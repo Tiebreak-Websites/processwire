@@ -102,7 +102,7 @@ if(array_diff(['blocks-page', 'basic-page', 'custom-page'], $names)) {
 $website->ensureContainers();
 
 $blocks = $website->container('blocks');
-// Block types: their schemas are always reset to these (BlockSchema format, see site/classes/BlockSchema.php)
+// Block types: their schemas are always reset to these (BlockSchema format, see site/modules/Multisite/classes/BlockSchema.php)
 $blockType = function(string $name, string $title, array $fields) use ($page, $blocks, $json): Page {
 	return $page($blocks, 'block', $name, ['title' => $title, 'json_schema' => $json(['fields' => $fields])], true);
 };

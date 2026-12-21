@@ -16,7 +16,7 @@ import { KIND_INFO } from "@/features/blocks/kind-info"
  * The field list of a builder: the block builder (a block type's schema) and the collection
  * builder (an item template's fields). Rows with their settings, reorder, remove, add. What
  * may change is the builder's `FieldPolicy`; the definitions are the block schema's format
- * (`BlockFieldDef`, site/classes/BlockSchema.php).
+ * (`BlockFieldDef`, site/modules/Multisite/classes/BlockSchema.php).
  */
 
 /** Kinds of a builder's rows: the block kinds, and `other` (a field the CMS can't edit) */

@@ -25,7 +25,7 @@ This skill covers workflows only. If it disagrees with those docs, the docs win;
   Files and folders starting with `_` or `.` are never loaded (helpers).
 - **Headless:** no `Page::render`, markup or front-end hooks.
 - **Access control:** website access (website-admin, website-editor) is decided by the hooks
-  in `site/hooks/access/` with the logic in `site/classes/Websites.php`, not by template
+  in `site/hooks/access/` with the logic in `site/modules/Multisite/classes/Websites.php`, not by template
   access (see `site/AGENTS.md`). Change it there; other roles use roles, permissions and
   template access (`processwire-auth`).
 - **Thin handlers.** Put logic in module methods or `classes/` and call them from the handler.

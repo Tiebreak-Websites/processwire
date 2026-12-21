@@ -64,7 +64,7 @@ export type BlockTypeRef = z.infer<typeof blockTypeSchema>
 
 /**
  * A website module that is on for the website (its container exists and is published in
- * ProcessWire): a ProcessWire module implementing WebsiteModule (site/classes/WebsiteModule.php).
+ * ProcessWire): a ProcessWire module implementing WebsiteModule (site/modules/Multisite/classes/WebsiteModule.php).
  * Its screen is the CMS module of the same name in src/modules/ (src/lib/modules.ts).
  */
 export const websiteModuleSchema = z.object({

@@ -4,7 +4,7 @@ namespace ProcessWire;
 
 /**
  * Shared input schemas of the data table abilities: title, columns and rows in the stored
- * format of DataTablePage (site/classes/DataTablePage.php), checked again on save.
+ * format of DataTablePage (site/modules/Multisite/page-classes/DataTablePage.php), checked again on save.
  */
 $text = ['description' => 'Text: a string (the website\'s default language) or { language name: text }'];
 return [

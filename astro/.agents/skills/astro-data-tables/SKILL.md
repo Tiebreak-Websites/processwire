@@ -12,7 +12,7 @@ description: Data table workflows of the Astro starter - rendering CMS data tabl
 - The API: `GET /api/{website}/data-tables/` and `data-tables/{name}/` (local:
   `src/content/data-tables/{lang}/{name}.json`, written by `npm run sync`).
 - In the CMS: Data tables (below Pages and Menus). Format reference:
-  `site/classes/DataTablePage.php` in the CMS repository.
+  `site/modules/Multisite/page-classes/DataTablePage.php` in the CMS repository.
 
 If this skill disagrees with those files, the files win; update this skill.
 

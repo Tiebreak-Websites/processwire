@@ -12,7 +12,7 @@ description: Globals workflows of the Astro starter - content the whole website 
   `src/content/globals/{lang}/{name}.json`, written by `npm run sync`).
 - In the CMS: Globals (in the sidebar's Content group). Developers add globals and build their
   fields (the Fields tab, the block builder's field list); editors fill them in. Format
-  reference: `site/classes/BlockSchema.php` in the CMS repository.
+  reference: `site/modules/Multisite/classes/BlockSchema.php` in the CMS repository.
 
 If this skill disagrees with those files, the files win; update this skill.
 

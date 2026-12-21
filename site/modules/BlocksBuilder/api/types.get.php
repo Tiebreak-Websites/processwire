@@ -4,7 +4,7 @@
  * The block types of a website (developers)
  *
  * `?website={name}`: `{ items: [ { id, name, title, published, website, usage, schema } ] }`
- * (`usage`: blocks on pages using the type; `schema`: `{ fields }`, site/classes/BlockSchema.php).
+ * (`usage`: blocks on pages using the type; `schema`: `{ fields }`, site/modules/Multisite/classes/BlockSchema.php).
  */
 
 // site/modules/BlocksBuilder/api/types.get.php → GET /api/blocks-builder/types/

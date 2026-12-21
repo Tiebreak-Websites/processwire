@@ -47,7 +47,7 @@ the module is on.
 ## Settings
 
 Defined in code (`Blueprint::websiteModule()` → `settings`, block schema fields:
-`site/classes/BlockSchema.php`), written to every container's `json_schema` on install, on new
+`site/modules/Multisite/classes/BlockSchema.php`), written to every container's `json_schema` on install, on new
 containers and on every migration run (`Websites::syncModuleSettings()`; the code wins, so
 changes in the admin are overwritten). Values: the container's `json_data`, checked against the
 schema on save (422 per field, e.g. `json_data.per_page`). Website admins change them (and

@@ -9,9 +9,9 @@
  * (`Websites::instance()->installModule($this)`) and deletes it with all its pages on
  * uninstall (`uninstallModule()`). New websites get it when they are added.
  *
- * The module file loads this interface itself (site/classes is autoloaded only from
- * site/init.php, after modules are loaded):
- * `require_once wire()->config->paths->classes . 'WebsiteModule.php';`
+ * The module file loads this interface itself, so it doesn't depend on the order modules load
+ * in (requires Multisite):
+ * `require_once wire()->config->paths->siteModules . 'Multisite/classes/WebsiteModule.php';`
  *
  * Per website: deleting or unpublishing the container turns the module off for that website
  * (the CMS app leaves out its screen, the public API its endpoints). Saving the website
@@ -40,7 +40,7 @@ interface WebsiteModule {
 	 *   ],
 	 *   'adminOnly' => [],                  // website admins add, edit and delete them; editors don't see them as editable
 	 *   'adminStructure' => [],             // editors edit them; only admins add, delete, sort or rename
-	 *   'settings' => [                     // settings per website: block schema fields (site/classes/BlockSchema.php)
+	 *   'settings' => [                     // settings per website: block schema fields (site/modules/Multisite/classes/BlockSchema.php)
 	 *     ['name' => 'intro', 'kind' => 'textarea', 'label' => 'Introduction'],
 	 *   ],
 	 * ];

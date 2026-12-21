@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test of the public website API (site/modules/Multisite/api/_/[website]/, site/classes/WebsiteApi.php).
+# Smoke test of the public website API (site/modules/Multisite/api/_/[website]/, site/modules/Multisite/classes/WebsiteApi.php).
 #
 #   .agents/skills/processwire-cms-api/scripts/website-api-smoke-test.sh https://processwire.ddev.site [website]
 #

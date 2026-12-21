@@ -4,7 +4,7 @@
  * Change a block type (developers)
  *
  * `{ title?, fields?: [block field definitions] }`: `fields` is the whole schema in order
- * (site/classes/BlockSchema.php). Blocks keep their values by field name; values of removed
+ * (site/modules/Multisite/classes/BlockSchema.php). Blocks keep their values by field name; values of removed
  * fields disappear from the API at once. 422 with errors keyed by path ("fields.2.kind").
  * Returns the block type (as GET).
  */

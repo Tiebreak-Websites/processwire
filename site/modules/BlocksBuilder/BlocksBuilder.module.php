@@ -13,7 +13,7 @@
  *   `json_schema` (its values in its `json_data`, as a global's). Website users create and
  *   edit custom pages; developers build their fields here, or copy another one's.
  *
- * Schemas use the block schema's format (site/classes/BlockSchema.php, which checks every save).
+ * Schemas use the block schema's format (site/modules/Multisite/classes/BlockSchema.php, which checks every save).
  * They are content, not ProcessWire schema, but they decide what blocks and globals hold, so
  * only developers build them.
  *

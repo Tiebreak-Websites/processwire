@@ -4,7 +4,7 @@
  * Change a custom page's fields (developers)
  *
  * `{ fields: [block field definitions] }`: the whole schema in order
- * (site/classes/BlockSchema.php); to copy another page's fields, send its `schema.fields`.
+ * (site/modules/Multisite/classes/BlockSchema.php); to copy another page's fields, send its `schema.fields`.
  * Its values stay, by field name; values of removed fields disappear from the API at once.
  * 422 with errors keyed by path ("fields.2.kind"). Returns the page (as GET). Title, name and
  * status are the page's own: JsonApi.

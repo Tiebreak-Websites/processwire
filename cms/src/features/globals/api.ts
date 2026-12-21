@@ -7,7 +7,7 @@ import { childrenQueryOptions, fileSchema, pageSchema, pwKeys, type PwFile } fro
 
 /**
  * Globals: `global` pages under a website's `globals/`, one template for all of them. Each holds
- * its schema in `json_schema` (block schema format, site/classes/BlockSchema.php; built by
+ * its schema in `json_schema` (block schema format, site/modules/Multisite/classes/BlockSchema.php; built by
  * developers through `/api/blocks-builder/globals/`) and its values in `json_data`, with their
  * files in `images` and `files`, as a block. Editors read and write the values through JsonApi;
  * Core checks them against the schema on every save (Websites::checkGlobal()).

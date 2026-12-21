@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-blocks
-description: Workflows for blocks in the headless multisite CMS - block types (`block` pages under a website's blocks/ container, their schema in json_schema, documented in site/classes/BlockSchema.php), the CMS app's block builder, field groups (FieldsetPage fields used as `group` fields), tabs in block forms, and blocks on pages (a blocks-page's own json_data `{ blocks: [ { id, type, published, languages, data } ] }`, site/classes/PageBlocks.php, files in the page's images and files; type by block type name, languages by name, none = all; checked by Websites::checkBlocksPage()). Use when creating or changing a block type or its schema, adding a new block field kind, adding or changing a field group, changing how blocks are edited, validated, stored, published or output in the public API, or debugging a 422 on a block value, a missing block, or a block field that doesn't render.
+description: Workflows for blocks in the headless multisite CMS - block types (`block` pages under a website's blocks/ container, their schema in json_schema, documented in site/modules/Multisite/classes/BlockSchema.php), the CMS app's block builder, field groups (FieldsetPage fields used as `group` fields), tabs in block forms, and blocks on pages (a blocks-page's own json_data `{ blocks: [ { id, type, published, languages, data } ] }`, site/modules/Multisite/classes/PageBlocks.php, files in the page's images and files; type by block type name, languages by name, none = all; checked by Websites::checkBlocksPage()). Use when creating or changing a block type or its schema, adding a new block field kind, adding or changing a field group, changing how blocks are edited, validated, stored, published or output in the public API, or debugging a 422 on a block value, a missing block, or a block field that doesn't render.
 ---
 
 # Block workflows
@@ -9,8 +9,8 @@ description: Workflows for blocks in the headless multisite CMS - block types (`
 
 - `site/AGENTS.md` → "Blocks" and "Rules for content modelling": what blocks are and when to
   use one.
-- `site/classes/PageBlocks.php`: how a page stores its blocks (its `json_data`).
-- `site/classes/BlockSchema.php`: the schema format (docblock), schema checks
+- `site/modules/Multisite/classes/PageBlocks.php`: how a page stores its blocks (its `json_data`).
+- `site/modules/Multisite/classes/BlockSchema.php`: the schema format (docblock), schema checks
   (`parseSchema`), value checks on save (`normalizeValues`) and public output
   (`resolveValues`), field groups (`groupDef`, `groups`).
 - `cms/AGENTS.md` → "Blocks" and `cms/DESIGN.md` → "Blocks", "Block builder": the CMS side.
@@ -87,7 +87,7 @@ Every place that knows the kinds (keep them in step):
 
 | Where | What |
 |---|---|
-| `site/classes/BlockSchema.php` | `kinds`, its docblock, `normalizeDefs()` (allowed settings), `normalizeValue()` (stored form, errors), `isEmpty()`, `resolveValue()` (public output), `groupKinds` if a ProcessWire fieldtype maps to it |
+| `site/modules/Multisite/classes/BlockSchema.php` | `kinds`, its docblock, `normalizeDefs()` (allowed settings), `normalizeValue()` (stored form, errors), `isEmpty()`, `resolveValue()` (public output), `groupKinds` if a ProcessWire fieldtype maps to it |
 | `cms/src/lib/blocks.ts` | `BLOCK_KINDS`, `KIND_LABELS`, the `BlockFieldDef` type and `fieldDefSchema` for new settings |
 | `cms/src/features/blocks/kind-info.ts` | icon and description in the kind picker |
 | `cms/src/features/field-builder/field-list-editor.tsx` | the kind's settings in both builders (`DraftSettings`, `toDefs`, `newDraft` defaults) |

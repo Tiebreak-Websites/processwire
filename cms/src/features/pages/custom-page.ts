@@ -8,7 +8,7 @@ import { fileSchema, type FieldSet, type PwFile } from "@/lib/pw"
 /**
  * Custom pages: pages of the `custom-page` template, unique pages with fields of their own. As
  * a global, each holds its schema in `json_schema` (block schema format,
- * site/classes/BlockSchema.php; built by developers through
+ * site/modules/Multisite/classes/BlockSchema.php; built by developers through
  * `/api/blocks-builder/custom-pages/`) and its values in `json_data`, with their files in
  * `images` and `files`. Editors fill the values in the page editor (PageEditor: its
  * `json_data` field becomes the schema's form, `schemaData`); Core checks them against the

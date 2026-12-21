@@ -1,7 +1,7 @@
 <?php namespace ProcessWire;
 
-// Site classes are autoloaded from site/init.php, after modules are loaded
-require_once wire()->config->paths->classes . 'WebsiteModule.php';
+// The interface is needed before this class is declared, whichever module loads first
+require_once wire()->config->paths->siteModules . 'Multisite/classes/WebsiteModule.php';
 
 /**
  * SheetAndCosts
@@ -52,7 +52,7 @@ class SheetAndCosts extends WireData implements Module, WebsiteModule {
 			'singular' => true,
 			// Websites finds loaded modules that implement WebsiteModule (Websites::modules())
 			'autoload' => true,
-			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'RockMigrations', 'MigrationHelper', 'ApiRouter', 'JsonApi'],
+			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'RockMigrations', 'MigrationHelper', 'ApiRouter', 'JsonApi', 'Multisite'],
 		];
 	}
 

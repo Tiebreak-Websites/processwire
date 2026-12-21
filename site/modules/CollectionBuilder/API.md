@@ -39,7 +39,7 @@ Rule errors are `WebsiteRuleException`s with `errors` keyed by input path (`fiel
 
 ## Field definitions
 
-These use the block schema's format (`site/classes/BlockSchema.php`): `name`, `kind`, `label`,
+These use the block schema's format (`site/modules/Multisite/classes/BlockSchema.php`): `name`, `kind`, `label`,
 `description`, `notes`, `required`, `columnWidth`, `multilanguage`, `maxlength`, `min`, `max`,
 `options`, `multiple`, `templates`, `maxFiles`, `maxItems`, `fields` (repeater) and `field`
 (group). The difference is that each definition is a real ProcessWire field:
@@ -49,7 +49,7 @@ These use the block schema's format (`site/classes/BlockSchema.php`): `name`, `k
   image, file, repeater (one level) and tab. Text kinds are language fields when
   `multilanguage` isn't false. New fields are tagged `collections`.
 - **Files per language:** `multilanguage: true` on an image or file field (new or existing)
-  adds its language alternates (`pdf_de`, `pdf_es`… `site/classes/LanguageAlternates.php`)
+  adds its language alternates (`pdf_de`, `pdf_es`… `site/modules/Multisite/classes/LanguageAlternates.php`)
   after it in the template, created when missing with the field's settings; false removes them
   from the template. `read()` folds alternates into their field (`multilanguage: true`) and the
   field library leaves them out; a new field can't take an alternate's name.

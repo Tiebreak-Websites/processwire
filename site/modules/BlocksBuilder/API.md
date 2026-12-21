@@ -7,7 +7,7 @@ Fields tab). A block type is a `block` page under a website's `blocks/`, with it
 `json_schema` and its values (edited by website users through JsonApi) in `json_data`. A
 custom page is a `custom-page` page under a website's `pages/`, schema and values as a
 global's; website users create it (without fields) and fill it in, developers build its fields
-here or copy another custom page's. `site/classes/BlockSchema.php` checks and normalizes every
+here or copy another custom page's. `site/modules/Multisite/classes/BlockSchema.php` checks and normalizes every
 save. Only
 developers (superuser + `developer` role) can use it, because a type's fields decide what
 every block of that type holds. Website users can't add, edit or delete block types anywhere

@@ -4,7 +4,7 @@
  * The globals of a website (developers)
  *
  * `?website={name}`: `{ items: [ { id, name, title, published, hidden, website, filled, schema } ] }`
- * (`filled`: names of fields with a value; `schema`: `{ fields }`, site/classes/BlockSchema.php).
+ * (`filled`: names of fields with a value; `schema`: `{ fields }`, site/modules/Multisite/classes/BlockSchema.php).
  * Their values are read and written through JsonApi (`json_data`, `images`, `files`).
  */
 

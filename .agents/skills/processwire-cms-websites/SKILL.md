@@ -9,7 +9,7 @@ description: Workflows for the structure of the headless multisite CMS - website
 
 - `site/AGENTS.md`: the page tree, content modelling rules, users and access, structure
   rules. Read it before changing the structure.
-- `site/classes/Websites.php` (structure rules, access decisions), `WebsitePage.php`
+- `site/modules/Multisite/classes/Websites.php` (structure rules, access decisions), `WebsitePage.php`
   (containers, page templates, languages), `CollectionPage.php` (item template, columns).
 - `site/hooks/access/`, `site/hooks/websites/`: the hooks that apply them.
 - Related skills: `processwire-cms-blocks`, `processwire-cms-api` (what the public sees),
@@ -168,7 +168,7 @@ the page tree. Not a page template, not a collection.
 ## 5. Data tables
 
 A data table is one `data_table` page under the website's `data-tables/`: columns in
-`json_schema`, rows in `json_data` (format: `site/classes/DataTablePage.php`). For tabular data with hundreds of rows
+`json_schema`, rows in `json_data` (format: `site/modules/Multisite/page-classes/DataTablePage.php`). For tabular data with hundreds of rows
 at most; items that need real fields, files or their own status are a collection.
 
 - **Turn on or off per website:** publish or unpublish the website's `data-tables` page in the

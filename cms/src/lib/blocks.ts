@@ -8,11 +8,11 @@ import { fileSchema, pw, type FieldDescriptor, type FieldSet, type PwFile } from
 
 /**
  * Block types and block values (site/AGENTS.md → "Blocks"; the format and its rules are
- * site/classes/BlockSchema.php, which checks everything again on save).
+ * site/modules/Multisite/classes/BlockSchema.php, which checks everything again on save).
  *
  * - A block type is a `block` page under the website's `blocks/` container: `title` and
  *   `json_schema` = its schema `{ fields: BlockFieldDef[] }`.
- * - A blocks page's blocks are its `json_data` (site/classes/PageBlocks.php):
+ * - A blocks page's blocks are its `json_data` (site/modules/Multisite/classes/PageBlocks.php):
  *   `{ blocks: [ { id, type, published, languages, data } ] }`: `type` the block type's name,
  *   `languages` the language names it shows in (none = all), `data` its values keyed by field
  *   name. Their files are the page's `images` and `files`, named in the values by basename.

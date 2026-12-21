@@ -14,7 +14,7 @@ description: Sheet and costs workflows of the Astro starter - a trading website'
   `sheet-and-costs/{name}/` (local: `src/content/sheet-and-costs/{lang}/{name}.json`, written by
   `npm run sync`).
 - In the CMS: Sheet and costs (below Data tables): one table per tab, edited as a spreadsheet
-  of its CSV (an import of the TablePress export). Format: `site/classes/SheetAndCostsTablePage.php`
+  of its CSV (an import of the TablePress export). Format: `site/modules/SheetAndCosts/page-classes/SheetAndCostsTablePage.php`
   in the CMS repository.
 
 If this skill disagrees with those files, the files win; update this skill.

@@ -17,7 +17,7 @@ $rm->installModule('Multisite');
 $rm->installModule('Blocks');
 
 // One-off (2026-12): blocks move from the `blocks` repeater to their page's json_data, images
-// and files (site/classes/BlocksRepeaterMigration.php; backs up first, deletes the repeater
+// and files (site/modules/Multisite/classes/BlocksRepeaterMigration.php; backs up first, deletes the repeater
 // once every page is converted). Nothing happens once the repeater is gone.
 if (wire()->fields->get('blocks')) {
 	$blocksMigration = wire(new BlocksRepeaterMigration());
@@ -103,7 +103,7 @@ foreach (wire()->pages->find('template=collection, templates!=, include=all') as
 	$template->save();
 }
 
-// Language alternate fields (LanguageSupportFields, site/classes/LanguageAlternates.php): a field
+// Language alternate fields (LanguageSupportFields, site/modules/Multisite/classes/LanguageAlternates.php): a field
 // per language, named {field}_{language} (pdf_es), that ProcessWire uses instead of {field} in that
 // language when it holds a value, else {field} (the default language's). For files, which have no
 // language values of their own. The document's PDF is per language; the CMS builders make other

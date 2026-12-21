@@ -8,7 +8,7 @@ namespace ProcessWire;
  * docblock. See site/modules/ApiRouter/README.md → "Metadata reference".
  */
 
-// Shared shapes of the website API (site/classes/WebsiteApi.php)
+// Shared shapes of the website API (site/modules/Multisite/classes/WebsiteApi.php)
 // Query parameters of every website endpoint: the language, and ?schema=1 for `schema` (the
 // field definitions of `data`) in responses that have values
 $query = ['lang' => 'string', 'schema' => 'integer'];

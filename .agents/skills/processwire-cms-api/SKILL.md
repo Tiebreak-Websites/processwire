@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-api
-description: Workflows for the public website API of the headless multisite CMS (site/modules/Multisite/api/_/[website]/, shaped by site/classes/WebsiteApi.php), the API that websites' front ends (Astro) read content from with no login, at /api/{website}/ (pages, static-paths for Astro, documents, menus, collections, globals, blocks, common). Use when adding or changing a website endpoint (a top-level one is linked from the website index on its own), deciding what the public may see (isPublic, unpublished, hidden content and ?env=dev / Env: dev in development, never in production), ?lang and language fallback, writing front-end fetch code for a website, adding a screen's API drawer target in the CMS app (publicApi in cms/src/components/api-links.tsx), or debugging a 404/400 or missing content from /api/{website}/.
+description: Workflows for the public website API of the headless multisite CMS (site/modules/Multisite/api/_/[website]/, shaped by site/modules/Multisite/classes/WebsiteApi.php), the API that websites' front ends (Astro) read content from with no login, at /api/{website}/ (pages, static-paths for Astro, documents, menus, collections, globals, blocks, common). Use when adding or changing a website endpoint (a top-level one is linked from the website index on its own), deciding what the public may see (isPublic, unpublished, hidden content and ?env=dev / Env: dev in development, never in production), ?lang and language fallback, writing front-end fetch code for a website, adding a screen's API drawer target in the CMS app (publicApi in cms/src/components/api-links.tsx), or debugging a 404/400 or missing content from /api/{website}/.
 ---
 
 # Public website API workflows
@@ -8,7 +8,7 @@ description: Workflows for the public website API of the headless multisite CMS 
 ## Source of truth
 
 - `site/AGENTS.md` → "APIs": the endpoint table and the visibility rules.
-- `site/classes/WebsiteApi.php`: every response shape and visibility decision.
+- `site/modules/Multisite/classes/WebsiteApi.php`: every response shape and visibility decision.
 - `site/modules/Multisite/api/_/[website]/`: one file per endpoint; `site/modules/Multisite/api/_/_openapi.php`: their OpenAPI entries.
   An endpoint only one instance needs goes in `site/api/[website]/` instead (same URL rules; a
   file with the same path overrides the module's).

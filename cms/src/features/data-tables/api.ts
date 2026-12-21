@@ -7,7 +7,7 @@ import { childrenQueryOptions, pageSchema, pwKeys, type PageListItem } from "@/l
 
 /**
  * A data table (`data_table` page): its columns in `json_schema` (`{ columns }`) and its rows in
- * `json_data` (`{ rows }`), the format of site/classes/DataTablePage.php, which checks and
+ * `json_data` (`{ rows }`), the format of site/modules/Multisite/page-classes/DataTablePage.php, which checks and
  * normalizes them again on save. Rows are keyed by column name; translatable text is
  * `{ language: text }` (the website's language names).
  */
