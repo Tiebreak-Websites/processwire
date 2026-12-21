@@ -41,7 +41,7 @@ class CollectionFields extends Wire {
 	/** Core fields of the CMS structure: never offered or added */
 	const coreFields = [
 		'json_data', 'json_schema', 'block', 'blocks', 'templates', 'columns', 'languages', 'websites',
-		'api_key', 'accent_color', 'pass', 'roles', 'permissions', 'admin_theme', 'process',
+		'api_key', 'api_keys', 'api_key_name', 'api_key_hint', 'api_key_expires', 'api_key_used', 'accent_color', 'pass', 'roles', 'permissions', 'admin_theme', 'process',
 	];
 
 	const textKinds = ['text', 'textarea', 'richtext'];

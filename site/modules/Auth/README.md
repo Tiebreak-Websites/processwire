@@ -49,14 +49,21 @@ $config->apiKeys = [
 
 ### Personal API keys
 
-Each user can have one personal API key, for an AI assistant (see the MCP module) or a
-script that works on their behalf. Requests with the key act as that user, with the same
-roles and access.
+Each user can have several personal API keys, for an AI assistant (see the MCP module), a
+script or an integration that works on their behalf. Requests with a key act as that user,
+with the same roles and access. Give each app its own key, so one can be revoked without
+breaking the others.
 
-Edit the user in **Access → Users** and use **API key**: **Generate a key**, **Replace with a
-new key** or **Revoke the key**, then save. The key starts with `pwk_` and is shown only once.
-The site stores only a fingerprint (hash) of it, so a lost key can't be recovered; generate a
-new one instead.
+- **Users** manage their own keys in the CMS app, under **Account → API keys**: make a key
+  (a name and an expiry: never, 30 days, 90 days or a year), rename it or revoke it. Keys
+  can only be managed when logged in, never with a key.
+- **Admins** manage any user's keys in **Access → Users**: edit the user, open **API keys**,
+  check **Revoke** on a key or name a **New key**, then save.
+
+A key starts with `pwk_` and is shown only once. The site stores only a fingerprint (hash) of
+it, so a lost key can't be recovered: make a new one and revoke the old one. Each key shows its
+last 4 characters, when it was made, when it was last used (updated at most once an hour) and
+when it expires. Expired keys stop working and stay listed until they are revoked.
 
 ### Require Login
 

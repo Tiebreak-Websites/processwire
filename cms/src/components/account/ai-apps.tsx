@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { PlugIcon } from "@phosphor-icons/react"
 import { useState, type ReactNode } from "react"
 
@@ -111,6 +112,15 @@ function Code({ value, lines }: { value: string; lines?: string[] }) {
   )
 }
 
+/** Account → API keys */
+function ApiKeysLink() {
+  return (
+    <Link to="/account" search={{ tab: "api-keys" }} className="underline underline-offset-4">
+      API keys
+    </Link>
+  )
+}
+
 function Steps({ children }: { children: ReactNode }) {
   return <ol className="list-decimal space-y-2 pl-5 text-sm">{children}</ol>
 }
@@ -191,13 +201,13 @@ function ConnectSteps({ info }: { info: ConnectInfo }) {
           </Tabs>
         ) : (
           <p className="text-sm">
-            This site connects AI apps with an API key. Ask an administrator for a key for your account, then add the address in the AI app with the
-            header <code>Authorization: Bearer</code> and the key.
+            This site connects AI apps with an API key. Make one under <ApiKeysLink />, then add the address in the AI app with the header{" "}
+            <code>Authorization: Bearer</code> and the key.
           </p>
         )}
         <p className="text-muted-foreground text-xs">
-          No sign-in window possible (scripts, agents on a server)? An administrator can give you an API key
-          {info.apiKey ? " (this account has one)" : ""}: send it as the header <code>Authorization: Bearer</code>.
+          No sign-in window possible (scripts, agents on a server)? Make a key under <ApiKeysLink />
+          {info.apiKey ? " (you have one)" : ""} and send it as the header <code>Authorization: Bearer</code>.
         </p>
       </CardContent>
     </Card>

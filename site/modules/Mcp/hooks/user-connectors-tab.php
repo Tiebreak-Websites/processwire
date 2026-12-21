@@ -82,14 +82,14 @@ return [
 				$add(__('3. Allow it'), 'check', '<p>' . $who . '</p><p>' . __('Done: the app now works as this user. Connections last 30 days after the last use and can be disconnected below at any time.') . '</p>');
 			} else {
 				$add(__('2. Give the address and an API key'), 'key', '<p>' . __('This site connects AI apps with an **API key** (the OAuth module, for sign-in windows, is not installed):') . '</p><ol>'
-					. '<li>' . __('On the Content tab, under **API key**, choose **Generate a key** and save. Copy the key shown after saving: it is shown once.') . '</li>'
+					. '<li>' . __('On the Content tab, under **API keys**, name a **New key** (for example after the app) and save. Copy the key shown after saving: it is shown once. The user can also make keys in the CMS, under Account → API keys.') . '</li>'
 					. '<li>' . __('In the AI app, add the address with the header **Authorization: Bearer** followed by the key. Claude.ai and ChatGPT need OAuth; Claude Code, Cursor and most other clients accept the header.') . '</li></ol>');
 			}
 
 			// API key route (clients without OAuth, scripts)
 			$add(__('Without a sign-in window: an API key'), 'key', '<p>'
-				. ($info['apiKey'] ? __('This user **has an API key**.') : __('This user has no API key.'))
-				. ' ' . __('An API key works where OAuth isn\'t possible (scripts, agents running on a server). Generate it on the Content tab under **API key**; send it as the header **Authorization: Bearer** followed by the key.') . '</p>'
+				. ($info['apiKey'] ? __('This user **has API keys**.') : __('This user has no API key.'))
+				. ' ' . __('An API key works where OAuth isn\'t possible (scripts, agents running on a server). Make one per app on the Content tab under **API keys** (the user can also make them in the CMS, under Account → API keys); send it as the header **Authorization: Bearer** followed by the key.') . '</p>'
 				. '<pre style="white-space:pre-wrap">' . $e('claude mcp add --transport http cms ' . $info['url'] . ' --header "Authorization: Bearer YOUR_API_KEY"') . '</pre>', true);
 
 			// Connected apps (Oauth)

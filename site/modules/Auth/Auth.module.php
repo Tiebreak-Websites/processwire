@@ -60,8 +60,18 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		'delete'      => 'page-delete',
 	];
 
-	/** User field holding the SHA-256 hash of the user's personal API key (RockMigrations/fields/api_key.php). */
+	/** User field (repeater) of the user's personal API keys, one item per key (migrations/fields/api_keys.php). */
+	const apiKeysField = 'api_keys';
+
+	/** Fields of an API key item: SHA-256 hash of the key, name, last 4 characters, expiry, last use. */
 	const apiKeyField = 'api_key';
+	const apiKeyNameField = 'api_key_name';
+	const apiKeyHintField = 'api_key_hint';
+	const apiKeyExpiresField = 'api_key_expires';
+	const apiKeyUsedField = 'api_key_used';
+
+	/** Seconds between updates of a key's "last used" date (it is saved on a request at most this often). */
+	const apiKeyUsedInterval = 3600;
 
 	/** Prefix of personal API keys, so they can be told apart from $config->apiKeys and found by secret scanners. */
 	const apiKeyPrefix = 'pwk_';
@@ -88,7 +98,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	public static function getModuleInfo(): array {
 		return [
 			'title'        => 'Auth',
-			'version'      => 207,
+			'version'      => 208,
 			'summary'      => 'Headless authentication: login endpoints plus CORS, API key, login and CSRF checks for all API modules.',
 			'autoload'     => true,
 			'singular'     => true,
@@ -128,7 +138,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 			if ($this->handleCors()) exit;
 		}
 
-		// Admin user edit: replace the API key field with Generate/Revoke controls
+		// Admin user edit: replace the API keys repeater with a list, Revoke and New key controls
 		$this->addHookAfter('ProcessPageEdit::buildFormContent', $this, 'hookApiKeyForm');
 		$this->addHookAfter('ProcessPageEdit::processInput', $this, 'hookApiKeyProcess');
 
@@ -313,11 +323,13 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		$token = $matches[1];
 
 		if (str_starts_with($token, self::apiKeyPrefix)) {
-			$user = $this->getApiKeyUser($token);
-			if (!$user) {
+			$item = $this->getApiKeyItem($token);
+			$user = $item?->getForPage();
+			if (!$user instanceof User) {
 				$this->apiKeyRejected = true;
 				return false;
 			}
+			$this->touchApiKey($item);
 			$this->wire()->users->setCurrentUser($user);
 			$this->apiKeyUser  = $user;
 			$this->apiClient   = "user:$user->name";
@@ -377,57 +389,127 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	}
 
 	// ─────────────────────────────────────────────────────────────────
-	// Personal API keys (one per user, stored as a SHA-256 hash)
+	// Personal API keys: items of the user's api_keys repeater (hashes only)
 	// ─────────────────────────────────────────────────────────────────
 
 	/**
-	 * The user a personal API key belongs to, or null
+	 * The API key item (of a user's api_keys) a personal API key belongs to, or null
 	 *
-	 * Unpublished (disabled) users and users without the field are never returned.
+	 * Null for unknown, expired and unpublished keys, and for keys of unpublished (disabled) users.
+	 */
+	public function getApiKeyItem(string $token): ?RepeaterPage {
+		if (!preg_match('/^' . self::apiKeyPrefix . '[A-Za-z0-9]{40}$/', $token)) return null;
+		$field = $this->wire()->fields->get(self::apiKeysField);
+		$templateId = $field ? (int) $field->get('template_id') : 0;
+		if (!$templateId) return null;
+		$hash = hash('sha256', $token);
+		$item = $this->wire()->pages->get("templates_id=$templateId, " . self::apiKeyField . "=$hash, include=all");
+		if (!$item instanceof RepeaterPage || !$item->id || $item->isUnpublished()) return null;
+		// The selector match is exact already; compare again in constant time
+		if (!hash_equals((string) $item->getUnformatted(self::apiKeyField), $hash)) return null;
+		if ($this->apiKeyExpired($item)) return null;
+		$user = $item->getForPage();
+		if (!$user instanceof User || !$user->id || $user->isUnpublished()) return null;
+		return $item;
+	}
+
+	/**
+	 * The user a personal API key belongs to, or null (see getApiKeyItem())
 	 */
 	public function getApiKeyUser(string $token): ?User {
-		if (!preg_match('/^' . self::apiKeyPrefix . '[A-Za-z0-9]{40}$/', $token)) return null;
-		if (!$this->wire()->fields->get(self::apiKeyField)) return null;
-		$hash = hash('sha256', $token);
-		$user = $this->wire()->users->get(self::apiKeyField . "=$hash, include=all");
-		if (!$user instanceof User || !$user->id || $user->isUnpublished()) return null;
-		// The selector match is exact already; compare again in constant time
-		return hash_equals((string) $user->getUnformatted(self::apiKeyField), $hash) ? $user : null;
+		$user = $this->getApiKeyItem($token)?->getForPage();
+		return $user instanceof User ? $user : null;
 	}
 
 	/**
-	 * Generate a new personal API key for a user and save its hash
+	 * A user's API keys, newest first: id, name, hint (pwk_…AbCd), created, lastUsed, expires
+	 * (ISO 8601 or null) and expired
 	 *
-	 * Replaces the user's previous key. The key is returned once and can't be shown again.
-	 *
-	 * @return string The new key (pwk_ + 40 characters)
-	 * @throws WireException When the API key field is not installed
+	 * @return array<int, array{id: int, name: string, hint: string, created: string, lastUsed: ?string, expires: ?string, expired: bool}>
 	 */
-	public function generateApiKey(User $user): string {
+	public function apiKeys(User $user): array {
+		if (!$this->hasApiKeysField($user)) return [];
+		$keys = [];
+		foreach ($user->getUnformatted(self::apiKeysField) as $item) {
+			if ($item->isUnpublished()) continue; // "ready" placeholders of the admin
+			$keys[] = $this->apiKeyData($item);
+		}
+		usort($keys, fn($a, $b) => strcmp($b['created'], $a['created']) ?: $b['id'] <=> $a['id']);
+		return $keys;
+	}
+
+	/**
+	 * Make a new personal API key for a user
+	 *
+	 * The key is returned once (as `key`) and can't be shown again: only its hash is saved.
+	 *
+	 * @param string $name Where the key is used, such as "Claude Code" (required, at most 100 characters)
+	 * @param int|null $expires Unix time when it stops working (in the future), or null: never
+	 * @return array The key's data as apiKeys() gives it, plus `key`
+	 * @throws WireException 422 for an empty name or a past expiry, 500 without the api_keys field
+	 */
+	public function createApiKey(User $user, string $name, ?int $expires = null): array {
+		$this->requireApiKeysField($user);
+		$name = $this->apiKeyName($name);
+		if ($expires !== null && $expires <= time()) throw new WireException($this->_('The expiry date must be in the future'), 422);
 		$token = $this->newApiKey();
-		$this->setApiKeyHash($user, hash('sha256', $token));
-		$this->wire()->log->save('auth-api-keys', "Generated API key for user $user->name");
-		return $token;
+		$of = $user->of();
+		$user->of(false);
+		$item = $user->get(self::apiKeysField)->getNewItem();
+		$item->set(self::apiKeyNameField, $name);
+		$item->set(self::apiKeyField, hash('sha256', $token));
+		$item->set(self::apiKeyHintField, substr($token, -4));
+		$item->set(self::apiKeyExpiresField, $expires ?? '');
+		$item->save();
+		$user->save(self::apiKeysField, ['quiet' => true]);
+		$user->of($of);
+		$this->wire()->log->save('auth-api-keys', "Created API key \"$name\" ($item->id) for user $user->name");
+		// Fresh from the database: the new item in memory has no created date yet
+		return $this->apiKeyData($this->wire()->pages->getFresh($item->id)) + ['key' => $token];
 	}
 
 	/**
-	 * Remove a user's personal API key
+	 * Rename one of a user's API keys
+	 *
+	 * @return array The key's data as apiKeys() gives it
+	 * @throws WireException 404 when the user has no such key, 422 for an empty name
 	 */
-	public function revokeApiKey(User $user): void {
-		$this->setApiKeyHash($user, '');
-		$this->wire()->log->save('auth-api-keys', "Revoked API key of user $user->name");
+	public function renameApiKey(User $user, int $id, string $name): array {
+		$item = $this->apiKeyItem($user, $id);
+		$item->of(false);
+		$item->set(self::apiKeyNameField, $this->apiKeyName($name));
+		$item->save(self::apiKeyNameField, ['quiet' => true]);
+		return $this->apiKeyData($item);
 	}
 
 	/**
-	 * Whether the user has a personal API key
+	 * Revoke (delete) one of a user's API keys: it stops working at once
+	 *
+	 * @throws WireException 404 when the user has no such key
+	 */
+	public function deleteApiKey(User $user, int $id): void {
+		$item = $this->apiKeyItem($user, $id);
+		$name = (string) $item->getUnformatted(self::apiKeyNameField);
+		$of = $user->of();
+		$user->of(false);
+		$user->get(self::apiKeysField)->remove($item);
+		$user->save(self::apiKeysField, ['quiet' => true]); // deletes the removed item
+		$user->of($of);
+		$this->wire()->log->save('auth-api-keys', "Revoked API key \"$name\" ($id) of user $user->name");
+	}
+
+	/**
+	 * Whether the user has an API key that works (not expired)
 	 */
 	public function hasApiKey(User $user): bool {
-		return $user->template->fieldgroup->hasField(self::apiKeyField)
-			&& (string) $user->getUnformatted(self::apiKeyField) !== '';
+		foreach ($this->apiKeys($user) as $key) {
+			if (!$key['expired']) return true;
+		}
+		return false;
 	}
 
 	/**
-	 * User authenticated by a personal API key in this request, or null
+	 * User authenticated by a personal API key or another Bearer token (OAuth) in this request, or null
 	 */
 	public function getApiKeyRequestUser(): ?User {
 		return $this->apiKeyUser;
@@ -440,66 +522,165 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		return self::apiKeyPrefix . $key;
 	}
 
-	protected function setApiKeyHash(User $user, string $hash): void {
-		if (!$user->template->fieldgroup->hasField(self::apiKeyField)) {
-			throw new WireException('The ' . self::apiKeyField . ' field is not on the user template. Run the migrations.');
+	protected function hasApiKeysField(User $user): bool {
+		return (bool) $user->template->fieldgroup->hasField(self::apiKeysField);
+	}
+
+	protected function requireApiKeysField(User $user): void {
+		if (!$this->hasApiKeysField($user)) {
+			throw new WireException('The ' . self::apiKeysField . ' field is not on the user template. Run the migrations.', 500);
 		}
-		$of = $user->of();
-		$user->of(false);
-		$user->set(self::apiKeyField, $hash);
-		$user->save(self::apiKeyField, ['quiet' => true]);
-		$user->of($of);
+	}
+
+	/** One of the user's API key items, or a 404 */
+	protected function apiKeyItem(User $user, int $id): RepeaterPage {
+		$this->requireApiKeysField($user);
+		$item = $id > 0 ? $user->getUnformatted(self::apiKeysField)->get("id=$id") : null;
+		if (!$item instanceof RepeaterPage || $item->isUnpublished()) throw new WireException($this->_('No such API key'), 404);
+		return $item;
+	}
+
+	/** A key's name, sanitized, or a 422 when it is empty */
+	protected function apiKeyName(string $name): string {
+		$name = trim($this->wire()->sanitizer->line($name, 100));
+		if ($name === '') throw new WireException($this->_('Name the key, for example after the app or script that uses it'), 422);
+		return $name;
+	}
+
+	protected function apiKeyExpired(Page $item): bool {
+		$expires = (int) $item->getUnformatted(self::apiKeyExpiresField);
+		return $expires > 0 && $expires <= time();
+	}
+
+	protected function apiKeyData(Page $item): array {
+		$expires = (int) $item->getUnformatted(self::apiKeyExpiresField);
+		$used = (int) $item->getUnformatted(self::apiKeyUsedField);
+		$hint = (string) $item->getUnformatted(self::apiKeyHintField);
+		return [
+			'id' => $item->id,
+			'name' => (string) $item->getUnformatted(self::apiKeyNameField),
+			'hint' => self::apiKeyPrefix . '…' . $hint,
+			'created' => date('c', $item->created),
+			'lastUsed' => $used ? date('c', $used) : null,
+			'expires' => $expires ? date('c', $expires) : null,
+			'expired' => $this->apiKeyExpired($item),
+		];
+	}
+
+	/** Save when a key was used, at most once per apiKeyUsedInterval */
+	protected function touchApiKey(Page $item): void {
+		if ((int) $item->getUnformatted(self::apiKeyUsedField) > time() - self::apiKeyUsedInterval) return;
+		try {
+			$item->of(false);
+			$item->set(self::apiKeyUsedField, time());
+			$item->save(self::apiKeyUsedField, ['quiet' => true, 'noHooks' => true]);
+		} catch (\Throwable $e) {
+			$this->wire()->log->save('auth-api-keys', "Couldn't save the last use of API key $item->id: " . $e->getMessage());
+		}
 	}
 
 	/**
-	 * ProcessPageEdit::buildFormContent: show Generate/Revoke controls instead of the hash
+	 * ProcessPageEdit::buildFormContent: show the user's API keys, Revoke checkboxes and a
+	 * "New key" form instead of the api_keys repeater
 	 */
 	public function hookApiKeyForm(HookEvent $event): void {
 		$page = $event->object->getPage();
-		if (!$page instanceof User) return;
+		if (!$page instanceof User || !$page->id) return;
 		/** @var InputfieldWrapper $form */
 		$form = $event->return;
-		$field = $form->getChildByName(self::apiKeyField);
+		$field = $form->getChildByName(self::apiKeysField);
 		if (!$field) return;
 
-		$has = $this->hasApiKey($page);
-		/** @var InputfieldRadios $f */
-		$f = $this->wire()->modules->get('InputfieldRadios');
-		$f->attr('name', '_api_key_action');
-		$f->label = $this->_('API key');
-		$f->icon  = 'key';
-		$f->description = $has
-			? $this->_('This user has an API key. Requests that send it act as this user, with the same roles and access.')
-			: $this->_('This user has no API key.');
-		$f->notes = $this->_('A new key is shown once, after saving. Store it in the client (for example an MCP client) right away.');
-		$f->addOption('', $has ? $this->_('Keep the current key') : $this->_('No key'));
-		$f->addOption('generate', $has ? $this->_('Replace with a new key (the old one stops working)') : $this->_('Generate a key'));
-		if ($has) $f->addOption('revoke', $this->_('Revoke the key'));
-		$f->attr('value', '');
-		$f->collapsed = $has ? Inputfield::collapsedNo : Inputfield::collapsedYes;
+		$modules = $this->wire()->modules;
+		$sanitizer = $this->wire()->sanitizer;
+		$keys = $this->apiKeys($page);
+		$date = fn(?string $iso) => $iso ? wireDate('Y-m-d H:i', strtotime($iso)) : '–';
 
-		$field->getParent()->insertAfter($f, $field);
+		/** @var InputfieldFieldset $fs */
+		$fs = $modules->get('InputfieldFieldset');
+		$fs->attr('name', '_api_keys');
+		$fs->label = $this->_('API keys');
+		$fs->icon = 'key';
+		$fs->description = $this->_('Requests that send one of these keys act as this user, with the same roles and access. Give each app or script its own key, so one can be revoked without breaking the others.');
+		$fs->collapsed = $keys ? Inputfield::collapsedNo : Inputfield::collapsedYes;
+
+		if ($keys) {
+			/** @var MarkupAdminDataTable $table */
+			$table = $modules->get('MarkupAdminDataTable');
+			$table->setEncodeEntities(false);
+			$table->setSortable(false);
+			$table->headerRow([$this->_('Name'), $this->_('Key'), $this->_('Created'), $this->_('Last used'), $this->_('Expires'), $this->_('Revoke')]);
+			foreach ($keys as $key) {
+				$expires = $date($key['expires']);
+				$table->row([
+					$sanitizer->entities($key['name']),
+					'<code>' . $sanitizer->entities($key['hint']) . '</code>',
+					$date($key['created']),
+					$key['lastUsed'] ? $date($key['lastUsed']) : $this->_('Never'),
+					$key['expired'] ? '<span class="uk-text-danger">' . $this->_('Expired') . " $expires</span>" : ($key['expires'] ? $expires : $this->_('Never')),
+					'<label><input type="checkbox" class="uk-checkbox" name="_api_keys_revoke[]" value="' . $key['id'] . '"> ' . $this->_('Revoke') . '</label>',
+				]);
+			}
+			/** @var InputfieldMarkup $f */
+			$f = $modules->get('InputfieldMarkup');
+			$f->attr('name', '_api_keys_list');
+			$f->skipLabel = Inputfield::skipLabelHeader;
+			$f->value = $table->render();
+			$f->notes = $this->_('Checked keys stop working when you save.');
+			$fs->add($f);
+		}
+
+		/** @var InputfieldText $f */
+		$f = $modules->get('InputfieldText');
+		$f->attr('name', '_api_key_name');
+		$f->attr('maxlength', 100);
+		$f->label = $this->_('New key');
+		$f->description = $this->_('Name it after where it is used, such as "Claude Code" or "Deploy script". The key is shown once, after saving: copy it into the app right away.');
+		$f->columnWidth = 65;
+		$fs->add($f);
+
+		/** @var InputfieldSelect $f */
+		$f = $modules->get('InputfieldSelect');
+		$f->attr('name', '_api_key_expires');
+		$f->label = $this->_('Expires');
+		$f->addOption('', $this->_('Never'));
+		$f->addOption('30', $this->_('In 30 days'));
+		$f->addOption('90', $this->_('In 90 days'));
+		$f->addOption('365', $this->_('In a year'));
+		$f->columnWidth = 35;
+		$fs->add($f);
+
+		$field->getParent()->insertAfter($fs, $field);
 		$field->getParent()->remove($field);
 	}
 
 	/**
-	 * ProcessPageEdit::processInput: generate or revoke the key chosen in hookApiKeyForm()
+	 * ProcessPageEdit::processInput: revoke the checked keys and make the new one of hookApiKeyForm()
 	 */
 	public function hookApiKeyProcess(HookEvent $event): void {
 		if ((int) $event->arguments(1) > 0) return; // nested wrappers
 		$page = $event->object->getPage();
-		if (!$page instanceof User || !$page->template->fieldgroup->hasField(self::apiKeyField)) return;
+		if (!$page instanceof User || !$page->id || !$this->hasApiKeysField($page)) return;
+		$input = $this->wire()->input;
 
-		$action = (string) $this->wire()->input->post('_api_key_action');
-		if ($action === 'generate') {
-			$token = $this->newApiKey();
-			$page->set(self::apiKeyField, hash('sha256', $token));
-			$this->wire()->log->save('auth-api-keys', "Generated API key for user $page->name");
-			$this->warning(sprintf($this->_('New API key for %1$s: %2$s (copy it now, it is not shown again)'), $page->name, $token), Notice::noGroup);
-		} elseif ($action === 'revoke' && $this->hasApiKey($page)) {
-			$page->set(self::apiKeyField, '');
-			$this->wire()->log->save('auth-api-keys', "Revoked API key of user $page->name");
-			$this->message(sprintf($this->_('API key of %s revoked'), $page->name));
+		foreach ((array) $input->post('_api_keys_revoke') as $id) {
+			try {
+				$this->deleteApiKey($page, (int) $id);
+				$this->message($this->_('API key revoked'));
+			} catch (WireException $e) {
+				$this->error($e->getMessage());
+			}
+		}
+
+		$name = trim((string) $input->post('_api_key_name'));
+		if ($name === '') return;
+		$days = (int) $input->post('_api_key_expires');
+		$expires = in_array($days, [30, 90, 365], true) ? time() + $days * 86400 : null;
+		try {
+			$key = $this->createApiKey($page, $name, $expires);
+			$this->warning(sprintf($this->_('New API key “%1$s” for %2$s: %3$s (copy it now, it is not shown again)'), $key['name'], $page->name, $key['key']), Notice::noGroup);
+		} catch (WireException $e) {
+			$this->error($e->getMessage());
 		}
 	}
 

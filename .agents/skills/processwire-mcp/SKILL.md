@@ -118,8 +118,9 @@ CMS app's consent screen; the user logs in and clicks Allow.
 
 **API key** (scripts, agents on a server, clients without OAuth):
 
-1. Admin: **Access → Users → (user) → API key → Generate a key → Save**. Copy the `pwk_…` key from
-   the notice; it is shown once. Or in PHP: `$modules->get('Auth')->generateApiKey($user)`.
+1. The user: CMS app → **Account → API keys → New key**. Or an admin: **Access → Users → (user) →
+   API keys → New key** (a name, optional expiry) **→ Save**. Copy the `pwk_…` key; it is shown
+   once. One key per app. Or in PHP: `$modules->get('Auth')->createApiKey($user, 'Claude Code')['key']`.
 2. Client config: URL `https://site/api/mcp/`, header `Authorization: Bearer pwk_…`. Claude Code:
 
    ```bash
@@ -191,7 +192,7 @@ Return `null` to leave a field out.
 | Symptom | Check |
 |---|---|
 | 401 `Authentication required` | No `Authorization` header reached PHP. Behind Apache, see `.htaccess` in `Auth/README.md` |
-| 401 `Invalid API key` | Wrong, replaced or revoked key, or the user is unpublished |
+| 401 `Invalid API key` | Wrong, revoked or expired key (Account → API keys shows it), or the user is unpublished |
 | 403 `may not use the MCP server` | No `ai-agent` role (no `mcp-use`) |
 | `list_websites` empty, or `forbidden` for a website | The user's Websites field, or no website role (website-editor / website-admin) |
 | OAuth app can't find the sign-in | `/.well-known/oauth-*` blocked (403 from Apache: `.htaccess` section 5A, nginx/Caddy rules): `processwire-oauth` |

@@ -62,7 +62,7 @@ if(!\$permissions->get('mcp_use')->id) { echo 'ERROR: permission mcp_use missing
 \$u = \$users->add('$USER_NAME'); \$u->of(false); \$u->pass = bin2hex(random_bytes(16)); \$u->addRole(\$role);
 foreach(array_filter(explode(' ', '$ROLES')) as \$name) { \$r = \$roles->get(\$name); if(!\$r->id) { echo \"ERROR: role \$name does not exist\"; return; } \$u->addRole(\$r); }
 \$u->save();
-echo 'KEY=' . \$modules->get('Auth')->generateApiKey(\$u);
+echo 'KEY=' . \$modules->get('Auth')->createApiKey(\$u, 'MCP smoke test')['key'];
 ")"
 KEY="$(echo "$OUT" | grep -o 'KEY=pwk_[A-Za-z0-9]*' | cut -d= -f2)"
 if [[ -z "$KEY" ]]; then echo "$OUT" | tail -3; exit 1; fi

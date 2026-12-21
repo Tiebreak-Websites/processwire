@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react"
 import { z } from "zod"
 
 import { AiApps } from "@/components/account/ai-apps"
+import { ApiKeys } from "@/components/account/api-keys"
 import { PageHeader } from "@/components/page-header"
 import {
   AlertDialog,
@@ -54,11 +55,12 @@ import {
 } from "@/lib/login"
 
 /**
- * The user's own account: how they log in (Sign-in: passkeys, two-factor authentication) and
- * their AI apps (AI apps: connecting Claude, ChatGPT… to the MCP server, connected apps). The
- * same as the admin's Profile (passkeys, 2FA) and the user editor's "AI & MCP" tab.
+ * The user's own account: how they log in (Sign-in: passkeys, two-factor authentication), their
+ * AI apps (AI apps: connecting Claude, ChatGPT… to the MCP server, connected apps) and their API
+ * keys (API keys: for scripts, agents and apps without a sign-in). The same as the admin's
+ * Profile (passkeys, 2FA) and the user editor's "AI & MCP" tab and API keys.
  */
-const searchSchema = z.object({ tab: z.enum(["sign-in", "ai"]).catch("sign-in").default("sign-in") })
+const searchSchema = z.object({ tab: z.enum(["sign-in", "ai", "api-keys"]).catch("sign-in").default("sign-in") })
 
 export const Route = createFileRoute("/_app/account")({
   staticData: { title: "Account" },
@@ -75,11 +77,16 @@ function AccountPage() {
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <>
-      <PageHeader title="Account" description="How you log in, and the AI apps that work on your websites." />
-      <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value as "sign-in" | "ai" }, replace: true })} className="gap-6">
+      <PageHeader title="Account" description="How you log in, the AI apps that work on your websites, and your API keys." />
+      <Tabs
+        value={tab}
+        onValueChange={(value) => void navigate({ search: { tab: value as "sign-in" | "ai" | "api-keys" }, replace: true })}
+        className="gap-6"
+      >
         <TabsList>
           <TabsTrigger value="sign-in">Sign-in</TabsTrigger>
           <TabsTrigger value="ai">AI apps</TabsTrigger>
+          <TabsTrigger value="api-keys">API keys</TabsTrigger>
         </TabsList>
         <TabsContent value="sign-in">
           <div className="grid max-w-3xl gap-6">
@@ -89,6 +96,9 @@ function AccountPage() {
         </TabsContent>
         <TabsContent value="ai">
           <AiApps />
+        </TabsContent>
+        <TabsContent value="api-keys">
+          <ApiKeys />
         </TabsContent>
       </Tabs>
     </>

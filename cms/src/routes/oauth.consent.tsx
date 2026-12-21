@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
-import { PlugsConnectedIcon } from "@phosphor-icons/react"
+import { GlobeIcon, PlugsConnectedIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { FullPageSpinner } from "@/components/full-page-spinner"
@@ -38,6 +38,31 @@ export const Route = createFileRoute("/oauth/consent")({
   pendingMinMs: 300,
 })
 
+/** Hosts of an app running on this computer (Claude Code, Cursor, Claude Desktop…) */
+const localHosts = new Set(["localhost", "127.0.0.1", "[::1]", "::1"])
+
+/**
+ * Where the app sends the browser back to, so the user can check it against the name the app
+ * gave itself: any app may call itself "Claude", but it can't fake this address.
+ */
+function RedirectHost({ host }: { host: string | null }) {
+  const local = !!host && localHosts.has(host)
+  return (
+    <div className="flex items-start gap-3 rounded-md border p-3 text-sm">
+      <GlobeIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+      <div className="flex flex-col gap-0.5">
+        <span className="text-muted-foreground">Sends you back to</span>
+        <span className="font-mono font-medium break-all">{host ?? "an unknown address"}</span>
+        <span className="text-muted-foreground text-xs">
+          {local
+            ? "An app on this computer. Allow it only if you just started connecting from it."
+            : "Allow only if this is the app's own address (claude.ai for Claude, chatgpt.com for ChatGPT)."}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 function ConsentPage() {
   const { request } = Route.useSearch()
   const { data: me } = useQuery(meQueryOptions)
@@ -74,6 +99,9 @@ function ConsentPage() {
                 <strong className="text-foreground">{displayName(me)}</strong>.
               </CardDescription>
             </CardHeader>
+            <CardContent className="pb-4">
+              <RedirectHost host={data.client.redirectHost} />
+            </CardContent>
             <CardContent className="flex flex-col gap-4 text-sm">
               {error && (
                 <Alert variant="destructive">
@@ -107,9 +135,7 @@ function ConsentPage() {
                     )}
                   </div>
                   <p className="text-muted-foreground text-xs">Not the account the app should act as? Log out and log in with that account first.</p>
-                  <p className="text-muted-foreground text-xs">
-                    It goes back to {data.client.redirectHost ?? "the app"}. You can disconnect it at any time under Account → AI apps.
-                  </p>
+                  <p className="text-muted-foreground text-xs">You can disconnect it at any time under Account → AI apps.</p>
                 </>
               ) : (
                 <Alert variant="destructive">

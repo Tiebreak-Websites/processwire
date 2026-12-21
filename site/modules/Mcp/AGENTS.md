@@ -62,8 +62,8 @@ GET returns 405 (no SSE stream). An unsupported `MCP-Protocol-Version` header re
 ## Access
 
 1. **Authentication**: an OAuth access token (`pwo_…`, Oauth module) or a personal API key
-   (`Authorization: Bearer pwk_…`, Auth module, field `api_key`; generate it in the admin user
-   editor). The request runs as that user, with no session and no CSRF. Without a token:
+   (`Authorization: Bearer pwk_…`, Auth module, the user's `api_keys`; made in the CMS app's
+   Account → API keys or the admin user editor). The request runs as that user, with no session and no CSRF. Without a token:
    401 with `WWW-Authenticate: Bearer resource_metadata="…"`, so OAuth clients find the sign-in.
 2. **Permission `mcp-use`** (role `ai-agent`): needed to connect at all (403).
 3. **Per tool**: each ability's permission. Content tools check template access:

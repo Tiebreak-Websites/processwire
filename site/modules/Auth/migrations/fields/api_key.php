@@ -5,14 +5,14 @@ namespace ProcessWire;
 /**
  * Field api_key
  *
- * SHA-256 hash of the user's personal API key (the key itself is never stored). Added to
- * the user template(s) in ../afterData.php. In the admin, the user edit screen replaces this
- * field with "Generate / Revoke" controls (Auth::hookApiKeyForm) and shows a new key once.
+ * SHA-256 hash of a personal API key (the key itself is never stored), in an item of the
+ * api_keys repeater. Until Auth 208 it was on the user template (one key per user):
+ * ../afterData.php moves those keys into api_keys.
  */
 return [
 	'type' => 'text',
-	'label' => 'API key',
-	'description' => 'Personal API key for MCP clients and scripts. Requests with this key act as this user.',
+	'label' => 'Key hash',
+	'description' => 'SHA-256 hash of the key. The key itself is never stored.',
 	'maxlength' => 64,
 	'pattern' => '^[a-f0-9]{64}$',
 	'flags' => 0,

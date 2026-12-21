@@ -188,12 +188,16 @@ $auth->validateApiKey(): bool;  // Bearer token: $config->apiKeys key, or a pers
 $auth->requiresApiKey(): bool;  // Whether API key is required (from module config)
 $auth->getApiClient(): ?string; // Client name from the last successful validateApiKey() call ("user:{name}" for personal keys)
 
-// Personal API keys (one per user)
-$auth->generateApiKey($user): string; // New key, returned once; replaces the old one; stores only its hash
-$auth->revokeApiKey($user): void;
-$auth->hasApiKey($user): bool;
-$auth->getApiKeyUser($token): ?User;  // User of a personal key (null: invalid, revoked or unpublished user)
-$auth->getApiKeyRequestUser(): ?User; // User authenticated by a personal key in this request
+// Personal API keys (several per user: items of the api_keys repeater)
+$auth->apiKeys($user): array;                                  // [{id, name, hint, created, lastUsed, expires, expired}], newest first
+$auth->createApiKey($user, $name, ?int $expires = null): array; // That data + `key`, returned once; stores only its hash
+$auth->renameApiKey($user, $id, $name): array;
+$auth->deleteApiKey($user, $id): void;                          // Revoke: deletes the item
+$auth->hasApiKey($user): bool;                                  // Has a key that isn't expired
+$auth->getApiKeyItem($token): ?RepeaterPage;  // Item of a personal key (null: invalid, revoked, expired or unpublished user)
+$auth->getApiKeyUser($token): ?User;          // Its user
+$auth->getApiKeyRequestUser(): ?User;         // User authenticated by a personal key or OAuth token in this request
+// create/rename/delete throw WireException: 404 (not one of the user's keys), 422 (empty name, past expiry)
 ```
 
 ## Config settings
@@ -228,24 +232,36 @@ There are two kinds, both sent as `Authorization: Bearer …`:
 
 | Kind | Where | Acts as | Use for |
 |---|---|---|---|
-| **Personal** (`pwk_` + 40 chars) | One per user, field `api_key` on the user template (SHA-256 hash only) | That user: roles, permissions and template access apply | MCP clients, scripts and integrations working for a person |
+| **Personal** (`pwk_` + 40 chars) | Several per user, items of the `api_keys` repeater on the user template (SHA-256 hash only) | That user: roles, permissions and template access apply | MCP clients, scripts and integrations working for a person |
 | **Client** | `$config->apiKeys` in `site/config.php` | The current session user, or guest | A front-end or server that is not a ProcessWire user |
 
 Either kind satisfies **Require API Key** and skips the CSRF check.
 
 ### Personal keys
 
-- Generate in the admin: edit the user → **API key** → **Generate a key** (or **Replace** /
-  **Revoke**) → save. The key is shown once, in a notice. In code: `$auth->generateApiKey($user)`.
+- Each key is an item of the user's `api_keys` repeater: `api_key_name`, `api_key` (SHA-256
+  hash), `api_key_hint` (last 4 characters), `api_key_expires` (empty: never) and
+  `api_key_used` (saved at most once per `Auth::apiKeyUsedInterval`, an hour). The item's
+  `created` is the key's. Lookup is one selector on the repeater's template (`api_key=hash`).
+- Users manage their own in the CMS app (Account → API keys) through `/api/me/api-keys/`
+  (`site/api/me/`: GET list, POST `{name, expiresInDays: 30|90|365|null}` → the key once
+  (201), PATCH `{id}` `{name}`, DELETE `{id}`). Only with a session: a request authenticated by
+  a key or an OAuth token gets 403, so a leaked key can't make more keys.
+- Admins: edit the user → **API keys**: a list with **Revoke** checkboxes and a **New key**
+  name + expiry → save. The new key is shown once, in a notice (`hookApiKeyForm()`,
+  `hookApiKeyProcess()`; the repeater itself is never shown). In code:
+  `$auth->createApiKey($user, 'Deploy script', time() + 90 * 86400)['key']`.
 - The request runs as the key's user through `$users->setCurrentUser()`. No session is logged
   in, so nothing persists between requests. `/api/auth/me/` and `/api/auth/session/` also accept
   the key.
-- A `pwk_` token that matches no user (wrong, revoked, or the user is unpublished) is **always**
+- A `pwk_` token that matches no key (wrong, revoked, expired, or the user is unpublished) is **always**
   `401 Invalid API key`, even when the API is public, so clients notice a broken key.
-- Generating and revoking are written to the `auth-api-keys` log.
-- Schema: `migrations/fields/api_key.php` (field `api_key`) and
-  `migrations/afterData.php` (adds it to every user template). `getUserData()` never
-  returns it, and JsonApi never serves user pages.
+- Making and revoking keys are written to the `auth-api-keys` log.
+- Schema: `migrations/fields/api_keys.php` (the repeater) and its item fields `api_key*.php`;
+  `migrations/afterData.php` adds the repeater to every user template and moves keys of
+  Auth 207 and older (one hash in `api_key` on the user) into it, keeping them valid.
+  `getUserData()` never returns keys, and JsonApi never serves user pages or repeater items
+  (system templates, under the admin).
 
 ### Client keys
 
