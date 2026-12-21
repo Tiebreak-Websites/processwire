@@ -291,10 +291,10 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - **Per website:** deleting or unpublishing the container turns the module off (left out of
   `modules` in `/api/me/websites/{name}/` and of the public API). Saving the website doesn't
   bring it back; adding the container again in the admin does (with its pages).
-- **Endpoints:** `api/` → `/api/{module-name}/…` (e.g. for logged-in users) and, with
-  `'apiScopes' => ['website']` in its module info, `api/[website]/` → `/api/{website}/{module-name}/…`,
-  the public website API (built on `WebsiteApi`; `moduleContainer()` is null when it is off).
-  Never a route at `/api/` itself. The website index links the module's index while it is on.
+- **Endpoints:** a module's `api/` folder is mounted at `/api/`, its endpoints in folders:
+  `api/{name}/` → `/api/{name}/…` (e.g. for logged-in users) and `api/[website]/{name}/` →
+  `/api/{website}/{name}/…`, the public website API (built on `WebsiteApi`; `moduleContainer()`
+  is null when it is off). The website index links the module's index while it is on.
 - Out of the box: `site/RockMigrations/afterData.php` installs the website modules whose
   folder exists. To remove one: uninstall, then delete both folders.
 - **Settings per website:** `settings` in `websiteModule()` (block schema fields) is written to

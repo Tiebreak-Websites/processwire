@@ -7,9 +7,15 @@ those files, runs Auth first, and documents every route in the OpenApi spec.
 
 | Folder | URL | Notes |
 |---|---|---|
-| `site/api/` | `/api/…` | Site endpoints. **Win** when the same URL also exists in a module |
-| `site/modules/{Module}/api/` | `/api/{module-name}/…` | Installed site modules only. `ProjectTracking` → `project-tracking`, `MyAPIClient` → `my-api-client` |
-| `site/modules/{Module}/api/[website]/` | `/api/{website}/{module-name}/…` | Only with `'apiScopes' => ['website']` in the module info (any `[param]` name works); `$params['website']` as usual. Without it the folder is an ordinary `[website]` parameter below `/api/{module-name}/` |
+| `site/api/` | `/api/…` | Site endpoints. **Override** a module file with the same path (and method) |
+| `site/modules/{Module}/api/` | `/api/…` | Installed site modules only. Endpoints go in folders, their namespace: `api/shop/orders.get.php` → `/api/shop/orders/`, `api/[website]/shop/index.get.php` → `/api/{website}/shop/` |
+
+Every `api/` folder is mounted at `/api/`: the path inside it is the URL. A module's files
+straight in its `api/` folder (`api/orders.php`) are skipped; put them in a folder named after
+the module (`project-tracking/`) or a `[param]/` folder. When two modules claim the same route
+and method (or one of them any method), the first module by class name keeps it and the other
+file is skipped. Several modules in one folder (Login, TfaEmailCode…) share one `api/`, routed
+once, for the module named like the folder.
 
 Reserved, never routed here: `/api/auth/` (Auth), `/api/openapi/` (OpenApi) and JsonApi's
 prefix (`/api/pw/` by default, read from its config). Files that would map there are skipped.
@@ -149,8 +155,9 @@ Every route appears in the OpenApi spec without running any endpoint:
   unless `_openapi.php` names other methods.
 - Summary/description: the file's first docblock (first line = summary).
 - Path parameters from `[name]`, tag = module name or `Site`, security from Auth.
-- Details in `_openapi.php` in the same root folder (`site/api/_openapi.php` or the
-  module's `api/_openapi.php`), keyed by path relative to that folder:
+- Details in an `_openapi.php` file in any folder (`site/api/_openapi.php`, a module's
+  `api/shop/_openapi.php`), for the endpoints in that folder and below, keyed by path relative
+  to that folder (`index` or `reports/index` = the folder itself):
 
 ```php
 <?php namespace ProcessWire;

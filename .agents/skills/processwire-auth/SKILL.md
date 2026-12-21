@@ -174,7 +174,7 @@ ApiRouter can't express it. Then:
 6. Don't add auth settings to the new module. Put them in Auth.
 7. Document it: a public `getOpenApi(): array` method on the module (OpenApi collects it).
    Use the shared `Error`/`ValidationError` schemas, and set each operation's `security`
-   with `$auth->getOpenApiSecurity('ModuleName', $method)` so it follows Auth's settings. For ApiRouter endpoints, use `api/_openapi.php` instead.
+   with `$auth->getOpenApiSecurity('ModuleName', $method)` so it follows Auth's settings. For ApiRouter endpoints, use `_openapi.php` in the endpoint's folder instead.
 8. Verify with workflow 2, plus a request to the new endpoint without a session, without
    a CSRF token, and as a user without the needed role.
 

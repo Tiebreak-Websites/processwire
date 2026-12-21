@@ -7,8 +7,8 @@ the **OpenApi** spec. The full reference is in [AGENTS.md](AGENTS.md).
 ```
 site/api/contact.post.php                     → POST /api/contact/
 site/api/products/[id].get.php                → GET  /api/products/123/
-site/modules/ProjectTracking/api/index.php    → /api/project-tracking/
-site/modules/ProjectTracking/api/new.php      → /api/project-tracking/new/
+site/modules/ProjectTracking/api/project-tracking/index.php  → /api/project-tracking/
+site/modules/ProjectTracking/api/project-tracking/new.php    → /api/project-tracking/new/
 ```
 
 ## Installation
@@ -65,20 +65,24 @@ Unexpected exceptions return a generic `500`; details go to the `errors` log.
 
 ## Site and module endpoints
 
-- **Module endpoints** live in `site/modules/{Module}/api/` and are served under
-  `/api/{module-name}/`. Only installed modules are routed. A module with
-  `'apiScopes' => ['website']` in its module info has its `api/[website]/` served at
-  `/api/{website}/{module-name}/` instead, below a parameter of the site's routes.
-- **Site endpoints** live in `site/api/` and are served directly under `/api/`. They take
-  priority: `site/api/project-tracking/new.php` replaces the ProjectTracking module's
-  `new.php` without touching the module.
+Every `api/` folder is mounted at `/api/`: the path inside it is the URL.
+
+- **Module endpoints** live in folders inside `site/modules/{Module}/api/`, which namespace
+  them: `api/project-tracking/new.php` → `/api/project-tracking/new/`,
+  `api/[website]/project-tracking/index.php` → `/api/{website}/project-tracking/`. Files
+  straight in a module's `api/` folder are skipped. Only installed modules are routed. When
+  two modules claim the same route and method, the first by class name keeps it and the
+  other file is skipped (listed on Modules → API Router).
+- **Site endpoints** live in `site/api/`. They take priority:
+  `site/api/project-tracking/new.php` replaces the ProjectTracking module's
+  `api/project-tracking/new.php` without touching the module.
 
 ## Route discovery
 
 Routes are found automatically and cached. After adding, renaming or removing files, run
 **Modules → Refresh**. While `$config->debug` is on, routes are found again on every request.
 **Modules → API Router** shows every route, which file serves it, overridden module files and
-skipped files (invalid names, reserved paths).
+skipped files (invalid names, reserved paths, files outside a folder, conflicts between modules).
 
 ## OpenAPI
 
@@ -90,7 +94,7 @@ the docs at `/api/openapi/ui/`, without running any endpoint:
 - `[param]` segments become path parameters
 
 Add request and response details in `_openapi.php` next to the endpoints (`site/api/_openapi.php`
-or the module's `api/_openapi.php`), keyed by path relative to that folder:
+or a module's `api/project-tracking/_openapi.php`), keyed by path relative to that folder:
 
 ```php
 <?php namespace ProcessWire;
@@ -143,6 +147,16 @@ apply) are added automatically.
 | 405 | Route exists, method doesn't | `{"success": false, "message": "Method not allowed"}` + `Allow` header |
 | 4xx | `ApiRouterException` | `{"success": false, "message": "…", "errors"?: {…}}` |
 | 500 | Uncaught exception | `{"success": false, "message": "Server error"}` (details in the `errors` log) |
+
+## Upgrading from 3.x
+
+- A module's `api/` folder is now mounted at `/api/`, not at `/api/{module-name}/`. Move its
+  files into a folder with the old name to keep the URLs: `api/new.php` →
+  `api/project-tracking/new.php`, and `_openapi.php` with them (its keys stay the same).
+- `apiScopes` is gone: move `api/[website]/…` to `api/[website]/{module-name}/…`.
+- `ApiRouter::routeName()` is now `folderName()`; handlers no longer have a `base`.
+- Modules sharing one folder (e.g. a module and its Process module) no longer serve the same
+  files twice under each module's name.
 
 ## Upgrading from 2.x
 

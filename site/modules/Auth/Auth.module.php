@@ -41,7 +41,7 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	 */
 	const apis = [
 		'JsonApi'   => 'JSON API (/api/pw/…)',
-		'ApiRouter' => 'API Router (/api/{module}/…)',
+		'ApiRouter' => 'API Router (/api/…)',
 		'OpenApi'   => 'OpenAPI spec and docs (/api/openapi/…)',
 	];
 

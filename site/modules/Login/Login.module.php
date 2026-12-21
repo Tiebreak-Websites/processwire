@@ -27,7 +27,7 @@ require_once __DIR__ . '/LoginTwoFactor.php';
  *   LoginTwoFactor.php       2FA step of API logins, 2FA settings of the current user (API)
  *   LoginTfa.php             trait of the two Tfa modules: API start/verify, admin start
  *   TfaAuthenticator.module.php, TfaEmailCode.module.php   the 2FA methods (installed with Login)
- *   api/                     /api/login/… (CMS app, admin scripts)
+ *   api/login/               /api/login/… (CMS app, admin scripts)
  *   hooks/                   admin login form, login link pages, Profile, user edit, cleanup
  *   Login.admin.js           WebAuthn in the admin (login form, Profile)
  *   vendor/                  lbuchs/webauthn, spomky-labs/otphp, chillerlan/php-qrcode (committed)

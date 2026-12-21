@@ -1,6 +1,6 @@
 ---
 name: processwire-website-modules
-description: Workflows for website modules of the headless multisite CMS - a ProcessWire module in site/modules/{Module}/ (autoload, implements WebsiteModule, websiteModule() array) plus its CMS screens in cms/src/modules/{name}/ (module.ts manifest, routes/ mounted at /$site/modules/{name}, api.ts), that adds a section (a container page with its own pages) to every website, with optional per-website settings (block schema in websiteModule() 'settings', synced to the container's json_schema, values in its json_data), endpoints at /api/{module}/… and /api/{website}/{module}/… (ApiRouter apiScopes), abilities, hooks, and a sidebar item in the CMS Modules group (one screen = a link; several = link + chevron submenu, WordPress-style). Blueprint (site/modules/Blueprint/, cms/src/modules/blueprint/) is the one to copy; SheetAndCosts a real one. Use when creating, extending, installing, turning off per website, or removing a website module, adding a module screen, sub-screen, settings, endpoint or ability, deciding whether a feature should be a website module, or debugging a module that doesn't show in the CMS sidebar, its container missing, its routes 404, or its settings refused (422).
+description: Workflows for website modules of the headless multisite CMS - a ProcessWire module in site/modules/{Module}/ (autoload, implements WebsiteModule, websiteModule() array) plus its CMS screens in cms/src/modules/{name}/ (module.ts manifest, routes/ mounted at /$site/modules/{name}, api.ts), that adds a section (a container page with its own pages) to every website, with optional per-website settings (block schema in websiteModule() 'settings', synced to the container's json_schema, values in its json_data), endpoints at /api/{module}/… and /api/{website}/{module}/… (api/{module}/ and api/[website]/{module}/, mounted at /api/ by ApiRouter), abilities, hooks, and a sidebar item in the CMS Modules group (one screen = a link; several = link + chevron submenu, WordPress-style). Blueprint (site/modules/Blueprint/, cms/src/modules/blueprint/) is the one to copy; SheetAndCosts a real one. Use when creating, extending, installing, turning off per website, or removing a website module, adding a module screen, sub-screen, settings, endpoint or ability, deciding whether a feature should be a website module, or debugging a module that doesn't show in the CMS sidebar, its container missing, its routes 404, or its settings refused (422).
 ---
 
 # Website module workflows
@@ -61,8 +61,8 @@ site/modules/{Module}/
   page-classes/            {Item}Page: page classes of its templates        (namespace via init())
   migrations/templates/    container, list, item templates (MigrationHelper, names without prefix)
   migrations/fields/       only fields it alone needs (reuse generic fields first)
-  api/                     /api/{name}/…              logged-in endpoints (the CMS app)
-  api/[website]/           /api/{website}/{name}/…    public website API ('apiScopes' => ['website'])
+  api/{name}/              /api/{name}/…              logged-in endpoints (the CMS app)
+  api/[website]/{name}/    /api/{website}/{name}/…    public website API
   abilities/               {name}/list, get, create… (MCP names explicit), _shared helper
   hooks/                   one hook per file (AutoloadHooks): check-item.php (rules on save), …
 
@@ -125,7 +125,6 @@ class Shop extends WireData implements Module, WebsiteModule {
 			'icon' => 'shopping-cart',
 			'singular' => true,
 			'autoload' => true,              // required: Websites finds loaded modules by interface
-			'apiScopes' => ['website'],      // api/[website]/ → /api/{website}/shop/
 			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'RockMigrations', 'MigrationHelper', 'ApiRouter', 'JsonApi'],
 		];
 	}
@@ -248,15 +247,16 @@ may fail validation; migrate the values in `afterData.php` or ask the user.
 
 | Folder | URL | Who |
 |---|---|---|
-| `api/` | `/api/{name}/…` | the CMS app, logged in (check access yourself) |
-| `api/[website]/` | `/api/{website}/{name}/…` | public website API, needs `'apiScopes' => ['website']` |
+| `api/{name}/` | `/api/{name}/…` | the CMS app, logged in (check access yourself) |
+| `api/[website]/{name}/` | `/api/{website}/{name}/…` | public website API |
 
-- Never a route at `/api/` itself from a module.
+- A module's `api/` is mounted at `/api/`; its endpoints always sit in a folder named after it
+  (files straight in `api/` are skipped).
 - Public endpoints build on `WebsiteApi::forRequest($params['website'])` (published + not hidden,
   `?lang`, `?env=dev` in development, `cached()`); 404 when `moduleContainer('{name}')` is null
   (off). Wrap them in a `{Module}Api` class (`classes/`), as `BlueprintApi`.
 - The website index (`GET /api/{website}/`) links the module's index while it is on.
-- OpenAPI: `api/[website]/_openapi.php` (SheetAndCosts) or docblocks; `processwire-openapi`.
+- OpenAPI: `api/[website]/{name}/_openapi.php` (SheetAndCosts) or docblocks; `processwire-openapi`.
 - File routing details: `processwire-api-router`.
 
 ## 6. CMS module and screens
@@ -350,8 +350,7 @@ curl -sk 'https://processwire.ddev.site/api/example/' | grep -o '"shop[^,]*'
 | Module not in `Websites::modules()` / no container | Not `autoload`, not installed, or `websiteModule()` throws; run migrate |
 | Container missing on one website | Deleted there (off): add it again in the admin; it brings its `pages` |
 | Duplicate `items-1` page | Code looked for a child with `child()` on a page with a stale child count; use `$pages->get("parent=…")` |
-| `/api/{website}/{name}/` 404 | `apiScopes` missing, file not in `api/[website]/`, or the module is off (`moduleContainer()` null) |
-| All `/api/` routes 500 after changing ApiRouter | PHP string interpolation of `"$dir[$scope]"`: use `$dir . "[$scope]/"` |
+| `/api/{website}/{name}/` 404 | File not in `api/[website]/{name}/`, or the module is off (`moduleContainer()` null) |
 | No sidebar item | Module off for the website, `module.ts` `name` ≠ PHP `const name`, or the dev server wasn't restarted after adding the folder |
 | Route 404 in the CMS / missing from `routeTree.gen.ts` | Restart the dev server (`supervisorctl restart webextradaemons:cms`); `createFileRoute` path must be `/_app/$site/modules/{name}/…` |
 | CMS stuck on a spinner | A `module.ts` imports from `@/lib/modules` (cycle): use `@/lib/define-module` |

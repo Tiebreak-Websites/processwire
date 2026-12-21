@@ -25,7 +25,7 @@ use Mcp\Server;
  *   migrations/permissions/       mcp-use: needed to connect (MigrationHelper)
  *   migrations/roles/             ai-agent: may connect an AI app (mcp-use)
  *   classes/Server.php            one MCP server: id, permission, instructions, which tools
- *   api/index.post.php            POST /api/mcp/
+ *   api/mcp/index.post.php        POST /api/mcp/
  *   classes/ContentAbilities.php  typed content tools per template
  *   classes/RemoteFile.php        safe download of files added by URL
  *

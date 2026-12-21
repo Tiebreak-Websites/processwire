@@ -15,7 +15,7 @@ require_once __DIR__ . '/WebsiteRevisionsCompare.php';
  *   WebsiteRevisionsCompare.php   the differences between now and a revision, as text
  *   hooks/                        capture after saves, delete with the page, the admin's
  *                                 Revisions tab, its comparison screen, restore and delete
- *   api/                          /api/website-revisions/… (the CMS app's Revisions tab)
+ *   api/website-revisions/        /api/website-revisions/… (the CMS app's Revisions tab)
  *   abilities/                    website-revisions/list, compare, restore (MCP tools)
  *
  * A revision is a row of the website_revisions table: the page, when, who, and the page's

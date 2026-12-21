@@ -9,7 +9,7 @@ description: Workflows for the OpenApi module (site/modules/OpenApi) that serves
 
 - `site/modules/OpenApi/AGENTS.md`: how the spec is built and merged, the docs page, settings.
 - `site/modules/JsonApi/AGENTS.md` → "OpenAPI": per-template schema names.
-- `site/modules/ApiRouter/README.md` → "OpenAPI": the `api/_openapi.php` format.
+- `site/modules/ApiRouter/README.md` → "OpenAPI": the `_openapi.php` format.
 - `site/modules/Auth/AGENTS.md` → "OpenAPI": security schemes and `getOpenApiSecurity()`.
 
 This skill covers workflows only. If it disagrees with the module docs, the docs win; update
@@ -20,7 +20,7 @@ this skill.
 `GET /api/openapi/` is built on every request by merging what each loaded module returns from
 a public `getOpenApi(): array` method: Auth (auth endpoints, security schemes), JsonApi (pages
 API plus a typed schema per template, generated from the fields) and ApiRouter (endpoints from
-each module's `api/_openapi.php`). Security on every operation comes from
+the `_openapi.php` in a module's endpoint folder, e.g. `api/shop/_openapi.php`). Security on every operation comes from
 `Auth::getOpenApiSecurity()`, so it follows Auth's settings. The spec requires login by default
 (Modules → Auth → Require Login → OpenAPI).
 
@@ -33,7 +33,7 @@ Pick the path that matches where the endpoint lives:
 | Endpoint | How to document it |
 |---|---|
 | JsonApi (pages, templates, fields) | Nothing to do: endpoints and per-template schemas are generated. New fieldtype? Add its schema in `JsonApiOpenApi::fieldSchema()` (see `processwire-json-api`, workflow 2) |
-| ApiRouter endpoint (`site/api/…` or `site/modules/{Module}/api/…`) | Listed automatically (methods from the file name, summary from its docblock). Add details in `_openapi.php` in the same root folder, keyed by path relative to it (see the `processwire-api-router` skill) |
+| ApiRouter endpoint (`site/api/…` or `site/modules/{Module}/api/…`) | Listed automatically (methods from the file name, summary from its docblock). Add details in an `_openapi.php` in the endpoint's folder or above, keyed by path relative to it (see the `processwire-api-router` skill) |
 | Custom module with its own URL hooks | Add a public `getOpenApi(): array` method to the module |
 
 ApiRouter metadata (read without running the endpoint):

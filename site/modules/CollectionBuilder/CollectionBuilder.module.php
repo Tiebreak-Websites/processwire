@@ -13,7 +13,7 @@ require_once __DIR__ . '/CollectionFields.php';
  *
  *   CollectionBuilder.module.php   collections(), collection(), create(), update(), delete()
  *   CollectionFields.php           template fields ↔ field definitions (format, rules)
- *   api/                           /api/collection-builder/… (developers only)
+ *   api/collection-builder/        /api/collection-builder/… (developers only)
  *
  * Developers only: superusers with the developer role (it creates templates and fields,
  * which all websites share).

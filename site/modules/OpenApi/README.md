@@ -12,7 +12,7 @@ The spec combines everything the installed API modules describe:
 - **JsonApi:** every page, file and schema endpoint, and a **typed schema for each template**
   generated from its fields. `ArticlePage.fields.category` is typed as the referenced page,
   `gallery` as a list of repeater items, and so on.
-- **ApiRouter:** your custom endpoints, from each module's `api/_openapi.php`.
+- **ApiRouter:** your custom endpoints, from the `_openapi.php` files in `site/api/` and modules' `api/` folders.
 
 Use it to browse and try the API, or to generate a typed front-end client:
 

@@ -18,8 +18,8 @@ require_once wire()->config->paths->classes . 'WebsiteModule.php';
  *   classes/               BlueprintApi: the section in the public website API
  *   page-classes/          BlueprintItemPage: page class of the blueprint_item template
  *   migrations/            templates blueprint, blueprint_items, blueprint_item (MigrationHelper)
- *   api/                   /api/blueprint/…: endpoints for logged-in users (the CMS app)
- *   api/[website]/         /api/{website}/blueprint/…: the public website API (apiScopes)
+ *   api/blueprint/         /api/blueprint/…: endpoints for logged-in users (the CMS app)
+ *   api/[website]/blueprint/  /api/{website}/blueprint/…: the public website API
  *   abilities/             blueprint/list, blueprint/get (MCP tools list_blueprint_items, get_blueprint_item)
  *   hooks/                 hooks of the module, one per file (AutoloadHooks): check-item (rules on save)
  *
@@ -61,8 +61,6 @@ class Blueprint extends WireData implements Module, WebsiteModule {
 			'singular' => true,
 			// Websites finds loaded modules that implement WebsiteModule (Websites::modules())
 			'autoload' => true,
-			// api/[website]/ is served at /api/{website}/blueprint/ (ApiRouter)
-			'apiScopes' => ['website'],
 			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'RockMigrations', 'MigrationHelper', 'ApiRouter', 'JsonApi'],
 		];
 	}

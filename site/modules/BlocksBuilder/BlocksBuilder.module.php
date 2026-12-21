@@ -20,7 +20,7 @@
  *   BlocksBuilder.module.php   types(), type(), create(), update(), delete();
  *                              globals(), global(), createGlobal(), updateGlobal(), deleteGlobal();
  *                              customPages(), getCustomPage(), updateCustomPage()
- *   api/                       /api/blocks-builder/… (developers only)
+ *   api/blocks-builder/        /api/blocks-builder/… (developers only)
  *
  * Developers only: superusers with the developer role. Website users can't add, edit or
  * delete block types anywhere (Websites::superuserOnlyTemplates), nor add, delete, rename or

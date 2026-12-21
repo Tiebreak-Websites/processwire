@@ -481,7 +481,7 @@ class WebsiteApi extends Wire {
 	 *
 	 * From ApiRouter's route table: every top-level GET endpoint in site/api/[website]/
 	 * ({name}.get.php), so a new one appears on its own, and the index of each website
-	 * module's endpoints (its api/[website]/index.get.php) when the module is on for this
+	 * module's endpoints (its api/[website]/{name}/index.get.php) when the module is on for this
 	 * website (moduleContainer()). Left out: `route` (needs ?path) and `common` (the website
 	 * again, with the global endpoints). pages, menus, collections and blocks come first.
 	 *

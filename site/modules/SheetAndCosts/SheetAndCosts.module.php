@@ -14,7 +14,7 @@ require_once wire()->config->paths->classes . 'WebsiteModule.php';
  *   classes/                   SheetAndCostsApi: the section in the public website API
  *   page-classes/              SheetAndCostsTablePage: a table's CSV, converted to columns and rows
  *   migrations/                templates website_sheet_and_costs, sheet_and_costs_table; field csv
- *   api/[website]/             /api/{website}/sheet-and-costs/… (public, apiScopes)
+ *   api/[website]/sheet-and-costs/  /api/{website}/sheet-and-costs/… (public)
  *   abilities/                 sheet-and-costs/list, get, create, update (MCP tools *_sheet_and_costs_table*)
  *   hooks/                     table rules on save; website import (WebsiteImport)
  *
@@ -52,8 +52,6 @@ class SheetAndCosts extends WireData implements Module, WebsiteModule {
 			'singular' => true,
 			// Websites finds loaded modules that implement WebsiteModule (Websites::modules())
 			'autoload' => true,
-			// api/[website]/ is served at /api/{website}/sheet-and-costs/ (ApiRouter)
-			'apiScopes' => ['website'],
 			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'RockMigrations', 'MigrationHelper', 'ApiRouter', 'JsonApi'],
 		];
 	}

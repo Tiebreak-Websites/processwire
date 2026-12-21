@@ -9,7 +9,7 @@
  *
  *   WebsiteSnapshots.module.php          all(), snapshot(), create(), restore(), delete(), file()
  *   ProcessWebsiteSnapshots.module.php   Setup → Website snapshots in the ProcessWire admin
- *   api/                                 /api/website-snapshots/… (the CMS app's Snapshots screen)
+ *   api/website-snapshots/               /api/website-snapshots/… (the CMS app's Snapshots screen)
  *   abilities/                           website-snapshots/list, create, restore (MCP tools)
  *
  * Superusers only, everywhere.
