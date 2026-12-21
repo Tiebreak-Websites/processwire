@@ -138,6 +138,7 @@ export default defineConfig({
 								{ label: 'Data tables', slug: 'api/website/data-tables' },
 								{ label: 'Sheet and costs', slug: 'api/website/sheet-and-costs' },
 								{ label: 'Documents', slug: 'api/website/documents' },
+								{ label: 'OpenAPI and types', slug: 'api/website/openapi' },
 							],
 						},
 						{

@@ -11,7 +11,7 @@ is included; `'autoload' => 5000` includes it before the other site modules, whi
 
 | Folder | Classes |
 |---|---|
-| `classes/` | `Websites` (structure rules, access, website modules), `WebsiteApi` (the public API's shapes), `BlockSchema` (schema format and checks), `PageBlocks` (a page's blocks), `LanguageAlternates`, `WebsiteModule` (interface of website modules), `WebsiteRuleException`, `BlocksRepeaterMigration` (one-off) |
+| `classes/` | `Websites` (structure rules, access, website modules), `WebsiteApi` (the public API's shapes), `WebsiteOpenApi` (a website's OpenAPI spec), `BlockSchema` (schema format and checks), `PageBlocks` (a page's blocks), `LanguageAlternates`, `WebsiteModule` (interface of website modules), `WebsiteRuleException`, `BlocksRepeaterMigration` (one-off) |
 | `page-classes/` | `WebsitePage`, `CollectionPage`, `DataTablePage`: ProcessWire uses them for the `website`, `collection` and `data_table` templates (`$config->usePageClasses`) |
 
 A website module loads `classes/WebsiteModule.php` itself (`require_once`) and requires
@@ -60,12 +60,49 @@ All of them are in `api/_/`, which ApiRouter serves at `/api/` itself (not under
 
 | Folder | URL | Who |
 |---|---|---|
-| `api/_/[website]/` | `/api/{website}/…`: index, pages, route, static-paths, menus, collections, globals, documents, data tables, blocks, common | Anyone (published content only); responses shaped by `site/modules/Multisite/classes/WebsiteApi.php` |
+| `api/_/[website]/` | `/api/{website}/…`: index, pages, route, static-paths, menus, collections, globals, documents, data tables, blocks, common, openapi | Anyone (published content only); responses shaped by `site/modules/Multisite/classes/WebsiteApi.php` |
 | `api/_/me/` | `/api/me/websites/…`, `/api/me/api-keys/…` | The logged-in user (the CMS app) |
 | `api/_/cms/` | `/api/cms/settings/` | Anyone: the CMS app's brand and theme, before login |
 | `api/_/network/` | `/api/network/submit-contact-form/` | Anyone (form post) |
 
-`api/_/_openapi.php` holds their OpenAPI details (tags `Websites`, `CMS`, `Network`).
+`api/_/_openapi.php` holds their OpenAPI details (tags `Websites`, `CMS`, `Network`). The
+contact form's entry has `'audience' => ['website']`, which puts it in the website spec.
+
+## OpenAPI specs for front ends
+
+| URL | What |
+|---|---|
+| `/api/openapi/website/` (docs `…/ui/`) | Every website: the `/api/{website}/` routes and the opt-ins, generic types (OpenApi module, `getWebsiteSpec()`) |
+| `/api/{website}/openapi/` (docs `…/ui/`) | One website, real types (`classes/WebsiteOpenApi.php`, endpoints `api/_/[website]/openapi.get.php` and `openapi/ui.get.php`) |
+
+`WebsiteOpenApi` takes the website spec, fills in `{website}`, drops the endpoints of website
+modules that are off for the website, sets `?lang` to its languages (and `env` in development)
+and the path parameters to its names (`{collection}`: its public collections…), and types each
+200 response:
+
+| Schema | From |
+|---|---|
+| `WebsiteInfo` | The website (index, common), `settings` from the website template's fields |
+| `WebsitePage` | Union of one schema per page template the website allows or uses (`BlocksPage`, `BasicPage`: `data` from the template's fields, JsonApi field kinds as JsonApi formats them) and one per public custom page (`PricingCustomPage`, `id` const, `data` from its own schema) |
+| `Block` | Union of one schema per public block type (`HeroBlock`), discriminated by `type`; `data` from the block schema (`BlockSchema` kinds as `resolveValues()` returns them) |
+| `{Name}Collection`, `{ItemTemplate}Item` | Each public collection; items by item template |
+| `{Name}Global` | Each public global, `data` from its schema |
+| `{Name}DataTable`, `WebsiteDataTable` | Each public data table: its columns (names, types) and rows |
+| `{Module}Settings` | A website module's settings, where its endpoint's response documents `settings` (Blueprint) |
+| `WebsiteRoute`, `WebsiteSeo`, `WebsitePageRef`, `WebsiteMenuItem` | Shared shapes |
+
+Names in lists come from the same `WebsiteApi` methods as the endpoints (`collectionList()`,
+`publicChildren()`, `isPublic()`…), so nothing unpublished appears, and nothing hidden unless
+`?env=dev` in development. Text is one string (the request language), files JsonApi's
+`File`/`Image`.
+
+Cached with the website's responses (`WebsiteApi::cached()`, its variant
+`WebsiteOpenApi::cacheVariant()`: the routes, `_openapi.php` files, this class), so any change
+that clears the website's API cache (multisite/websites-clear-api-cache: a page save, a schema
+change, a field or template change) shows at once. Not cached with `?env=dev`.
+
+A website module whose endpoint returns its settings documents `settings` (`'object'`) in its
+200 response; the per-website spec types it (Blueprint's `api/[website]/_openapi.php`).
 
 ## Overrides and instance endpoints
 

@@ -6,10 +6,18 @@ One OpenAPI 3.1 document for all API modules, plus interactive docs (Scalar or S
 |---|---|
 | `GET /api/openapi/` | The spec (JSON). `?pretty=1` for indented output |
 | `GET /api/openapi/ui/` | Interactive docs: Scalar (default) or Swagger UI, per the **Docs UI** setting |
+| `GET /api/openapi/website/` | The website spec: the public website API only (`getWebsiteSpec()`), for front-end developers. Public |
+| `GET /api/openapi/website/ui/` | Its docs |
+| `GET /api/{website}/openapi/` | One website's spec with its own types: Multisite (`WebsiteOpenApi`), built on `getWebsiteSpec()` |
 
 Access goes through the Auth module: `Auth::authorizeApiRequest('OpenApi')`. Installing
 OpenApi adds it to Auth's **Require Login** list, since the spec describes the whole content
 model. Without login, the docs page shows a "Log in" link to the admin instead.
+
+The website spec describes only public endpoints, so it is public too: install and the upgrade
+to 112 add `/api/openapi/website/` to Auth's **Public paths** (`addPublicPath()`), which exempts
+it from Require Login. Require API Key still applies (as it does to the website endpoints); then
+its docs page needs a login too. Remove the line from Public paths to make it login-only.
 
 ## Docs page
 
@@ -27,6 +35,8 @@ model. Without login, the docs page shows a "Log in" link to the admin instead.
   straight to this site, never through proxy.scalar.com), `showDeveloperTools: 'never'` and
   `persistAuth: false`. Keep these when editing `views/scalar.php`.
 - With TracyDebugger enabled, superusers also get the Tracy bar appended to the page (dev only).
+- `docsPage($spec, $title)` renders the page for any spec (Multisite's per-website docs at
+  `/api/{website}/openapi/ui/`); who may see it is the caller's decision.
 
 ## How the spec is built
 
@@ -52,6 +62,26 @@ requirements are de-duplicated. If two modules define the same thing, the first 
    enum of the site's language names) is added to every operation that has no `lang`
    parameter of its own. Auth applies `?lang` to every API request, so contributing modules
    don't document it (see "Request language" in `site/modules/Auth/AGENTS.md`).
+
+## The website spec
+
+`OpenApi::getWebsiteSpec()` (hookable) builds a spec of the public website API only:
+
+1. Base as above, title `{title}: websites`.
+2. Paths: `ApiRouter::getOpenApi($filter)` with `isWebsiteOperation()` as the filter: an
+   operation is in when its route's first segment is `[website]` (Multisite's
+   `api/_/[website]/`, website modules' `api/[website]/`, `site/api/[website]/`) or its
+   `_openapi.php` metadata has `'audience' => ['website']` (e.g. Multisite's
+   `network/submit-contact-form`). Selection by route shape and opt-in, never a list: a new
+   website module's endpoints appear on their own. Other providers contribute no paths.
+3. `?lang` as in the full spec.
+4. `withComponents()`: only the components the operations reference (`$ref`s, followed
+   transitively, and the security schemes named in `security`), taken from the spec or from
+   every provider's components (shared `Error`, JsonApi's `File`/`Image`, Auth's
+   `sessionCookie`/`csrfToken`/`bearerAuth`…). Nothing else; unused tags are dropped too.
+
+`withComponents()` is public for other partial specs; Multisite's per-website spec adds its own
+schemas and calls it last.
 
 ## Contributing from a module
 

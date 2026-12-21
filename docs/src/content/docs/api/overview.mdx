@@ -16,12 +16,18 @@ under `/api/` by a few site modules.
 | `/api/mcp/` | [Mcp](/access/mcp/) | MCP server for AI apps | Users with the *ai-agent* role |
 | `/api/oauth/` | [Oauth](/access/connectors/) | Sign-in for AI apps | AI apps |
 | `/api/abilities/` | Abilities | Typed actions, also MCP tools | Per ability |
-| `/api/openapi/` | OpenApi | The spec of all of the above; docs at `/api/openapi/ui/` | Anyone |
+| `/api/openapi/` | OpenApi | The spec of all of the above; docs at `/api/openapi/ui/` | Logged-in users |
+| `/api/openapi/website/` | OpenApi | The spec of the website API, for front-end developers; docs at `/api/openapi/website/ui/` | Anyone |
+| `/api/{website}/openapi/` | Multisite module | One website's spec, typed from its content; docs at `/api/{website}/openapi/ui/` | Anyone |
 
 Everything is documented in **OpenAPI**: `/api/openapi/ui/` to browse (in DDEV,
 [processwire.ddev.site/api/openapi/ui/](https://processwire.ddev.site/api/openapi/ui/)),
 `/api/openapi/` for the spec, e.g. to generate TypeScript types. New endpoints appear in it on
 their own.
+
+Front-end developers use the website specs instead: they are public and hold only the website
+API (and the contact form). A website's own spec types its pages, blocks, collections, globals
+and data tables ([OpenAPI and types](/api/website/openapi/)).
 
 ## Auth: one place for every API
 

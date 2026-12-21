@@ -18,9 +18,12 @@ through its SDK ([Fetching content](/astro/fetching/)); anything else can fetch 
 | [Data tables](/api/website/data-tables/) | `data-tables/`, `data-tables/{name}/` |
 | [Sheet and costs](/api/website/sheet-and-costs/) | `sheet-and-costs/`, `sheet-and-costs/{name}/` |
 | [Documents](/api/website/documents/) | `documents/`, `documents/{name}/` |
+| [OpenAPI](/api/website/openapi/) | `openapi/` (docs: `openapi/ui/`) |
 
-The exact schemas are in OpenAPI, tag *Websites*, at `/api/openapi/ui/`. In the CMS app, the
-**API** button on most screens shows the endpoint of what you're looking at.
+The exact schemas are in OpenAPI, public: `/api/openapi/website/ui/` for every website and
+`/api/{website}/openapi/ui/` typed from one website's content, e.g. to generate TypeScript
+types ([OpenAPI and types](/api/website/openapi/)). In the CMS app, the **API** button on most
+screens shows the endpoint of what you're looking at.
 
 ## Parameters
 
@@ -87,6 +90,7 @@ is listed here on its own ([Custom endpoints](/api/site-endpoints/#a-website-end
   "globals": "https://cms.example.com/api/example/globals/",
   "blocks": "https://cms.example.com/api/example/blocks/",
   "data-tables": "https://cms.example.com/api/example/data-tables/",
+  "openapi": "https://cms.example.com/api/example/openapi/",
   "sheet-and-costs": "https://cms.example.com/api/example/sheet-and-costs/",
   "static-paths": "https://cms.example.com/api/example/static-paths/"
 }

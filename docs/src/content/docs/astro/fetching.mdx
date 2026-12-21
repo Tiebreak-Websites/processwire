@@ -86,8 +86,11 @@ const blocks = await pwGet({ path: "blocks/", astro: Astro });
 ## Every endpoint
 
 The SDK wraps the [Website API](/api/website/overview/): its reference lists every endpoint, its
-parameters and response shapes. The full schemas are in OpenAPI at `https://{cms}/api/openapi/ui/`
-(tag *Websites*); generate TypeScript types from the spec at `/api/openapi/` if you need them.
+parameters and response shapes. The exact schemas are in the website's own OpenAPI spec,
+public and typed from its content: docs at `https://{cms}/api/{website}/openapi/ui/`, and
+TypeScript types with `npx openapi-typescript https://{cms}/api/{website}/openapi/ -o src/api/schema.d.ts`
+(`WebsitePage` and `Block` are unions on `template` and `type`; regenerate after a schema change).
+See [OpenAPI and types](/api/website/openapi/).
 
 In the CMS app, most screens have an **API** button: it shows the endpoint of what you're
 looking at, with a fetch example.

@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-api
-description: Workflows for the public website API of the headless multisite CMS (site/modules/Multisite/api/_/[website]/, shaped by site/modules/Multisite/classes/WebsiteApi.php), the API that websites' front ends (Astro) read content from with no login, at /api/{website}/ (pages, static-paths for Astro, documents, menus, collections, globals, blocks, common). Use when adding or changing a website endpoint (a top-level one is linked from the website index on its own), deciding what the public may see (isPublic, unpublished, hidden content and ?env=dev / Env: dev in development, never in production), ?lang and language fallback, writing front-end fetch code for a website, adding a screen's API drawer target in the CMS app (publicApi in cms/src/components/api-links.tsx), or debugging a 404/400 or missing content from /api/{website}/.
+description: Workflows for the public website API of the headless multisite CMS (site/modules/Multisite/api/_/[website]/, shaped by site/modules/Multisite/classes/WebsiteApi.php), the API that websites' front ends (Astro) read content from with no login, at /api/{website}/ (pages, static-paths for Astro, documents, menus, collections, globals, blocks, common, openapi: the website's typed OpenAPI spec). Use when adding or changing a website endpoint (a top-level one is linked from the website index on its own) or its types in the website's spec (WebsiteOpenApi), deciding what the public may see (isPublic, unpublished, hidden content and ?env=dev / Env: dev in development, never in production), ?lang and language fallback, writing front-end fetch code for a website, adding a screen's API drawer target in the CMS app (publicApi in cms/src/components/api-links.tsx), or debugging a 404/400 or missing content from /api/{website}/.
 ---
 
 # Public website API workflows
@@ -81,7 +81,11 @@ this skill.
 5. **List items link to their endpoint:** return `api` from `$api->endpoint('menus/main')`
    for things that have their own endpoint (see `menuList()`, `collectionList()`). It's a
    full URL, clickable, and keeps the request's `lang` and `env=dev`.
-6. **Document it** in the table in `site/AGENTS.md` → "APIs".
+6. **Document it** in the table in `site/AGENTS.md` → "APIs". It is in the website specs on
+   its own (`/api/openapi/website/`, `/api/{website}/openapi/`); for real types in the
+   website's spec (values from the website's schemas, names of its content), add a case to
+   `WebsiteOpenApi::responseOf()` using the same `WebsiteApi` lists, then run
+   `scripts/website-openapi-check.py` (section 3).
 7. **If a CMS screen shows that content**, give the screen's route an API drawer target
    (section 4).
 8. **Test** (section 3). In production ApiRouter caches routes: a new file appears after
@@ -119,6 +123,9 @@ const page = await res.json()                         // { …route, seo, data, 
 await fetch(`${API}/pages/?env=dev`)                  // or headers: { Env: "dev" }
 ```
 
+- Types: generate them from the website's own spec, `npx openapi-typescript
+  ${API}/openapi/ -o src/api/schema.d.ts` (public; `WebsitePage` and `Block` are unions on
+  `template` and `type`); docs at `${API}/openapi/ui/`. Regenerate after schema changes.
 - `GET /api/{website}/` first: languages, settings and the URLs of pages, menus, collections,
   blocks and static-paths; follow those (and each item's `api`) instead of building URLs.
 - Key names: endpoint links are `api` (keyed by endpoint name in the index and `common`);
@@ -154,8 +161,16 @@ paths, hidden content (404 plain; 200 with `?env=dev` or `Env: dev` in developme
 elsewhere; left out of lists), unpublished content (always 404), `?lang` and 404s. Cleanup
 always runs; exit code 1 on any failure. Extend it when you add an endpoint or a rule.
 
+The website's OpenAPI spec against real responses (every GET endpoint, path parameters from
+the API itself; strict: undocumented keys fail; needs Python's `jsonschema`):
+
+```bash
+python3 -I .agents/skills/processwire-cms-api/scripts/website-openapi-check.py https://processwire.ddev.site example
+python3 -I .agents/skills/processwire-cms-api/scripts/website-openapi-check.py https://processwire.ddev.site example "lang=es&schema=1"
+```
+
 Quick manual checks: `curl -sk https://processwire.ddev.site/api/example/ | python3 -m json.tool`.
-The OpenAPI spec needs a login; check it from PHP:
+The website specs are public (`/api/openapi/website/`, `/api/example/openapi/`). The full OpenAPI spec needs a login; check it from PHP:
 `ddev exec 'php index.php --at-eval --json "return array_keys(\$modules->get(\"OpenApi\")->getSpec()[\"paths\"]);"'`.
 
 ## 4. The CMS app's API drawer

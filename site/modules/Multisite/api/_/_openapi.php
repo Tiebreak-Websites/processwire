@@ -59,7 +59,7 @@ return [
 	],
 	'[website]/index' => $tags + [
 		'parameters' => $query,
-		'responses' => [200 => $website + ['pages' => 'string', 'documents' => 'string', 'menus' => 'string', 'collections' => 'string', 'globals' => 'string', 'blocks' => 'string', 'data-tables' => 'string', 'static-paths' => 'string']],
+		'responses' => [200 => $website + ['pages' => 'string', 'documents' => 'string', 'menus' => 'string', 'collections' => 'string', 'globals' => 'string', 'blocks' => 'string', 'data-tables' => 'string', 'static-paths' => 'string', 'openapi' => 'string']],
 	],
 	'[website]/menus' => $tags + [
 		'parameters' => $query,
@@ -133,8 +133,17 @@ return [
 		'parameters' => $query,
 		'responses' => [200 => ['items' => 'array']],
 	],
-	// Form data, not JSON (a .form endpoint): described as raw OpenAPI
+	'[website]/openapi' => $tags + [
+		'parameters' => ['lang' => 'string'],
+		'responses' => [200 => 'object'],
+	],
+	'[website]/openapi/ui' => $tags + [
+		'operation' => ['responses' => ['200' => ['description' => 'HTML page', 'content' => ['text/html' => ['schema' => ['type' => 'string']]]]]],
+	],
+	// Form data, not JSON (a .form endpoint): described as raw OpenAPI. In the website spec too
+	// (OpenApi::getWebsiteSpec()): front ends post it
 	'network/submit-contact-form' => [
+		'audience' => ['website'],
 		'tags' => ['Network'],
 		'responses' => [200 => ['success' => 'boolean'], 404 => ['message' => 'string'], 422 => ['message' => 'string', 'errors' => 'object'], 429 => ['message' => 'string'], 503 => ['message' => 'string']],
 		'operation' => ['requestBody' => ['required' => true, 'content' => array_fill_keys(['application/x-www-form-urlencoded', 'multipart/form-data'], ['schema' => [

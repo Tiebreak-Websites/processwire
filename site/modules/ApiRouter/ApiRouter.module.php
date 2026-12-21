@@ -608,8 +608,15 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 	 * Collected by the OpenApi module. Endpoint files are never run: metadata comes from
 	 * the _openapi.php files (keyed by path relative to their folder, e.g. "products/[id]")
 	 * and from the first docblock of each endpoint file.
+	 *
+	 * A filter limits the spec to some operations (OpenApi's website spec):
+	 * `fn(array $route, string $method, array $meta): bool`, called for each operation with its
+	 * route (getRoutes()), its HTTP method (GET, POST…) and its _openapi.php metadata for that
+	 * method, e.g. `'audience' => ['website']`. Without one, every route is documented.
+	 *
+	 * @param callable|null $filter Keep an operation when it returns true
 	 */
-	public function getOpenApi(): array {
+	public function getOpenApi(?callable $filter = null): array {
 		$config = $this->wire()->config;
 		$root   = rtrim($config->urls->root, '/') . '/' . self::prefix . '/';
 		$meta   = $this->loadOpenApiMeta();
@@ -623,6 +630,7 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 				if (!$handler) continue;
 				$tag = $handler['module'] ?? 'Site';
 				$op = $this->metaForMethod($meta[$handler['source']][$this->relativePath($route, $handler)] ?? [], $method);
+				if ($filter !== null && !$filter($route, $method, $op)) continue;
 				$operation = $this->openApiOperation($op, $handler, $tag, strtolower($method), substr($url, strlen(rtrim($config->urls->root, '/'))));
 				$paths[$url][strtolower($method)] = $operation;
 				// Declare the tags operations use: the default (module name or Site) or their own

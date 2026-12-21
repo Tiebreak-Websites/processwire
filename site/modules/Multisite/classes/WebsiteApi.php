@@ -123,9 +123,10 @@ class WebsiteApi extends Wire {
 	/**
 	 * Version of the response shapes, part of every cache key: raise it when a response's
 	 * shape changes, so cached responses of the old shape aren't served after a deploy
-	 * (2: `data` instead of `fields`, `schema` only with ?schema=1; 3: `published`)
+	 * (2: `data` instead of `fields`, `schema` only with ?schema=1; 3: `published`; 5: the
+	 * index links `openapi`)
 	 */
-	const cacheVersion = 4;
+	const cacheVersion = 5;
 
 	/** @var array<int, bool> Websites whose cache this request has cleared and not filled since */
 	protected static array $cleared = [];
@@ -142,15 +143,17 @@ class WebsiteApi extends Wire {
 	 * ~~~~~
 	 *
 	 * @param callable $build fn(WebsiteApi $api): array, the response
+	 * @param string $variant More of the cache key, for a response that depends on more than the
+	 *   request (the OpenAPI spec: the routes, WebsiteOpenApi::cacheVariant())
 	 * @return array|\stdClass The response; from the cache as decoded JSON objects
 	 *
 	 */
-	public function cached(callable $build): array|\stdClass {
+	public function cached(callable $build, string $variant = ''): array|\stdClass {
 		if($this->showsHidden()) return $build($this);
 		$input = $this->wire()->input;
 		$query = $input->get->getArray();
 		ksort($query);
-		$key = md5(self::cacheVersion . '|' . $input->url() . '?' . http_build_query($query) . '|' . ($this->language ? $this->language->name : ''));
+		$key = md5(self::cacheVersion . '|' . $input->url() . '?' . http_build_query($query) . '|' . ($this->language ? $this->language->name : '') . ($variant !== '' ? "|$variant" : ''));
 		$cache = $this->wire()->cache;
 		$namespace = self::cacheNamespace($this->website->id);
 		// Stored as a prefixed JSON string: WireCache would decode JSON to arrays, turning {} into []

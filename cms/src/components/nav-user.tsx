@@ -26,8 +26,8 @@ import { adminUrlQueryOptions, astroUrlQueryOptions, docsUrlQueryOptions, useCur
  * User menu at the bottom of the sidebar, about the user. Entries come from
  * src/data/user-menu.json: Account, Website settings for admins of the current website, theme,
  * then the ProcessWire admin for superusers, the docs site (DOCS_URL) for superusers and website
- * admins (Core sends docsUrl only to them), the Astro starter (ASTRO_URL), the UI kit, API docs
- * and the OpenAPI spec for developers, then log out. Entries that don't apply to the user are left
+ * admins (Core sends docsUrl only to them), the Astro starter (ASTRO_URL), the UI kit, API docs,
+ * website API docs and the OpenAPI spec for developers, then log out. Entries that don't apply to the user are left
  * out, and so are groups left empty.
  */
 export function NavUser() {

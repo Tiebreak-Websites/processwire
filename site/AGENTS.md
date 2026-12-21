@@ -381,7 +381,7 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 
   | Endpoint | Returns |
   |---|---|
-  | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `documents`, `menus`, `collections`, `globals`, `blocks`, `static-paths`: full URLs of those endpoints (any new top-level endpoint file in Multisite's `api/_/[website]/` or in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
+  | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `documents`, `menus`, `collections`, `globals`, `blocks`, `static-paths`, `openapi`: full URLs of those endpoints (any new top-level endpoint file in Multisite's `api/_/[website]/` or in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
   | `GET /api/{website}/common/` | what every page needs: `website` (as the index, without links) + URLs of global endpoints (`static-paths`) |
   | `GET /api/{website}/static-paths/` | for Astro's `getStaticPaths()`: [ { params: { slug }, props: { id, template, title, parentId, depth, api } } ]: `slug` is the full path (`about/team`), the home page has none; one `[...slug].astro` builds every level |
   | `GET /api/{website}/pages/` | `total`, `items`: id, name, template, title, path, paths per language, parentId, depth, published, modified, link (address on the website), api (the page's endpoint) |
@@ -402,6 +402,19 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   | `GET /api/{website}/globals/` | the globals { name, title, data }: `data` keyed by its field names, as a block's |
   | `GET /api/{website}/globals/{name}/` | one global { name, title, data } |
   | `GET /api/{website}/blocks/` | block types { name, title } (their `schema` with `?schema=1`) |
+  | `GET /api/{website}/openapi/` | the website's OpenAPI 3.1 spec, typed from its own content (docs: `openapi/ui/`, see below) |
+
+  **OpenAPI for front-end developers.** `/api/openapi/website/` (OpenApi module, public, docs
+  at `…/ui/`) is the spec of the website API for every website: each `/api/{website}/` route
+  (Multisite's and website modules') plus endpoints that opt in with `'audience' => ['website']`
+  in `_openapi.php` (the contact form); nothing else. `/api/{website}/openapi/`
+  (`site/modules/Multisite/classes/WebsiteOpenApi.php`) is the same routes for one website with
+  real types: page templates and custom pages (`WebsitePage`), block types (`Block`, a union on
+  `type`), collections and items, globals, data tables, website module settings; only the
+  website modules on for it, nothing unpublished, hidden only with `?env=dev` in development.
+  Cached with the website's API responses, so a schema change shows at once. For generating
+  front-end types (`npx openapi-typescript …/api/{website}/openapi/`). The full spec
+  (`/api/openapi/`) stays login-only.
 
   **Front-end content only by default.** Values are `data` everywhere (pages, collection
   items, blocks, globals). Field definitions (`schema`, the block schema format: `{ fields:
@@ -508,11 +521,12 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Hooks | `site/modules/Multisite/hooks/` (AutoloadHooks, one hook per file: `access/`, `websites/`, `admin/`, `fixes/`); `site/hooks/` for this instance's own |
 | Public and CMS endpoints | `site/modules/Multisite/api/_/` (ApiRouter): `[website]/`, `me/`, `cms/`, `network/` |
 | This instance's endpoints and overrides | `site/api/`: a file with the same path (and method) as a module's overrides it |
-| Structure, access, page classes | `site/modules/Multisite/classes/` (`Websites`, `WebsiteApi`, `BlockSchema`, `PageBlocks`…), `site/modules/Multisite/page-classes/` (`WebsitePage`, `CollectionPage`, `DataTablePage`) |
+| Structure, access, page classes | `site/modules/Multisite/classes/` (`Websites`, `WebsiteApi`, `WebsiteOpenApi`, `BlockSchema`, `PageBlocks`…), `site/modules/Multisite/page-classes/` (`WebsitePage`, `CollectionPage`, `DataTablePage`) |
 | This instance's classes | `site/classes/` (autoloaded from `site/init.php`) |
 | Website modules | `site/modules/Multisite/classes/WebsiteModule.php` (the interface), `site/modules/Blueprint` (the blueprint), `site/modules/SheetAndCosts`, screens in `cms/src/modules/` |
 | Network abilities | `site/modules/Multisite/abilities/` (names `multisite/…`; `pages/`, `websites/`, `blocks/`, `data-tables/`: `multisite/data-tables-list|get|create|update`; `globals/`: `multisite/globals-list|get|update`; `documents/`: `multisite/documents-list|get|create|update`); `site/abilities/` for this instance's own |
 | Development seed | `site/seeds/example.php` |
+| OpenAPI specs | `site/modules/OpenApi` (full spec `/api/openapi/`, website spec `/api/openapi/website/`); one website's typed spec: `site/modules/Multisite/classes/WebsiteOpenApi.php` (`/api/{website}/openapi/`) |
 | CMS app | `cms/` |
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |
 | Collection builder | `site/modules/CollectionBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |

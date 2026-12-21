@@ -259,8 +259,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   website) have an **API** button (outline) in the top bar, on the right. It opens a wide
   floating drawer with the endpoint (copy, open the JSON), `fetch` examples (a page: by id
   and by path), the `?lang` values, `?schema=1` for field definitions (endpoints with values:
-  `ApiTarget.schema`) and how to get hidden content in development (`?env=dev`). Endpoints
-  aren't written in page text.
+  `ApiTarget.schema`), the website's OpenAPI spec for generating types (the `npx
+  openapi-typescript` command, a link to its docs) and how to get hidden content in development
+  (`?env=dev`). Endpoints aren't written in page text.
 - Code is shown with the shadcn Code Block (highlighted, copy button, line numbers; no line
   numbers for one-line values such as a URL).
 

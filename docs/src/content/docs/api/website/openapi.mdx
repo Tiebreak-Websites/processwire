@@ -1,0 +1,59 @@
+---
+title: "OpenAPI and types"
+description: "OpenAPI specs of the website API for front-end developers: one for every website, and one per website typed from its own content."
+---
+
+The website API is described in two public OpenAPI 3.1 specs, made for front-end developers.
+Neither needs a login.
+
+| Spec | Docs | What |
+|---|---|---|
+| `/api/openapi/website/` | `/api/openapi/website/ui/` | The website API of every website: each `/api/{website}/` endpoint and the [contact form](/api/network/contact-form/). Generic types (`data` is an object) |
+| `/api/{website}/openapi/` | `/api/{website}/openapi/ui/` | The same endpoints for one website, with `{website}` filled in and **real types** from that website's content |
+
+In DDEV: [processwire.ddev.site/api/example/openapi/ui/](https://processwire.ddev.site/api/example/openapi/ui/).
+The full spec of every API (`/api/openapi/`) is for logged-in users; front ends don't need it.
+
+## What the website's spec types
+
+| Schema | What |
+|---|---|
+| `WebsitePage` | Any page (`pages/{id}/`, `pages/?path=`, `route/`): one schema per page template the website uses (`BlocksPage`, `BasicPage`…), `data` typed from the template's fields; a custom page has its own schema (`PricingCustomPage`, by its `id`) |
+| `Block` | A block of a page: one schema per block type (`HeroBlock`, `CardsBlock`…), `data` typed from the block type's fields. A union on `type` |
+| `{Name}Collection`, `{Template}Item` | A collection's response (`FaqCollection`) and its items (`FaqItem`, by item template) |
+| `{Name}Global` | A global and its values (`CompanyInfoGlobal`) |
+| `{Name}DataTable` | A data table's columns and rows (`PricesDataTable`) |
+| `{Module}Settings` | A website module's settings (`BlueprintSettings`) |
+| `WebsiteInfo`, `WebsiteMenuItem`, `WebsitePageRef`, `WebsiteSeo` | The website, menu items, page references, SEO |
+
+Values are typed as the API returns them: text as one string in the request language, rich
+text as HTML, files and images as objects with their `url`. Path parameters list the names
+there are (`{collection}`: `faq`, …), and `?lang` the website's languages.
+
+Only what the public sees is in it: nothing unpublished, not even its name, and hidden content
+only with `?env=dev` in development (as the API itself). Endpoints of website modules that are
+off for the website are left out.
+
+The spec changes when the website's schemas change (a field added to a global or block type,
+a new collection): it is cached with the website's API responses and rebuilt after every save.
+
+## Generate TypeScript types
+
+```bash
+npx openapi-typescript https://cms.example.com/api/example/openapi/ -o src/api/schema.d.ts
+```
+
+```ts
+import type { components } from "./api/schema";
+
+type Page = components["schemas"]["WebsitePage"];
+type Block = components["schemas"]["Block"];
+type Hero = components["schemas"]["HeroBlock"]["data"];
+
+function render(block: Block) {
+  if (block.type === "hero") return block.data.headline; // typed as HeroBlock here
+}
+```
+
+Regenerate after a schema change in the CMS. For a typed client, `openapi-fetch` works with
+the same file (`createClient<paths>({ baseUrl: "https://cms.example.com" })`).

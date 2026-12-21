@@ -182,9 +182,22 @@ return [
 
 Keys per operation: `method`, `summary`, `description`, `tags`, `auth` (endpoint requires
 login itself), `parameters` (query, `name => type`), `pathParameters`, `requestBody`,
-`responses` (`code => field map`), `operation` (raw OpenAPI, merged last). Types: `string`,
+`responses` (`code => field map`), `operation` (raw OpenAPI, merged last), `audience`
+(specs besides the full one the operation belongs to: `['website']`). Types: `string`,
 `integer`, `number`, `boolean`, `array`, `object`, `file`, `files`, or a nested array.
 Request bodies are documented as JSON; with a `file`/`files` field, as multipart. Full reference: README.md.
+
+**Audience.** The full spec (`/api/openapi/`) has every route. The website spec
+(`/api/openapi/website/`, for front-end developers) has every route whose first segment is
+`[website]` on its own, plus operations whose entry says `'audience' => ['website']`: an
+endpoint outside `/api/{website}/` that front ends call, such as a public form
+(`'network/submit-contact-form' => ['audience' => ['website'], …]` in Multisite). Never add it
+to endpoints that need a login. `audience` isn't output; it only selects.
+
+`getOpenApi(?callable $filter)`: without a filter every route; with one, only operations for
+which `fn(array $route, string $method, array $meta): bool` returns true (`$meta`: the
+operation's `_openapi.php` metadata). OpenApi's website spec passes
+`OpenApi::isWebsiteOperation()`.
 
 ## Security notes
 

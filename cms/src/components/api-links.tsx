@@ -120,7 +120,8 @@ function Snippet({
 
 /**
  * The top bar's API button: a wide floating drawer with the screen's endpoint in the public
- * API (copy, open the JSON) and how to fetch it in JavaScript.
+ * API (copy, open the JSON), how to fetch it in JavaScript, and the website's OpenAPI spec
+ * (typed from its content) for generating front-end types.
  */
 export function ApiLinks({ target }: { target: ApiTarget }) {
   const website = useCurrentWebsite()
@@ -133,6 +134,10 @@ export function ApiLinks({ target }: { target: ApiTarget }) {
 if (!response.ok) throw new Error(\`API error \${response.status}\`)
 const data = await response.json()`
   const examples = target.examples ?? [{ label: "JavaScript", path: target.path }]
+
+  // The website's OpenAPI spec (Multisite's WebsiteOpenApi), public like the API
+  const specUrl = website ? `${__CORE_URL__}/api/${website.name}/openapi/` : null
+  const typesExample = specUrl ? `npx openapi-typescript ${specUrl} -o src/api/schema.d.ts` : ""
 
   const devExample = `// Development only: hidden content too
 const response = await fetch("${devUrl}")
@@ -194,6 +199,26 @@ const response = await fetch("${devUrl}")
                 Responses hold only what a website renders: values in <code>data</code>. Add <code>?schema=1</code> for <code>schema</code>, the
                 definitions of those fields (to generate types or build tools); links in the response keep it.
               </p>
+            </section>
+          )}
+          {specUrl && (
+            <section className="flex flex-col gap-2">
+              <h3 className="font-medium">Types</h3>
+              <p className="text-muted-foreground">
+                The website's OpenAPI spec is typed from its content (page templates, block types, collections, globals). Generate TypeScript types
+                from it, again after a schema change:
+              </p>
+              <Snippet code={typesExample} language="bash" lineNumbers={false}>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Open the API docs in a new tab"
+                  render={<a href={`${specUrl}ui/`} target="_blank" rel="noreferrer" />}
+                  nativeButton={false}
+                >
+                  <ArrowSquareOutIcon />
+                </Button>
+              </Snippet>
             </section>
           )}
           <section className="flex flex-col gap-2">

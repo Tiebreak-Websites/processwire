@@ -1,6 +1,6 @@
 ---
 name: processwire-openapi
-description: Workflows for the OpenApi module (site/modules/OpenApi) that serves one OpenAPI 3.1 spec for the whole headless ProcessWire API at /api/openapi/ with Scalar docs at /api/openapi/ui/. Use when documenting a new API endpoint (JsonApi, ApiRouter or a custom module), generating TypeScript types or a typed client for a front-end from the spec, checking the spec after changes, or updating the pinned Scalar/Swagger UI version.
+description: Workflows for the OpenApi module (site/modules/OpenApi) that serves one OpenAPI 3.1 spec for the whole headless ProcessWire API at /api/openapi/ with Scalar docs at /api/openapi/ui/, the public website spec for front-end developers at /api/openapi/website/ and, through Multisite, one typed spec per website at /api/{website}/openapi/. Use when documenting a new API endpoint (JsonApi, ApiRouter or a custom module), putting an endpoint in the website spec ('audience' => ['website']), generating TypeScript types or a typed client for a front-end from the spec, checking the spec after changes, or updating the pinned Scalar/Swagger UI version.
 ---
 
 # ProcessWire OpenAPI workflows
@@ -23,6 +23,13 @@ API plus a typed schema per template, generated from the fields) and ApiRouter (
 the `_openapi.php` files in `site/api/` and modules' `api/` folders, e.g. `site/modules/Shop/api/_openapi.php`). Security on every operation comes from
 `Auth::getOpenApiSecurity()`, so it follows Auth's settings. The spec requires login by default
 (Modules → Auth → Require Login → OpenAPI).
+
+Front-end specs, both public (no login):
+
+| Spec | What |
+|---|---|
+| `/api/openapi/website/` | Every `/api/{website}/` route (Multisite's, website modules') plus operations whose `_openapi.php` entry has `'audience' => ['website']`; generic types. `OpenApi::getWebsiteSpec()` → `ApiRouter::getOpenApi($filter)`, components only as far as used (`withComponents()`) |
+| `/api/{website}/openapi/` | The same for one website with its own types (page templates, `Block` union on `type`, collections, globals, data tables, module settings). `site/modules/Multisite/classes/WebsiteOpenApi.php` |
 
 ---
 
@@ -83,6 +90,11 @@ public function getOpenApi(): array {
 
 Rules:
 
+- Front ends call it outside `/api/{website}/` (a public form)? Add `'audience' => ['website']`
+  to its `_openapi.php` entry so the website spec has it. Never for endpoints that need a login.
+  `/api/{website}/…` endpoints are in it on their own.
+- A website module endpoint returning the module's settings documents `settings` as `'object'`
+  in its 200 response; the per-website spec types it from the module's settings schema.
 - Set `security` on every operation with `Auth::getOpenApiSecurity($api, $method)`. Register
   the API in `Auth::apis` first (see the `processwire-auth` skill, workflow 4). No root `security`.
 - Reuse `#/components/schemas/Error` and `ValidationError`, and Auth's `sessionCookie`,
@@ -95,7 +107,23 @@ Rules:
 
 ## 2. Generate front-end types
 
-The spec requires login, so download it with a session (or an API key when **Require API Key**
+**A website's front end:** use the website's own spec. It is public and typed from the
+website's content, so generate straight from the URL and regenerate after schema changes
+(block types, globals, collection fields):
+
+```bash
+npx openapi-typescript https://cms.example.com/api/acme/openapi/ -o src/api/schema.d.ts
+```
+
+```ts
+import type { components } from './api/schema';
+type Page  = components['schemas']['WebsitePage'];   // union: narrow with page.template
+type Block = components['schemas']['Block'];         // union: narrow with block.type
+type Hero  = components['schemas']['HeroBlock']['data'];
+type Faq   = components['schemas']['FaqItem'];        // items of collections using faq_item
+```
+
+**Any other client** (CMS, JsonApi, abilities): the full spec. It requires login, so download it with a session (or an API key when **Require API Key**
 is on), then generate from the file:
 
 ```bash
@@ -145,6 +173,18 @@ It is a structural check, not a full schema validation; for that, run
 `npx @redocly/cli lint openapi.json` when network access is fine.
 
 Then open `/api/openapi/ui/` while logged in and try one GET and one PATCH ("Try it").
+
+Front-end specs (public, no login), after changing website endpoints, `WebsiteOpenApi`,
+`BlockSchema` kinds or JsonApi field kinds:
+
+```bash
+curl -sk https://processwire.ddev.site/api/openapi/website/ -o website.json
+curl -sk https://processwire.ddev.site/api/example/openapi/ -o example.json
+python3 -I .agents/skills/processwire-openapi/scripts/openapi-check.py website.json
+python3 -I .agents/skills/processwire-openapi/scripts/openapi-check.py example.json
+# every endpoint's real response against the website's spec (strict: undocumented keys fail)
+python3 -I .agents/skills/processwire-cms-api/scripts/website-openapi-check.py https://processwire.ddev.site example
+```
 
 ## 4. Update the docs UI version
 

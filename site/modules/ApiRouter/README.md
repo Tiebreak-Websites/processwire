@@ -142,6 +142,7 @@ other keys in the map apply to every method).
 | `requestBody` | array | JSON body fields, `name => type` |
 | `responses` | array | Status code => field map (or a type) |
 | `operation` | array | Raw OpenAPI operation, merged last |
+| `audience` | string[] | Other specs it belongs to: `['website']` puts an endpoint outside `/api/{website}/` (a public form) in the website spec (`/api/openapi/website/`). `/api/{website}/…` routes are in it anyway |
 
 Types: `string`/`text`, `int`/`integer`, `float`/`number`, `bool`/`boolean`, `array`,
 `object`, `file`, `files`, or a nested array for an object. Request bodies are documented as
