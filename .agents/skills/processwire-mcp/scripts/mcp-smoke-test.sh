@@ -4,9 +4,9 @@
 # Usage: mcp-smoke-test.sh <base-url> [role ...]
 #   base-url  e.g. https://pw.ddev.site
 #   role      extra roles for the temporary user, e.g. the role that edits the content types
-#             under test. The user always gets a temporary role with mcp_use.
+#             under test. The user always gets a temporary role with mcp-use.
 #
-# Checks: auth failures (no key, bad key, no mcp_use), initialize, notification (202), GET (405),
+# Checks: auth failures (no key, bad key, no mcp-use), initialize, notification (202), GET (405),
 # tools/list, and an isError tool result for invalid input. Prints the tool names the user sees.
 # Read-only: no tool that writes is called. Deletes the user and role afterwards.
 #
@@ -57,8 +57,8 @@ body_has() { grep -q -- "$1" "$TMP/body"; }
 
 echo "== Creating $USER_NAME (roles: guest $ROLE_NAME $ROLES)"
 OUT="$(pw "
-if(!\$permissions->get('mcp_use')->id) { echo 'ERROR: permission mcp_use missing (install Mcp, run migrations)'; return; }
-\$role = \$roles->add('$ROLE_NAME'); \$role->of(false); \$role->addPermission('page-view'); \$role->addPermission('mcp_use'); \$role->save();
+if(!\$permissions->get('mcp-use')->id) { echo 'ERROR: permission mcp-use missing (install Mcp, run migrations)'; return; }
+\$role = \$roles->add('$ROLE_NAME'); \$role->of(false); \$role->addPermission('page-view'); \$role->addPermission('mcp-use'); \$role->save();
 \$u = \$users->add('$USER_NAME'); \$u->of(false); \$u->pass = bin2hex(random_bytes(16)); \$u->addRole(\$role);
 foreach(array_filter(explode(' ', '$ROLES')) as \$name) { \$r = \$roles->get(\$name); if(!\$r->id) { echo \"ERROR: role \$name does not exist\"; return; } \$u->addRole(\$r); }
 \$u->save();
@@ -93,9 +93,9 @@ fi
 check "unknown tool -> 200" 200 "$(rpc "$KEY" '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"zz_no_such_tool","arguments":{}}}')"
 body_has '"code":-32602' && echo "  ok    -32602 unknown tool" || { echo "  FAIL  expected -32602"; FAIL=1; }
 
-echo "== Without mcp_use"
-pw "\$r = \$roles->get('$ROLE_NAME'); \$r->of(false); \$r->removePermission('mcp_use'); \$r->save();" > /dev/null
-check "no mcp_use -> 403" 403 "$(rpc "$KEY" '{"jsonrpc":"2.0","id":1,"method":"ping"}')"
+echo "== Without mcp-use"
+pw "\$r = \$roles->get('$ROLE_NAME'); \$r->of(false); \$r->removePermission('mcp-use'); \$r->save();" > /dev/null
+check "no mcp-use -> 403" 403 "$(rpc "$KEY" '{"jsonrpc":"2.0","id":1,"method":"ping"}')"
 
 echo
 if [[ $FAIL -eq 0 ]]; then echo "All checks passed."; else echo "Some checks FAILED."; fi

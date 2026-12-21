@@ -138,8 +138,8 @@ class Auth extends WireData implements Module, ConfigurableModule {
 			if ($this->handleCors()) exit;
 		}
 
-		// Admin user edit: replace the API keys repeater with a list, Revoke and New key controls
-		$this->addHookAfter('ProcessPageEdit::buildFormContent', $this, 'hookApiKeyForm');
+		// Admin user edit: an "API keys" tab (list, Revoke, New key) instead of the api_keys repeater
+		$this->addHookAfter('ProcessPageEdit::buildForm', $this, 'hookApiKeyForm');
 		$this->addHookAfter('ProcessPageEdit::processInput', $this, 'hookApiKeyProcess');
 
 		foreach (['login', 'logout', 'me', 'session', 'csrf'] as $method) {
@@ -580,30 +580,37 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	}
 
 	/**
-	 * ProcessPageEdit::buildFormContent: show the user's API keys, Revoke checkboxes and a
-	 * "New key" form instead of the api_keys repeater
+	 * ProcessPageEdit::buildForm: an "API keys" tab in the user editor (after Content) with the
+	 * user's keys, Revoke checkboxes and a "New key" form, instead of the api_keys repeater
 	 */
 	public function hookApiKeyForm(HookEvent $event): void {
-		$page = $event->object->getPage();
+		/** @var ProcessPageEdit $process */
+		$process = $event->object;
+		$page = $process->getPage();
 		if (!$page instanceof User || !$page->id) return;
-		/** @var InputfieldWrapper $form */
+		/** @var InputfieldForm $form */
 		$form = $event->return;
 		$field = $form->getChildByName(self::apiKeysField);
 		if (!$field) return;
+		$field->getParent()->remove($field);
 
 		$modules = $this->wire()->modules;
 		$sanitizer = $this->wire()->sanitizer;
 		$keys = $this->apiKeys($page);
 		$date = fn(?string $iso) => $iso ? wireDate('Y-m-d H:i', strtotime($iso)) : '–';
 
-		/** @var InputfieldFieldset $fs */
-		$fs = $modules->get('InputfieldFieldset');
-		$fs->attr('name', '_api_keys');
-		$fs->label = $this->_('API keys');
-		$fs->icon = 'key';
-		$fs->description = $this->_('Requests that send one of these keys act as this user, with the same roles and access. Give each app or script its own key, so one can be revoked without breaking the others.');
-		$fs->collapsed = $keys ? Inputfield::collapsedNo : Inputfield::collapsedYes;
+		/** @var InputfieldWrapper $tab */
+		$tab = $this->wire(new InputfieldWrapper());
+		$tab->attr('id', $process->className() . 'ApiKeys');
+		$tab->attr('title', $this->_('API keys'));
+		$tab->addClass('WireTab');
 
+		/** @var InputfieldMarkup $f */
+		$f = $modules->get('InputfieldMarkup');
+		$f->attr('name', '_api_keys_list');
+		$f->label = $this->_('API keys');
+		$f->icon = 'key';
+		$f->description = $this->_('Requests that send one of these keys act as this user, with the same roles and access. Give each app or script its own key, so one can be revoked without breaking the others. The user can also manage their keys in the CMS, under Account → API keys.');
 		if ($keys) {
 			/** @var MarkupAdminDataTable $table */
 			$table = $modules->get('MarkupAdminDataTable');
@@ -621,21 +628,26 @@ class Auth extends WireData implements Module, ConfigurableModule {
 					'<label><input type="checkbox" class="uk-checkbox" name="_api_keys_revoke[]" value="' . $key['id'] . '"> ' . $this->_('Revoke') . '</label>',
 				]);
 			}
-			/** @var InputfieldMarkup $f */
-			$f = $modules->get('InputfieldMarkup');
-			$f->attr('name', '_api_keys_list');
-			$f->skipLabel = Inputfield::skipLabelHeader;
 			$f->value = $table->render();
 			$f->notes = $this->_('Checked keys stop working when you save.');
-			$fs->add($f);
+		} else {
+			$f->value = '<p>' . $this->_('This user has no API keys.') . '</p>';
 		}
+		$tab->add($f);
+
+		/** @var InputfieldFieldset $fs */
+		$fs = $modules->get('InputfieldFieldset');
+		$fs->attr('name', '_api_key_new');
+		$fs->label = $this->_('New key');
+		$fs->icon = 'plus';
+		$fs->description = $this->_('The key is shown once, after saving: copy it into the app right away.');
 
 		/** @var InputfieldText $f */
 		$f = $modules->get('InputfieldText');
 		$f->attr('name', '_api_key_name');
 		$f->attr('maxlength', 100);
-		$f->label = $this->_('New key');
-		$f->description = $this->_('Name it after where it is used, such as "Claude Code" or "Deploy script". The key is shown once, after saving: copy it into the app right away.');
+		$f->label = $this->_('Name');
+		$f->description = $this->_('Where it is used, such as "Claude Code" or "Deploy script". Leave empty to make no key.');
 		$f->columnWidth = 65;
 		$fs->add($f);
 
@@ -649,9 +661,11 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		$f->addOption('365', $this->_('In a year'));
 		$f->columnWidth = 35;
 		$fs->add($f);
+		$tab->add($fs);
 
-		$field->getParent()->insertAfter($fs, $field);
-		$field->getParent()->remove($field);
+		$after = $form->find('id=' . $process->className() . 'Content')->first();
+		if ($after && $after->id) $form->insertAfter($tab, $after);
+		else $form->append($tab);
 	}
 
 	/**

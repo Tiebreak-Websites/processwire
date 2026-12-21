@@ -247,8 +247,8 @@ Either kind satisfies **Require API Key** and skips the CSRF check.
   (`site/api/me/`: GET list, POST `{name, expiresInDays: 30|90|365|null}` → the key once
   (201), PATCH `{id}` `{name}`, DELETE `{id}`). Only with a session: a request authenticated by
   a key or an OAuth token gets 403, so a leaked key can't make more keys.
-- Admins: edit the user → **API keys**: a list with **Revoke** checkboxes and a **New key**
-  name + expiry → save. The new key is shown once, in a notice (`hookApiKeyForm()`,
+- Admins: edit the user → **API keys** tab (after Content): a list with **Revoke** checkboxes
+  and a **New key** name + expiry → save. The new key is shown once, in a notice (`hookApiKeyForm()`,
   `hookApiKeyProcess()`; the repeater itself is never shown). In code:
   `$auth->createApiKey($user, 'Deploy script', time() + 90 * 86400)['key']`.
 - The request runs as the key's user through `$users->setCurrentUser()`. No session is logged

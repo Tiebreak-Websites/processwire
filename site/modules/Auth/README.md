@@ -57,8 +57,8 @@ breaking the others.
 - **Users** manage their own keys in the CMS app, under **Account → API keys**: make a key
   (a name and an expiry: never, 30 days, 90 days or a year), rename it or revoke it. Keys
   can only be managed when logged in, never with a key.
-- **Admins** manage any user's keys in **Access → Users**: edit the user, open **API keys**,
-  check **Revoke** on a key or name a **New key**, then save.
+- **Admins** manage any user's keys in **Access → Users**: edit the user, open the **API keys**
+  tab, check **Revoke** on a key or name a **New key**, then save.
 
 A key starts with `pwk_` and is shown only once. The site stores only a fingerprint (hash) of
 it, so a lost key can't be recovered: make a new one and revoke the old one. Each key shows its

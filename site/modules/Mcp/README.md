@@ -51,7 +51,7 @@ Safety rules:
   the user approves it. Connected apps are listed on the user's **AI & MCP** tab, where an
   admin can disconnect them.
 - **API key**, for scripts, agents on a server or apps without a sign-in: the user makes one in
-  the CMS under **Account → API keys**, or an admin does in the user editor under **API keys**
+  the CMS under **Account → API keys**, or an admin does on the user editor's **API keys** tab
   (name a **New key** and save). Make one key per app, so one can be revoked without breaking
   the others; a key can expire after 30 days, 90 days or a year. The key (`pwk_…`) is shown
   once, so copy it right away. The app sends it as the header `Authorization: Bearer pwk_…`.
