@@ -26,11 +26,6 @@ const userMenuItemSchema = z.discriminatedUnion("type", [
   /** The UI kit screen, only for developers (superuser + developer role) */
   z.object({ type: z.literal("ui-kit"), label: z.string(), icon }),
   /**
-   * A Core URL in a new tab, only for developers (superuser + developer role): `path` below
-   * Core, e.g. "/api/openapi/ui/".
-   */
-  z.object({ type: z.literal("developer-link"), label: z.string(), icon, path: z.string().startsWith("/") }),
-  /**
    * A URL of the current website's public API in a new tab, only for developers, only inside a
    * website: `path` below /api/{website}/ on Core, e.g. "openapi/ui/" (its API docs) or
    * "openapi/" (its OpenAPI spec)

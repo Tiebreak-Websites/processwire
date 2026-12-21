@@ -72,7 +72,6 @@ export function NavUser() {
       case "admin":
         return !!adminUrl
       case "ui-kit":
-      case "developer-link":
         return developer
       case "website-link":
         return developer && !!website
@@ -143,20 +142,10 @@ export function NavUser() {
           </DropdownMenuItem>
         )
       }
-      case "developer-link": {
-        const ItemIcon = icons[item.icon]
-        // Through apiUrl: the CMS origin in dev (proxied, with the session), Core in production
-        return (
-          <DropdownMenuItem key={index} render={<a href={apiUrl(item.path)} target="_blank" rel="noopener" />}>
-            <ItemIcon />
-            {item.label}
-            <ArrowUpRightIcon className="text-muted-foreground ml-auto" aria-label="Opens in a new tab" />
-          </DropdownMenuItem>
-        )
-      }
       case "website-link": {
         if (!website) return null
         const ItemIcon = icons[item.icon]
+        // Through apiUrl: the CMS origin in dev (proxied), Core in production
         return (
           <DropdownMenuItem key={index} render={<a href={apiUrl(`/api/${website.name}/${item.path}`)} target="_blank" rel="noopener" />}>
             <ItemIcon />
