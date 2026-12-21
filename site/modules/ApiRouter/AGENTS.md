@@ -27,7 +27,8 @@ prefix (`/api/pw/` by default, read from its config). Files that would map there
 | `[slug]/comments.get.php` | `/api/hello/comments/` | GET; `$params['slug']` |
 | `_helpers.php`, `_openapi.php`, `_lib/…` | — | Never routed (anything starting with `_` or `.`) |
 
-Matching: literal segments beat `[param]` segments; site beats module; a method-specific file
+Matching: read from the left, the first segment where routes differ decides and a literal beats
+a `[param]` (`abilities/[namespace]/[name]` beats `[website]/pages/[id]`); site beats module; a method-specific file
 beats a plain file from the same folder, but a site file beats any module file.
 URLs work with or without a trailing slash. Segments allow letters, digits, `-` and `_`.
 

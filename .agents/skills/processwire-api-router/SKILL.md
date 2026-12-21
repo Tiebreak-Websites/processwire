@@ -194,7 +194,7 @@ and the routes in the OpenAPI spec.
 |---|---|
 | `404` for a new file | Routes not refreshed (debug off): Modules → Refresh. Name valid? Letters, digits, `-`, `_`, or `[param]`; no `_`/`.` prefix anywhere in the path. Module installed? Config page lists skipped files |
 | `404` under `/api/auth/`, `/api/openapi/`, `/api/pw/` | Reserved for Auth, OpenApi, JsonApi; the file is skipped. Pick another path |
-| Wrong file runs | Literal segments beat `[param]`; `site/api/` beats module files; see the route table on Modules → API Router |
+| Wrong file runs | Read from the left, the first literal segment beats a `[param]` at the same position; `site/api/` beats module files; see the route table on Modules → API Router |
 | `405` | Only method-specific files exist for that URL; the `Allow` header lists the methods |
 | `401` / `403` before your code runs | Auth (API key, Require Login → API Router, CSRF): `processwire-auth` skill, workflow 3 |
 | `500` | Read the `errors` log (Setup → Logs → errors): `ApiRouter /api/…: message in file:line` |

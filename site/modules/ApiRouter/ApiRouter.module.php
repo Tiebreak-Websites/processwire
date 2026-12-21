@@ -253,11 +253,15 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 		}
 		unset($route);
 
-		// Most specific first: more literal segments, then longer paths
+		// Most specific first. Only routes with as many segments as the URL can match it; among
+		// those, read from the left: at the first segment where one route has a literal and the
+		// other a [param], the literal wins, so abilities/[namespace]/[name] comes before
+		// [website]/pages/[id] (both match /api/abilities/pages/find/). Ties: by path, for a
+		// stable order. (PHP compares equal-length arrays element by element.)
 		$routes = array_values($routes);
 		usort($routes, function ($a, $b) {
-			$literal = fn($r) => count(array_filter($r['segments'], fn($s) => $s[0] !== '['));
-			return [$literal($b), count($b['segments']), $a['path']] <=> [$literal($a), count($a['segments']), $b['path']];
+			$shape = fn($r) => array_map(fn($s) => $s[0] === '[' ? 1 : 0, $r['segments']);
+			return [count($b['segments']), $shape($a), $a['path']] <=> [count($a['segments']), $shape($b), $b['path']];
 		});
 
 		return $routes;
