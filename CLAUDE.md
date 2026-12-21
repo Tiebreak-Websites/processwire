@@ -15,6 +15,13 @@ They live alongside the code they document:
 Most Fieldtype modules also have a `[Type]Field.php` companion class (e.g. `TextField.php`,
 `ImageField.php`) with `@property` PHPDoc annotations for all configurable field settings.
 
+## CMS app UI (cms/)
+
+- **Build UI from the UI kit** (`/ui-kit` in the CMS app, `cms/src/features/ui-kit/ui-kit-page.tsx`):
+  before writing a control, find it there and use the same component and props. Something new
+  (a component, a pattern, a variant) is added to the UI kit in the same change.
+- Design rules: `cms/DESIGN.md` (read before changing a screen). App details: `cms/AGENTS.md`.
+
 ## Code Conventions
 
 - Database access: `$this->wire()->database` (property), not `$this->wire()->database()` (method call).

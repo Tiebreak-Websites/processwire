@@ -38,8 +38,9 @@ function Toast({ className, swipeDirection = ["up", "left", "right"], ...props }
       swipeDirection={swipeDirection}
       className={cn(
         "group/toast bg-popover text-popover-foreground ring-foreground/5 focus-visible:ring-ring/50 pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top rounded-2xl border shadow-[0_12px_32px_-8px_rgb(0_0_0/0.18),0_2px_6px_-2px_rgb(0_0_0/0.08)] ring-4 will-change-transform outline-none select-none focus-visible:ring-[3px] dark:shadow-[0_12px_32px_-8px_rgb(0_0_0/0.6)]",
-        // A typed toast is tinted with its type's color (background and border); plain ones stay white
-        "data-type:not-data-[type=loading]:border-(--toast-tone)/25 data-type:not-data-[type=loading]:bg-[color-mix(in_oklch,var(--toast-tone)_8%,var(--popover))] dark:data-type:not-data-[type=loading]:bg-[color-mix(in_oklch,var(--toast-tone)_14%,var(--popover))]",
+        // A typed toast is tinted with its type's color (background and border); plain ones stay white.
+        // Mixed in oklab: oklch would blend the white's hue (0, red) into every tint
+        "data-type:not-data-[type=loading]:border-(--toast-tone)/25 data-type:not-data-[type=loading]:bg-[color-mix(in_oklab,var(--toast-tone)_8%,var(--popover))] dark:data-type:not-data-[type=loading]:bg-[color-mix(in_oklab,var(--toast-tone)_14%,var(--popover))]",
         // The type's color, for the tint, the icon and the time bar
         "[--toast-tone:var(--muted-foreground)] data-[type=danger]:[--toast-tone:var(--destructive)] data-[type=error]:[--toast-tone:var(--destructive)] data-[type=info]:[--toast-tone:var(--primary-text)] data-[type=primary]:[--toast-tone:var(--primary-text)] data-[type=success]:[--toast-tone:var(--color-emerald-600)] data-[type=warning]:[--toast-tone:var(--warning)] dark:data-[type=success]:[--toast-tone:var(--color-emerald-400)]",
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)+calc(var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",

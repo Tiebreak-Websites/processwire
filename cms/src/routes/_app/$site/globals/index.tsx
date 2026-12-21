@@ -78,7 +78,7 @@ function GlobalsPage() {
           {newGlobal && <EmptyContent>{newGlobal}</EmptyContent>}
         </Empty>
       ) : (
-        <Card className="py-0">
+        <Card className="gap-0 py-0">
           <CardContent className="px-0">
             <Table>
               <TableHeader>

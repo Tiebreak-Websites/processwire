@@ -7,25 +7,23 @@ import {
   DotsThreeIcon,
   EyeIcon,
   EyeSlashIcon,
-  InfoIcon,
   MagnifyingGlassIcon,
   PencilSimpleIcon,
   PlusIcon,
   ProhibitIcon,
   TrashIcon,
-  WarningIcon,
 } from "@phosphor-icons/react"
 
 import { BulkActionBar } from "@/components/bulk-actions"
 import { grid } from "@/components/grid"
 import { columnHelper, DataTable, dataTableFeatures, selectColumn, useRowSelection } from "@/components/data-table"
 import { ItemTabs, type ItemTab } from "@/components/item-tabs"
+import { PageEditor } from "@/components/page-editor"
 import { PageHeader } from "@/components/page-header"
 import { PickerDialog } from "@/components/picker-dialog"
 import { AddFilesButton, FileRow, ImageLightbox, UploadingRow } from "@/components/fields/file-row"
 import { RichTextEditor } from "@/components/fields/richtext-field"
 import { SwitchCard } from "@/components/switch-card"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,7 +38,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogAlerts, DialogBar, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -64,6 +62,8 @@ import { FIELD_KINDS } from "@/lib/blocks"
 import type { PwFile } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
+import { AlertExamples } from "@/features/ui-kit/alert-examples"
+import { samplePage, sampleWebsite } from "@/features/ui-kit/sample-page"
 
 /** One specimen on the page. `id` is the in-page link target. */
 const sections = [
@@ -391,16 +391,10 @@ function BadgeSection() {
 function AlertSection() {
   return (
     <Specimen id="alert" title="Alert" file="components/ui/alert.tsx">
-      <Alert>
-        <InfoIcon />
-        <AlertTitle>Saved</AlertTitle>
-        <AlertDescription>The page is published and visible on the website.</AlertDescription>
-      </Alert>
-      <Alert variant="destructive">
-        <WarningIcon />
-        <AlertTitle>Couldn't save</AlertTitle>
-        <AlertDescription>The title is required.</AlertDescription>
-      </Alert>
+      <p className="text-muted-foreground text-sm">
+        Tinted like the language bar. <span className="font-mono">destructive</span> is the same as <span className="font-mono">danger</span>.
+      </p>
+      <AlertExamples />
     </Specimen>
   )
 }
@@ -480,24 +474,6 @@ function FormSection() {
           <Button>Save</Button>
         </CardFooter>
       </Card>
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>Button</CardTitle>
-          <CardDescription>A field group. Its fields sit in their own small card.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup className="gap-3">
-            <Field>
-              <FieldLabel htmlFor="kit-button-label">Label</FieldLabel>
-              <Input id="kit-button-label" placeholder="Read more" />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="kit-button-link">Link</FieldLabel>
-              <Input id="kit-button-link" placeholder="https://" />
-            </Field>
-          </FieldGroup>
-        </CardContent>
-      </Card>
     </Specimen>
   )
 }
@@ -505,29 +481,37 @@ function FormSection() {
 function ChoiceSection() {
   return (
     <Specimen id="choice" title="Choice" file="components/ui/checkbox.tsx, components/switch-card.tsx">
-      <Example label="Checkbox, switch, radio">
-        <Field orientation="horizontal" className="w-auto">
-          <Checkbox id="kit-published" defaultChecked />
-          <FieldLabel htmlFor="kit-published">Published</FieldLabel>
-        </Field>
-        <Field orientation="horizontal" className="w-auto">
-          <Switch id="kit-hidden" defaultChecked />
-          <FieldLabel htmlFor="kit-hidden">Hidden</FieldLabel>
-        </Field>
-      </Example>
-      <RadioGroup defaultValue="pages" className="w-auto gap-2">
-        <Field orientation="horizontal" className="w-auto">
-          <RadioGroupItem value="pages" id="kit-pages" />
-          <FieldLabel htmlFor="kit-pages">Pages</FieldLabel>
-        </Field>
-        <Field orientation="horizontal" className="w-auto">
-          <RadioGroupItem value="collections" id="kit-collections" />
-          <FieldLabel htmlFor="kit-collections">Collections</FieldLabel>
-        </Field>
-      </RadioGroup>
-      <Example label="Switch card: a yes/no setting with its instruction (toggle fields, SwitchCard)" block>
-        <SwitchCardDemo />
-      </Example>
+      <Card>
+        <CardHeader>
+          <CardTitle>Options</CardTitle>
+          <CardDescription>Checkboxes, switches, radios and switch cards sit on the form's card, like other fields.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-6">
+          <Example label="Checkbox, switch, radio">
+            <Field orientation="horizontal" className="w-auto">
+              <Checkbox id="kit-published" defaultChecked />
+              <FieldLabel htmlFor="kit-published">Published</FieldLabel>
+            </Field>
+            <Field orientation="horizontal" className="w-auto">
+              <Switch id="kit-hidden" defaultChecked />
+              <FieldLabel htmlFor="kit-hidden">Hidden</FieldLabel>
+            </Field>
+          </Example>
+          <RadioGroup defaultValue="pages" className="w-auto gap-2">
+            <Field orientation="horizontal" className="w-auto">
+              <RadioGroupItem value="pages" id="kit-pages" />
+              <FieldLabel htmlFor="kit-pages">Pages</FieldLabel>
+            </Field>
+            <Field orientation="horizontal" className="w-auto">
+              <RadioGroupItem value="collections" id="kit-collections" />
+              <FieldLabel htmlFor="kit-collections">Collections</FieldLabel>
+            </Field>
+          </RadioGroup>
+          <Example label="Switch card: a yes/no setting with its instruction (toggle fields, SwitchCard)" block>
+            <SwitchCardDemo />
+          </Example>
+        </CardContent>
+      </Card>
     </Specimen>
   )
 }
@@ -570,6 +554,7 @@ function TabsSection() {
 
 function DialogSection() {
   const [dialog, setDialog] = useState(false)
+  const [pageDialog, setPageDialog] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [drawer, setDrawer] = useState(false)
   return (
@@ -585,6 +570,26 @@ function DialogSection() {
           Open drawer
         </Button>
       </Example>
+      <Example label="Large dialog: a page's form, with alerts under the header (every variant) and the footer at the bottom">
+        <Button variant="outline" onClick={() => setPageDialog(true)}>
+          <PencilSimpleIcon data-icon="inline-start" />
+          Edit page
+        </Button>
+      </Example>
+      <Dialog open={pageDialog} onOpenChange={setPageDialog}>
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle>Edit page</DialogTitle>
+          </DialogHeader>
+          <DialogBar>
+            {samplePage.title} · <span className="font-mono text-xs">/about-us/</span>
+          </DialogBar>
+          <DialogAlerts>
+            <AlertExamples />
+          </DialogAlerts>
+          <PageEditor page={samplePage} languages={sampleWebsite.languages} title="Page" variant="plain" onCancel={() => setPageDialog(false)} />
+        </DialogContent>
+      </Dialog>
       <Dialog open={dialog} onOpenChange={setDialog}>
         <DialogContent>
           <DialogHeader>
@@ -904,7 +909,7 @@ function RecordsSection() {
   return (
     <Specimen id="records" title="Records" file="features/collections/items-table.tsx">
       <p className="text-muted-foreground text-sm">Documents and collection items. Drag a row to reorder it. Select rows for bulk actions.</p>
-      <Card className="py-0">
+      <Card className="gap-0 py-0">
         <CardContent className="px-0">
           <DataTable
             table={table}

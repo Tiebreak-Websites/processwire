@@ -1,8 +1,8 @@
 import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { useSearch } from "@tanstack/react-router"
+import { useMatches, useSearch } from "@tanstack/react-router"
 
-import { useCurrentWebsite } from "@/lib/cms"
+import { useCurrentWebsite, type Website } from "@/lib/cms"
 import { languagesQueryOptions, type Language } from "@/lib/pw"
 
 /**
@@ -20,9 +20,22 @@ export type EditLanguage = {
   isDefault: boolean
 }
 
+/**
+ * The website whose languages are edited: the current one, or on a sample screen of the UI kit
+ * its sample website (`sampleWebsite` from the route's loader), so the language switch works
+ * there. Only languages: the sidebar and other parts of the app still see no website.
+ */
+function useLanguageWebsite(): Website | null {
+  const website = useCurrentWebsite()
+  const sample = useMatches({
+    select: (matches) => matches.map((match) => (match.loaderData as { sampleWebsite?: Website } | undefined)?.sampleWebsite).find(Boolean) ?? null,
+  })
+  return website ?? sample
+}
+
 /** The website's languages as Language objects (names from `/api/me/websites/`, titles from JsonApi), default first */
 export function useWebsiteLanguages(names?: string[]): Language[] {
-  const website = useCurrentWebsite()
+  const website = useLanguageWebsite()
   const { data: all = [] } = useQuery(languagesQueryOptions)
   const list = names ?? website?.languages
   return useMemo(() => {
@@ -34,7 +47,7 @@ export function useWebsiteLanguages(names?: string[]): Language[] {
 
 /** The language being edited on the current website, or null outside a website or with one language */
 export function useEditLanguage(): EditLanguage | null {
-  const website = useCurrentWebsite()
+  const website = useLanguageWebsite()
   const languages = useWebsiteLanguages()
   const { lang } = useSearch({ strict: false }) as { lang?: string }
   return useMemo(() => {

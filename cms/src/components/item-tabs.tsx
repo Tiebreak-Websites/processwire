@@ -87,7 +87,8 @@ export function ItemTabs({
       className="flex-col gap-4 md:flex-row md:items-start"
     >
       <div className="flex w-full min-w-0 shrink-0 flex-col gap-2 md:w-56 md:max-w-56">
-        <TabsList className="h-auto w-full gap-1.5 p-1.5" aria-label={label}>
+        {/* Lighter than the default list: on a card it reads as the page's tabs do on the page */}
+        <TabsList className="bg-muted/60 h-auto w-full gap-1.5 p-1.5" aria-label={label}>
           {items.map((item) => (
             <TabsTrigger key={item.key} value={item.key} className="h-auto min-w-0 flex-none justify-start px-3 py-2 text-left">
               <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
@@ -125,6 +126,7 @@ export function ItemTabs({
               type="button"
               variant="ghost"
               size="icon-sm"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
               aria-label={`Remove ${selected.label}`}
               disabled={!canRemove(current)}
               onClick={() => onRemove(current)}

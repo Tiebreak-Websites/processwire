@@ -124,7 +124,7 @@ export function ItemsTable({
           <AlertDescription>Reload the page. If it keeps failing, check that Core is running.</AlertDescription>
         </Alert>
       ) : (
-        <Card className="py-0">
+        <Card className="gap-0 py-0">
           <CardContent className="px-0">
             <DataTable
               table={table}

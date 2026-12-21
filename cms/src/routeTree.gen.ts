@@ -15,7 +15,7 @@ import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSiteRouteRouteImport } from './routes/_app/$site/route'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
-import { Route as AppUiKitRouteImport } from './routes/_app/ui-kit'
+import { Route as AppUiKitRouteRouteImport } from './routes/_app/ui-kit/route'
 import { Route as LoginLinkRouteImport } from './routes/login_.link'
 import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as AppSiteIndexRouteImport } from './routes/_app/$site/index'
@@ -28,6 +28,8 @@ import { Route as AppSiteMenusRouteRouteImport } from './routes/_app/$site/menus
 import { Route as AppSitePagesRouteRouteImport } from './routes/_app/$site/pages/route'
 import { Route as AppSiteSettingsRouteImport } from './routes/_app/$site/settings'
 import { Route as AppSiteSnapshotsRouteRouteImport } from './routes/_app/$site/snapshots/route'
+import { Route as AppUiKitIndexRouteImport } from './routes/_app/ui-kit/index'
+import { Route as AppUiKitPageEditScreenRouteImport } from './routes/_app/ui-kit/page-edit-screen'
 import { Route as AppSiteBlocksIndexRouteImport } from './routes/_app/$site/blocks/index'
 import { Route as AppSiteBlocksIdRouteImport } from './routes/_app/$site/blocks/$id'
 import { Route as AppSiteCollectionBuilderIndexRouteImport } from './routes/_app/$site/collection-builder/index'
@@ -88,7 +90,7 @@ const AppAccountRoute = AppAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AppRoute,
 } as any)
-const AppUiKitRoute = AppUiKitRouteImport.update({
+const AppUiKitRouteRoute = AppUiKitRouteRouteImport.update({
   id: '/ui-kit',
   path: '/ui-kit',
   getParentRoute: () => AppRoute,
@@ -153,6 +155,16 @@ const AppSiteSnapshotsRouteRoute = AppSiteSnapshotsRouteRouteImport.update({
   id: '/snapshots',
   path: '/snapshots',
   getParentRoute: () => AppSiteRouteRoute,
+} as any)
+const AppUiKitIndexRoute = AppUiKitIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppUiKitRouteRoute,
+} as any)
+const AppUiKitPageEditScreenRoute = AppUiKitPageEditScreenRouteImport.update({
+  id: '/page-edit-screen',
+  path: '/page-edit-screen',
+  getParentRoute: () => AppUiKitRouteRoute,
 } as any)
 const AppSiteBlocksIndexRoute = AppSiteBlocksIndexRouteImport.update({
   id: '/',
@@ -354,8 +366,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/$site': typeof AppSiteRouteRouteWithChildren
+  '/ui-kit': typeof AppUiKitRouteRouteWithChildren
   '/account': typeof AppAccountRoute
-  '/ui-kit': typeof AppUiKitRoute
   '/login/link': typeof LoginLinkRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/$site/blocks': typeof AppSiteBlocksRouteRouteWithChildren
@@ -367,7 +379,9 @@ export interface FileRoutesByFullPath {
   '/$site/pages': typeof AppSitePagesRouteRouteWithChildren
   '/$site/snapshots': typeof AppSiteSnapshotsRouteRouteWithChildren
   '/$site/settings': typeof AppSiteSettingsRoute
+  '/ui-kit/page-edit-screen': typeof AppUiKitPageEditScreenRoute
   '/$site/': typeof AppSiteIndexRoute
+  '/ui-kit/': typeof AppUiKitIndexRoute
   '/$site/collections/$collection': typeof AppSiteCollectionsCollectionRouteRouteWithChildren
   '/$site/modules/blueprint': typeof AppSiteModulesDotDotDotDotDotDotDotDotModulesBlueprintRoutesRouteRouteWithChildren
   '/$site/modules/sheet-and-costs': typeof AppSiteModulesDotDotDotDotDotDotDotDotModulesSheetAndCostsRoutesRouteRouteWithChildren
@@ -403,12 +417,13 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/account': typeof AppAccountRoute
-  '/ui-kit': typeof AppUiKitRoute
   '/login/link': typeof LoginLinkRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/': typeof AppIndexRoute
   '/$site/settings': typeof AppSiteSettingsRoute
+  '/ui-kit/page-edit-screen': typeof AppUiKitPageEditScreenRoute
   '/$site': typeof AppSiteIndexRoute
+  '/ui-kit': typeof AppUiKitIndexRoute
   '/$site/blocks/$id': typeof AppSiteBlocksIdRoute
   '/$site/collection-builder/$id': typeof AppSiteCollectionBuilderIdRoute
   '/$site/data-tables/$table': typeof AppSiteDataTablesTableRoute
@@ -442,8 +457,8 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/_app/$site': typeof AppSiteRouteRouteWithChildren
+  '/_app/ui-kit': typeof AppUiKitRouteRouteWithChildren
   '/_app/account': typeof AppAccountRoute
-  '/_app/ui-kit': typeof AppUiKitRoute
   '/login_/link': typeof LoginLinkRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/_app/': typeof AppIndexRoute
@@ -456,7 +471,9 @@ export interface FileRoutesById {
   '/_app/$site/pages': typeof AppSitePagesRouteRouteWithChildren
   '/_app/$site/snapshots': typeof AppSiteSnapshotsRouteRouteWithChildren
   '/_app/$site/settings': typeof AppSiteSettingsRoute
+  '/_app/ui-kit/page-edit-screen': typeof AppUiKitPageEditScreenRoute
   '/_app/$site/': typeof AppSiteIndexRoute
+  '/_app/ui-kit/': typeof AppUiKitIndexRoute
   '/_app/$site/collections/$collection': typeof AppSiteCollectionsCollectionRouteRouteWithChildren
   '/_app/$site/modules/blueprint': typeof AppSiteModulesDotDotDotDotDotDotDotDotModulesBlueprintRoutesRouteRouteWithChildren
   '/_app/$site/modules/sheet-and-costs': typeof AppSiteModulesDotDotDotDotDotDotDotDotModulesSheetAndCostsRoutesRouteRouteWithChildren
@@ -495,8 +512,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/$site'
-    | '/account'
     | '/ui-kit'
+    | '/account'
     | '/login/link'
     | '/oauth/consent'
     | '/$site/blocks'
@@ -508,7 +525,9 @@ export interface FileRouteTypes {
     | '/$site/pages'
     | '/$site/snapshots'
     | '/$site/settings'
+    | '/ui-kit/page-edit-screen'
     | '/$site/'
+    | '/ui-kit/'
     | '/$site/collections/$collection'
     | '/$site/modules/blueprint'
     | '/$site/modules/sheet-and-costs'
@@ -544,12 +563,13 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/account'
-    | '/ui-kit'
     | '/login/link'
     | '/oauth/consent'
     | '/'
     | '/$site/settings'
+    | '/ui-kit/page-edit-screen'
     | '/$site'
+    | '/ui-kit'
     | '/$site/blocks/$id'
     | '/$site/collection-builder/$id'
     | '/$site/data-tables/$table'
@@ -582,8 +602,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/_app/$site'
-    | '/_app/account'
     | '/_app/ui-kit'
+    | '/_app/account'
     | '/login_/link'
     | '/oauth/consent'
     | '/_app/'
@@ -596,7 +616,9 @@ export interface FileRouteTypes {
     | '/_app/$site/pages'
     | '/_app/$site/snapshots'
     | '/_app/$site/settings'
+    | '/_app/ui-kit/page-edit-screen'
     | '/_app/$site/'
+    | '/_app/ui-kit/'
     | '/_app/$site/collections/$collection'
     | '/_app/$site/modules/blueprint'
     | '/_app/$site/modules/sheet-and-costs'
@@ -685,7 +707,7 @@ declare module '@tanstack/react-router' {
       id: '/_app/ui-kit'
       path: '/ui-kit'
       fullPath: '/ui-kit'
-      preLoaderRoute: typeof AppUiKitRouteImport
+      preLoaderRoute: typeof AppUiKitRouteRouteImport
       parentRoute: typeof AppRoute
     }
     '/login_/link': {
@@ -771,6 +793,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$site/snapshots'
       preLoaderRoute: typeof AppSiteSnapshotsRouteRouteImport
       parentRoute: typeof AppSiteRouteRoute
+    }
+    '/_app/ui-kit/': {
+      id: '/_app/ui-kit/'
+      path: '/'
+      fullPath: '/ui-kit/'
+      preLoaderRoute: typeof AppUiKitIndexRouteImport
+      parentRoute: typeof AppUiKitRouteRoute
+    }
+    '/_app/ui-kit/page-edit-screen': {
+      id: '/_app/ui-kit/page-edit-screen'
+      path: '/page-edit-screen'
+      fullPath: '/ui-kit/page-edit-screen'
+      preLoaderRoute: typeof AppUiKitPageEditScreenRouteImport
+      parentRoute: typeof AppUiKitRouteRoute
     }
     '/_app/$site/blocks/': {
       id: '/_app/$site/blocks/'
@@ -1218,17 +1254,31 @@ const AppSiteRouteRouteWithChildren = AppSiteRouteRoute._addFileChildren(
   AppSiteRouteRouteChildren,
 )
 
+interface AppUiKitRouteRouteChildren {
+  AppUiKitPageEditScreenRoute: typeof AppUiKitPageEditScreenRoute
+  AppUiKitIndexRoute: typeof AppUiKitIndexRoute
+}
+
+const AppUiKitRouteRouteChildren: AppUiKitRouteRouteChildren = {
+  AppUiKitPageEditScreenRoute: AppUiKitPageEditScreenRoute,
+  AppUiKitIndexRoute: AppUiKitIndexRoute,
+}
+
+const AppUiKitRouteRouteWithChildren = AppUiKitRouteRoute._addFileChildren(
+  AppUiKitRouteRouteChildren,
+)
+
 interface AppRouteChildren {
   AppSiteRouteRoute: typeof AppSiteRouteRouteWithChildren
+  AppUiKitRouteRoute: typeof AppUiKitRouteRouteWithChildren
   AppAccountRoute: typeof AppAccountRoute
-  AppUiKitRoute: typeof AppUiKitRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppSiteRouteRoute: AppSiteRouteRouteWithChildren,
+  AppUiKitRouteRoute: AppUiKitRouteRouteWithChildren,
   AppAccountRoute: AppAccountRoute,
-  AppUiKitRoute: AppUiKitRoute,
   AppIndexRoute: AppIndexRoute,
 }
 

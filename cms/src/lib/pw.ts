@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
-import { api } from "@/lib/api"
+import { api, ApiError } from "@/lib/api"
 
 /**
  * Helpers for Core's JsonApi (`/api/pw/`): page CRUD for any template, field schemas,
@@ -356,6 +356,16 @@ export type PageQuery = {
   lang?: string
 }
 
+/**
+ * Sample pages (the UI kit's page edit screen) have negative IDs, which ProcessWire never
+ * uses: writes to them are refused here, before any request, so a sample can't change content.
+ */
+export const isSamplePage = (id: number) => id < 0
+
+function refuseSample(id: number) {
+  if (isSamplePage(id)) throw new ApiError(400, "This is a sample in the UI kit: nothing is saved.", {})
+}
+
 export const pw = {
   /** Schema of a page list with any fields (for `findPages` without a typed schema) */
   listSchema: pageListResponseSchema,
@@ -423,8 +433,14 @@ export const pw = {
       fields?: Record<string, unknown>
     },
     schema: S,
-  ) => api.patch(`/api/pw/pages/${id}/`, body, schema),
-  trashPage: (id: number) => api.delete(`/api/pw/pages/${id}/`),
+  ) => {
+    refuseSample(id)
+    return api.patch(`/api/pw/pages/${id}/`, body, schema)
+  },
+  trashPage: (id: number) => {
+    refuseSample(id)
+    return api.delete(`/api/pw/pages/${id}/`)
+  },
   getTemplate: (name: string) => api.get(`/api/pw/templates/${name}/`, templateSchema) as Promise<TemplateSchema>,
   /**
    * Choices of a page reference or options field, for a page being edited or created.
@@ -441,12 +457,15 @@ export const pw = {
    * repeater item or FieldsetPage id (files inside them).
    */
   uploadFiles: (pageId: number, field: string, files: File[]) => {
+    refuseSample(pageId)
     const form = new FormData()
     for (const file of files) form.append(files.length === 1 ? "file" : "files[]", file)
     return api.upload(`/api/pw/pages/${pageId}/files/${field}/`, form, uploadSchema)
   },
-  deleteFile: (pageId: number, field: string, basename: string) =>
-    api.delete(`/api/pw/pages/${pageId}/files/${field}/${encodeURIComponent(basename)}/`),
+  deleteFile: (pageId: number, field: string, basename: string) => {
+    refuseSample(pageId)
+    return api.delete(`/api/pw/pages/${pageId}/files/${field}/${encodeURIComponent(basename)}/`)
+  },
 }
 
 // ─── Query options shared by features ───────────────────────────────────────

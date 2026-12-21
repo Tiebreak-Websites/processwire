@@ -41,8 +41,8 @@ tree, blocks, access, APIs).
 ## Structure
 
 - `src/routes/`: file routes. `_app.tsx` is the signed-in layout (superusers and website
-  roles only), `_app/$site/…` works on one website. `_app/ui-kit.tsx` is the component
-  catalog; the user menu shows it only to developers (`isDeveloper`).
+  roles only), `_app/$site/…` works on one website. `_app/ui-kit/` is the component
+  catalog and its sample screens; the user menu shows it only to developers (`isDeveloper`).
 - `src/features/{name}/`: screens' parts (pages, collections, menus, data tables, blocks).
 - `src/modules/{name}/`: **CMS modules**, the screens of website modules (`site/AGENTS.md` →
   "Website modules"): `module.ts` (manifest: name, sidebar icon, screen), `routes/` (mounted at
@@ -123,7 +123,12 @@ changing a screen.
 
 **Build UI from the UI kit** (`/ui-kit`, `src/features/ui-kit/ui-kit-page.tsx`): before
 writing a control, find it there and use the same component and props. Something new (a
-component, a pattern, a variant) is added to the UI kit in the same change.
+component, a pattern, a variant) is added to the UI kit in the same change. Whole screens have
+samples under `/ui-kit/` (linked in its top bar), built from the same component as the real
+screen with sample data: `/ui-kit/page-edit-screen` is `PageEditScreen`
+(`src/features/pages/page-edit-screen.tsx`, data in `src/features/ui-kit/sample-page.ts`), so
+restyle the page edit screen there. Sample pages have negative IDs: `lib/pw.ts` refuses writes
+to them.
 
 The app's name is the brand: the home page's title on Core, else `VITE_CMS_NAME`
 (`__CMS_NAME__`, build time, default "CMS"). Colors, radius and font

@@ -27,6 +27,17 @@ descriptions, required, column widths), so both editors stay in sync:
   palette colors (`bg-green-600`) or color values in components, so every theme applies.
 - A website may have its own **accent color** (its Accent color setting): it replaces the
   theme's accent while that website is open; empty means the theme's accent.
+- **Alerts** (`components/ui/alert.tsx`): `default` (a plain card), `info` (the accent),
+  `muted`, `success`, `warning`, `danger` (`destructive` is the same), tinted like the language
+  bar: a 10% wash of the color, a border of it, the text in a readable shade of it. Compact:
+  the icon, then "Title: description" on one line where it fits (several warnings as
+  paragraphs go on lines under the title).
+- **Dialogs** have a header (title, description) and a footer: a light gray strip across the
+  bottom with a line above it, Cancel on the left and the main action on the right
+  (`DialogFooter`; a `plain` PageEditor's actions become it inside a dialog). What the dialog
+  edits, when it has one (a page's title and URL), is a `DialogBar` right under the header,
+  edge to edge. A dialog's own notices are `DialogAlerts` under it (or the header), edge to edge. A whole form (a page) goes in `DialogContent size="lg"`: wider, scrolls
+  inside, the footer stays at the bottom.
 - Status colors: `destructive` for errors and deleting, `warning` (amber) for actions that
   can't be undone easily but delete nothing (e.g. overwrite, restore); nothing else gets its own color.
 - Buttons, by weight: `default` (primary, the accent: one main action per screen), `outline`
@@ -51,7 +62,9 @@ descriptions, required, column widths), so both editors stay in sync:
   `src/features/ui-kit/ui-kit-page.tsx`) shows every component and pattern the app uses.
   Use what it shows the way it shows it; don't build a look-alike. A new component or
   pattern (or a new variant of one) goes into the UI kit in the same change, with the file
-  it lives in.
+  it lives in. Whole screens are restyled on their sample under `/ui-kit/` (top bar of
+  the UI kit), which renders the real screen's component with sample data: the page edit screen
+  is `/ui-kit/page-edit-screen`.
 - Use the stock shadcn components (`src/components/ui/`) with their **default variants**.
   Customize only when a rule below or a request asks for it.
 - Icons: Phosphor (`@phosphor-icons/react`, `…Icon` names such as `PlusIcon`), regular weight; pass `weight` (`bold`, `fill`) only for a deliberate one.
@@ -127,7 +140,10 @@ The page editor does this with `FieldList grouped` (`components/fields/field-lis
   card in the sidebar, then Delete (see "Actions and feedback"). Collection items
   (Content | Settings) and documents (Content | SEO | Settings | Revisions) do the same with
   Name (slug).
-- Tabs inside a form (ProcessWire tabs in a dialog or field group) stay in the form.
+- A template's top-level tabs show above its fields on the edit screen: fields before the first
+  tab are its Content tab (Content | SEO). A dialog shows only the main content fields (those
+  before the first tab), without tabs; SEO and the other tabs are edited on the screen. Tabs
+  inside a field group stay in the group.
 - Several things of one kind on one screen get a tab each above it, with its own URL: the
   Menus screen (one sidebar item under Pages) has a tab per menu.
 

@@ -312,3 +312,10 @@ $p = $pages->new([
 $page->of(false);  // off — raw values (use when setting and saving values)
 $page->of(true);   // on  — formatted values for output (default in template context)
 ```
+
+## CMS app UI (cms/)
+
+The editors' app in `cms/` (React) is built from its UI kit (`/ui-kit` in the app,
+`cms/src/features/ui-kit/ui-kit-page.tsx`): before writing a control, find it there and use the
+same component and props; something new (a component, a pattern, a variant) is added to the UI
+kit in the same change. Design rules: `cms/DESIGN.md`. App details: `cms/AGENTS.md`.

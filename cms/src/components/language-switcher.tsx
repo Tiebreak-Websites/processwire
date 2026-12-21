@@ -87,7 +87,7 @@ export function LanguageBar() {
         type="button"
         size="xs"
         variant="outline"
-        className="border-primary/30 bg-background text-primary-text hover:bg-primary/10 hover:text-primary-text dark:border-primary/40 dark:bg-background dark:hover:bg-primary/15 ml-auto shrink-0"
+        className="border-primary/30 bg-card text-primary-text hover:bg-primary/10 hover:text-primary-text dark:border-primary/40 dark:bg-card dark:hover:bg-primary/15 ml-auto shrink-0"
         onClick={() => setLanguage(edit.languages[0].name)}
       >
         <ArrowUUpLeftIcon data-icon="inline-start" />

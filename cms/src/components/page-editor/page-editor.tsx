@@ -50,7 +50,8 @@ export type PageEditorProps = {
   /**
    * `page` (default): a screen's main content: no card, the template's tabs above the fields,
    * actions in a bar fixed to the bottom, or in an EditLayout the sidebar's first card (large
-   * screens). `plain`: inside a Sheet or Dialog.
+   * screens). `plain`: inside a Sheet or Dialog: only the main content fields (no tabs: the
+   * fields before the first tab), the actions in a row (a dialog's footer inside a dialog).
    */
   variant?: "page" | "plain"
   submitLabel?: string
@@ -82,6 +83,15 @@ export type PageEditorProps = {
   extraTabs?: { value: string; label: string; content: ReactNode }[]
 }
 
+/**
+ * The `plain` variant's Cancel / Save: a row, which inside a dialog is its footer (gray, across
+ * it, stuck to the bottom, Cancel on the left: DialogFooter in components/ui/dialog.tsx)
+ */
+const plainActions = cn(
+  "flex justify-end gap-2",
+  "in-data-[slot=dialog-content]:sticky in-data-[slot=dialog-content]:-bottom-6 in-data-[slot=dialog-content]:z-10 in-data-[slot=dialog-content]:-mx-6 in-data-[slot=dialog-content]:-mb-6 in-data-[slot=dialog-content]:rounded-b-xl in-data-[slot=dialog-content]:border-t in-data-[slot=dialog-content]:bg-[color-mix(in_oklab,var(--muted)_30%,var(--popover))] in-data-[slot=dialog-content]:px-6 in-data-[slot=dialog-content]:py-4 in-data-[slot=dialog-content]:[&>*:first-child:not(:last-child)]:mr-auto",
+)
+
 /** Value of the Revisions tab (template tabs are field names, which never start with "_r") */
 const REVISIONS_TAB = "_revisions"
 
@@ -95,7 +105,8 @@ const REVISIONS_TAB = "_revisions"
  * - Create: Save sends the filled-in fields (POST). Files can be added after saving.
  * - Core's 422 errors (`title`, `gallery.0.caption`) land on their fields; with tabs, the tab
  *   of the first error opens.
- * - The template's top-level tabs (Content, SEO…) show above the fields (`page` variant).
+ * - The template's top-level tabs (Content, SEO…) show above the fields; a dialog (`plain`)
+ *   shows only the main content fields, without tabs.
  * - Leaving with unsaved changes asks first.
  * - `copyLanguage`: copy empty translations from the default language (top bar).
  * - `revisions`: a Revisions tab after the template's tabs.
@@ -177,11 +188,13 @@ export function PageEditor({
     setErrors({})
   }
 
-  // Top-level tabs above the fields; inside dialogs (`plain`) they stay in the form
+  // Top-level tabs above the fields (fields before the first tab are its Content tab). A dialog
+  // (`plain`) shows only the main content, without tabs: the fields before the first tab (or the
+  // first tab's, when every field is in a tab); the others (SEO…) stay as they are on save
   const hasExtraTabs = variant === "page" && extraTabs.length > 0
   const layout = useMemo(() => {
-    if (variant !== "page") return { rest: set, tabs: [] }
     const split = splitTabs(set)
+    if (variant === "plain") return { rest: split.tabs[0]?.set ?? split.rest, tabs: [] }
     // Extra tabs need the fields in a tab of their own
     if (hasExtraTabs && !split.tabs.length && split.rest.order.length) {
       const content: FieldDescriptor = { name: "_content", kind: "tabOpen", type: "FieldtypeFieldsetTabOpen", label: "Content" }
@@ -303,7 +316,7 @@ export function PageEditor({
   ) : (
     <div className="flex flex-col gap-6">
       {header}
-      {fieldList(set)}
+      {fieldList(layout.rest)}
     </div>
   )
 
@@ -358,7 +371,7 @@ export function PageEditor({
 
   // `page`: the actions are at the bottom of an EditLayout's sidebar (else in the bottom bar),
   // only on the fields' tabs (Settings and Revisions have their own)
-  const tabbed = variant === "page" && layout.tabs.length > 0
+  const tabbed = layout.tabs.length > 0
   // In an EditLayout: again at the bottom of the sidebar, Save above Discard, full width
   const sidebarActions = useEditActionsTarget()
   const onFieldTab = !tabbed || layout.tabs.some((t) => t.field.name === activeTab)
@@ -428,7 +441,7 @@ export function PageEditor({
       ) : (
         <div className="flex flex-col gap-6">
           {form}
-          <div className="flex justify-end gap-2">{actions}</div>
+          <div className={plainActions}>{actions}</div>
         </div>
       )}
       {canCopy && <CopyLanguageButton onCopy={copyFrom} />}

@@ -383,7 +383,7 @@ function BlockDialog({
             />
           )}
         </div>
-        <DialogFooter className="bg-popover shrink-0 border-t px-6 py-4">
+        <DialogFooter className="static m-0 shrink-0 rounded-none">
           {editable && (
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
