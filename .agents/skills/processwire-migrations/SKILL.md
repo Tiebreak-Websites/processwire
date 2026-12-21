@@ -1,6 +1,6 @@
 ---
 name: processwire-migrations
-description: Workflows for managing the ProcessWire schema (fields, templates, roles, permissions, template access) with RockMigrations config migrations, one PHP file per item in site/RockMigrations/ or a module's migrations/ folder (MigrationHelper, names without module prefix) or RockMigrations/ folder. Use when adding, changing, renaming or deleting a field, template, role or permission, setting template access, moving schema that was created in the admin into files, adding schema to a module, deploying schema to staging/production, or when a migration fails or doesn't apply.
+description: Workflows for managing the ProcessWire schema (fields, templates, roles, permissions, template access) with RockMigrations config migrations, one PHP file per item in a module's migrations/ folder (MigrationHelper, names without module prefix; the core schema in site/modules/Multisite/migrations/), site/RockMigrations/ or a module's RockMigrations/ folder. Use when adding, changing, renaming or deleting a field, template, role or permission, setting template access, moving schema that was created in the admin into files, adding schema to a module, deploying schema to staging/production, or when a migration fails or doesn't apply.
 ---
 
 # ProcessWire schema migrations (RockMigrations)
@@ -9,9 +9,12 @@ description: Workflows for managing the ProcessWire schema (fields, templates, r
 
 - `site/modules/MigrationHelper/AGENTS.md`: module `migrations/` folders (names without prefix,
   shared definitions and ownership, `renamedFrom`, run order).
-- `site/RockMigrations/`: the project's core schema (website, collection and menu templates,
-  their fields, roles) and its languages (`beforeAssets.php`). Website-specific fields and
-  templates are made in the ProcessWire admin, not in code.
+- `site/modules/Multisite/migrations/`: the network's core schema (website, container,
+  collection and menu templates, their fields, roles, permissions) and its maintenance hook
+  files (`beforeAssets.php`, `afterData.php`), run by MigrationHelper while Multisite is
+  installed. `site/RockMigrations/` belongs to the instance: its `afterData.php` installs
+  Multisite and the other modules it runs. Website-specific fields and templates are made in
+  the ProcessWire admin, not in code.
 - RockMigrations docs: `site/modules/RockMigrations/docs/` (`config-migrations/`,
   `config-migrations-hooks/`, `repeaters/`, …). The method reference is the source of
   `site/modules/RockMigrations/RockMigrations.module.php` (`createField`, `setFieldData`,
@@ -34,8 +37,9 @@ This skill covers workflows only. If it disagrees with those docs, the docs win;
 
 | Location | Item name | Use for |
 |---|---|---|
-| `site/RockMigrations/{type}/{name}.php` | `{name}` | Site-wide schema |
+| `site/modules/Multisite/migrations/{type}/{name}.php` | `{name}` | The network's core schema |
 | `site/modules/{Module}/migrations/{type}/{name}.php` | `{name}` | Schema of a module (MigrationHelper): use this |
+| `site/RockMigrations/{type}/{name}.php` | `{name}` | Schema only this instance needs |
 | `site/modules/{Module}/RockMigrations/{type}/{name}.php` | `{module}_{name}` (lowercased) | Older modules and third-party modules |
 
   Names are global. Two modules may define the same field or template: it is created once and
@@ -90,8 +94,9 @@ Module files are only watched while the module is installed.
 
 ## 1. Add or change a field
 
-1. **Pick the location:** project-wide → `site/RockMigrations/fields/`. Part of a module →
-   `site/modules/{Module}/migrations/fields/`.
+1. **Pick the location:** core schema of the network → `site/modules/Multisite/migrations/fields/`.
+   Part of another module → `site/modules/{Module}/migrations/fields/`. Only this instance →
+   `site/RockMigrations/fields/`.
 2. **Name the file** after the field, in lowercase with underscores (`hero_image.php`). Field names
    allow `[a-z0-9_]` only. Never set `'name'` in the array: the file name is the name, and a
    `'name'` key breaks the second pass.
@@ -120,7 +125,7 @@ return [
    `image`, `file`, `options`, `repeater`, `pageTitle`, …), or the full class name. A Fieldtype
    module that isn't installed yet is installed automatically. Add `*Language`
    (`'text*Language'`) to get the multi-language type. LanguageSupport and the site's languages
-   are installed by `site/RockMigrations/beforeAssets.php` (`$rm->addLanguage('es', 'Español')`);
+   are installed in a `beforeAssets.php` hook file (`$rm->addLanguage('es', 'Español')`);
    add a language there (`processwire-multilanguage` skill: translated labels, language IDs). If you don't know a setting's key or value, configure
    the field in the admin first and export it (workflow 4).
 4. **Add it to templates** (workflow 2). A field that no template uses is never shown.
@@ -190,8 +195,9 @@ $rm->setTemplateAccess('articles', 'editor', 'view, edit, add');
   and with the role after changing it (workflow 8).
 - `superuser` and `guest` exist already. Don't create files for them.
 - Name permissions and roles with hyphens, like ProcessWire's own (`page-edit`), in
-  `site/RockMigrations/` and in a module's `migrations/` (`invoice-manage`). Roles belong to
-  the project (`site/RockMigrations/roles/`); modules ship permissions only. A permission file
+  `site/RockMigrations/` and in a module's `migrations/` (`invoice-manage`). The network's roles
+  (`website-admin`, `website-editor`, `developer`) are Multisite's (`migrations/roles/`); other
+  modules ship permissions only. A permission file
   in `migrations/` may return `['title' => …, 'renamedFrom' => 'old-name']`.
 
 ## 4. Move existing schema into files
@@ -202,7 +208,8 @@ admin to find their keys, export them:
 ```bash
 S=.agents/skills/processwire-migrations/scripts/export.php
 ddev exec php $S field body                     # print to stdout
-ddev exec php $S template basic-page --write    # → site/RockMigrations/templates/basic-page.php
+ddev exec php $S template article --write       # → site/RockMigrations/templates/article.php
+ddev exec php $S template website --write=site/modules/Multisite/migrations   # core schema
 ddev exec php $S role shop-editor --write=site/modules/Shop/migrations      # module: roles/shop-editor.php
 ddev exec php $S permission page-publish
 ```
@@ -270,8 +277,8 @@ Follow the existing modules' `migrations/` folders (e.g. `site/modules/Auth/migr
   `email`) and use it in every template that needs it; don't create prefixed copies per module.
   Per-template label, description, notes, required, rows or columnWidth go in the template's
   field context: `'fields' => ['summary' => ['description' => '…']]`. Check whether the field
-  exists (`site/RockMigrations/fields/`, other modules'
-  `migrations/fields/`) before adding one.
+  exists (`site/modules/Multisite/migrations/fields/`, other modules'
+  `migrations/fields/`, `site/RockMigrations/fields/`) before adding one.
 - Specific names only for a field or template that belongs to this module alone
   (`activity_entry`, `invoice_number`): templates often, fields rarely. Permissions and roles
   are specific (`invoice-manage`).
@@ -287,8 +294,8 @@ Follow the existing modules' `migrations/` folders (e.g. `site/modules/Auth/migr
 - A module's `RockMigrations/` folder still works (prefixed names, constants generated in
   `RockMigrationsConstants.php`); third-party modules use it.
 
-The site has the same constants for site schema in `site/RockMigrationsConstants.php`
-(`RockMigrationsConstants::template_basic_page`). RockMigrations loads both automatically.
+RockMigrations generates the same constants for `site/RockMigrations/` items in
+`site/RockMigrationsConstants.php`; MigrationHelper's `migrations/` folders don't generate any.
 
 ## 8. Run, verify, deploy
 

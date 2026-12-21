@@ -85,7 +85,7 @@ export function hasPermission(me: Me | undefined, name: string) {
   return !!me?.access && (me.access.isSuperuser || me.access.permissions.includes(name))
 }
 
-/** Roles that work in the CMS (site/RockMigrations/roles/); superusers may too */
+/** Roles that work in the CMS (site/modules/Multisite/migrations/roles/); superusers may too */
 export const CMS_ROLES = ["website-admin", "website-editor"]
 
 /** Whether the user may use the CMS: a superuser or a website-admin / website-editor */
@@ -100,7 +100,7 @@ export function isSuperuser(me: Me | undefined) {
 
 /**
  * Whether the user is a developer: a superuser with the `developer` role
- * (site/RockMigrations/roles/developer.php), for developer-only things such as the API docs
+ * (site/modules/Multisite/migrations/roles/developer.php), for developer-only things such as the API docs
  */
 export function isDeveloper(me: Me | undefined) {
   return !!me?.access && me.access.isSuperuser && me.access.roles.includes("developer")

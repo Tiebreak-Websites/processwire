@@ -4,7 +4,7 @@
 #   1. salts default to the seed's (docker/seed/seed.env): they must match the database
 #   2. waits for the database
 #   3. empty database: imports the seed (database + site/assets/files), sets ADMIN_PASSWORD
-#   4. runs RockMigrations (schema from site/RockMigrations/ and modules' migrations/)
+#   4. runs RockMigrations (schema from modules' migrations/ and site/RockMigrations/)
 #   5. starts Apache
 #
 set -euo pipefail

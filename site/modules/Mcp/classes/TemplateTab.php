@@ -186,8 +186,8 @@ class TemplateTab extends Wire {
 				. 'or deploy). The tools change right away: clients see the new list the next time they list tools.</p>';
 		} else {
 			$out = '<p>Add these keys to the template\'s migration file (<code>site/RockMigrations/templates/'
-				. $this->encode($template->name) . '.php</code>, or the module\'s <code>RockMigrations/templates/</code> '
-				. 'folder for a module template), then run migrations.</p>';
+				. $this->encode($template->name) . '.php</code>, or the module\'s <code>migrations/templates/</code> folder for a module '
+				. 'template, <code>site/modules/Multisite/migrations/templates/</code> for core schema), then run migrations.</p>';
 		}
 
 		if ($info['enabled']) {

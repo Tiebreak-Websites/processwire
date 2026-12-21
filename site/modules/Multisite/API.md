@@ -17,6 +17,24 @@ is included; `'autoload' => 5000` includes it before the other site modules, whi
 A website module loads `classes/WebsiteModule.php` itself (`require_once`) and requires
 Multisite. Classes only one instance needs go in `site/classes/`.
 
+## Migrations
+
+`migrations/` holds the network's core schema (MigrationHelper: the file name is the item's
+name, no prefix): `fields/`, `templates/` (website, its containers, blocks-page, basic-page,
+collection, menu, document, global, block…), `roles/` (website-admin, website-editor,
+developer) and `permissions/`, plus two hook files:
+
+| File | Runs | Does |
+|---|---|---|
+| `beforeAssets.php` | before any module's items are created | one-off renames |
+| `afterData.php` | after every module's settings | containers websites miss, website modules' settings schemas, language alternates, default "Active" fields, the websites user field, one-offs |
+
+Both run while Multisite itself is installed on a new database, before its module file is
+loaded, so they register `classes/` and `page-classes/` themselves when needed.
+`site/RockMigrations/afterData.php` installs Multisite (and the instance's other modules):
+MigrationHelper only runs the `migrations/` of installed modules. Workflows:
+`processwire-migrations` skill.
+
 ## Hooks
 
 `hooks/` (AutoloadHooks), one hook per file, ids `multisite/{folder}-{file}`:

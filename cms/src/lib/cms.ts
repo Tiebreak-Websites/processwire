@@ -201,10 +201,10 @@ export const docsUrlQueryOptions = queryOptions({
   staleTime: 60 * 1000,
 })
 
-/** The template of menu items (site/RockMigrations/templates/menu_item.php) */
+/** The template of menu items (site/modules/Multisite/migrations/templates/menu_item.php) */
 export const MENU_ITEM_TEMPLATE = "menu_item"
 
-/** The template of documents (site/RockMigrations/templates/document.php) */
+/** The template of documents (site/modules/Multisite/migrations/templates/document.php) */
 export const DOCUMENT_TEMPLATE = "document"
 
 /**
@@ -224,10 +224,10 @@ export function documentsCollection(website: Website): Collection | null {
   }
 }
 
-/** The template of data tables (site/RockMigrations/templates/data_table.php) */
+/** The template of data tables (site/modules/Multisite/migrations/templates/data_table.php) */
 export const DATA_TABLE_TEMPLATE = "data_table"
 
-/** The template of block types (site/RockMigrations/templates/block.php) */
+/** The template of block types (site/modules/Multisite/migrations/templates/block.php) */
 export const BLOCK_TYPE_TEMPLATE = "block"
 
 /** Last website the user worked on, to open it again */

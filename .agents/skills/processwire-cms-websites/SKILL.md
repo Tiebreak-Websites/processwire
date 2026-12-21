@@ -22,7 +22,7 @@ this skill.
 ## Principles
 
 - **New websites, page types, collections and block types never need code or a deploy.**
-  Only the core schema (`site/RockMigrations/`) is code. Website-specific templates and
+  Only the core schema (`site/modules/Multisite/migrations/`) is code. Website-specific templates and
   fields are made in the ProcessWire admin, live in the database, and production is their
   source of truth (copy the database down, never push that schema up).
 - **ProcessWire first, the CMS follows.** Every CMS feature edits ProcessWire data that the
@@ -233,7 +233,7 @@ table: no typed columns. A website module: `site/modules/SheetAndCosts/` (`API.m
   `site/modules/Multisite/hooks/websites/check-structure-rules.php`) and throw `WebsiteRuleException` with
   errors keyed by field, which JsonApi returns as 422. Keep messages short and say what to do.
 - Core schema (fields/templates/roles every website needs) changes go in
-  `site/RockMigrations/` (`processwire-migrations`), additively.
+  `site/modules/Multisite/migrations/` (`processwire-migrations`), additively.
 - Update `site/AGENTS.md` and test both as a superuser and as a website editor.
 
 ## Debugging

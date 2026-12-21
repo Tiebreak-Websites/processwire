@@ -345,7 +345,7 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   it from the settings menu next to the title (gear icon, outline button): a checkbox per
   widget, saved right away; the menu stays open. Editors don't get the menu. With every widget
   hidden, an `Empty` says how to turn them on.
-- A new widget: its option in `site/RockMigrations/fields/dashboard_hidden.php`, its entry in
+- A new widget: its option in `site/modules/Multisite/migrations/fields/dashboard_hidden.php`, its entry in
   `DASHBOARD_WIDGETS` (`features/dashboard/api.ts`) and its component in `widgets.tsx`.
 
 ## Documents

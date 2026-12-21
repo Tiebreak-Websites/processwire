@@ -43,8 +43,8 @@ pages, its FieldsetPage values (`seo`) and repeater items under `admin/repeaters
 page's blocks are its own `json_data`, their files in its own folder),
 and theirs (`pageIds()`).
 
-Fields, templates and modules are not in a snapshot: they are the install's schema, in
-`site/RockMigrations/`. Users aren't either. Their `websites` field keeps pointing at the
+Fields, templates and modules are not in a snapshot: they are the install's schema, in the
+migrations (Multisite's `migrations/`, other modules', `site/RockMigrations/`). Users aren't either. Their `websites` field keeps pointing at the
 website, which keeps its ID.
 
 ## Restoring

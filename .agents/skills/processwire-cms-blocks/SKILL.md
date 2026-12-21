@@ -78,7 +78,7 @@ $type->save(); // invalid schema → WebsiteRuleException (JsonApi: 422 keyed "f
 2. Nothing else: the builder lists every FieldsetPage under "Field groups"
    (`GET /api/blocks/groups/`, `BlockSchema::groups()`), and page templates can use the
    same field. Sub-fields of unsupported fieldtypes are skipped (`BlockSchema::groupKinds`).
-3. A group that is core schema (used by core templates) belongs in `site/RockMigrations/`
+3. A group that is core schema (used by core templates) belongs in `site/modules/Multisite/migrations/`
    (`processwire-migrations`).
 
 ## 3. Add a block field kind

@@ -8,7 +8,7 @@ import { pw } from "@/lib/pw"
 
 /**
  * The dashboard's widgets, in order. `name` is the option value of the website's
- * `dashboard_hidden` field in ProcessWire (site/RockMigrations/fields/dashboard_hidden.php):
+ * `dashboard_hidden` field in ProcessWire (site/modules/Multisite/migrations/fields/dashboard_hidden.php):
  * a new widget is added there too.
  */
 export const DASHBOARD_WIDGETS = [{ name: "website", title: "Website info" }] as const

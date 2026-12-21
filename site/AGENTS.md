@@ -11,9 +11,10 @@ Adding a website, its page types, collections and block types must never need co
 deploy. Only the **core schema** (below) is in code. Everything website-specific is content
 or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP.
 
-- Core schema: `site/RockMigrations/` (RockMigrations config migrations, one file per
-  field, template or role). Changes are additive: core templates keep fields added in the
-  admin.
+- Core schema: `site/modules/Multisite/migrations/` (MigrationHelper, one file per field,
+  template, role or permission, names without prefix). Changes are additive: core templates
+  keep fields added in the admin. `site/RockMigrations/afterData.php` installs Multisite and
+  the other modules this instance runs.
 - Website-specific templates and fields: made in the admin. They live in the database, so
   production is their source of truth: copy the database down to other environments, never
   push this schema up.
@@ -86,7 +87,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
    language. A field named `{field}_{language}` (`pdf_es`) next to `{field}` in a template is
    that field in that language (ProcessWire's LanguageSupportFields): used when it holds a
    file, else `{field}`. Made by `site/modules/Multisite/classes/LanguageAlternates.php`: the document's `pdf` by
-   `site/RockMigrations/afterData.php`, other file and image fields by the collection builder
+   `site/modules/Multisite/migrations/afterData.php`, other file and image fields by the collection builder
    ("File per language": `multilanguage: true`, never listed on their own); every migration
    adds a later language's. The public API returns it as `{field}` in `?lang` (never `pdf_es`
    itself), the CMS shows it as one field following the language switch. In block schemas
@@ -128,7 +129,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - A block's `languages` (labelled "Show in"): the names of the languages it shows in; none =
   all. The public API leaves a block out of the other languages.
 - Until 2026-12 blocks were items of a `blocks` repeater; `site/modules/Multisite/classes/BlocksRepeaterMigration.php`
-  moved them (ids kept), run once by `site/RockMigrations/afterData.php`.
+  moved them (ids kept), run once by `site/modules/Multisite/migrations/afterData.php`.
 - The schema is never copied to pages. Saving a page rebuilds its values from the current
   schema, and the API filters values through the current schema when reading, so removed
   fields disappear. The block builder warns "used on N pages" before a field is removed.
@@ -502,7 +503,8 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 
 | What | Where |
 |---|---|
-| Core schema | `site/RockMigrations/{fields,templates,roles}/` |
+| Core schema | `site/modules/Multisite/migrations/{fields,templates,roles,permissions}/`, maintenance in its `beforeAssets.php` and `afterData.php` |
+| Modules this instance runs | `site/RockMigrations/afterData.php` (installs Multisite first) |
 | Hooks | `site/modules/Multisite/hooks/` (AutoloadHooks, one hook per file: `access/`, `websites/`, `admin/`, `fixes/`); `site/hooks/` for this instance's own |
 | Public and CMS endpoints | `site/modules/Multisite/api/_/` (ApiRouter): `[website]/`, `me/`, `cms/`, `network/` |
 | This instance's endpoints and overrides | `site/api/`: a file with the same path (and method) as a module's overrides it |

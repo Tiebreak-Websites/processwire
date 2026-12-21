@@ -30,7 +30,7 @@ this skill.
   transaction. Page references, block values (`json_data` page IDs), menu links and users'
   `websites` stay valid. Pages made since are removed, deleted or trashed ones come back.
 - **Schema isn't in a snapshot.** Fields, templates and modules come from
-  `site/RockMigrations/`. A missing template refuses the restore. A missing field or column
+  the migrations (Multisite's `migrations/`, other modules', `site/RockMigrations/`). A missing template refuses the restore. A missing field or column
   restores the rest with a warning.
 - **One website at a time** (a lock file per website, 409 while busy). Other websites are
   never touched.

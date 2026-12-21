@@ -5,7 +5,7 @@ namespace ProcessWire;
 /**
  * Hook: multisite/admin-developer-api-links
  *
- * Developers (superuser + developer role, site/RockMigrations/roles/developer.php) get "API
+ * Developers (superuser + developer role, site/modules/Multisite/migrations/roles/developer.php) get "API
  * docs" and "OpenAPI spec" in the admin's user dropdown, before Logout, like the CMS app's
  * user menu. URLs from the OpenApi module.
  */

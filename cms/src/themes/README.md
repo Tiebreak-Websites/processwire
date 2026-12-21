@@ -78,5 +78,5 @@ sets one in `:root` sets it in `.dark` as well, or light's value applies in both
 2. Try it: `VITE_CMS_THEME={name}` in `.env` (with the home page's CMS theme empty), restart the
    dev server (`ddev restart` or restart Vite), check light and dark mode, the sidebar, a form,
    a dialog.
-3. Offer it on the home page: add it to the options in `site/RockMigrations/fields/cms_theme.php`
+3. Offer it on the home page: add it to the options in `site/modules/Multisite/migrations/fields/cms_theme.php`
    (`{n} => '{name}|{Label}'`) and run the migrations.

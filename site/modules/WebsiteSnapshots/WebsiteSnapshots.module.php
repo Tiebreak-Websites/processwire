@@ -27,7 +27,7 @@
  * their IDs, so page references, block values and users' websites stay valid; pages made
  * after the snapshot are removed; pages deleted since come back. Containers the snapshot
  * didn't have (data-tables, globals, documents: added later) are created again, empty. Fields, templates and
- * modules are not part of a snapshot: they are the install's schema (site/RockMigrations/).
+ * modules are not part of a snapshot: they are the install's schema (the migrations).
  * A snapshot of the website as it is is taken before every restore, so a restore can be
  * undone.
  *

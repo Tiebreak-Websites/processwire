@@ -3,7 +3,7 @@
 /**
  * One-off (2026-12): a page's blocks move from the `blocks` repeater (items of the
  * `repeater_blocks` template: block, json_data, images, files, languages) to its own json_data,
- * images and files (PageBlocks). Run by site/RockMigrations/afterData.php while the `blocks`
+ * images and files (PageBlocks). Run by Multisite's migrations/afterData.php while the `blocks`
  * field exists; changes nothing once it is gone.
  *
  * 1. Refuses (changes nothing) when a template other than blocks-page has the `blocks` field:

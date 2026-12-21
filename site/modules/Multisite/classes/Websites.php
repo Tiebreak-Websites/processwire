@@ -173,7 +173,7 @@ class Websites extends Wire {
 
 	/**
 	 * Write website modules' settings schemas to their containers' json_schema where it differs
-	 * (from installModule(), ensureModuleContainer() and site/RockMigrations/afterData.php)
+	 * (from installModule(), ensureModuleContainer() and Multisite's migrations/afterData.php)
 	 *
 	 * @param string|null $name One module's section name, or null for all
 	 * @return int Containers updated
@@ -1740,7 +1740,7 @@ class Websites extends Wire {
 	 * json_data { rows }). Definitions are in json_schema, content in json_data.
 	 *
 	 * In SQL, so it also works on rows a template no longer has a field for: run by the migration
-	 * (site/RockMigrations/afterData.php) and after a website snapshot from before is restored.
+	 * (Multisite's migrations/afterData.php) and after a website snapshot from before is restored.
 	 * Changes nothing a second time.
 	 *
 	 * @param int[]|null $pageIds Only these pages (null: every block type and data table)

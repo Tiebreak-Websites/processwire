@@ -153,8 +153,9 @@ ddev exec php site/modules/RockMigrations/migrate.php   # apply schema migration
 ddev logs -s web -f                             # dev server output
 ```
 
-- **Schema** (fields, templates, roles) is defined in code in `site/RockMigrations/` and in
-  modules' `migrations/` folders. Don't change it only in the admin.
+- **Schema** (fields, templates, roles) is defined in code in modules' `migrations/` folders
+  (the network's core schema: `site/modules/Multisite/migrations/`) and in `site/RockMigrations/`,
+  which installs the modules. Don't change it only in the admin.
 - **Settings** are in `.env` (see `.env.example`). Real environment variables take precedence.
 - **New website front end:** copy `astro/` to a folder of its own (see
   [astro/README.md](astro/README.md)).

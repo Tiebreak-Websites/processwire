@@ -11,7 +11,7 @@
  * Builders treat a field and its alternates as one field that is "per language": turning it on
  * for a template adds every alternate (created when missing, with the field's settings), after
  * the field, in the languages' order; turning it off removes them. A language added later gets
- * its alternates on the next migration (site/RockMigrations/afterData.php). Read by WebsiteApi,
+ * its alternates on the next migration (Multisite's migrations/afterData.php). Read by WebsiteApi,
  * shown by the CMS app as one field following the language switch.
  *
  * Copyright 2026 by Ivan Milincic

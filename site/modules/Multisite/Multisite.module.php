@@ -21,6 +21,10 @@ wire()->classLoader->addNamespace('ProcessWire', __DIR__ . '/page-classes/');
  *   hooks/                 AutoloadHooks, ids multisite/{folder}-{file}: access/ (website users
  *                          stay in their websites), websites/ (structure rules, containers, API
  *                          cache, languages), admin/ (links and notices), fixes/
+ *   migrations/            the network's schema (MigrationHelper, names without prefix): fields,
+ *                          templates (website and its containers, blocks-page, collection…),
+ *                          roles (website-admin, website-editor, developer), permissions;
+ *                          beforeAssets.php and afterData.php (maintenance and one-offs)
  *   abilities/             multisite/pages-*, websites-*, blocks-types, documents-*, globals-*,
  *                          data-tables-* (MCP tools find_pages, get_website…)
  *   api/_/[website]/       /api/{website}/…: the public website API (pages, menus, collections…)
@@ -34,7 +38,8 @@ wire()->classLoader->addNamespace('ProcessWire', __DIR__ . '/page-classes/');
  * site/api/ stays for this instance: a file there with the same path (and method) overrides
  * the module's, and other files there add endpoints.
  *
- * Installed on every environment by site/RockMigrations/afterData.php.
+ * Installed on every environment by site/RockMigrations/afterData.php, which can't be moved
+ * here: MigrationHelper runs a module's migrations/ only once it is installed.
  *
  * Copyright 2026 by Ivan Milincic
  *
@@ -46,14 +51,14 @@ class Multisite extends WireData implements Module {
 	public static function getModuleInfo(): array {
 		return [
 			'title' => 'Multisite',
-			'version' => 101,
+			'version' => 102,
 			'summary' => 'The multisite network: websites, their public API and the CMS app\'s endpoints',
 			'author' => 'Ivan Milincic',
 			'icon' => 'sitemap',
 			'singular' => true,
 			// Before other site modules (higher numbers load first): they use its classes
 			'autoload' => 5000,
-			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'ApiRouter', 'JsonApi', 'Validation'],
+			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'RockMigrations', 'MigrationHelper', 'ApiRouter', 'JsonApi', 'Validation'],
 		];
 	}
 }
