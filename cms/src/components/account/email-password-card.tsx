@@ -10,10 +10,10 @@ import { NewPasswordFields } from "@/components/new-password-fields"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { meQueryOptions } from "@/lib/auth"
-import { changeEmail, changePassword, loginKeys, loginMethodsQueryOptions, passwordQueryOptions } from "@/lib/login"
+import { changePassword, confirmEmailChange, loginKeys, loginMethodsQueryOptions, passwordQueryOptions, startEmailChange } from "@/lib/login"
 import { checkNewPassword } from "@/lib/password"
 
-/** Account → Sign-in: change your own email address and password, both with your current password */
+/** Account → Sign-in: change your own email address and password, both with your current password; a new address is confirmed with a code */
 export function EmailPasswordCard() {
   const [dialog, setDialog] = useState<"email" | "password" | null>(null)
   const { data: me } = useQuery(meQueryOptions)
@@ -94,30 +94,46 @@ function useRecheck() {
   }
 }
 
+/** Two steps: the new address, then the code sent to it */
 function ChangeEmailDialog({ email, currentRequired, onClose }: { email: string; currentRequired: boolean; onClose: () => void }) {
   const recheck = useRecheck()
+  const [sentTo, setSentTo] = useState<string | null>(null)
   const schema = z.object({ current: z.string(), email: z.email("Enter an email address") }).superRefine((v, ctx) => {
     checkCurrent(v.current, currentRequired, ctx)
     if (v.email === email) ctx.addIssue({ code: "custom", path: ["email"], message: "This is your address already" })
   })
-  const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { current: "", email: "" } })
-  const save = useFormMutation({
+  type Values = z.infer<typeof schema>
+  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { current: "", email: "" } })
+  const send = useFormMutation({
     form,
-    mutationFn: ({ current, email }: z.infer<typeof schema>) => changeEmail({ email, ...(currentRequired ? { current } : {}) }).catch(recheck),
-    successMessage: "Email address changed",
-    errorMessage: "Couldn't change the email address",
-    invalidates: [meQueryOptions.queryKey, loginKeys.all],
-    onSuccess: onClose,
+    mutationFn: async ({ current, email }: Values) => {
+      await startEmailChange({ email, ...(currentRequired ? { current } : {}) }).catch(recheck)
+      return email
+    },
+    successMessage: "Code sent",
+    errorMessage: "Couldn't send the code",
+    onSuccess: setSentTo,
   })
+  if (sentTo) {
+    return (
+      <ConfirmEmailDialog
+        email={sentTo}
+        resending={send.isPending}
+        onResend={() => send.mutate(form.getValues())}
+        onBack={() => setSentTo(null)}
+        onClose={onClose}
+      />
+    )
+  }
   return (
     <FormDialog
       open
-      onOpenChange={(open) => !open && !save.isPending && onClose()}
+      onOpenChange={(open) => !open && !send.isPending && onClose()}
       title="Change email"
-      description="Login links and codes go to this address, so check it for typos."
-      submitLabel="Change email"
-      pending={save.isPending}
-      onSubmit={form.handleSubmit((values) => save.mutate(values))}
+      description="We send a code to the new address to check it."
+      submitLabel="Send code"
+      pending={send.isPending}
+      onSubmit={form.handleSubmit((values) => send.mutate(values))}
       className="sm:max-w-md"
     >
       {currentRequired && <CurrentPassword control={form.control} />}
@@ -131,6 +147,64 @@ function ChangeEmailDialog({ email, currentRequired, onClose }: { email: string;
         autoComplete="email"
         maxLength={255}
       />
+    </FormDialog>
+  )
+}
+
+const codeSchema = z.object({ code: z.string().trim().min(1, "Enter the code") })
+
+function ConfirmEmailDialog({
+  email,
+  resending,
+  onResend,
+  onBack,
+  onClose,
+}: {
+  email: string
+  resending: boolean
+  onResend: () => void
+  onBack: () => void
+  onClose: () => void
+}) {
+  const form = useForm<z.infer<typeof codeSchema>>({ resolver: zodResolver(codeSchema), defaultValues: { code: "" } })
+  const save = useFormMutation({
+    form,
+    mutationFn: ({ code }: z.infer<typeof codeSchema>) => confirmEmailChange(code),
+    successMessage: "Email address changed",
+    errorMessage: "Couldn't change the email address",
+    invalidates: [meQueryOptions.queryKey, loginKeys.all],
+    onSuccess: onClose,
+  })
+  return (
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && !save.isPending && onClose()}
+      title="Confirm your new email"
+      description={`We sent a 6-digit code to ${email}. It is valid for 10 minutes.`}
+      submitLabel="Change email"
+      pending={save.isPending}
+      onSubmit={form.handleSubmit((values) => save.mutate(values))}
+      className="sm:max-w-md"
+    >
+      <FormInput
+        control={form.control}
+        name="code"
+        label="Code from the email"
+        required
+        autoFocus
+        autoComplete="one-time-code"
+        inputMode="numeric"
+        spellCheck={false}
+        maxLength={12}
+      />
+      <div className="flex flex-wrap gap-4">
+        <Button type="button" variant="link" className="h-auto p-0" disabled={resending} onClick={onResend}>
+          Send a new code
+        </Button>
+        <Button type="button" variant="link" className="h-auto p-0" onClick={onBack}>
+          Use another address
+        </Button>
+      </div>
     </FormDialog>
   )
 }

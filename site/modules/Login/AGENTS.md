@@ -23,7 +23,7 @@ site/modules/Login/
 ├── LoginPasskeys.php          relying party, registration, verify(), list, rename, remove
 ├── LoginLinks.php             send(), peek(), redeem(), limits
 ├── LoginTwoFactor.php         required(), API 2FA step (challenge, verify, resend), user's 2FA settings
-├── LoginAccount.php          a user changes their own password and email: changePassword(), changeEmail(), currentRequired()
+├── LoginAccount.php          a user changes their own password and email: changePassword(), startEmail(), confirmEmail(), currentRequired()
 ├── LoginTfa.php               trait of the Tfa modules: apiStart(), apiVerify(), adminStart()
 ├── TfaAuthenticator.module.php   2FA: authenticator app (TOTP), recovery codes
 ├── TfaEmailCode.module.php       2FA: a code by email
@@ -84,7 +84,8 @@ writes, as every API). Errors: `{ success: false, message }` with the status bel
 | DELETE | `/api/login/passkeys/{id}/` | Remove |
 | GET | `/api/login/password/` | `{ currentRequired }`: whether changing my password or email needs the current password |
 | POST | `/api/login/password/` | `{ password, current? }`: change my password. 422 by field, 429 after 5 wrong ones |
-| POST | `/api/login/email/` | `{ email, current? }`: change my email address. The same errors |
+| POST | `/api/login/email/` | `{ email, current? }`: send a code to my new address (every 30 s, 5 per 15 minutes). The same errors |
+| POST | `/api/login/email/confirm/` | `{ code }`: save the new address. 422 wrong, 400 expired (10 minutes), 429 too many |
 | GET | `/api/login/two-factor/settings/` | My 2FA: `enabled` (authenticator\|email\|null), `other`, `methods`, `recoveryCodesLeft` |
 | POST | `/api/login/two-factor/authenticator/` | Setup: `{ secret, uri, qrCode }` (SVG data URI) |
 | POST | `/api/login/two-factor/authenticator/enable/` | `{ code }`: turn on; returns `recoveryCodes` once |
@@ -129,7 +130,7 @@ Auth's **Public paths**, or nobody can log in.
   `pass` field's. The user's other sessions end; API keys and connected apps keep working.
 - The current password is required, except for 15 minutes after a passkey or login link login, so
   users invited by email (no known password) and those who forgot theirs can set one. The email
-  address asks for the same: login links go to it. Links sent to the old address stop working.
+  address asks for the same, because login links go to it, and is saved only after a code sent to it. Links sent to the old address stop working.
 - Not with an API key or app token (403).
 
 ## Rules

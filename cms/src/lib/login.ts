@@ -219,8 +219,11 @@ export const passwordQueryOptions = queryOptions({
 /** Ends the user's other sessions. 422 errors are keyed by current, password */
 export const changePassword = (input: { password: string; current?: string }) => api.post("/api/login/password/", input)
 
-/** Login links go to it. 422 errors are keyed by current, email */
-export const changeEmail = (input: { email: string; current?: string }) => api.post("/api/login/email/", input)
+/** Sends a code to the new address; nothing changes until confirmEmail(). 422 errors are keyed by current, email */
+export const startEmailChange = (input: { email: string; current?: string }) => api.post("/api/login/email/", input)
+
+/** 422 errors are keyed by code, email */
+export const confirmEmailChange = (code: string) => api.post("/api/login/email/confirm/", { code }, z.object({ email: z.string() }))
 
 /* ---------------------------------------------------------------------------------------- */
 /* Two-factor authentication: the user's own                                                */

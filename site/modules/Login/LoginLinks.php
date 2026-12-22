@@ -175,7 +175,7 @@ class LoginLinks extends Wire {
 		$intro = sprintf($this->_('Use this link to log in to %1$s (%2$s):'), $site, $appTitle);
 		$button = $this->_('Log in');
 		$valid = sprintf($this->_('The link works once, for %d minutes.'), $minutes);
-		$ignore = $this->_('If you didn\'t ask for it, you can ignore this email: nobody can log in without the link.');
+		$ignore = $this->_('Not you? You can ignore this email: nobody can log in without the link.');
 		$e = fn(string $s) => $sanitizer->entities($s);
 
 		$mail = wireMail();

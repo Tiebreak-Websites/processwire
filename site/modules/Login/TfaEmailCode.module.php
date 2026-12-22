@@ -113,7 +113,7 @@ class TfaEmailCode extends Tfa implements Module {
 		$intro = $purpose === 'confirm'
 			? $this->_('Enter this code to finish turning on two-factor authentication:')
 			: $this->_('Enter this code to finish logging in:');
-		$ignore = $this->_('If you didn\'t ask for it, someone may know your password: change it.');
+		$ignore = $this->_('Not you? Someone may know your password: change it.');
 		$valid = sprintf($this->_('The code is valid for %d minutes.'), $minutes);
 		$e = fn(string $s) => $this->wire()->sanitizer->entities($s);
 
