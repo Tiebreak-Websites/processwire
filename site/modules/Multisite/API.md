@@ -61,7 +61,7 @@ All of them are in `api/_/`, which ApiRouter serves at `/api/` itself (not under
 | Folder | URL | Who |
 |---|---|---|
 | `api/_/[website]/` | `/api/{website}/…`: index, pages, route, static-paths, menus, collections, globals, documents, data tables, blocks, common, openapi | Anyone (published content only); responses shaped by `site/modules/Multisite/classes/WebsiteApi.php` |
-| `api/_/me/` | `/api/me/websites/…`, `/api/me/api-keys/…` | The logged-in user (the CMS app) |
+| `api/_/me/` | `/api/me/websites/…` (`…/{website}/custom-pages/` POST: copy a custom page), `/api/me/api-keys/…` | The logged-in user (the CMS app) |
 | `api/_/cms/` | `/api/cms/settings/` | Anyone: the CMS app's brand and theme, before login |
 | `api/_/network/` | `/api/network/submit-contact-form/` | Anyone (form post) |
 | `api/_/network/` | `/api/network/websites/` (POST), `/api/network/websites/{website}/` (PATCH: languages, templates), `/api/network/page-templates/` | Superusers and network administrators (the CMS app's Network) |

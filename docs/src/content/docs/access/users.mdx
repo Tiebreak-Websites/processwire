@@ -47,13 +47,16 @@ own email, password and passkeys are too.
 | Add and manage website admins and editors | | | ✓ | ✓ | ✓ |
 | Add and manage network administrators | | | | ✓ | ✓ |
 | ProcessWire admin: manage superusers, add languages and templates to the network | | | | ✓ | ✓ |
-| Create and change block types, collections and globals' fields | | | | | ✓ |
+| Copy a custom page | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Create custom pages from scratch and change their fields | | | | | ✓ |
+| Create, change and delete block types; create, rename and delete collections and globals, and change their fields | | | | | ✓ |
 
 - **Network administrator**: the *network-administrator* role, for people who run the network
-  without the ProcessWire admin. It has a superuser's rights everywhere else, on every website,
+  without the ProcessWire admin. It has a superuser's rights everywhere else, on every website
+  (not a developer's),
   so leave their Websites field empty and don't add the *superuser* role (it opens the admin).
 - **Developer**: a superuser with the *developer* role, for the people who build websites.
-  Block types, collection fields and global fields decide what content can be entered, so
+  The fields of block types, collections, globals and custom pages decide what content can be entered, so
   only developers change them. `npm run sync-up` needs one ([Seeding](/astro/seeding/)).
 - **ai-agent**: an extra role that lets a user connect AI apps to the
   [MCP server](/access/mcp/). It adds nothing else: the AI does what the user's website role

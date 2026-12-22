@@ -6,12 +6,12 @@ Fields tab). A block type is a `block` page under a website's `blocks/`, with it
 `json_schema`. A global is a `global` page under a website's `globals/`, with its schema in
 `json_schema` and its values (edited by website users through JsonApi) in `json_data`. A
 custom page is a `custom-page` page under a website's `pages/`, schema and values as a
-global's; website users create it (without fields) and fill it in, developers build its fields
-here or copy another custom page's. `site/modules/Multisite/classes/BlockSchema.php` checks and normalizes every
+global's; developers create it and build its fields here (or copy another custom page's),
+everyone else fills it in or copies the whole page. `site/modules/Multisite/classes/BlockSchema.php` checks and normalizes every
 save. Only
 developers (superuser + `developer` role) can use it, because a type's fields decide what
-every block of that type holds. Website users can't add, edit or delete block types anywhere
-(`Websites::superuserOnlyTemplates`). Editors read them through JsonApi to add blocks to
+every block of that type holds. Nobody else can add, edit or delete block types anywhere
+(`Websites::developerOnlyTemplates`). Editors read them through JsonApi to add blocks to
 pages. Not autoloaded; installed on every environment by
 `site/RockMigrations/afterData.php` (the CMS's Blocks screens call it).
 

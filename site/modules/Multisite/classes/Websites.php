@@ -17,6 +17,9 @@ class Websites extends Wire {
 	const roleAdmin = 'website-admin';
 	const roleEditor = 'website-editor';
 
+	/** Who builds block types, globals, collections and custom pages, together with superuser */
+	const roleDeveloper = 'developer';
+
 	/** A superuser's rights without the ProcessWire admin (UserPage) */
 	const roleNetworkAdmin = 'network-administrator';
 
@@ -58,25 +61,34 @@ class Websites extends Wire {
 	const adminStructureTemplates = ['data_table'];
 
 	/**
-	 * Templates only superusers add, edit or delete: block types, built by developers in the
+	 * Templates only developers (isDeveloper()) add, change or delete: block types, built in the
 	 * CMS app's block builder (BlocksBuilder module)
 	 */
-	const superuserOnlyTemplates = ['block'];
+	const developerOnlyTemplates = ['block'];
 
 	/**
-	 * Templates website users edit but only superusers add, delete, sort or rename: globals
-	 * (developers build their fields in the CMS app; editors fill in their values)
+	 * Templates others edit but only developers add, delete, sort or rename: globals (editors
+	 * fill in their values) and collections (their items are everyone's)
 	 */
-	const superuserStructureTemplates = ['global'];
+	const developerStructureTemplates = ['global', 'collection'];
 
 	/**
-	 * Fields only superusers change, by template: the schema of a global and of a custom page
+	 * Fields only developers change, by template: the schema of a global and of a custom page, a
+	 * collection's item template
 	 */
-	const superuserTemplateFields = ['global' => ['json_schema'], self::customPageTemplate => ['json_schema']];
+	const developerTemplateFields = [
+		'global' => ['json_schema'],
+		'collection' => ['templates'],
+		self::customPageTemplate => ['json_schema'],
+	];
+
+	/** What developers build, in messages: template => plural */
+	const developerLabels = ['block' => 'block types', 'global' => 'globals', 'collection' => 'collections'];
 
 	/**
 	 * Page template of unique pages with fields of their own: a schema (json_schema, developers)
-	 * and values (json_data), as a global's
+	 * and values (json_data), as a global's. Only developers create one from scratch; others copy
+	 * an existing one (copyCustomPage())
 	 */
 	const customPageTemplate = 'custom-page';
 
@@ -684,6 +696,21 @@ class Websites extends Wire {
 	}
 
 	/**
+	 * Is the user a developer: a superuser's rights and the developer role?
+	 *
+	 * Only developers build what holds a schema (block types, globals, collections, custom pages):
+	 * not network administrators, nor superusers without the role.
+	 *
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function isDeveloper(?User $user = null): bool {
+		$user = $user ?: $this->wire()->user;
+		return $user->isSuperuser() && $user->hasRole(self::roleDeveloper);
+	}
+
+	/**
 	 * Is the user a website admin (role website-admin)?
 	 *
 	 * @param User|null $user Default: current user
@@ -1257,8 +1284,8 @@ class Websites extends Wire {
 	 * May the website user edit the page?
 	 *
 	 * website-editor: pages, menu items and collection items of their websites.
-	 * website-admin: also the website (settings), menus and collections.
-	 * Nobody but superusers edits the containers and block types (developers build those).
+	 * website-admin: also the website (settings), menus and collections (title and status).
+	 * Nobody but superusers edits the containers, nobody but developers block types.
 	 *
 	 * @param Page $page
 	 * @param User|null $user Default: current user
@@ -1280,7 +1307,7 @@ class Websites extends Wire {
 			$module = $this->moduleOfContainer($page);
 			return $module !== null && count($module['settings']) > 0 && $this->isWebsiteAdmin($user);
 		}
-		if(in_array($name, self::superuserOnlyTemplates, true)) return false;
+		if(in_array($name, self::developerOnlyTemplates, true)) return false;
 		if($name === 'website' || in_array($name, $this->adminOnlyTemplates(), true)) return $this->isWebsiteAdmin($user);
 		return true;
 	}
@@ -1291,12 +1318,12 @@ class Websites extends Wire {
 	 * @param Page $page
 	 * @param Field|string $field
 	 * @return bool False for the superuser-only fields of a website (languages, templates) and
-	 *   of other templates (superuserTemplateFields: a global's schema)
+	 *   the developer-only ones of other templates (developerTemplateFields: a global's schema)
 	 *
 	 */
 	public function canEditField(Page $page, Field|string $field): bool {
 		$name = $field instanceof Field ? $field->name : $field;
-		if(in_array($name, self::superuserTemplateFields[$page->template->name] ?? [], true)) return false;
+		if(in_array($name, self::developerTemplateFields[$page->template->name] ?? [], true)) return false;
 		if($this->moduleOfContainer($page)) return in_array($name, self::moduleSettingsFields, true);
 		if(!$page instanceof WebsitePage) return true;
 		return !in_array($name, WebsitePage::superuserFields, true);
@@ -1329,13 +1356,69 @@ class Websites extends Wire {
 			if(!$template) return false;
 		}
 
-		$allowed = array_values(array_diff($this->allowedChildTemplates($parent) ?? [], self::superuserOnlyTemplates, self::superuserStructureTemplates));
+		$allowed = array_values(array_diff($this->allowedChildTemplates($parent) ?? [], self::developerOnlyTemplates, self::developerStructureTemplates));
+		// Custom pages: moved, or copied (copyCustomPage()), never new ones
+		if(!$child instanceof Page || !$child->id) $allowed = array_values(array_diff($allowed, [self::customPageTemplate]));
 		if(!$this->isWebsiteAdmin($user)) {
 			$allowed = array_values(array_diff($allowed, $this->adminOnlyTemplates(), $this->adminStructureTemplates(), $this->containerTemplates()));
 		}
 		// The pages a module creates in its container are structure, for website admins too
 		$allowed = array_values(array_diff($allowed, array_diff($this->containerTemplates(), array_values(WebsitePage::containerTemplates()))));
 		return $template ? in_array($template->name, $allowed, true) : count($allowed) > 0;
+	}
+
+	/**
+	 * May the user add this under the parent, as far as it is for developers only? For everyone:
+	 * superusers and network administrators have no other limits (canAdd() is for website users)
+	 *
+	 * @param Page $parent
+	 * @param Page|Template|string|null $child As canAdd()
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function developerMayAdd(Page $parent, Page|Template|string|null $child = null, ?User $user = null): bool {
+		if($this->isDeveloper($user)) return true;
+		$allowed = $this->allowedChildTemplates($parent);
+		if($allowed === null) return true; // not in a website
+		$locked = array_merge(self::developerOnlyTemplates, self::developerStructureTemplates);
+		if($child instanceof Page && $child->id) {
+			$name = $child->template->name; // a move
+		} else {
+			$locked[] = self::customPageTemplate;
+			$name = is_string($child) ? $child : ($child instanceof Page ? $child->template->name : ($child ? $child->name : ''));
+		}
+		if($name !== '') return !in_array($name, $locked, true);
+		return !count($allowed) || count(array_diff($allowed, $locked)) > 0;
+	}
+
+	/**
+	 * May the user change this field, as far as it is for developers only (developerTemplateFields)?
+	 * For everyone, as developerMayAdd()
+	 *
+	 * @param Page $page
+	 * @param Field|string $field
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function developerMayEditField(Page $page, Field|string $field, ?User $user = null): bool {
+		$name = $field instanceof Field ? $field->name : $field;
+		return !in_array($name, self::developerTemplateFields[$page->template->name] ?? [], true) || $this->isDeveloper($user);
+	}
+
+	/**
+	 * May the user delete the page, as far as it is for developers only? For everyone, as
+	 * developerMayAdd()
+	 *
+	 * @param Page $page
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function developerMayDelete(Page $page, ?User $user = null): bool {
+		if(!in_array($page->template->name, array_merge(self::developerOnlyTemplates, self::developerStructureTemplates), true)) return true;
+		return $this->isDeveloper($user);
 	}
 
 	/**
@@ -1368,8 +1451,8 @@ class Websites extends Wire {
 
 	/**
 	 * May the user add, delete, sort or rename the page and change its structure (a data
-	 * table's columns)? False for website editors on adminStructureTemplates and for all
-	 * website users on superuserStructureTemplates.
+	 * table's columns)? False for website editors on adminStructureTemplates and for everyone
+	 * but developers on developerStructureTemplates.
 	 *
 	 * @param Page $page
 	 * @param User|null $user Default: current user
@@ -1378,7 +1461,7 @@ class Websites extends Wire {
 	 */
 	public function mayChangeStructure(Page $page, ?User $user = null): bool {
 		$user = $user ?: $this->wire()->user;
-		if(in_array($page->template->name, self::superuserStructureTemplates, true)) return !$this->isWebsiteUser($user);
+		if(in_array($page->template->name, self::developerStructureTemplates, true)) return $this->isDeveloper($user);
 		if(!in_array($page->template->name, $this->adminStructureTemplates(), true)) return true;
 		return !$this->isWebsiteUser($user) || $this->isWebsiteAdmin($user);
 	}
@@ -1429,14 +1512,122 @@ class Websites extends Wire {
 			}
 		}
 
+		$this->checkDeveloperOnly($page);
 		if($module = $this->moduleOfContainer($page)) $this->checkModuleContainer($page, $module, $website);
 		if($page instanceof CollectionPage) $this->checkCollection($page);
 		if($page->template->name === 'block') $this->checkBlockType($page);
 		if(PageBlocks::isBlocksPage($page)) $this->checkBlocksPage($page, $website);
 		if($page->template->name === 'global') $this->checkGlobal($page, $website);
-		if($page->template->name === self::customPageTemplate) $this->checkCustomPage($page, $website);
+		if($page->template->name === self::customPageTemplate) $this->checkSchemaValues($page, $website);
 		if($page instanceof DataTablePage) $this->checkDataTable($page, $website);
 		$this->checkReferences($page);
+	}
+
+	/**
+	 * What only developers build: block types, globals, collections (new ones, names, fields) and
+	 * the schemas of custom pages, which others only copy (copyCustomPage(), or the admin's copy).
+	 *
+	 * For every signed-in user but developers, network administrators and superusers without the
+	 * role too. Not for code that runs without a user (guest), nor superuser scripts on the
+	 * command line (migrations, seeds).
+	 *
+	 * @param Page $page
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkDeveloperOnly(Page $page): void {
+		$user = $this->wire()->user;
+		if($user->isGuest() || $this->isDeveloper($user)) return;
+		if(PHP_SAPI === 'cli' && $user->isSuperuser()) return;
+		$name = $page->template->name;
+		$added = !$page->id || $page->isChanged('template') || $page->isChanged('templates_id');
+
+		if($name === self::customPageTemplate && $added) {
+			$source = $page->get('_cloning');
+			$isCopy = $source instanceof Page && $source->template->name === $name
+				&& self::same($this->websiteOf($source), $this->websiteOf($page))
+				&& (string) $source->getUnformatted('json_schema') === (string) $page->getUnformatted('json_schema');
+			if(!$isCopy) throw new WebsiteRuleException('Only developers can create a custom page from scratch: copy an existing one', ['template' => 'Copy an existing custom page']);
+			return;
+		}
+
+		$label = self::developerLabels[$name] ?? 'pages';
+		$only = in_array($name, self::developerOnlyTemplates, true);
+		if($only || in_array($name, self::developerStructureTemplates, true)) {
+			if($added) throw new WebsiteRuleException("Only developers can create $label", ['template' => 'Developers only']);
+			if($page->isChanged('name')) throw new WebsiteRuleException("Only developers can rename $label", ['name' => 'Developers only']);
+			$changes = $page->getChanges();
+			if($only && count($changes)) throw new WebsiteRuleException("Only developers can change $label", [reset($changes) => 'Developers only']);
+		}
+		foreach(self::developerTemplateFields[$name] ?? [] as $fieldName) {
+			if($page->isChanged($fieldName)) throw new WebsiteRuleException("Only developers can change the fields of $label", [$fieldName => 'Developers only']);
+		}
+	}
+
+	/**
+	 * Copy a custom page in its website: its fields, values, files and SEO, unpublished. The way
+	 * for users who aren't developers to add one; its child pages aren't copied.
+	 *
+	 * @param Page $source The custom page
+	 * @param string $title Title in the default language (other languages: the default's)
+	 * @param string $name Name (made unique under the parent)
+	 * @param Page|null $parent Default: the top of the website's page tree
+	 * @return Page The copy
+	 * @throws WebsiteRuleException With errors keyed by input
+	 * @throws WirePermissionException When the user may not add pages there
+	 *
+	 */
+	public function copyCustomPage(Page $source, string $title, string $name, ?Page $parent = null): Page {
+		$website = $this->websiteOf($source);
+		if(!$website || $source->template->name !== self::customPageTemplate || $source->isTrash()) {
+			throw new WebsiteRuleException('Choose a custom page to copy', ['from' => 'Choose a custom page']);
+		}
+		$parent = $parent ?: $website->container('pages');
+		if(!$parent->id || !self::same($this->websiteOf($parent), $website)) {
+			throw new WebsiteRuleException('Choose a parent in the same website', ['parent' => 'Not a page of this website']);
+		}
+		if(!in_array(self::customPageTemplate, $this->allowedChildTemplates($parent) ?? [], true)) {
+			throw new WebsiteRuleException('Custom pages are not offered here', ['parent' => 'Custom pages are not offered here']);
+		}
+		// The source itself stands for "may add a custom page here" (canAdd(): an existing page)
+		if(!$source->editable() || !$parent->addable($source)) throw new WirePermissionException('Not allowed to add pages here');
+
+		$pages = $this->wire()->pages;
+		$source = $pages->getFresh($source->id);
+		$source->of(false);
+		$name = $pages->names()->uniquePageName(['name' => $this->wire()->sanitizer->pageName($name, true), 'parent' => $parent]);
+		$set = ['name' => $name, 'status' => $source->status | Page::statusUnpublished];
+		$languages = $this->wire()->languages;
+		// Names in other languages are the source's: blank, so the default's is used
+		if($languages && $this->wire()->modules->isInstalled('LanguageSupportPageNames')) {
+			foreach($languages as $language) if(!$language->isDefault()) $set["name$language->id"] = '';
+		}
+		$copy = $pages->clone($source, $parent, false, ['set' => $set]);
+		if(!$copy->id) throw new WebsiteRuleException('The page could not be copied', ['from' => 'Could not be copied']);
+
+		// Active in the source's languages: a new page is saved as active in every one. In SQL:
+		// LanguageSupportPageNames only stores them from its ready() on, after an API request
+		if($languages && $this->wire()->modules->isInstalled('LanguageSupportPageNames')) {
+			foreach($languages as $language) {
+				if($language->isDefault()) continue;
+				$query = $this->wire()->database->prepare("UPDATE pages SET status" . (int) $language->id . "=:status WHERE id=:id");
+				$query->bindValue(':status', (int) $source->get("status$language->id"), \PDO::PARAM_INT);
+				$query->bindValue(':id', $copy->id, \PDO::PARAM_INT);
+				$query->execute();
+			}
+		}
+
+		$copy = $pages->getFresh($copy->id);
+		$copy->of(false);
+		$value = $copy->getUnformatted('title');
+		if($languages && $value instanceof LanguagesPageFieldValue) {
+			foreach($languages as $language) $value->setLanguageValue($language, $language->isDefault() ? $title : '');
+			$copy->trackChange('title');
+		} else {
+			$copy->set('title', $title);
+		}
+		$pages->save($copy);
+		return $pages->getFresh($copy->id);
 	}
 
 	/**
@@ -1547,7 +1738,7 @@ class Websites extends Wire {
 
 	/**
 	 * Global: its schema and values are checked as a custom page's (checkSchemaValues()).
-	 * Website users change the values only: not the schema, nor the global's name.
+	 * Its schema and name are for developers (checkDeveloperOnly()).
 	 *
 	 * @param Page $global
 	 * @param WebsitePage|null $website
@@ -1555,10 +1746,6 @@ class Websites extends Wire {
 	 *
 	 */
 	protected function checkGlobal(Page $global, ?WebsitePage $website): void {
-		if($global->id && !$this->mayChangeStructure($global)) {
-			if($global->isChanged('name')) throw new WebsiteRuleException('Only developers can rename a global', ['name' => 'Developers only']);
-			if($global->isChanged('json_schema')) throw new WebsiteRuleException('Only developers can change the fields of a global', ['json_schema' => 'Developers only']);
-		}
 		// Active in every language, as data tables (its values hold the translations)
 		$languages = $this->wire()->languages;
 		if(!$global->id && $languages && $this->wire()->modules->isInstalled('LanguageSupportPageNames')) {
@@ -1584,25 +1771,6 @@ class Websites extends Wire {
 			if(count($changed)) throw new WebsiteRuleException('Only the settings of a module can be changed here', [reset($changed) => 'Not editable']);
 		}
 		if(count($module['settings']) && $container->template->hasField('json_schema')) $this->checkSchemaValues($container, $website);
-	}
-
-	/**
-	 * Custom page: its schema and values are checked as a global's (checkSchemaValues()).
-	 * Website users create custom pages and change their values, but not their schema: a new
-	 * one starts without fields, until a developer adds them.
-	 *
-	 * @param Page $page
-	 * @param WebsitePage|null $website
-	 * @throws WebsiteRuleException
-	 *
-	 */
-	protected function checkCustomPage(Page $page, ?WebsitePage $website): void {
-		if($this->isWebsiteUser($this->wire()->user)) {
-			$schema = trim((string) $page->getUnformatted('json_schema'));
-			$changed = $page->id ? $page->isChanged('json_schema') : $schema !== '' && $schema !== '{"fields":[]}';
-			if($changed) throw new WebsiteRuleException('Only developers can change the fields of a page', ['json_schema' => 'Developers only']);
-		}
-		$this->checkSchemaValues($page, $website);
 	}
 
 	/**

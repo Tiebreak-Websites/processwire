@@ -7,7 +7,8 @@ namespace ProcessWire;
  *
  * Website users may add children only in their websites, with the templates the structure
  * allows there (Websites::canAdd). Accepts a page, template or template name as argument
- * (JsonApi passes a Template).
+ * (JsonApi passes a Template). Superusers and network administrators who aren't developers may
+ * add everything but what developers build (Websites::developerMayAdd).
  */
 
 return [
@@ -15,9 +16,12 @@ return [
 	'priority' => 200,
 	'handler' => function (HookEvent $event) {
 		$websites = Websites::instance();
-		if(!$websites->isWebsiteUser()) return;
 		$child = $event->arguments(0);
 		if(!$child instanceof Page && !$child instanceof Template && !is_string($child)) $child = null;
+		if(!$websites->isWebsiteUser()) {
+			if($event->return && !$websites->developerMayAdd($event->object, $child)) $event->return = false;
+			return;
+		}
 		$event->return = $websites->canAdd($event->object, $child);
 	},
 ];

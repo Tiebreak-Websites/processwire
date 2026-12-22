@@ -12,13 +12,13 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
-import { pagesKeys, useTemplateIcons } from "@/features/pages/api"
-import { CUSTOM_PAGE, customPagesQueryOptions, updateCustomPageFields } from "@/features/pages/custom-page"
+import { pagesKeys, pagesRootQueryOptions, useTemplateIcons, websiteUrl } from "@/features/pages/api"
+import { copyCustomPage, CUSTOM_PAGE, customPagesQueryOptions, updateCustomPageFields } from "@/features/pages/custom-page"
 import { ApiError } from "@/lib/api"
 import { isDeveloper, meQueryOptions } from "@/lib/auth"
 import { toPageName } from "@/lib/blocks"
 import { cmsKeys } from "@/lib/cms"
-import { pageNameSchema, pw, pwKeys } from "@/lib/pw"
+import { descendantsQueryOptions, pageNameSchema, pw, pwKeys, type PageListItem } from "@/lib/pw"
 
 const createdSchema = z.object({ id: z.number(), name: z.string() }).loose()
 
@@ -29,8 +29,9 @@ const without = (errors: Record<string, string>, ...keys: string[]) =>
 /**
  * "New page", step 1 of 2: a dialog with the title, template and name (URL segment, from the
  * title until edited). OK creates the page, unpublished, and opens it in the editor (step 2),
- * where its content is filled in and it is published. A custom page starts without fields;
- * developers may start it with another custom page's ("Fields from").
+ * where its content is filled in and it is published. Developers create custom pages from
+ * scratch, without fields or with another one's ("Fields from"); others copy an existing one
+ * ("Copy of", its content included), and aren't offered the template when there is none.
  */
 export function NewPageButton({
   site,
@@ -45,13 +46,19 @@ export function NewPageButton({
   labels: Record<string, string>
 }) {
   const [open, setOpen] = useState(false)
+  const { data: me } = useQuery(meQueryOptions)
+  const copyOnly = !isDeveloper(me)
+  const { data: pages = [] } = useQuery({ ...descendantsQueryOptions(parent), enabled: copyOnly && templates.includes(CUSTOM_PAGE) })
+  const copies = copyOnly ? pages.filter((page) => page.template === CUSTOM_PAGE && page.access.edit) : null
+  const offered = templates.filter((template) => template !== CUSTOM_PAGE || !copies || copies.length > 0)
+  if (!offered.length) return null
   return (
     <>
       <Button onClick={() => setOpen(true)}>
         <PlusIcon data-icon="inline-start" />
         New page
       </Button>
-      {open && <NewPageDialog site={site} parent={parent} templates={templates} labels={labels} onClose={() => setOpen(false)} />}
+      {open && <NewPageDialog site={site} parent={parent} templates={offered} copies={copies} labels={labels} onClose={() => setOpen(false)} />}
     </>
   )
 }
@@ -60,12 +67,15 @@ function NewPageDialog({
   site,
   parent,
   templates,
+  copies,
   labels,
   onClose,
 }: {
   site: string
   parent: number
   templates: string[]
+  /** The custom pages to copy; null: the user creates them from scratch (developers) */
+  copies: PageListItem[] | null
   labels: Record<string, string>
   onClose: () => void
 }) {
@@ -79,15 +89,21 @@ function NewPageDialog({
   const [submitted, setSubmitted] = useState(false)
   // A custom page (developers): another custom page's fields to start from
   const [fieldsFrom, setFieldsFrom] = useState("")
-  const { data: me } = useQuery(meQueryOptions)
-  const offerFields = template === CUSTOM_PAGE && isDeveloper(me)
+  const offerFields = template === CUSTOM_PAGE && !copies
   const { data: customPages = [] } = useQuery({ ...customPagesQueryOptions(site), enabled: offerFields })
   const sources = offerFields ? customPages.filter((p) => p.schema.fields.length > 0) : []
   const source = sources.find((p) => String(p.id) === fieldsFrom)
 
+  // A custom page (everyone else): the one to copy
+  const [copyOf, setCopyOf] = useState("")
+  const copying = template === CUSTOM_PAGE && !!copies
+  const { data: root } = useQuery({ ...pagesRootQueryOptions(parent), enabled: copying })
+  const copyItems = (copies ?? []).map((p) => ({ value: String(p.id), label: root ? `${p.title} (${websiteUrl(p, root)})` : p.title }))
+
   const nameCheck = pageNameSchema.safeParse(name)
   const problems: Record<string, string> = {
     ...(title.trim() ? {} : { title: "Enter a title" }),
+    ...(copying && !copyOf ? { from: "Choose a custom page" } : {}),
     ...(nameCheck.success ? {} : { name: nameCheck.error.issues[0]?.message ?? "Not a valid name" }),
     ...errors,
   }
@@ -95,6 +111,7 @@ function NewPageDialog({
 
   const create = useMutation({
     mutationFn: async () => {
+      if (copying) return copyCustomPage(site, { from: Number(copyOf), title: title.trim(), name })
       const created = await pw.createPage({ template, parent, title: title.trim(), name, published: false }, createdSchema)
       if (source) {
         try {
@@ -184,6 +201,34 @@ function NewPageDialog({
                 </SelectContent>
               </Select>
               <FieldDescription>Decides which fields the page has.</FieldDescription>
+            </Field>
+          )}
+          {copying && (
+            <Field data-invalid={!!shown("from") || undefined}>
+              <FieldLabel htmlFor="new-page-copy-of">Copy of</FieldLabel>
+              <Select
+                items={copyItems}
+                value={copyOf || null}
+                onValueChange={(v) => {
+                  setCopyOf(v ?? "")
+                  setErrors((e) => without(e, "from"))
+                }}
+              >
+                <SelectTrigger id="new-page-copy-of" className="w-full" aria-invalid={!!shown("from") || undefined}>
+                  <SelectValue placeholder="Choose a custom page" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {copyItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <FieldDescription>Starts with that page's fields and content. A developer adds new kinds of custom pages.</FieldDescription>
+              {shown("from") && <FieldError>{shown("from")}</FieldError>}
             </Field>
           )}
           {sources.length > 0 && (

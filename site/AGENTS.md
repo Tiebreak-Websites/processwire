@@ -155,8 +155,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - **Developers** build them (CMS app → Globals → New global, then the Fields tab; BlocksBuilder
   module, `/api/blocks-builder/globals/`). **Website users** (admins and editors) edit the
   values only (Content tab, JsonApi `json_data`): they can't add, delete, sort or rename
-  globals or change `json_schema` (`Websites::superuserStructureTemplates`,
-  `superuserTemplateFields`).
+  globals or change `json_schema` (`Websites::developerStructureTemplates`,
+  `developerTemplateFields`), nor can network administrators ("Users and access").
 - Checked on every save (`Websites::checkGlobal()`, `checkSchemaValues()`): the schema is parsed and stored
   normalized; values are checked and normalized against it when they change, as a block's.
   A schema change leaves stored values as they are: the API filters them through the schema.
@@ -178,9 +178,11 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   format), `json_data` its values, `images` and `files` the files they reference; then the SEO
   tab. Every custom page uses this one template. Offered where the website's Page templates
   include it.
-- **Website users** create custom pages (without fields) and edit their values; only
-  **developers** change `json_schema` (`Websites::superuserTemplateFields`,
-  `checkCustomPage()`: also on a new page). Developers build the fields in the CMS (the page's
+- Only **developers** create one from scratch and change `json_schema`
+  (`Websites::developerTemplateFields`, `checkDeveloperOnly()`). Everyone else edits the values
+  and **copies** an existing one: New page → Copy of (`POST /api/me/websites/{website}/custom-pages/`,
+  `Websites::copyCustomPage()`): fields, values, files and SEO, unpublished; the admin's page
+  copy works too. Developers build the fields in the CMS (the page's
   Fields tab; BlocksBuilder module, `/api/blocks-builder/custom-pages/`) or copy another
   custom page's (the Fields tab's "Copy fields from", or "Fields from" in New page).
 - Checked on every save as a global (`Websites::checkSchemaValues()`).
@@ -317,19 +319,23 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   websites the user works on. Both roles work only in the CMS app; non-superusers are kept
   out of the ProcessWire admin.
 - website-editor: pages, collection items and menus of their websites.
-  website-admin: also the website's settings, menus and collections, and data tables'
+  website-admin: also the website's settings, menus, collections' titles and status, and data tables'
   structure: adding, deleting, sorting and renaming tables and changing their columns
   (`Websites::adminStructureTemplates`). Editors edit a table's rows and column labels.
-  Block types: superusers only (`Websites::superuserOnlyTemplates`), built by developers in
-  the CMS app's block builder (BlocksBuilder module). Globals: website users edit their values;
-  adding, deleting, sorting, renaming and their schema are superusers only
-  (`Websites::superuserStructureTemplates`).
+- **Developers only** (`Websites::isDeveloper()`: superuser + `developer` role), for everyone else,
+  network administrators and superusers without the role included: block types
+  (`Websites::developerOnlyTemplates`); adding, deleting and renaming globals and collections
+  (`developerStructureTemplates`); the schema of globals and custom pages and a collection's item
+  template (`developerTemplateFields`); custom pages from scratch. Checked on every save
+  (`Websites::checkDeveloperOnly()`), except by superuser scripts on the command line
+  (migrations, seeds). A data table's columns aren't part of it: website admins change them.
 - Access is enforced with hooks (`site/modules/Multisite/hooks/access/`, logic in `site/modules/Multisite/classes/Websites.php`),
   not with template access settings, so templates made in the admin need no access setup.
   For website users they decide `editable`, `addable`, `deleteable`, `trashable`,
   `sortable` and page-context permissions (`$user->hasPermission('page-move', $page)`):
   their roles' permissions apply in their websites and nowhere else. They don't see other
-  websites' pages through JsonApi either. Guests and superusers keep ProcessWire's rules.
+  websites' pages through JsonApi either. Guests and superusers keep ProcessWire's rules,
+  apart from what is for developers only.
 - Only superusers change a website's `languages` and `templates`.
 - **network-administrator** role: manages the whole network in the CMS app. A superuser's rights
   everywhere (`UserPage::isSuperuser()`, the user template's page class in Multisite, is true for
@@ -359,11 +365,11 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   `site/modules/Multisite/hooks/admin/docs-link.php`); the CMS user menu links back to the admin for
   superusers and to the docs for superusers and website admins (`docsUrl` from `/api/me/websites/`, null for editors).
 - **developer** role: a label for the people who build the CMS and the websites' front ends.
-  Developers get both `superuser` and `developer`, so their rights are a superuser's; the
-  role only says who is a developer, for developer-only things: "UI kit", "API docs" and
+  Developers get both `superuser` and `developer`: a superuser's rights, plus building block
+  types, globals, collections and custom pages ("Developers only" above), "UI kit", "API docs" and
   "OpenAPI spec" in the CMS user menu (`isDeveloper()`, `cms/src/data/user-menu.json`) and in the
   admin's user dropdown (`site/modules/Multisite/hooks/admin/developer-api-links.php`). It has no permissions
-  of its own: never give it without `superuser`. Check it with `$user->hasRole('developer')`.
+  of its own: never give it without `superuser`. Check it with `Websites::instance()->isDeveloper()`.
 
 ## Structure rules (enforced on every save, for everyone)
 

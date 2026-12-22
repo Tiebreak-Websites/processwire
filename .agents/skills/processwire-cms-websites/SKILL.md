@@ -86,12 +86,13 @@ schema in `json_schema`, values in `json_data`, files in `images` / `files`, the
 Use it instead of block types that only one page would use. Never a new template per page.
 
 1. Add `custom-page` to the website's **Page templates** (the example seed has it).
-2. Anyone who may add pages: New page → template **Custom page**. It starts without fields;
-   developers may pick **Fields from** another custom page.
+2. Developers: New page → template **Custom page**. It starts without fields, or with another
+   one's (**Fields from**). Everyone else must pick **Copy of**, an existing custom page: its
+   fields, values and files (`Websites::copyCustomPage()`).
 3. Developers: the page's **Fields** tab (block builder field list; **Copy fields from**
    another custom page, then change and save). BlocksBuilder `/api/blocks-builder/custom-pages/`.
 4. Editors fill in the Content tab (the schema's form). Website users never change
-   `json_schema`, also not on a new page (`Websites::checkCustomPage()`, 422).
+   `json_schema`, also not on a new page (`Websites::checkDeveloperOnly()`, 422).
 5. Public: as any page, `data` = its values through its schema, `schema` its own with
    `?schema=1`, `blocks` empty. Front ends pick a component by `template` and page name or path.
 
@@ -112,8 +113,7 @@ It gives the collection its own item template, allowed only under `collection` p
 1. Admin → Setup → Templates: create the item template (e.g. `faq_item`: `title`, `body`).
    Reuse fields. Tag it `collections` (Basics → Tags): only tagged templates can be item
    templates (`Websites::itemTemplateTag`), and they aren't offered as page templates.
-2. Create a **collection** page under the website's `collections/` (admin, superuser or
-   website admin): title, **Item template** (`templates`, one), **Table columns**
+2. Create a **collection** page under the website's `collections/` (admin, developers): title, **Item template** (`templates`, one), **Table columns**
    (`columns`: item fields shown in the CMS table, in order; empty = title and date).
 3. The CMS sidebar lists it on the next load (`GET /api/me/websites/`); editors add items,
    with bulk actions and the row menu. Public: `GET /api/{website}/collections/{name}/`.
@@ -141,7 +141,7 @@ collections.
    `/api/blocks-builder/globals/` (`site/modules/BlocksBuilder/API.md`).
 2. Editors and admins fill in the **Content** tab (JsonApi `json_data`, files in `images` /
    `files`). They can't add, delete, sort or rename globals or change `json_schema`
-   (`Websites::superuserStructureTemplates`, `superuserTemplateFields`).
+   (`Websites::developerStructureTemplates`, `developerTemplateFields`).
 3. Public: `GET /api/{website}/globals/` (all with their values in `data`; schemas with `?schema=1`) and `…/globals/{name}/`.
 4. Agents and scripts: abilities `multisite/globals-list`, `-get`, `-update` (values merged by field
    name; `site/modules/Multisite/abilities/globals/`). No create or schema ability.
@@ -211,8 +211,8 @@ table: no typed columns. A website module: `site/modules/SheetAndCosts/` (`API.m
 ## 6. Users and access
 
 - Roles: **website-editor** (pages, collection items, menus of their websites) and
-  **website-admin** (also website settings; may add menus and collections). Block types
-  are built by developers only (`Websites::superuserOnlyTemplates`; CMS → Blocks, BlocksBuilder
+  **website-admin** (also website settings; may add menus and data tables, not collections). Block types
+  are built by developers only (`Websites::developerOnlyTemplates`; CMS → Blocks, BlocksBuilder
   module). Superusers do everything, in the admin too.
 - **network-administrator**: a superuser's rights in the CMS app and every API, without the
   ProcessWire admin and Tracy (`UserPage::isSuperuser()`, `Websites::canUseAdmin()`). The role alone:
@@ -220,8 +220,9 @@ table: no typed columns. A website module: `site/modules/SheetAndCosts/` (`API.m
 - Users are added and managed in the CMS app → Network → Users (`NetworkUsers`,
   `/api/network/users/`); superusers only in the admin, network administrators only by superusers.
 - **developer**: a label on top of `superuser` for people who build the CMS and front ends
-  (developer-only tools such as API docs). Always together with `superuser`; it grants
-  nothing by itself. Check with `$user->hasRole('developer')`.
+  (developer-only tools such as API docs). Always together with `superuser`. Only they build
+  block types, globals, collections and custom pages, not network administrators or other
+  superusers. Check with `Websites::instance()->isDeveloper()`.
 - The user's **`websites`** field lists the websites they work on. Their roles'
   permissions apply there and nowhere else; other websites' pages are invisible to them,
   also through JsonApi. Non-superusers are kept out of the ProcessWire admin.
@@ -247,7 +248,7 @@ table: no typed columns. A website module: `site/modules/SheetAndCosts/` (`API.m
 |---|---|
 | 422 "not allowed here" saving a page | Template not allowed under that parent: page templates under `pages/` (and only the website's Page templates), items of the collection's template, `menu_item` under menus |
 | 422 on a page reference | It points to another website's page |
-| 403 / access false for an editor | User's `websites` field, role, or the page is in another website; `admin`-only actions (settings, menus, collections); block types are superusers only |
+| 403 / access false for an editor | User's `websites` field, role, or the page is in another website; `admin`-only actions (settings, menus, collections); block types, globals, collections and custom pages from scratch are developers only |
 | 422 "not an item template" saving a collection | The template isn't tagged `collections` (Setup → Templates → Basics → Tags) |
 | Collection or menu missing from the CMS | The app has an old `/api/me/websites/{name}/` (reload), or it's under another website's container. The CMS lists every collection, unpublished or without an item template too; the public API only published ones |
 | Page template not offered in New page | Not in the website's Page templates field |

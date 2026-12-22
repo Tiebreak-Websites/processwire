@@ -44,7 +44,7 @@ this skill.
 - **Block types are referenced by name**: a block type that blocks use can't be renamed (422).
 - **Developers** (superuser + `developer` role) build block types (CMS → Blocks, the
   BlocksBuilder module, `/api/blocks-builder/`); website users can't add, edit or delete them
-  (`Websites::superuserOnlyTemplates`) and only use them on pages.
+  (`Websites::developerOnlyTemplates`) and only use them on pages.
 
 ---
 

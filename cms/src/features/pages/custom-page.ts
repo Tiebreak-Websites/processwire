@@ -12,7 +12,7 @@ import { fileSchema, type FieldSet, type PwFile } from "@/lib/pw"
  * `/api/blocks-builder/custom-pages/`) and its values in `json_data`, with their files in
  * `images` and `files`. Editors fill the values in the page editor (PageEditor: its
  * `json_data` field becomes the schema's form, `schemaData`); Core checks them against the
- * schema on every save (Websites::checkCustomPage()).
+ * schema on every save (Websites::checkSchemaValues()).
  */
 export const CUSTOM_PAGE = "custom-page"
 
@@ -47,6 +47,15 @@ export function customPageFieldSet(set: FieldSet, values: Record<string, unknown
     fields: { ...set.fields, json_data: { ...data, kind: "schemaData", schemaData } },
   }
 }
+
+// ─── Copying (everyone who may add pages) ───────────────────────────────────
+
+/**
+ * Copies a custom page with its fields, values, files and SEO, unpublished. Only developers
+ * create custom pages from scratch (Core: Websites::checkDeveloperOnly()).
+ */
+export const copyCustomPage = (website: string, body: { from: number; title: string; name: string }) =>
+  api.post(`/api/me/websites/${website}/custom-pages/`, body, z.object({ id: z.number(), name: z.string() }).loose())
 
 // ─── Building (developers): /api/blocks-builder/custom-pages/ ───────────────
 

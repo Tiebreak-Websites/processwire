@@ -35,8 +35,9 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 }
 
 /**
- * The dialog's box. `size="lg"`: a large dialog (a whole form, such as a page) that scrolls
- * inside when it's taller than the window; its footer stays at the bottom.
+ * The dialog's box. It scrolls inside when it's taller than the window; its footer stays at the
+ * bottom (sticky: without a scroll box of its own it would follow the window, over the form).
+ * `size="lg"`: a large dialog (a whole form, such as a page).
  */
 function DialogContent({
   className,
@@ -55,7 +56,7 @@ function DialogContent({
         data-slot="dialog-content"
         data-size={size}
         className={cn(
-          "bg-popover text-popover-foreground ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl p-6 pt-4 text-sm ring-1 duration-100 outline-none data-[size=lg]:max-h-[90svh] data-[size=lg]:overflow-y-auto sm:max-w-md data-[size=lg]:sm:max-w-3xl",
+          "bg-popover text-popover-foreground ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 fixed top-1/2 left-1/2 z-50 grid max-h-[90svh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl p-6 pt-4 text-sm ring-1 duration-100 outline-none sm:max-w-md data-[size=lg]:sm:max-w-3xl",
           className,
         )}
         {...props}
@@ -111,7 +112,7 @@ function DialogAlerts({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * The actions at the bottom: a light gray strip across the dialog with a line above it, stuck
- * to the bottom while a large dialog scrolls (opaque, so the form doesn't show through)
+ * to the bottom while a tall dialog scrolls (opaque, so the form doesn't show through)
  */
 const dialogFooterClass =
   "sticky -bottom-6 z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-[color-mix(in_oklab,var(--muted)_30%,var(--popover))] px-6 py-4 sm:flex-row sm:justify-end sm:[&>*:first-child:not(:last-child)]:mr-auto"

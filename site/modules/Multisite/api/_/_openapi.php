@@ -57,6 +57,17 @@ return [
 			'collections' => 'array', 'menus' => 'array', 'dataTables' => 'array', 'globals' => 'array', 'blocks' => 'array',
 		], 404 => ['message' => 'string']],
 	],
+	'me/websites/[website]/custom-pages' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'post' => [
+			'requestBody' => ['from' => 'integer', 'title' => 'string', 'name' => 'string', 'parent' => 'integer'],
+			'responses' => [
+				201 => ['id' => 'integer', 'name' => 'string', 'title' => 'string'],
+				403 => ['message' => 'string'], 404 => ['message' => 'string'], 422 => ['message' => 'string', 'errors' => 'object'],
+			],
+		],
+	],
 	'[website]/index' => $tags + [
 		'parameters' => $query,
 		'responses' => [200 => $website + ['pages' => 'string', 'documents' => 'string', 'menus' => 'string', 'collections' => 'string', 'globals' => 'string', 'blocks' => 'string', 'data-tables' => 'string', 'static-paths' => 'string', 'openapi' => 'string']],

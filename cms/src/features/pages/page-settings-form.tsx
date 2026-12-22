@@ -17,9 +17,10 @@ import {
 import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
-import { hasPermission, meQueryOptions } from "@/lib/auth"
+import { hasPermission, isDeveloper, meQueryOptions } from "@/lib/auth"
 import type { Website } from "@/lib/cms"
 import { descendantsQueryOptions, pwKeys, templateSchemaQueryOptions } from "@/lib/pw"
+import { CUSTOM_PAGE } from "@/features/pages/custom-page"
 import { isHomePage, pagesKeys, pageSettingsSchema, parentOptions, savePageSettings, toSettings, useTemplateLabels, type PageSettings } from "./api"
 
 type SettingsPage = {
@@ -61,7 +62,9 @@ export function PageSettingsForm({
   const queryClient = useQueryClient()
   const { data: me } = useQuery(meQueryOptions)
   const { data: pages = [] } = useQuery(descendantsQueryOptions(root.id))
-  const templates = website.pageTemplates.includes(page.template) ? website.pageTemplates : [page.template, ...website.pageTemplates]
+  // Only developers make a page a custom page (others copy one: New page)
+  const offered = website.pageTemplates.filter((name) => name !== CUSTOM_PAGE || page.template === CUSTOM_PAGE || isDeveloper(me))
+  const templates = offered.includes(page.template) ? offered : [page.template, ...offered]
   const labels = useTemplateLabels(templates)
   const canTemplate = page.access.edit && hasPermission(me, "page-template") && templates.length > 1
 

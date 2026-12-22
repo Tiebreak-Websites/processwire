@@ -329,6 +329,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   website has several) and the name (URL segment, from the title until edited). OK creates
   the page, unpublished, and opens it in the editor, where its content is filled in and it
   is published. If the name is taken, Core makes it unique and the toast says so.
+- **Custom page**: developers create it from scratch (optional **Fields from**). Everyone else
+  must pick **Copy of**, an existing custom page, copied with its content; without one to copy,
+  the template isn't offered.
 
 ## Block builder
 

@@ -445,7 +445,7 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 		/** @var JsonApi $jsonApi */
 		$jsonApi = $this->wire()->modules->get('JsonApi');
 		$pages = $this->wire()->pages;
-		$superuser = $this->wire()->user->isSuperuser();
+		$developer = Websites::instance()->isDeveloper(); // others can't restore a schema
 		$out = [];
 
 		foreach($values as $name => $value) {
@@ -458,7 +458,7 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 			}
 			$kind = $jsonApi->fieldKind($field);
 			if(in_array($kind, self::without, true)) continue;
-			$editable = $superuser || ($path === '' ? $root->editable($field->name) : (!$field->useRoles || $field->editable($root)));
+			$editable = $developer || ($path === '' ? $root->editable($field->name) : (!$field->useRoles || $field->editable($root)));
 			if(!$editable) {
 				$warnings[] = sprintf($this->_('You may not edit “%s”: it is not restored'), $label);
 				continue;

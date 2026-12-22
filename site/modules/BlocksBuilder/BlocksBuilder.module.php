@@ -22,10 +22,10 @@
  *                              customPages(), getCustomPage(), updateCustomPage()
  *   api/                       /api/blocks-builder/… (developers only)
  *
- * Developers only: superusers with the developer role. Website users can't add, edit or
- * delete block types anywhere (Websites::superuserOnlyTemplates), nor add, delete, rename or
- * change the schema of globals (Websites::superuserStructureTemplates) or custom pages
- * (Websites::superuserTemplateFields); editors read block types to add blocks to pages and
+ * Developers only: superusers with the developer role. Nobody else can add, edit or
+ * delete block types anywhere (Websites::developerOnlyTemplates), nor add, delete, rename or
+ * change the schema of globals (Websites::developerStructureTemplates) or custom pages
+ * (Websites::developerTemplateFields); editors read block types to add blocks to pages and
  * fill in the values of globals and custom pages.
  *
  * Copyright 2026 by Ivan Milincic
