@@ -8,8 +8,11 @@ A website is the top level of the CMS. Its **name** is its API path: the website
 
 ## Creating a website
 
-Two ways:
+Three ways:
 
+- **In the CMS app** (network administrators and superusers): Network → Websites → **New website**,
+  with its name, languages and page templates. It starts unpublished: publish it from its card's
+  menu when it's ready.
 - **From the front end:** `npm run sync-up -- --website=acme --apply` creates it from your
   local content, if it doesn't exist. [Seeding a website](/astro/seeding/)
 - **In the ProcessWire admin** (superuser): a new page under the root with the template
@@ -19,12 +22,12 @@ Its settings:
 
 | Setting | Is | Who |
 |---|---|---|
-| Name | The API path, `/api/{name}/`. Can't be a reserved name (`auth`, `pw`, `openapi`, `mcp`, `oauth`, `me`, `network`…) | Superuser |
+| Name | The API path, `/api/{name}/`. Can't be a reserved name (`auth`, `pw`, `openapi`, `mcp`, `oauth`, `me`, `network`…) | Set when it is created |
 | Title | Shown in the CMS and returned by the API | Admins |
 | Website URL | The front end's address; the API returns page links with it | Admins |
 | Contact email | Where the website's [contact form](/api/network/contact-form/) is sent: one or more addresses, comma-separated, per language (blank: the default language's). Never returned by the public API | Admins |
-| Languages | The languages the website is in, default first | Superuser |
-| Page templates | Which [page templates](/content/templates/) pages can use (empty = blocks pages only) | Superuser |
+| Languages | The languages the website is in, default first | Network administrator |
+| Page templates | Which [page templates](/content/templates/) pages can use (empty = blocks pages only) | Network administrator |
 | Accent color | Tells websites apart in the CMS | Admins |
 
 Saving a new website creates its containers: `pages`, `documents`, `menus`, `data-tables`,
@@ -42,6 +45,12 @@ const { website } = await getCommon(Astro);   // { name, title, url, languages, 
 
 `settings` holds any fields a superuser added to the website template in the admin, for
 website-wide options that aren't content (not the contact email, which stays private).
+
+## Deleting a website
+
+Network → Websites → the card's menu → **Delete** (network administrators and superusers) moves the
+website with everything in it to the trash. Its API answers 404 from then on. A superuser can
+restore it from the trash in the ProcessWire admin.
 
 ## Turning features off
 

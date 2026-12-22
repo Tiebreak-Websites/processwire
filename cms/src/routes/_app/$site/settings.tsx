@@ -1,22 +1,24 @@
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
 import { PageEditor } from "@/components/page-editor"
 import { PageHeader } from "@/components/page-header"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { WebsiteSetupForm } from "@/features/network/website-setup-form"
+import { isSuperuser, meQueryOptions } from "@/lib/auth"
 import { cmsKeys, useWebsite } from "@/lib/cms"
 import { pageWithSchemaQueryOptions } from "@/lib/pw"
 
 /**
- * Website settings managed only in the ProcessWire admin (superusers): which languages the
- * website uses and which templates it offers for new pages
+ * Which languages the website uses and which templates it offers for new pages: only for
+ * superusers and network administrators, in a tab of their own (WebsiteSetupForm)
  */
-const ADMIN_ONLY_FIELDS = ["languages", "templates"]
+const SETUP_FIELDS = ["languages", "templates"]
 
 /**
  * The website page itself: its settings (name, front-end address and any fields added to the
- * website template in the admin). Website admins only. Languages and page templates are set
- * in the ProcessWire admin.
+ * website template in the admin). Website admins only. Superusers and network
+ * administrators also get its languages and page templates.
  */
 export const Route = createFileRoute("/_app/$site/settings")({
   staticData: { title: "Website settings" },
@@ -41,6 +43,7 @@ function SettingsPage() {
 function SettingsForm({ id }: { id: number }) {
   const website = useWebsite()
   const queryClient = useQueryClient()
+  const { data: me } = useQuery(meQueryOptions)
   const { data: page } = useSuspenseQuery(pageWithSchemaQueryOptions(id))
   return (
     <>
@@ -51,7 +54,10 @@ function SettingsForm({ id }: { id: number }) {
         title="Website settings"
         invalidates={[cmsKeys.all]}
         onFilesSaved={() => void queryClient.invalidateQueries({ queryKey: cmsKeys.all })}
-        exclude={ADMIN_ONLY_FIELDS}
+        exclude={SETUP_FIELDS}
+        extraTabs={
+          isSuperuser(me) ? [{ value: "setup", label: "Languages and templates", content: <WebsiteSetupForm website={website} /> }] : undefined
+        }
       />
     </>
   )

@@ -350,7 +350,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   settings) stay on the website; Network links to them.
 - **Websites** are cards in a grid (`WebsiteCard`, `features/network/website-card.tsx`): the logo
   (the website's Logo field; a globe without one) on a light gray area, title, name, badges only
-  when unpublished or hidden. The whole card opens the website; the row menu has its settings.
+  when unpublished or hidden. The whole card opens the website; the row menu has its settings and
+  status (Publish, Hide) and Delete (asks first, to the trash). **New website** is a dialog (name, API name, languages, page templates);
+  the website starts unpublished and its Website settings open.
 
 ## Dashboard
 

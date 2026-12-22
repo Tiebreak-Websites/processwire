@@ -22,12 +22,15 @@ import { pw, pwKeys } from "@/lib/pw"
 export function DeletePageDialog({
   page,
   noun,
+  note,
   onOpenChange,
   onDeleted,
   invalidates = [],
 }: {
   page: { id: number; title: string; numChildren?: number } | null
   noun: string
+  /** What else deleting it means, before where it goes */
+  note?: string
   onOpenChange: (open: boolean) => void
   onDeleted?: () => void
   invalidates?: QueryKey[]
@@ -55,8 +58,8 @@ export function DeletePageDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {page?.title}?</AlertDialogTitle>
           <AlertDialogDescription>
-            The {noun} moves to the trash{page?.numChildren ? `, with the ${page.numChildren} page(s) under it` : ""}. A
-            superuser can restore it in the System panel.
+            {note && `${note} `}The {noun} moves to the trash{page?.numChildren ? `, with the ${page.numChildren} page(s) under it` : ""}. A superuser
+            can restore it in the System panel.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

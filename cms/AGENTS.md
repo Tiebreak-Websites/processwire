@@ -26,7 +26,8 @@ tree, blocks, access, APIs).
 
 - **Network** (`routes/_app/network/`, `components/network-sidebar.tsx`, `lib/network.ts`): screens
   of no single website, for superusers and network administrators (`isSuperuser(me)` is true for
-  both): Websites (`websitesQueryOptions`) and Settings (`PageEditor` on Core's home page). The
+  both): Websites (`websitesQueryOptions`; New website and a website's languages and templates:
+  `features/network/api.ts`, `/api/network/`) and Settings (`PageEditor` on Core's home page). The
   sidebar (`app-sidebar.tsx`) shows the network's items there, `website-sidebar.tsx` on a website.
   A new top-level route's name goes in `Websites::reservedCmsNames` in Core.
 - Never hard-code access: use the role in `/api/me/websites/` (admin / editor) and the

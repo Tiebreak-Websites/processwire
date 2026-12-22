@@ -338,6 +338,10 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   opens the admin) and no `websites`. "May do what superusers do" stays `$user->isSuperuser()`;
   for anything that opens the admin or runs code, use `Websites::instance()->canUseAdmin()`. Don't
   look for them with `roles=superuser` or `hasRole('superuser')`.
+- **Adding a website** in the CMS app: Network → Websites → New website (`POST /api/network/websites/`,
+  `Websites::addWebsite()`): unpublished, with its containers. Its languages and page templates
+  change in Website settings (`PATCH /api/network/websites/{name}/`; JsonApi can't write
+  languages: they are under the admin). Endpoints check access in `api/_/network/_network.php`.
 - **Network screens** in the CMS app (`/network/…`): what belongs to no single website: the list
   of websites (cards with the website's `logo` field, which the public API also returns in the
   website's `settings`) and the network settings (the home page's fields; colors are checked on save,

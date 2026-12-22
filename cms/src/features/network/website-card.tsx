@@ -1,12 +1,14 @@
 import { useState } from "react"
 import { Link } from "@tanstack/react-router"
-import { DotsThreeIcon, GearIcon, GlobeIcon, SquaresFourIcon } from "@phosphor-icons/react"
+import { DotsThreeIcon, GearIcon, GlobeIcon, SquaresFourIcon, TrashIcon } from "@phosphor-icons/react"
 
+import { DeletePageDialog } from "@/components/delete-page-dialog"
+import { PageStatusMenuItems } from "@/components/page-status-menu"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import type { WebsiteSummary } from "@/lib/cms"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { cmsKeys, type WebsiteSummary } from "@/lib/cms"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 
@@ -15,9 +17,11 @@ export const websiteGrid = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,15r
 
 /**
  * A website of the network: its logo (a globe when it has none or it can't be loaded), title,
- * name and status badges. The whole card opens the website's dashboard; the menu also has its settings.
+ * name and status badges. The whole card opens the website's dashboard; the menu also has its
+ * settings, Publish / Unpublish, Hide / Unhide and Delete (to the trash).
  */
 export function WebsiteCard({ website }: { website: WebsiteSummary }) {
+  const [deleting, setDeleting] = useState(false)
   const [broken, setBroken] = useState<string | null>(null)
   const title = website.title || website.name
   const logo = website.logo !== broken ? website.logo : null
@@ -64,9 +68,24 @@ export function WebsiteCard({ website }: { website: WebsiteSummary }) {
               <GearIcon />
               Website settings
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {/* Only superusers and network administrators see these cards: they may change every website's status */}
+            <PageStatusMenuItems page={{ ...website, access: { publish: true, edit: true } }} />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
+              <TrashIcon />
+              Delete
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </CardContent>
+      <DeletePageDialog
+        page={deleting ? { id: website.id, title } : null}
+        noun="website"
+        note="All its pages, menus and files go with it, and its front end gets no more content."
+        invalidates={[cmsKeys.all]}
+        onOpenChange={(open) => !open && setDeleting(false)}
+      />
     </Card>
   )
 }

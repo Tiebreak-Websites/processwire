@@ -553,6 +553,104 @@ class Websites extends Wire {
 	}
 
 	/* ---------------------------------------------------------------------------------- */
+	/* Adding websites and their setup (the CMS app's Network; access: the endpoints)     */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * Add a website, unpublished, with its containers (hooks create-containers, add-module-containers)
+	 *
+	 * @param string $title
+	 * @param string $name Its API path; taken names are an error, not made unique
+	 * @param string[] $languages Language names, the website's default first
+	 * @param string[] $templates Page templates it offers
+	 * @return WebsitePage
+	 * @throws WebsiteRuleException With errors keyed by title, name, languages or templates
+	 *
+	 */
+	public function addWebsite(string $title, string $name, array $languages, array $templates): WebsitePage {
+		$pages = $this->wire()->pages;
+		$title = trim($title);
+		$name = trim($name);
+		$errors = [];
+		if($title === '') $errors['title'] = 'Enter a name';
+		if(!preg_match('/^[a-z0-9][a-z0-9-]*$/', $name)) {
+			$errors['name'] = 'Use lowercase letters, numbers and - only';
+		} else if($pages->count("parent=1, name=$name, include=all")) {
+			$errors['name'] = "\"$name\" is taken";
+		} else if(in_array($name, $this->reservedNames(), true)) {
+			$errors['name'] = "\"$name\" is used by the API or the CMS app";
+		}
+		if(count($errors)) throw new WebsiteRuleException('Check the website', $errors);
+
+		$website = $this->wire(new WebsitePage($this->wire()->templates->get('website')));
+		$website->of(false);
+		$website->parent = $pages->get(1);
+		$website->name = $name;
+		$website->title = $title;
+		$website->addStatus(Page::statusUnpublished);
+		$this->setWebsiteSetup($website, $languages, $templates);
+
+		// All or nothing: the website and its containers
+		$database = $this->wire()->database;
+		$database->beginTransaction();
+		try {
+			$website->save();
+			// As a page added in the admin or JsonApi: active in the home page's languages (all)
+			$website->activateInAllLanguages($website);
+			$database->commit();
+		} catch(\Throwable $e) {
+			if($database->inTransaction()) $database->rollBack();
+			throw $e;
+		}
+		return $website;
+	}
+
+	/**
+	 * Change a website's languages and page templates and save it (null: leave as it is)
+	 *
+	 * @param WebsitePage $website
+	 * @param string[]|null $languages Language names, the website's default first
+	 * @param string[]|null $templates Page templates it offers
+	 * @throws WebsiteRuleException With errors keyed by languages or templates
+	 *
+	 */
+	public function saveWebsiteSetup(WebsitePage $website, ?array $languages, ?array $templates): void {
+		$website->of(false);
+		$this->setWebsiteSetup($website, $languages, $templates);
+		$website->save();
+	}
+
+	/**
+	 * Set a website's languages and page templates, without saving
+	 *
+	 * @param WebsitePage $website
+	 * @param string[]|null $languages
+	 * @param string[]|null $templates
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function setWebsiteSetup(WebsitePage $website, ?array $languages, ?array $templates): void {
+		if($languages !== null) {
+			$list = $this->wire()->pages->newPageArray();
+			foreach(array_unique($languages) as $name) {
+				$language = $this->wire()->languages->get($this->wire()->sanitizer->pageName((string) $name));
+				if(!$language instanceof Language || !$language->id) {
+					throw new WebsiteRuleException('Unknown language', ['languages' => "Unknown language \"$name\""]);
+				}
+				$list->add($language);
+			}
+			if(!$list->count()) throw new WebsiteRuleException('Choose a language', ['languages' => 'Choose at least one']);
+			$website->set('languages', $list);
+		}
+		if($templates !== null) {
+			$unknown = array_diff($templates, array_keys($this->pageTemplateOptions()));
+			if(count($unknown)) throw new WebsiteRuleException('Not page templates', ['templates' => 'Not page templates: ' . implode(', ', $unknown)]);
+			if(!count($templates)) throw new WebsiteRuleException('Choose a template', ['templates' => 'Choose at least one']);
+			$website->set('templates', implode(' ', array_unique($templates)));
+		}
+	}
+
+	/* ---------------------------------------------------------------------------------- */
 	/* Users                                                                              */
 	/* ---------------------------------------------------------------------------------- */
 

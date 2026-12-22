@@ -142,6 +142,27 @@ return [
 	],
 	// Form data, not JSON (a .form endpoint): described as raw OpenAPI. In the website spec too
 	// (OpenApi::getWebsiteSpec()): front ends post it
+	'network/page-templates' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'responses' => [200 => ['items' => 'array'], 403 => ['message' => 'string']],
+	],
+	'network/websites' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'post' => [
+			'requestBody' => ['title' => 'string', 'name' => 'string', 'languages' => 'array', 'templates' => 'array'],
+			'responses' => [201 => ['id' => 'integer', 'name' => 'string', 'title' => 'string'], 403 => ['message' => 'string'], 422 => ['message' => 'string', 'errors' => 'object']],
+		],
+	],
+	'network/websites/[website]' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'patch' => [
+			'requestBody' => ['languages' => 'array', 'templates' => 'array'],
+			'responses' => [200 => ['languages' => 'array', 'templates' => 'array'], 403 => ['message' => 'string'], 404 => ['message' => 'string'], 422 => ['message' => 'string', 'errors' => 'object']],
+		],
+	],
 	'network/submit-contact-form' => [
 		'audience' => ['website'],
 		'tags' => ['Network'],

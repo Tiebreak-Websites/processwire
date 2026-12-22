@@ -5,7 +5,8 @@ import { z } from "zod"
 
 import { PageHeader } from "@/components/page-header"
 import { SearchBox } from "@/components/search-box"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { NewWebsiteButton } from "@/features/network/new-website-button"
 import { WebsiteCard, websiteGrid } from "@/features/network/website-card"
 import { websitesQueryOptions } from "@/lib/cms"
 
@@ -36,8 +37,11 @@ function NetworkWebsites() {
               <GlobeIcon />
             </EmptyMedia>
             <EmptyTitle>The network has no websites yet</EmptyTitle>
-            <EmptyDescription>A superuser adds them in the ProcessWire admin.</EmptyDescription>
+            <EmptyDescription>Add the first one: its pages, blocks and menus are its own.</EmptyDescription>
           </EmptyHeader>
+          <EmptyContent>
+            <NewWebsiteButton />
+          </EmptyContent>
         </Empty>
       </>
     )
@@ -45,7 +49,7 @@ function NetworkWebsites() {
 
   return (
     <>
-      <PageHeader title="Websites">
+      <PageHeader title="Websites" actions={<NewWebsiteButton />}>
         <SearchBox label="Search websites" value={q} onChange={(value) => navigate({ search: { q: value }, replace: true })} />
       </PageHeader>
       {!matches.length ? (

@@ -8,7 +8,7 @@ import { ApiError } from "@/lib/api"
 import { cmsKeys } from "@/lib/cms"
 import { pw, pwKeys, type PageAccess } from "@/lib/pw"
 
-type StatusPage = { id: number; published: boolean; hidden: boolean; access: PageAccess }
+type StatusPage = { id: number; published: boolean; hidden: boolean; access: Pick<PageAccess, "publish" | "edit"> }
 
 /** Whether a page's row menu has status items (so callers can show the menu and a separator) */
 export const hasStatusItems = (page: StatusPage, lockPublished = false) =>
