@@ -59,6 +59,8 @@ export type PageEditorProps = {
   onCancel?: () => void
   /** Queries to refresh after a save (lists showing the page) */
   invalidates?: QueryKey[]
+  /** After a file was uploaded or removed, which Core saves right away (refresh what shows it) */
+  onFilesSaved?: () => void
   /** Extra content above the fields (status switches, URL…) */
   header?: ReactNode
   /** Field names left out of the form (managed elsewhere, e.g. only in the ProcessWire admin) */
@@ -121,6 +123,7 @@ export function PageEditor({
   onSaved,
   onCancel,
   invalidates,
+  onFilesSaved,
   header,
   exclude,
   copyLanguage,
@@ -229,7 +232,10 @@ export function PageEditor({
 
   function setField(name: string, value: unknown, options?: { committed?: boolean }) {
     setValues((v) => ({ ...v, [name]: value }))
-    if (options?.committed) setBaseline((b) => ({ ...b, [name]: value }))
+    if (options?.committed) {
+      setBaseline((b) => ({ ...b, [name]: value }))
+      onFilesSaved?.()
+    }
     setErrors((e) => {
       const next = Object.fromEntries(Object.entries(e).filter(([key]) => key !== name && !key.startsWith(`${name}.`)))
       return Object.keys(next).length === Object.keys(e).length ? e : next

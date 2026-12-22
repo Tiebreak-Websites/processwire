@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
 import { PageEditor } from "@/components/page-editor"
@@ -40,11 +40,19 @@ function SettingsPage() {
 
 function SettingsForm({ id }: { id: number }) {
   const website = useWebsite()
+  const queryClient = useQueryClient()
   const { data: page } = useSuspenseQuery(pageWithSchemaQueryOptions(id))
   return (
     <>
       <PageHeader title="Website settings" />
-      <PageEditor page={page} languages={website.languages} title="Website settings" invalidates={[cmsKeys.all]} exclude={ADMIN_ONLY_FIELDS} />
+      <PageEditor
+        page={page}
+        languages={website.languages}
+        title="Website settings"
+        invalidates={[cmsKeys.all]}
+        onFilesSaved={() => void queryClient.invalidateQueries({ queryKey: cmsKeys.all })}
+        exclude={ADMIN_ONLY_FIELDS}
+      />
     </>
   )
 }

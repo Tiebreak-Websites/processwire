@@ -17,6 +17,9 @@ class Websites extends Wire {
 	const roleAdmin = 'website-admin';
 	const roleEditor = 'website-editor';
 
+	/** A superuser's rights without the ProcessWire admin (UserPage) */
+	const roleNetworkAdmin = 'network-administrator';
+
 	/** The default language's "Active" status: checked = inactive (see addDefaultInactive()) */
 	const defaultInactiveField = 'default_inactive';
 
@@ -81,6 +84,12 @@ class Websites extends Wire {
 	 * First API path segments that can't be website names, besides ApiRouter's routes
 	 */
 	const reservedNames = ['auth', 'pw', 'openapi', 'abilities', 'mcp', 'oauth', 'me', 'well-known'];
+
+	/**
+	 * First URL segments of the CMS app's own screens (cms/src/routes/): a website with such a
+	 * name couldn't be opened there
+	 */
+	const reservedCmsNames = ['account', 'login', 'network', 'no-access', 'ui-kit'];
 
 	protected static ?Websites $instance = null;
 
@@ -525,13 +534,13 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Names that can't be website names: they are API paths
+	 * Names that can't be website names: they are API paths or the CMS app's own screens
 	 *
 	 * @return string[]
 	 *
 	 */
 	public function reservedNames(): array {
-		$names = self::reservedNames;
+		$names = array_merge(self::reservedNames, self::reservedCmsNames);
 		$router = $this->wire()->modules->get('ApiRouter');
 		if($router instanceof ApiRouter) {
 			$names = array_merge($names, $router->getReservedRoutes());
@@ -562,6 +571,18 @@ class Websites extends Wire {
 		// request, so asking about another user (an admin's user editor) always said no
 		if($user->isGuest() || $user->isSuperuser()) return false;
 		return $user->hasRole(self::roleAdmin) || $user->hasRole(self::roleEditor);
+	}
+
+	/**
+	 * May the user use the ProcessWire admin? Superusers, but not network administrators
+	 *
+	 * @param User|null $user Default: current user
+	 * @return bool
+	 *
+	 */
+	public function canUseAdmin(?User $user = null): bool {
+		$user = $user ?: $this->wire()->user;
+		return $user->isSuperuser() && !($user instanceof UserPage && $user->isNetworkAdministrator());
 	}
 
 	/**
@@ -761,11 +782,12 @@ class Websites extends Wire {
 	 * with hundreds of websites; cmsWebsite() has the details of the one being edited.
 	 *
 	 * @param User|null $user Default: current user
-	 * @return array[] { id, name, title, published, hidden, role }
+	 * @return array[] { id, name, title, published, hidden, role, logo (URL or null) }
 	 *
 	 */
 	public function cmsWebsites(?User $user = null): array {
 		[$websites, $role] = $this->cmsWebsitePages($user ?: $this->wire()->user);
+		$logos = $this->logoUrls($websites);
 		$out = [];
 		foreach($websites as $website) {
 			$out[] = [
@@ -775,9 +797,40 @@ class Websites extends Wire {
 				'published' => !$website->isUnpublished(),
 				'hidden' => $website->isHidden(),
 				'role' => $role,
+				'logo' => $logos[$website->id] ?? null,
 			];
 		}
 		return $out;
+	}
+
+	/**
+	 * URLs of the websites' logos, small enough for a card (SVG: the file itself)
+	 *
+	 * One query for all of them, not one per website.
+	 *
+	 * @param WebsitePage[] $websites
+	 * @return array<int, string> Website id => URL, only websites with a logo
+	 *
+	 */
+	protected function logoUrls(array $websites): array {
+		$field = $this->wire()->fields->get('logo');
+		$ids = array_map(fn(Page $website) => (int) $website->id, $websites);
+		if(!$field || !count($ids)) return [];
+		$table = $this->wire()->database->escapeTable($field->getTable());
+		$query = $this->wire()->database->prepare("SELECT pages_id, data FROM `$table` WHERE sort=0 AND pages_id IN(" . implode(',', $ids) . ')');
+		$query->execute();
+		$files = $query->fetchAll(\PDO::FETCH_KEY_PAIR);
+		$urls = [];
+		foreach($websites as $website) {
+			$file = (string) ($files[$website->id] ?? '');
+			if($file === '') continue;
+			$images = $this->wire(new Pageimages($website));
+			$images->setField($field);
+			$logo = $this->wire(new Pageimage($images, $file));
+			if(!is_file($logo->filename())) continue;
+			$urls[$website->id] = ($logo->ext() === 'svg' ? $logo : $logo->maxSize(480, 240, ['allowOriginal' => true]))->httpUrl();
+		}
+		return $urls;
 	}
 
 	/**
@@ -1252,6 +1305,7 @@ class Websites extends Wire {
 			return;
 		}
 
+		if($page->id === 1) $this->checkNetworkSettings($page);
 		$website = $this->websiteOf($page);
 		if($page instanceof WebsitePage) {
 			$this->checkWebsite($page);
@@ -1285,6 +1339,25 @@ class Websites extends Wire {
 		if($page->template->name === self::customPageTemplate) $this->checkCustomPage($page, $website);
 		if($page instanceof DataTablePage) $this->checkDataTable($page, $website);
 		$this->checkReferences($page);
+	}
+
+	/**
+	 * Network settings (home page): colors are empty or #rrggbb
+	 *
+	 * The admin's inputs check it too (the fields' pattern), the API doesn't.
+	 *
+	 * @param Page $home
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkNetworkSettings(Page $home): void {
+		$errors = [];
+		foreach(['accent_color', 'cms_sidebar_color'] as $name) {
+			if(!$home->template->hasField($name) || !$home->isChanged($name)) continue;
+			$color = trim((string) $home->getUnformatted($name));
+			if($color !== '' && !preg_match('/^#[0-9a-fA-F]{6}$/', $color)) $errors[$name] = 'Enter a color as #rrggbb, e.g. #0f766e';
+		}
+		if(count($errors)) throw new WebsiteRuleException('Not a valid color', $errors);
 	}
 
 	/**
@@ -1516,7 +1589,7 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Website: name is not an API path, templates are content templates
+	 * Website: name is not an API path or CMS app screen, templates are content templates
 	 *
 	 * @param WebsitePage $website
 	 * @throws WebsiteRuleException
@@ -1525,8 +1598,8 @@ class Websites extends Wire {
 	protected function checkWebsite(WebsitePage $website): void {
 		if(!$website->id || $website->isChanged('name')) {
 			if(in_array(strtolower($website->name), $this->reservedNames(), true)) {
-				throw new WebsiteRuleException("\"$website->name\" can not be a website name: /api/$website->name/ is used by the API", [
-					'name' => 'Reserved for the API: ' . implode(', ', $this->reservedNames()),
+				throw new WebsiteRuleException("\"$website->name\" can not be a website name: it is used by the API or the CMS app", [
+					'name' => 'Reserved for the API and the CMS app: ' . implode(', ', $this->reservedNames()),
 				]);
 			}
 		}

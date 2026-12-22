@@ -92,6 +92,8 @@ export const websiteSummarySchema = z.object({
   hidden: z.boolean(),
   /** admin: also the website's settings, menus and collections; editor: pages, items and menus. Block types: developers */
   role: z.enum(["admin", "editor"]),
+  /** URL of its logo, sized for a card (only in the list of websites; null when it has none) */
+  logo: z.string().nullable().default(null),
 })
 export type WebsiteSummary = z.infer<typeof websiteSummarySchema>
 

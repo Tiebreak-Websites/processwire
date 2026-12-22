@@ -14,6 +14,7 @@ return [
 	'icon' => 'globe',
 	'fields' => [
 		'title' => ['label' => 'Website name'],
+		'logo',
 		'link_url' => ['label' => 'Website URL', 'description' => 'Address of the website front end, e.g. https://acme.com'],
 		'staging_url',
 		'contact_email',

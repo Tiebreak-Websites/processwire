@@ -65,7 +65,8 @@ import type { PwFile } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import { AlertExamples } from "@/features/ui-kit/alert-examples"
-import { samplePage, sampleWebsite } from "@/features/ui-kit/sample-page"
+import { WebsiteCard, websiteGrid } from "@/features/network/website-card"
+import { sampleLogo, samplePage, sampleWebsite } from "@/features/ui-kit/sample-page"
 
 /** One specimen on the page. `id` is the in-page link target. */
 const sections = [
@@ -74,6 +75,7 @@ const sections = [
   { id: "badge", title: "Badge", file: "components/ui/badge.tsx" },
   { id: "alert", title: "Alert", file: "components/ui/alert.tsx" },
   { id: "card", title: "Card", file: "components/ui/card.tsx" },
+  { id: "website-card", title: "Website card", file: "features/network/website-card.tsx" },
   { id: "form", title: "Form", file: "components/ui/field.tsx" },
   { id: "choice", title: "Choice", file: "components/ui/checkbox.tsx, components/switch-card.tsx" },
   { id: "tabs", title: "Tabs", file: "components/ui/tabs.tsx" },
@@ -142,6 +144,7 @@ export function UiKitPage() {
           <BadgeSection />
           <AlertSection />
           <CardSection />
+          <WebsiteCardSection />
           <FormSection />
           <ChoiceSection />
           <TabsSection />
@@ -399,6 +402,18 @@ function AlertSection() {
         Tinted like the language bar. <span className="font-mono">destructive</span> is the same as <span className="font-mono">danger</span>.
       </p>
       <AlertExamples />
+    </Specimen>
+  )
+}
+
+function WebsiteCardSection() {
+  return (
+    <Specimen id="website-card" title="Website card" file="features/network/website-card.tsx">
+      <div className={websiteGrid}>
+        <WebsiteCard website={{ ...sampleWebsite, logo: sampleLogo }} />
+        <WebsiteCard website={sampleWebsite} />
+        <WebsiteCard website={{ ...sampleWebsite, published: false, hidden: true }} />
+      </div>
     </Specimen>
   )
 }

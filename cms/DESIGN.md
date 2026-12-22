@@ -342,6 +342,16 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   text (the Kind select offers just those), with a line under it saying what happens to the
   content (the server converts it).
 
+## Network
+
+- **Network** is on top of the website switcher, larger than a website and above the search box, for superusers and
+  network administrators. It has its own sidebar items (Websites, Settings) in the same sidebar.
+- Only what belongs to no single website goes there. A website's own things (snapshots, modules,
+  settings) stay on the website; Network links to them.
+- **Websites** are cards in a grid (`WebsiteCard`, `features/network/website-card.tsx`): the logo
+  (the website's Logo field; a globe without one) on a light gray area, title, name, badges only
+  when unpublished or hidden. The whole card opens the website; the row menu has its settings.
+
 ## Dashboard
 
 - A website opens on its **Dashboard** (`/$site/`), the first sidebar item, above Content.

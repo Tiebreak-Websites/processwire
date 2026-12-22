@@ -24,6 +24,11 @@ tree, blocks, access, APIs).
 | Website snapshots (superusers) | `src/features/snapshots/api.ts` | `/api/website-snapshots/` (WebsiteSnapshots module) |
 | Revisions of pages and documents (the editors' Revisions tab: `PageEditor revisions`) | `src/features/revisions/api.ts` | `/api/website-revisions/` (WebsiteRevisions module) |
 
+- **Network** (`routes/_app/network/`, `components/network-sidebar.tsx`, `lib/network.ts`): screens
+  of no single website, for superusers and network administrators (`isSuperuser(me)` is true for
+  both): Websites (`websitesQueryOptions`) and Settings (`PageEditor` on Core's home page). The
+  sidebar (`app-sidebar.tsx`) shows the network's items there, `website-sidebar.tsx` on a website.
+  A new top-level route's name goes in `Websites::reservedCmsNames` in Core.
 - Never hard-code access: use the role in `/api/me/websites/` (admin / editor) and the
   `access` flags JsonApi returns per page (`edit`, `delete`, `addChildren`…). Core checks
   everything again (`site/modules/Multisite/hooks/access/`).

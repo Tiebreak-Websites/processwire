@@ -214,6 +214,9 @@ table: no typed columns. A website module: `site/modules/SheetAndCosts/` (`API.m
   **website-admin** (also website settings; may add menus and collections). Block types
   are built by developers only (`Websites::superuserOnlyTemplates`; CMS → Blocks, BlocksBuilder
   module). Superusers do everything, in the admin too.
+- **network-administrator**: a superuser's rights in the CMS app and every API, without the
+  ProcessWire admin and Tracy (`UserPage::isSuperuser()`, `Websites::canUseAdmin()`). The role alone:
+  no `superuser`, no `websites`. Details: `site/AGENTS.md` → "Users and access".
 - **developer**: a label on top of `superuser` for people who build the CMS and front ends
   (developer-only tools such as API docs). Always together with `superuser`; it grants
   nothing by itself. Check with `$user->hasRole('developer')`.

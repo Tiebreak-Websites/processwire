@@ -331,6 +331,18 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   their roles' permissions apply in their websites and nowhere else. They don't see other
   websites' pages through JsonApi either. Guests and superusers keep ProcessWire's rules.
 - Only superusers change a website's `languages` and `templates`.
+- **network-administrator** role: manages the whole network in the CMS app. A superuser's rights
+  everywhere (`UserPage::isSuperuser()`, the user template's page class in Multisite, is true for
+  it) except the ProcessWire admin (`Websites::canUseAdmin()`) and Tracy
+  (`Multisite::restrictTracy()`: its console runs PHP). Give it alone: no `superuser` role (that
+  opens the admin) and no `websites`. "May do what superusers do" stays `$user->isSuperuser()`;
+  for anything that opens the admin or runs code, use `Websites::instance()->canUseAdmin()`. Don't
+  look for them with `roles=superuser` or `hasRole('superuser')`.
+- **Network screens** in the CMS app (`/network/…`): what belongs to no single website: the list
+  of websites (cards with the website's `logo` field, which the public API also returns in the
+  website's `settings`) and the network settings (the home page's fields; colors are checked on save,
+  `Websites::checkNetworkSettings()`). For superusers and network administrators. The names of
+  the app's own screens can't be website names (`Websites::reservedCmsNames`).
 - The admin's user dropdown links to the CMS app ("CMS app", `CMS_URL`,
   `site/modules/Multisite/hooks/admin/cms-app-link.php`) and to the docs site ("Docs", `DOCS_URL`,
   `site/modules/Multisite/hooks/admin/docs-link.php`); the CMS user menu links back to the admin for

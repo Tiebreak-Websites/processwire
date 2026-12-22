@@ -55,10 +55,10 @@ this skill.
    in a card, never a card in a card; lists edited one by one aren't in a card. Tabs that
    switch a view go above the content; several things of one kind get a tab each with its
    own URL (the Menus screen).
-5. **Sidebar** (`components/app-sidebar.tsx`) lists what Core lists for the open website in
+5. **Sidebar** (`components/app-sidebar.tsx`: `website-sidebar.tsx` on a website, `network-sidebar.tsx` on `/network/…`) lists what Core lists for the open website in
    `/api/me/websites/{name}/` (`useWebsite()`; loaders use `ensureWebsite()`, which 404s names
    that aren't the user's); nothing is configured in the app. Its **top menu**
-   (`components/website-switcher.tsx`, a searchable `Command` in a popover) switches websites
+   (`components/website-switcher.tsx`, a searchable `Command` in a popover) switches between Network (superusers and network administrators) and websites
    only (summaries from `/api/me/websites/`, filtered by title or name); on screens of no
    website (Account) the header names the screen instead of a website. The **user menu** at the
    bottom (`components/nav-user.tsx`) is about the user (Account, website settings, theme; the

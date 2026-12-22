@@ -1,15 +1,17 @@
 import { createFileRoute, redirect } from "@tanstack/react-router"
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { isSuperuser, meQueryOptions } from "@/lib/auth"
 import { lastWebsite, websitesQueryOptions } from "@/lib/cms"
 
-/** Opens the last website the user worked on, else the first one. */
+/** Opens the last website the user worked on, else the first one, else the network for those who manage it. */
 export const Route = createFileRoute("/_app/")({
   beforeLoad: async ({ context }) => {
     const websites = await context.queryClient.ensureQueryData(websitesQueryOptions)
     const last = lastWebsite.get()
     const website = websites.find((w) => w.name === last) ?? websites[0]
     if (website) throw redirect({ to: "/$site/pages", params: { site: website.name } })
+    if (isSuperuser(await context.queryClient.ensureQueryData(meQueryOptions))) throw redirect({ to: "/network" })
   },
   component: NoWebsites,
 })
@@ -20,8 +22,7 @@ function NoWebsites() {
       <EmptyHeader>
         <EmptyTitle>No websites to edit</EmptyTitle>
         <EmptyDescription>
-          Ask an administrator to give you access to a website (your user's Websites field and the website-admin or
-          website-editor role).
+          Ask an administrator to give you access to a website (your user's Websites field and the website-admin or website-editor role).
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

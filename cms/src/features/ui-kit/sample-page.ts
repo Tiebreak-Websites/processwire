@@ -275,6 +275,7 @@ export const sampleWebsite: Website = {
   published: true,
   hidden: false,
   role: "admin",
+  logo: null,
   url: "https://example.com",
   stagingUrl: "https://staging.example.com",
   dashboardHidden: [],
@@ -298,3 +299,8 @@ export const sampleWebsite: Website = {
 
 /** The sample website's "pages" container */
 export const sampleRoot = { id: -3, path: "/sample/pages/" }
+
+/** A website's logo, wider than high as most are */
+export const sampleLogo = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 40"><circle cx="20" cy="20" r="16" fill="#0f766e"/><rect x="48" y="12" width="104" height="16" rx="8" fill="#0f766e"/></svg>',
+)}`
