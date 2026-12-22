@@ -10,6 +10,7 @@ namespace ProcessWire;
  * field (current, email); 429 after 5 wrong current passwords, or codes too soon or too many. Only when logged in: not with an API
  * key or app token (403).
  */
+/** @var User $user */
 $apiRouter->requireLogin();
 if ($modules->get('Auth')->getApiKeyRequestUser()) {
 	throw new ApiRouterException('Email addresses are changed in the CMS, logged in, not with an API key or app token', 403);

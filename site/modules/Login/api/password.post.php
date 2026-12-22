@@ -9,6 +9,7 @@ namespace ProcessWire;
  * 429 after 5 wrong current passwords. Ends the user's other sessions, not this one. Only when
  * logged in: not with an API key or app token (403).
  */
+/** @var User $user */
 $apiRouter->requireLogin();
 if ($modules->get('Auth')->getApiKeyRequestUser()) {
 	throw new ApiRouterException('Passwords are changed in the CMS, logged in, not with an API key or app token', 403);

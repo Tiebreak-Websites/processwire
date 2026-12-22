@@ -8,6 +8,7 @@ namespace ProcessWire;
  * The logged-in user's passkeys, newest first, with the relying party ID and the account's
  * user ID inside its passkeys (both for the Signal API).
  */
+/** @var User $user */
 $apiRouter->requireLogin();
 $run = require dirname(__DIR__) . '/_run.php';
 return $run(function (Login $login) use ($user) {
