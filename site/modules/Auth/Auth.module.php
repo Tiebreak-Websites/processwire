@@ -322,6 +322,11 @@ class Auth extends WireData implements Module, ConfigurableModule {
 		if (!$header || !preg_match('/^Bearer\s+(\S+)\s*$/i', $header, $matches)) return false;
 		$token = $matches[1];
 
+		if ($this->hasRouteOverride()) {
+			$this->apiKeyRejected = true;
+			return false;
+		}
+
 		if (str_starts_with($token, self::apiKeyPrefix)) {
 			$item = $this->getApiKeyItem($token);
 			$user = $item?->getForPage();
@@ -754,13 +759,26 @@ class Auth extends WireData implements Module, ConfigurableModule {
 	}
 
 	/**
+	 * Whether the client sent its own `it` query variable, the one ProcessWire routes by
+	 *
+	 * ProcessWire ignores a literal "?it=", but not an encoded one ("?%69t=/api/pw/"): that
+	 * request is answered by another endpoint than its path says. Checks that rely on the path
+	 * (public paths, the MCP server a token is for) must refuse it.
+	 */
+	protected function hasRouteOverride(): bool {
+		$query = explode('?', (string) ($_SERVER['REQUEST_URI'] ?? ''), 2)[1] ?? '';
+		parse_str($query, $vars);
+		return array_key_exists('it', $vars);
+	}
+
+	/**
 	 * Whether the current request's path is under a public path
 	 *
 	 * Uses the raw request path and refuses any that could resolve elsewhere than it reads
 	 * (percent-encoding, "..", "//", backslashes), so such requests always need a login.
 	 */
 	protected function isPublicRequest(): bool {
-		if (!count($this->publicPaths())) return false;
+		if (!count($this->publicPaths()) || $this->hasRouteOverride()) return false;
 		$path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
 		if ($path === '' || preg_match('#%|\.\.|//|\\\\#', $path)) return false;
 		$root = rtrim($this->wire()->config->urls->root, '/');

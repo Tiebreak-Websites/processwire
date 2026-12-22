@@ -34,7 +34,7 @@ export function EmailPasswordCard() {
               Change email
             </Button>
           </Row>
-          <Row icon={<PasswordIcon />} title="Password" text="Changing it logs you out on your other devices.">
+          <Row icon={<PasswordIcon />} title="Password" text="Changing it logs you out on your other devices and disconnects your AI apps.">
             <Button variant="outline" disabled={!data || !user} onClick={() => setDialog("password")}>
               <PencilSimpleIcon data-icon="inline-start" />
               Change password

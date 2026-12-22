@@ -7,6 +7,6 @@ namespace ProcessWire;
  *
  * Emails a code to the user's address. Confirm it at POST /api/login/two-factor/email/enable/.
  */
-$apiRouter->requireLogin();
+$apiRouter->requireSession();
 $run = require dirname(__DIR__) . '/_run.php';
 return $run(fn(Login $login) => $login->twoFactor()->setupEmail($user));

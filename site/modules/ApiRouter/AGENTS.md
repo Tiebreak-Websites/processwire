@@ -114,6 +114,7 @@ doesn't document it. See "Request language" in `site/modules/Auth/AGENTS.md`.
 $apiRouter->json($data, 201);                       // send with another status, then return
 $apiRouter->fail('Not found', 404);                 // { success: false, message }
 $apiRouter->requireLogin();                         // 401 unless logged in
+$apiRouter->requireSession();                       // also 403 with an API key or app token (login settings)
 $apiRouter->requirePermission('page-edit', $page);  // 401/403
 throw new ApiRouterException('Validation failed', 422, ['email' => 'Required']);
 throw new WirePermissionException();                // 403

@@ -9,7 +9,7 @@ namespace ProcessWire;
  * user ID inside its passkeys (both for the Signal API).
  */
 /** @var User $user */
-$apiRouter->requireLogin();
+$apiRouter->requireSession();
 $run = require dirname(__DIR__) . '/_run.php';
 return $run(function (Login $login) use ($user) {
 	$passkeys = $login->passkeys();

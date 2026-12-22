@@ -142,7 +142,17 @@ Automated, read-only, with a temporary user, role and key (cleaned up afterwards
 It checks auth failures, initialize, 202/405, tools/list, `isError` on bad input, and 403 without
 `mcp-use`. It also prints the tool names the role sees, so compare them with what you expect.
 
-Website scope and the OAuth flow: make two `zz-` users on different websites (one `ai-agent`,
+Website isolation and OAuth, automated (temporary websites and users, deleted afterwards; about 30 s).
+Run it after changing an MCP tool, Oauth, Auth, the access hooks or `websites`:
+
+```bash
+python3 .agents/skills/processwire-mcp/scripts/mcp-isolation-test.py https://pw.ddev.site
+```
+
+It tries every tool on a website the user doesn't have, and fails for a tool it doesn't know: add a
+new tool to its `attacks()`.
+
+By hand: make two `zz-` users on different websites (one `ai-agent`,
 both `ai-agent`), and check that each one's `list_websites`, `find_pages` and `get_page` (by ID
 of the other website's page) only reach its own. For OAuth, run the flow by hand (register,
 authorize, approve as a logged-in user via `/api/oauth/requests/{id}/`, token with the PKCE
@@ -168,7 +178,8 @@ workflow 1). For website content, take a `website` input and resolve it with the
 refuses websites the user doesn't have; reach pages through `$pages->page($website, $id)` and
 write through JsonApi (`$pages->write(fn(JsonApi $api) => …)`), so the access hooks apply. Say in
 the description when the model should ask the user first (publishing, restoring, trashing), and
-mark it `'annotations' => ['destructive' => true]` or `readOnly`. Then mention it in
+mark it `'annotations' => ['destructive' => true]` or `readOnly`. Add it to `attacks()` in
+`scripts/mcp-isolation-test.py`. Then mention it in
 `Mcp::getInstructions()` if the model needs to know when to use it.
 
 ## 6. Support a custom fieldtype in content tools

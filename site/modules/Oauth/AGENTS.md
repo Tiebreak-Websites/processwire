@@ -42,6 +42,13 @@ accounts).
   `401 invalid_token`. Which websites a token reaches is its user's (Websites field, role).
 - Only SHA-256 hashes of codes, requests and tokens are stored. Codes and requests live 10
   minutes and are single use; a wrong PKCE verifier burns the code.
+- **A connection** is every token pair since the user allowed the app: `connection` (its id in the
+  connections list) and `connected` stay the same when the app refreshes. Disconnecting ends all of it.
+- A replaced refresh token used again ends its connection (a stolen copy), except within 60 seconds of
+  the refresh (a client's retry).
+- A new password disconnects all of the user's apps (`hooks/disconnect-on-new-password.php`).
+- Auth refuses tokens on requests with their own `it` query variable (`?%69t=…`), which ProcessWire
+  would route to another endpoint than the path the token is for.
 - Times are written and compared with PHP's clock only (`sqlTime()`), never SQL `NOW()`.
 - The MCP log shows OAuth calls with `via={client name}`; Auth's `getApiClient()` is
   `oauth:{client name}`.
@@ -89,4 +96,5 @@ themselves where needed).
 | `api/` | Endpoints above; `token.form.php` and `revoke.form.php` take form data |
 | `hooks/authenticate-bearer.php` | `Auth::authenticateBearer`: access tokens → user |
 | `hooks/www-authenticate.php` | `Auth::wwwAuthenticate`: `resource_metadata` on MCP paths |
+| `hooks/disconnect-on-new-password.php` | `Pages::savedPageOrField`: a user's new password disconnects their apps |
 | `hooks/well-known-*.php` | Discovery documents (URL hooks), with the fallbacks above |

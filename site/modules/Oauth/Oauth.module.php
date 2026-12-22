@@ -31,6 +31,8 @@ namespace ProcessWire;
  * - Every token is bound to one MCP server (resource indicator, RFC 8707) and only works
  *   on that server's URL: it can't be used on /api/pw/ or any other API.
  * - Access tokens (pwo_…) live 1 hour, refresh tokens (pwr_…) 30 days and rotate on use.
+ *   A connection is all pairs since the user allowed the app; using a replaced refresh token
+ *   again ends it. A new password ends the user's connections (hooks/).
  *   Only SHA-256 hashes are stored.
  * - The consent screen is in the CMS app ($config->cmsUrl, /oauth/consent), so Core stays
  *   headless. A client that sends no `resource` gets the MCP server at /api/mcp/.
@@ -48,6 +50,7 @@ class Oauth extends WireData implements Module {
 	const refreshTtl = 2592000; // 30 days
 	const grantTtl = 600;       // authorization requests and codes: 10 minutes
 	const scope = 'mcp';
+	const reuseGrace = 60;      // a client may retry a refresh whose answer got lost
 	const publicPath = '/api/oauth/';
 
 	const tableClients = 'oauth_clients';
@@ -57,7 +60,7 @@ class Oauth extends WireData implements Module {
 	public static function getModuleInfo(): array {
 		return [
 			'title' => 'OAuth',
-			'version' => 100,
+			'version' => 101,
 			'summary' => 'OAuth 2.1 authorization server for the MCP servers (connectors such as Claude.ai and ChatGPT)',
 			'author' => 'Ivan Milincic',
 			'icon' => 'key',
@@ -276,7 +279,7 @@ class Oauth extends WireData implements Module {
 	 */
 	public function decide(string $id, bool $approve): string {
 		$grant = $this->pendingRequest($id);
-		$this->exec('UPDATE ' . self::tableGrants . ' SET used=1 WHERE id=:id', [':id' => $grant['id']]);
+		if (!$this->useGrant($grant)) throw new OAuthException('invalid_request', 'This request is already answered. Start again from the app.', 404);
 		$base = ['state' => $grant['state'], 'iss' => $this->issuer()];
 		if (!$approve) {
 			return $this->withQuery($grant['redirect_uri'], array_filter(['error' => 'access_denied', 'error_description' => 'The user denied access'] + $base, fn($v) => $v !== ''));
@@ -304,6 +307,11 @@ class Oauth extends WireData implements Module {
 		return $grant;
 	}
 
+	/** Mark a request or code as used; false when another request just did */
+	protected function useGrant(array $grant): bool {
+		return $this->exec('UPDATE ' . self::tableGrants . ' SET used=1 WHERE id=:id AND used=0', [':id' => $grant['id']]) === 1;
+	}
+
 	// ─── Tokens ───────────────────────────────────────────────────────
 
 	/**
@@ -323,7 +331,7 @@ class Oauth extends WireData implements Module {
 			if (!$grant || $grant['used'] || strtotime($grant['expires']) < time() || $grant['client_id'] !== $clientId) {
 				throw new OAuthException('invalid_grant', 'The code is invalid, expired or already used');
 			}
-			$this->exec('UPDATE ' . self::tableGrants . ' SET used=1 WHERE id=:id', [':id' => $grant['id']]);
+			if (!$this->useGrant($grant)) throw new OAuthException('invalid_grant', 'The code is already used');
 			if (($body['redirect_uri'] ?? $grant['redirect_uri']) !== $grant['redirect_uri']) throw new OAuthException('invalid_grant', 'redirect_uri does not match');
 			$verifier = (string) ($body['code_verifier'] ?? '');
 			$expected = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
@@ -339,6 +347,7 @@ class Oauth extends WireData implements Module {
 		if ($grantType === 'refresh_token') {
 			$refresh = (string) ($body['refresh_token'] ?? '');
 			$token = $this->row('SELECT * FROM ' . self::tableTokens . ' WHERE refresh_hash=:hash', [':hash' => hash('sha256', $refresh)]);
+			if ($token && $token['revoked'] && $token['client_id'] === $clientId) $this->refreshReused($token);
 			if (!$token || $token['revoked'] || strtotime($token['refresh_expires']) < time() || $token['client_id'] !== $clientId) {
 				throw new OAuthException('invalid_grant', 'The refresh token is invalid or expired');
 			}
@@ -346,21 +355,37 @@ class Oauth extends WireData implements Module {
 				throw new OAuthException('invalid_target', 'resource does not match the token');
 			}
 			// Rotation: the old pair stops working
-			$this->exec('UPDATE ' . self::tableTokens . ' SET revoked=1 WHERE id=:id', [':id' => $token['id']]);
-			return $this->issue($clientId, (int) $token['user_id'], $token['resource'], $token['scope'], (int) $token['id']);
+			if ($this->exec('UPDATE ' . self::tableTokens . ' SET revoked=1 WHERE id=:id AND revoked=0', [':id' => $token['id']]) !== 1) {
+				throw new OAuthException('invalid_grant', 'The refresh token is already used');
+			}
+			return $this->issue($clientId, (int) $token['user_id'], $token['resource'], $token['scope'], $token);
 		}
 
 		throw new OAuthException('unsupported_grant_type', 'Use authorization_code or refresh_token');
 	}
 
-	protected function issue(string $clientId, int $userId, string $resource, string $scope, int $replaces = 0): array {
+	/**
+	 * A replaced refresh token is used again: someone else may have a copy, so the connection
+	 * ends (OAuth 2.1, 4.3.1). Not within reuseGrace of its replacement: a client's retry.
+	 */
+	protected function refreshReused(array $token): void {
+		$next = $this->row('SELECT MIN(created) AS created FROM ' . self::tableTokens . ' WHERE connection=:c AND id>:id', [':c' => $token['connection'], ':id' => $token['id']]);
+		if (!$next || !$next['created'] || strtotime($next['created']) >= time() - self::reuseGrace) return;
+		$ended = $this->exec('UPDATE ' . self::tableTokens . ' SET revoked=1 WHERE connection=:c AND revoked=0', [':c' => $token['connection']]);
+		if ($ended) $this->wire()->log->save('mcp', "Disconnected connection {$token['connection']} of user {$token['user_id']}: an old refresh token was used again");
+	}
+
+	/** @param array|null $replaces The token row a refresh replaces: the new one is the same connection */
+	protected function issue(string $clientId, int $userId, string $resource, string $scope, ?array $replaces = null): array {
 		$access = self::accessPrefix . bin2hex(random_bytes(32));
 		$refresh = self::refreshPrefix . bin2hex(random_bytes(32));
 		$this->exec(
-			'INSERT INTO ' . self::tableTokens . ' (client_id, user_id, resource, scope, access_hash, access_expires, refresh_hash, refresh_expires, created, revoked)
-			VALUES (:client, :user, :resource, :scope, :access, ' . $this->sqlTime(self::accessTtl) . ', :refresh, ' . $this->sqlTime(self::refreshTtl) . ', ' . $this->sqlTime() . ', 0)',
-			[':client' => $clientId, ':user' => $userId, ':resource' => $resource, ':scope' => $scope, ':access' => hash('sha256', $access), ':refresh' => hash('sha256', $refresh)]
+			'INSERT INTO ' . self::tableTokens . ' (client_id, user_id, resource, scope, access_hash, access_expires, refresh_hash, refresh_expires, created, revoked, connection, connected)
+			VALUES (:client, :user, :resource, :scope, :access, ' . $this->sqlTime(self::accessTtl) . ', :refresh, ' . $this->sqlTime(self::refreshTtl) . ', ' . $this->sqlTime() . ', 0, :connection, ' . ($replaces ? ':connected' : $this->sqlTime()) . ')',
+			($replaces ? [':connected' => $replaces['connected']] : []) + [':connection' => (int) ($replaces['connection'] ?? 0), ':client' => $clientId, ':user' => $userId, ':resource' => $resource, ':scope' => $scope, ':access' => hash('sha256', $access), ':refresh' => hash('sha256', $refresh)]
 		);
+		// A new connection is named after its first token
+		if (!$replaces) $this->exec('UPDATE ' . self::tableTokens . ' SET connection=id WHERE access_hash=:access', [':access' => hash('sha256', $access)]);
 		return [
 			'access_token' => $access,
 			'token_type' => 'Bearer',
@@ -403,38 +428,47 @@ class Oauth extends WireData implements Module {
 	/**
 	 * Connected apps: active tokens (refresh not expired, not revoked), newest first. The
 	 * current user's (or $of's, for the admin's user editor), or everyone's for superusers with $all.
+	 * `id` is the connection's: it stays the same when the app refreshes its tokens.
 	 */
 	public function connections(bool $all = false, ?User $of = null): array {
 		$user = $this->wire()->user;
 		$owner = $of ?? $user;
 		$where = 't.revoked=0 AND t.refresh_expires > ' . $this->sqlTime() . ($all && $user->isSuperuser() ? '' : ' AND t.user_id=' . (int) $owner->id);
-		$rows = $this->rows('SELECT t.id, t.user_id, t.resource, t.created, t.last_used, c.name AS client_name, c.uri AS client_uri
-			FROM ' . self::tableTokens . ' t LEFT JOIN ' . self::tableClients . " c ON c.client_id=t.client_id WHERE $where ORDER BY t.created DESC");
+		$rows = $this->rows('SELECT t.connection, t.user_id, t.resource, t.connected, t.last_used, c.name AS client_name, c.uri AS client_uri
+			FROM ' . self::tableTokens . ' t LEFT JOIN ' . self::tableClients . " c ON c.client_id=t.client_id WHERE $where ORDER BY t.connected DESC, t.id DESC");
 		$users = $this->wire()->users;
 		return array_map(function (array $row) use ($users) {
 			$server = $this->serverAt($row['resource']);
 			return [
-				'id' => (int) $row['id'],
+				'id' => (int) $row['connection'],
 				'app' => $row['client_name'] ?: 'Unnamed app',
 				'appUri' => $row['client_uri'] ?: null,
 				'server' => $server['title'] ?? $row['resource'],
 				'serverId' => $server['id'] ?? null,
 				'user' => $users->get((int) $row['user_id'])->name ?: null,
-				'connected' => date('c', strtotime($row['created'])),
+				'connected' => date('c', strtotime($row['connected'])),
 				'lastUsed' => $row['last_used'] ? date('c', strtotime($row['last_used'])) : null,
 			];
 		}, $rows);
 	}
 
 	/**
-	 * Disconnect: revoke a token of the current user (superusers: anyone's), or of $of (the
+	 * Disconnect: revoke a connection (its id from connections()) of the current user (superusers: anyone's), or of $of (the
 	 * caller has checked that the current user may manage $of, e.g. UserAdmin)
 	 */
 	public function disconnect(int $id, ?User $of = null): bool {
 		$user = $this->wire()->user;
 		$owner = $of ? ' AND user_id=' . (int) $of->id : ($user->isSuperuser() ? '' : ' AND user_id=' . (int) $user->id);
-		$sql = 'UPDATE ' . self::tableTokens . ' SET revoked=1 WHERE id=:id' . $owner;
+		$sql = 'UPDATE ' . self::tableTokens . ' SET revoked=1 WHERE connection=:id AND revoked=0' . $owner;
 		return $this->exec($sql, [':id' => $id]) > 0;
+	}
+
+	/** Disconnect all apps of a user (a new password); returns how many */
+	public function disconnectAll(User $user): int {
+		$n = $this->exec('UPDATE ' . self::tableTokens . ' SET revoked=1 WHERE user_id=:user AND revoked=0', [':user' => $user->id]);
+		// Codes not exchanged yet
+		$this->exec('UPDATE ' . self::tableGrants . ' SET used=1 WHERE user_id=:user AND used=0', [':user' => $user->id]);
+		return $n;
 	}
 
 	// ─── Storage ──────────────────────────────────────────────────────
@@ -520,10 +554,22 @@ class Oauth extends WireData implements Module {
 			created DATETIME NOT NULL,
 			last_used DATETIME NULL,
 			revoked TINYINT(1) NOT NULL DEFAULT 0,
+			connection INT UNSIGNED NOT NULL DEFAULT 0,
+			connected DATETIME NOT NULL,
+			INDEX (connection),
 			INDEX (user_id),
 			INDEX (refresh_expires)
 		) ENGINE=$engine DEFAULT CHARSET=$charset");
 		$this->addPublicPath();
+	}
+
+	public function ___upgrade($fromVersion, $toVersion): void {
+		// 101: tokens belong to a connection, which keeps its id and date when they are refreshed
+		$db = $this->wire()->database;
+		if ($db->columnExists(self::tableTokens, 'connection')) return;
+		$db->exec('ALTER TABLE ' . self::tableTokens . ' ADD connection INT UNSIGNED NOT NULL DEFAULT 0, ADD connected DATETIME NULL, ADD INDEX (connection)');
+		$db->exec('UPDATE ' . self::tableTokens . ' SET connection=id, connected=created');
+		$db->exec('ALTER TABLE ' . self::tableTokens . ' MODIFY connected DATETIME NOT NULL');
 	}
 
 	public function ___uninstall(): void {

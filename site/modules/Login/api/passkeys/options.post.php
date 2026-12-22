@@ -9,6 +9,6 @@ namespace ProcessWire;
  * with PublicKeyCredential.parseCreationOptionsFromJSON()) for the logged-in user. Send the
  * answer to POST /api/login/passkeys/ within 5 minutes.
  */
-$apiRouter->requireLogin();
+$apiRouter->requireSession();
 $run = require dirname(__DIR__) . '/_run.php';
 return $run(fn(Login $login) => $login->passkeys()->registrationOptions($user));

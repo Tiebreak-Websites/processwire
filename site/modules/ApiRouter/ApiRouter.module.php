@@ -591,6 +591,18 @@ class ApiRouter extends WireData implements Module, ConfigurableModule {
 	}
 
 	/**
+	 * Stop with 401/403 unless a user logged in themselves: not with a personal API key or an app
+	 * token. For whatever changes how the user logs in, or a key or app could keep its access
+	 * after it is revoked.
+	 */
+	public function requireSession(): void {
+		$this->requireLogin();
+		if ($this->wire()->modules->get('Auth')->getApiKeyRequestUser()) {
+			throw new ApiRouterException('Only when logged in, not with an API key or app token', 403);
+		}
+	}
+
+	/**
 	 * Stop with 401/403 unless the user has a permission (optionally for a page or template)
 	 */
 	public function requirePermission(string $permission, Page|Template|null $context = null): void {

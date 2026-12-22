@@ -127,11 +127,12 @@ Auth's **Public paths**, or nobody can log in.
 ## Changing the password and email address
 
 - The user's own, in the CMS app's Account (the admin has it in the Profile). Requirements: the
-  `pass` field's. The user's other sessions end; API keys and connected apps keep working.
+  `pass` field's. The user's other sessions end and their connected AI apps are disconnected (Oauth module); API keys keep working.
 - The current password is required, except for 15 minutes after a passkey or login link login, so
   users invited by email (no known password) and those who forgot theirs can set one. The email
   address asks for the same, because login links go to it, and is saved only after a code sent to it. Links sent to the old address stop working.
-- Not with an API key or app token (403).
+- Not with an API key or app token (403), like the user's passkeys and 2FA settings (`$apiRouter->requireSession()`):
+  an app must not be able to keep access after it is disconnected.
 
 ## Rules
 

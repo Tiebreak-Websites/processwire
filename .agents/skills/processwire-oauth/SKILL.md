@@ -86,6 +86,9 @@ token binding work for that path without touching the Oauth module.
 
 ## 3. Test the flow without a real client
 
+Automated: `.agents/skills/processwire-mcp/scripts/mcp-isolation-test.py` (the whole flow, refresh,
+disconnecting, new password). By hand:
+
 Use a script (a real client needs a public URL). Steps and expected results:
 
 1. `POST /api/oauth/register/` `{"client_name","redirect_uris":["https://client.example/cb"]}` → 201 `client_id`.
