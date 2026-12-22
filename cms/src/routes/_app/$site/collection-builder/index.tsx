@@ -52,7 +52,6 @@ function CollectionBuilderList() {
     <>
       <PageHeader
         title="Collections"
-        description="Collections of this website and the fields of their items. Each collection has an item template in ProcessWire: its own, or one shared with other collections."
         actions={
           <Button onClick={() => setAdding(true)}>
             <PlusIcon data-icon="inline-start" />

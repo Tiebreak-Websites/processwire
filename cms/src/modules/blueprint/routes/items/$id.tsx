@@ -13,7 +13,7 @@ import { collectionKeys } from "@/features/collections/api"
 import { ItemNameForm } from "@/features/collections/item-name-form"
 import { useWebsite } from "@/lib/cms"
 import { pageWithSchemaQueryOptions, templateSchemaQueryOptions } from "@/lib/pw"
-import { blueprintApi, blueprintCollection } from "../../api"
+import { blueprintApi } from "../../api"
 
 /** A blueprint item: its form, a Settings tab (name, Delete), status in the sidebar */
 export const Route = createFileRoute("/_app/$site/modules/blueprint/items/$id")({
@@ -35,7 +35,7 @@ function EditBlueprintItem() {
 
   return (
     <>
-      <PageHeader title={page.title} description={blueprintCollection(website)?.title} language page={page} />
+      <PageHeader title={page.title} showTitle language page={page} />
       <EditLayout sidebar={<PageSidebar page={page} templateLabel={template?.label || page.template} invalidates={[collectionKeys.all]} />}>
         <PageEditor
           key={page.id}

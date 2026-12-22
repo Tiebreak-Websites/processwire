@@ -73,7 +73,6 @@ function SnapshotsPage() {
     <>
       <PageHeader
         title="Snapshots"
-        description="Copies of this website's pages, blocks and files. Restoring one brings the website back to that moment; other websites aren't changed."
         actions={
           <Button onClick={() => setTaking(true)}>
             <CameraIcon data-icon="inline-start" />

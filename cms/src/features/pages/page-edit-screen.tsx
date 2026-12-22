@@ -51,6 +51,7 @@ export function PageEditScreen({
       {alerts && <PageAlerts>{alerts}</PageAlerts>}
       <PageHeader
         title={page.title}
+        showTitle
         language
         page={page}
         description={

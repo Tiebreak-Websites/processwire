@@ -31,11 +31,10 @@ function EditItem() {
   const { data: page } = useSuspenseQuery(pageWithSchemaQueryOptions(id))
   const { data: template } = useQuery(templateSchemaQueryOptions(page.template))
   const [deleting, setDeleting] = useState(false)
-  const collection = website.collections.find((c) => c.name === name)!
 
   return (
     <>
-      <PageHeader title={page.title} description={collection.title} language page={page} />
+      <PageHeader title={page.title} showTitle language page={page} />
       <EditLayout sidebar={<PageSidebar page={page} templateLabel={template?.label || page.template} invalidates={[collectionKeys.all]} />}>
         <PageEditor
           key={page.id}

@@ -77,7 +77,7 @@ function AccountPage() {
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <>
-      <PageHeader title="Account" description="How you log in, the AI apps that work on your websites, and your API keys." />
+      <PageHeader title="Account" />
       <Tabs
         value={tab}
         onValueChange={(value) => void navigate({ search: { tab: value as "sign-in" | "ai" | "api-keys" }, replace: true })}

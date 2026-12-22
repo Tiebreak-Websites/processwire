@@ -24,7 +24,7 @@ function NewBlueprintItem() {
 
   return (
     <>
-      <PageHeader title={`New ${noun.toLowerCase()}`} description={items.title} language />
+      <PageHeader title={`New ${noun.toLowerCase()}`} />
       <PageEditor
         create={{ template, parent: items.id }}
         languages={website.languages}

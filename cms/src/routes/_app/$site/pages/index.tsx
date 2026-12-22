@@ -55,12 +55,12 @@ function PagesTree({ pagesId }: { pagesId: number }) {
     <>
       <PageHeader
         title="Pages"
-        description={`The pages of ${website.title}.`}
         actions={
           website.pageTemplates.length > 0 && <NewPageButton site={website.name} parent={pagesId} templates={website.pageTemplates} labels={labels} />
         }
-      />
-      <SearchBox value={q} onChange={(value) => navigate({ search: { q: value, page: 1 }, replace: true })} />
+      >
+        <SearchBox value={q} onChange={(value) => navigate({ search: { q: value, page: 1 }, replace: true })} />
+      </PageHeader>
       <PageTree
         website={website}
         root={root}

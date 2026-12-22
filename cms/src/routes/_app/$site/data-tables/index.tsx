@@ -41,7 +41,7 @@ function DataTablesPage() {
 
   return (
     <>
-      <PageHeader title="Data tables" description={`Tables of ${website.title}: rows and columns for the website to show.`} actions={newTable} />
+      <PageHeader title="Data tables" actions={newTable} />
       {isError ? (
         <Alert variant="destructive">
           <AlertTitle>Couldn't load the data tables</AlertTitle>

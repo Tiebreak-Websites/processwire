@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { GearIcon } from "@phosphor-icons/react"
 
+import { HeaderActions } from "@/components/header-actions"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,7 +20,7 @@ import { useWebsite, type Website } from "@/lib/cms"
 /**
  * The website's dashboard, its first screen: widgets in a masonry grid. Which widgets show is
  * the website's Hidden dashboard widgets (`dashboard_hidden`) in ProcessWire, changed by
- * website admins from the settings menu next to the title (saved right away).
+ * website admins from the settings menu in the top bar (saved right away).
  */
 export const Route = createFileRoute("/_app/$site/")({
   staticData: { title: "Dashboard" },
@@ -32,11 +33,12 @@ function DashboardPage() {
 
   return (
     <>
-      <PageHeader
-        title="Dashboard"
-        description={`An overview of ${website.title}.`}
-        titleActions={website.role === "admin" && <DashboardSettings website={website} />}
-      />
+      <PageHeader title="Dashboard" />
+      {website.role === "admin" && (
+        <HeaderActions>
+          <DashboardSettings website={website} />
+        </HeaderActions>
+      )}
       {widgets.length ? (
         <div className="columns-1 gap-4 lg:columns-2 2xl:columns-3">
           {widgets.map((w) => (
@@ -48,7 +50,7 @@ function DashboardPage() {
           <EmptyHeader>
             <EmptyTitle>All widgets are hidden</EmptyTitle>
             <EmptyDescription>
-              {website.role === "admin" ? "Turn widgets on in the settings menu next to the title." : "A website admin can turn them on."}
+              {website.role === "admin" ? "Turn widgets on in the settings menu in the top bar." : "A website admin can turn them on."}
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -65,7 +67,7 @@ function DashboardSettings({ website }: { website: Website }) {
       <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon-sm" aria-label="Dashboard settings" />}>
         <GearIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
+      <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Widgets</DropdownMenuLabel>
           {DASHBOARD_WIDGETS.map((w) => (

@@ -23,7 +23,7 @@ function NewDocument() {
 
   return (
     <>
-      <PageHeader title={`New ${noun.toLowerCase()}`} description={documents.title} language />
+      <PageHeader title={`New ${noun.toLowerCase()}`} />
       <PageEditor
         create={{ template, parent: documents.id }}
         languages={website.languages}

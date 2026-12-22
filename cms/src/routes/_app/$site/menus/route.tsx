@@ -22,7 +22,7 @@ function MenusLayout() {
 
   return (
     <>
-      <PageHeader title="Menus" description={`The menus of ${website.title}.`} language />
+      <PageHeader title="Menus" />
       {website.menus.length ? (
         <>
           <Tabs

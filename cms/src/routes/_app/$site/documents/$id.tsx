@@ -35,7 +35,7 @@ function EditDocument() {
 
   return (
     <>
-      <PageHeader title={page.title} description="Documents" language page={page} />
+      <PageHeader title={page.title} showTitle language page={page} />
       <EditLayout sidebar={<PageSidebar page={page} templateLabel={template?.label || page.template} invalidates={[collectionKeys.all]} />}>
         <PageEditor
           key={page.id}

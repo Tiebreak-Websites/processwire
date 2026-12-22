@@ -68,15 +68,15 @@ function BlockTypesPage() {
     <>
       <PageHeader
         title="Blocks"
-        description="The kinds of blocks pages of this website are built from. Each has its own fields."
         actions={
           <Button onClick={() => setAdding(true)}>
             <PlusIcon data-icon="inline-start" />
             New block type
           </Button>
         }
-      />
-      <SearchBox value={q} onChange={(value) => navigate({ search: { q: value, page: 1 }, replace: true })} />
+      >
+        <SearchBox value={q} onChange={(value) => navigate({ search: { q: value, page: 1 }, replace: true })} />
+      </PageHeader>
       {matches.length ? (
         <div className={pageCount > 1 ? "bg-card overflow-hidden rounded-lg border" : undefined}>
           <ul className={pageCount > 1 ? "divide-y" : "bg-card flex flex-col divide-y rounded-lg border"}>

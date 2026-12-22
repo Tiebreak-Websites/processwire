@@ -40,7 +40,7 @@ function BlockTypePage() {
 
   return (
     <>
-      <PageHeader title={type.title} description="Fields of this block type. Editors fill them in for each block on a page." />
+      <PageHeader title={type.title} showTitle />
       {/* Remount after a save, so the builder starts from the saved schema */}
       <BlockBuilder key={JSON.stringify(type.schema) + type.title} type={type} website={website} languages={languages} />
     </>

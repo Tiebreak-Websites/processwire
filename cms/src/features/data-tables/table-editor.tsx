@@ -454,6 +454,7 @@ export function TableEditor({ page, languages, canEditColumns }: { page: DataTab
       {canEdit && <CopyLanguageButton onCopy={copyFrom} />}
       <PageHeader
         title={heading}
+        showTitle
         language
         titleActions={
           <>

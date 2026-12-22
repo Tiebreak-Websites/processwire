@@ -116,8 +116,9 @@ export function ItemsTable({
 
   return (
     <>
-      <PageHeader title={collection.title} description={`${total} ${total === 1 ? noun : `${noun}s`}`} actions={canAdd && newButton(noun)} />
-      <SearchBox value={search.q} onChange={(q) => onSearch({ q, page: 1 })} />
+      <PageHeader title={collection.title} actions={canAdd && newButton(noun)}>
+        <SearchBox value={search.q} onChange={(q) => onSearch({ q, page: 1 })} />
+      </PageHeader>
       {isError ? (
         <Alert variant="destructive">
           <AlertTitle>Couldn't load {collection.title.toLowerCase()}</AlertTitle>

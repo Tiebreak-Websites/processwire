@@ -132,7 +132,7 @@ export function UiKitPage() {
 
   return (
     <>
-      <PageHeader title="UI kit" description="The components this app is built from. Change one here and the screens that use it follow." />
+      <PageHeader title="UI kit" />
       <div className="flex flex-col gap-8 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:items-start md:gap-10">
         <ComponentNav current={current} />
         <div className="flex min-w-0 flex-col gap-10">

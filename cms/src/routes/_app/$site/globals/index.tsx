@@ -56,7 +56,7 @@ function GlobalsPage() {
 
   return (
     <>
-      <PageHeader title="Globals" description={`Content ${website.title} uses on every page: header, footer, contact details.`} actions={newGlobal} />
+      <PageHeader title="Globals" actions={newGlobal} />
       {isError ? (
         <Alert variant="destructive">
           <AlertTitle>Couldn't load the globals</AlertTitle>

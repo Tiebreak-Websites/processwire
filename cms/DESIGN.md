@@ -68,6 +68,12 @@ descriptions, required, column widths), so both editors stay in sync:
 - Use the stock shadcn components (`src/components/ui/`) with their **default variants**.
   Customize only when a rule below or a request asks for it.
 - Icons: Phosphor (`@phosphor-icons/react`, `…Icon` names such as `PlusIcon`), regular weight; pass `weight` (`bold`, `fill`) only for a deliberate one.
+- **No title or description on a section's screen** (Pages, Menus, Globals, Settings, New…):
+  the breadcrumb and the sidebar name it, and the title is for screen readers only
+  (`PageHeader`). Its search box and primary action share one row. The screen of one named
+  thing (a page, an item, a table, a block type) shows its name (`showTitle`), which the
+  breadcrumb shortens, and under it only what the name doesn't say (its address). No text that
+  only explains the screen; a first-time hint goes in the empty state.
 - The top bar breadcrumb keeps each name to about 16 characters, then an ellipsis. The full
   name stays in the link (and on hover).
 - Text inputs, textareas, selects and the rich text field are `bg-card` (white in light
@@ -162,8 +168,9 @@ every field.
   "Editing Spanish · changes are saved to the Spanish content" with a "Switch to default"
   button (`components/language-switcher.tsx`).
 - **The language being edited is always visible** where content is edited: a badge with the
-  language icon and name next to the title of edit screens (a page, a collection item, a new
-  item, website settings, menus; `PageHeader language`) and of dialogs that edit content (a
+  language icon and name next to the title of edit screens (a page, a collection item, a
+  global, a data table; `PageHeader language`; screens without a title, such as menus and
+  website settings, have the top bar's language switch) and of dialogs that edit content (a
   block, a menu item), `EditingLanguage` (`components/editing-language.tsx`). Another
   language than the default is a primary badge, the default an outline one. Forms that
   always write the default language (Quick edit, New page: a plain title) show the default
@@ -343,7 +350,7 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   admins).
 - Which widgets show is the website's **Hidden dashboard widgets** (`dashboard_hidden` options
   on the website template), in ProcessWire and in Website settings. Website admins also change
-  it from the settings menu next to the title (gear icon, outline button): a checkbox per
+  it from the settings menu in the top bar (`HeaderActions`; gear icon, outline button): a checkbox per
   widget, saved right away; the menu stays open. Editors don't get the menu. With every widget
   hidden, an `Empty` says how to turn them on.
 - A new widget: its option in `site/modules/Multisite/migrations/fields/dashboard_hidden.php`, its entry in

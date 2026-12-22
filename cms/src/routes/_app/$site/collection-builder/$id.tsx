@@ -41,7 +41,7 @@ function CollectionBuilderPage() {
     <>
       <PageHeader
         title={collection.title}
-        description="Fields of this collection's items. Editors fill them in for each item."
+        showTitle
         actions={
           <Button
             variant="outline"

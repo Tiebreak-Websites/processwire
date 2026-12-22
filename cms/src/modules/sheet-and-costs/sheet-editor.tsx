@@ -370,6 +370,7 @@ export function SheetEditor({ page, languages, canRename }: { page: SheetTablePa
       />
       <PageHeader
         title={heading}
+        showTitle
         language
         titleActions={
           <>

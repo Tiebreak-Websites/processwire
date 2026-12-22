@@ -48,6 +48,7 @@ function GlobalScreen() {
   const header = (
     <PageHeader
       title={global.title}
+      showTitle
       language
       titleActions={
         <>
@@ -55,7 +56,6 @@ function GlobalScreen() {
           {global.hidden && <Badge variant="secondary">Hidden</Badge>}
         </>
       }
-      description="Used across the whole website."
     />
   )
 
