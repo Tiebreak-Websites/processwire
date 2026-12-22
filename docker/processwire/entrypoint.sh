@@ -3,7 +3,8 @@
 # ProcessWire container start:
 #   1. salts default to the seed's (docker/seed/seed.env): they must match the database
 #   2. waits for the database
-#   3. empty database: imports the seed (database + site/assets/files), sets ADMIN_PASSWORD
+#   3. empty database: imports the seed (database + site/assets/files), deletes its users but the
+#      superuser, who gets ADMIN_PASSWORD (required)
 #   4. runs RockMigrations (schema from modules' migrations/ and site/RockMigrations/)
 #   5. starts Apache
 #
@@ -35,24 +36,22 @@ done
 
 # --- 3. Seed (first start only) ----------------------------------------------------------
 
-if ! db -N -e "SELECT 1 FROM pages LIMIT 1" >/dev/null 2>&1; then
+# seed_import_pending exists while the seed is imported: a start that failed halfway begins again,
+# so the seed's users (their passwords are in the repository) never stay
+if ! db -N -e "SELECT 1 FROM pages LIMIT 1" >/dev/null 2>&1 || db -N -e "SELECT 1 FROM seed_import_pending LIMIT 1" >/dev/null 2>&1; then
+	case "${ADMIN_PASSWORD:-}" in
+		""|change-me*) log "set ADMIN_PASSWORD: the password of superuser '${ADMIN_USER:-admin}' on this new install"; exit 1 ;;
+	esac
 	log "empty database: importing seed"
+	db -e "CREATE TABLE IF NOT EXISTS seed_import_pending (id INT)"
 	gunzip -c /opt/seed/db.sql.gz | db
 	if [ -z "$(ls -A site/assets/files 2>/dev/null)" ]; then
 		log "restoring site/assets/files"
 		tar -xzf /opt/seed/files.tar.gz -C site/assets
 	fi
-	if [ -n "${ADMIN_PASSWORD:-}" ]; then
-		log "setting the password of superuser '${ADMIN_USER:-admin}'"
-		ADMIN_USER="${ADMIN_USER:-admin}" php -r '
-			include "index.php";
-			$u = $wire->users->get("name=" . $wire->sanitizer->pageName(getenv("ADMIN_USER")));
-			if(!$u->id || !$u->isSuperuser()) { fwrite(STDERR, "no such superuser\n"); exit(1); }
-			$u->of(false); $u->pass = getenv("ADMIN_PASSWORD"); $u->save("pass");
-		'
-	else
-		log "warning: ADMIN_PASSWORD not set: the admin keeps the seed's password"
-	fi
+	log "deleting the seed's users, setting the password of superuser '${ADMIN_USER:-admin}'"
+	printf '%s' "$ADMIN_PASSWORD" | php /opt/seed/reset-users.php "${ADMIN_USER:-admin}"
+	db -e "DROP TABLE seed_import_pending"
 fi
 
 # --- 4. Migrations -----------------------------------------------------------------------

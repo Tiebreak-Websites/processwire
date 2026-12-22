@@ -69,7 +69,7 @@ RUN install-php-extensions gd intl zip pdo_mysql opcache exif \
 COPY docker/processwire/php.ini $PHP_INI_DIR/conf.d/zz-processwire.ini
 COPY docker/processwire/apache.conf /etc/apache2/conf-enabled/zz-processwire.conf
 COPY docker/processwire/entrypoint.sh /usr/local/bin/processwire-entrypoint
-COPY docker/seed/db.sql.gz docker/seed/files.tar.gz docker/seed/seed.env /opt/seed/
+COPY docker/seed/db.sql.gz docker/seed/files.tar.gz docker/seed/seed.env docker/seed/reset-users.php /opt/seed/
 
 WORKDIR /var/www/html
 COPY --chown=www-data:www-data index.php .htaccess composer.json ./

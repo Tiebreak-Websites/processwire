@@ -81,7 +81,8 @@ It doesn't change itself. Then it:
 4. Imports the **base seed** (`docker/seed/`): the database and the uploads of the instance it
    was made from.
 5. Runs the schema migrations.
-6. Asks for a new password for the superuser.
+6. Deletes the seed's users, so only the superuser stays, and asks for a new password for it
+   (any password: its strength isn't checked).
 
 At the end it prints the URLs:
 

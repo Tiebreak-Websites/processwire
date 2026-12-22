@@ -20,7 +20,8 @@ The `processwire` container runs these steps each time it starts (`docker/proces
 
 1. Waits for the database.
 2. **Empty database only:** imports the seed (`docker/seed/db.sql.gz`, and
-   `files.tar.gz` into `site/assets/files`), then sets `ADMIN_PASSWORD` for `ADMIN_USER`.
+   `files.tar.gz` into `site/assets/files`), deletes its users and sets `ADMIN_PASSWORD` for
+   `ADMIN_USER`, the only one kept. Without `ADMIN_PASSWORD` the container stops.
 3. Runs schema migrations (`site/modules/RockMigrations/migrate.php`). If they fail, the
    container stops and the error is in the deploy log.
 4. Starts Apache.
@@ -81,7 +82,8 @@ Remove it with `... down -v`.
 - **Updating the seed.** Run `docker/seed/export.sh` in DDEV and commit `docker/seed/`. The
   seed only matters for a new, empty database: later deploys keep their data and only run
   migrations.
-- **Before going live:** set `ADMIN_PASSWORD`, remove or re-password the seed's example
-  users, then open the email settings (WireMailTransport) and enter the production service.
+- **Installs from before 2026-12-22** may still have the seed's users `example-admin` and
+  `example-editor`, whose password is public: delete them (CMS → Network → Users).
+- **Before going live:** open the email settings (WireMailTransport) and enter the production service.
 - **Hostnames.** `HTTP_HOSTS` is set from `PW_HOST`. To add another hostname, add it to
   `HTTP_HOSTS` in `docker-compose.yml`, comma separated, with `PW_HOST` first.

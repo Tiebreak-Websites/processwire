@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Project setup on a fresh clone: installs what's missing, names the project, starts DDEV,
-# imports the base seed (docker/seed/, made with docker/seed/export.sh) and sets the admin
-# password.
+# imports the base seed (docker/seed/, made with docker/seed/export.sh), deletes its users but
+# the admin and sets the admin password.
 #
 #   ./setup.sh           set up; skips the import if the database already has content
 #   ./setup.sh --reset   replace the database and site/assets/files with the seed
@@ -284,12 +284,15 @@ fi
 
 has_db() { ddev mysql -N -e "SELECT COUNT(*) FROM pages" >/dev/null 2>&1; }
 
+# Exists from the import until the seed's users are deleted (step 7), also when setup.sh is stopped between
+SEED_USERS="site/assets/.seed-users"
 if [ "$RESET" = 1 ] || ! has_db; then
 	if [ "$RESET" = 1 ] && has_db; then
 		step "Snapshotting the current database (ddev snapshot restore --latest to undo)"
 		ddev snapshot --name "before-setup-reset-$(date +%Y%m%d-%H%M%S)"
 	fi
 	step "Importing database seed"
+	touch "$SEED_USERS"
 	ddev import-db --file="$SEED/db.sql.gz"
 
 	step "Restoring site/assets/files"
@@ -331,19 +334,34 @@ fi
 # --- 7. Admin password -----------------------------------------------------------------
 
 step "Admin password"
-admin="$(ddev exec "php -r 'include \"index.php\"; echo \$wire->users->find(\"roles=superuser, sort=id\")->first()->name;'" 2>/dev/null | tail -1 || true)"
+IMPORTED=0; [ -f "$SEED_USERS" ] && IMPORTED=1
+admin="$(ddev exec "php -r 'include \"index.php\"; echo \$wire->users->get((int) \$wire->config->superUserPageID)->name;'" 2>/dev/null | tail -1 || true)"
 admin="${admin:-admin}"
 pass="${ADMIN_PASSWORD:-}"
 if [ -z "$pass" ] && interactive; then
+	hint=" (empty = keep the current one)"; [ "$IMPORTED" = 1 ] && hint=""
 	while true; do
-		read -r -s -p "New password for superuser '$admin' (empty = keep the current one): " pass; echo
-		[ -z "$pass" ] && break
+		read -r -s -p "New password for superuser '$admin'$hint: " pass; echo
+		if [ -z "$pass" ]; then
+			[ "$IMPORTED" = 1 ] || break
+			warn "Enter a password"
+			continue
+		fi
 		read -r -s -p "Repeat: " pass2; echo
 		[ "$pass" = "$pass2" ] && break
 		warn "Passwords don't match"
 	done
 fi
-if [ -n "$pass" ]; then
+if [ "$IMPORTED" = 1 ]; then
+	# The seed's users go, only the superuser stays. Without a terminal and ADMIN_PASSWORD: a random password
+	if [ -z "$pass" ]; then
+		pass="$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
+		warn "ADMIN_PASSWORD is not set. Password for '$admin': $pass"
+	fi
+	printf '%s' "$pass" | ddev exec -s web php docker/seed/reset-users.php \
+		|| die "Could not delete the seed's users and set the password. Run ./setup.sh again."
+	rm -f "$SEED_USERS"
+elif [ -n "$pass" ]; then
 	# Sent on stdin, so it never appears in a process list
 	printf '%s' "$pass" | ddev exec -s web "php -r '
 		include \"index.php\";

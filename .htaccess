@@ -101,6 +101,12 @@ ErrorDocument 404 /index.php
 
   # Optionally (O) prevent mime-based attacks via content sniffing (IE+Chrome)
   # Header set X-Content-Type-Options "nosniff" 
+
+  # Uploaded SVG files opened on their own never run scripts (keep this when updating ProcessWire's .htaccess)
+  <FilesMatch "(?i)\.svgz?$">
+    Header always set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox"
+    Header always set X-Content-Type-Options "nosniff"
+  </FilesMatch>
 </IfModule>
 
 

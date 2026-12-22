@@ -18,7 +18,7 @@ trash are never returned. Errors are thrown as `JsonApiException`.
 
 | Method | Returns | Description |
 |---|---|---|
-| `findPages(array $query = [], ?Page $parent = null)` | `array` | Data of `GET /pages/`: `{total, start, limit, count, items}`. Query keys as the query string: `template` (`a\|b`), `parent`, `ancestor` (ID or path), `q`, `status` (`published`, `unpublished`, `all`), `selector` (validated), `sort` (`-created,title`), `limit` (≤200), `start`, `fields` (`"a,b"`, `"*"` or a list). `$parent`: only its children |
+| `findPages(array $query = [], ?Page $parent = null)` | `array` | Data of `GET /pages/`: `{total, start, limit, count, items}`. Query keys as the query string: `template` (`a\|b`), `parent`, `ancestor` (ID or path), `q`, `status` (`published`, `unpublished`, `all`), `selector` (validated), `sort` (`-created,title`), `limit` (≤200), `start`, `fields` (`"a,b"`, `"*"` or a list). `$parent`: only its children. Holds only pages the user may view; hook `JsonApi::getListRoots` to limit lists to some pages and what is under them (Multisite: website users' own websites) |
 | `getPage(int\|string $idOrPath)` | `Page` | Page by ID or path; 404 for missing, admin and trashed pages. Does not check view access |
 | `getPageData(Page $page, ?array $fields = ['*'])` | `array` | Data of `GET /pages/{id}/`; `$fields` limits the values (`null`: none). 403 when not viewable |
 | `createPage(array $data)` | `Page` | Body of `POST /pages/`: `template`, `parent`, `name?`, `title?`, `published?`, `hidden?`, `fields?`. Returns the saved page (reloaded, output formatting on) |

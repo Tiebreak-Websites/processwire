@@ -64,8 +64,9 @@ they apply to every API the same way.
 
 ## Test users
 
-DDEV's base database has `example-admin` and `example-editor` (password
-`example-password-1`), who only see the Example website.
+`setup.sh` keeps only the superuser. For testing, `ddev exec php site/seeds/example.php`
+(development only) adds `example-admin` and `example-editor` (password `example-password-1`),
+who only see the Example website.
 
 ## Reference
 

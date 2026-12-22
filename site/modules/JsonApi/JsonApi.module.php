@@ -96,7 +96,7 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 	public static function getModuleInfo(): array {
 		return [
 			'title'    => 'JSON API',
-			'version'  => 313,
+			'version'  => 314,
 			'summary'  => 'JSON REST API for pages, templates and fields, built for headless front-ends. Authentication via the Auth module.',
 			'author'   => 'Ivan Milincic',
 			'singular' => true,
@@ -538,14 +538,21 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 		$selectors[] = "limit=$limit, start=$start";
 		$selectors[] = $this->adminExcludeSelector();
 
-		$items = $pages->find(implode(', ', $selectors));
+		// Only pages the user may see at all, in the query, so totals and paging are right. An OR
+		// group with a random name: a group in the raw selector can't join it
+		$roots = $this->getListRoots();
+		if ($roots) {
+			$group = 'roots' . bin2hex(random_bytes(8));
+			$ids   = implode('|', array_map('intval', $roots));
+			$selectors[] = "$group=(id=$ids), $group=(has_parent=$ids)";
+		}
 
-		// Unpublished pages are only visible to users who can edit them
+		$items = $roots === [] ? $pages->newPageArray() : $pages->find(implode(', ', $selectors));
+
+		// As for a single page (getPageData()); unpublished pages only for users who can edit them
 		$total = $items->getTotal();
-		if ($status !== 'published') {
-			foreach ($items->getArray() as $item) {
-				if (!$item->viewable(false)) { $items->remove($item); $total--; }
-			}
+		foreach ($items->getArray() as $item) {
+			if (!$item->viewable(false)) { $items->remove($item); $total--; }
 		}
 
 		$fieldNames = $this->parseFieldList($query['fields'] ?? null);
@@ -562,6 +569,16 @@ class JsonApi extends WireData implements Module, ConfigurableModule {
 				array_values($items->getArray())
 			),
 		];
+	}
+
+	/**
+	 * Pages the current user's lists are limited to: these and everything under them (hook
+	 * after to limit them, as Multisite does for website users)
+	 *
+	 * @return int[]|null Page IDs; an empty array: no pages, null: no limit
+	 */
+	public function ___getListRoots(): ?array {
+		return null;
 	}
 
 	/**

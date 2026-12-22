@@ -38,7 +38,7 @@ services:
       CMS_URL: https://${CMS_HOST:?Set CMS_HOST, e.g. cms.example.com}
       DOCS_URL: https://${DOCS_HOST:?Set DOCS_HOST, e.g. docs.example.com}
       VITE_CMS_NAME: ${CMS_NAME:-CMS}
-      # First start only: new password for this superuser of the seed
+      # First start only, required then: password of the superuser, the only user kept from the seed
       ADMIN_USER: ${ADMIN_USER:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-1}
