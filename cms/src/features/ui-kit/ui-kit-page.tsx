@@ -23,6 +23,7 @@ import { PageHeader } from "@/components/page-header"
 import { PickerDialog } from "@/components/picker-dialog"
 import { AddFilesButton, FileRow, ImageLightbox, UploadingRow } from "@/components/fields/file-row"
 import { RichTextEditor } from "@/components/fields/richtext-field"
+import { SortableTree, type TreeItem } from "@/components/sortable-tree"
 import { SwitchCard } from "@/components/switch-card"
 import {
   AlertDialog,
@@ -79,6 +80,7 @@ const sections = [
   { id: "pickers", title: "Pickers", file: "components/picker-dialog.tsx, components/tabbed-picker-dialog.tsx" },
   { id: "table", title: "Data table", file: "components/grid.ts, features/data-tables/table-editor.tsx" },
   { id: "records", title: "Records", file: "features/collections/items-table.tsx" },
+  { id: "tree", title: "Tree", file: "components/sortable-tree.tsx" },
   { id: "empty", title: "Empty", file: "components/ui/empty.tsx" },
   { id: "feedback", title: "Feedback", file: "components/ui/toast.tsx" },
   { id: "rich-text", title: "Rich text", file: "components/fields/richtext-field.tsx" },
@@ -146,6 +148,7 @@ export function UiKitPage() {
           <PickersSection />
           <TableSection />
           <RecordsSection />
+          <TreeSection />
           <EmptySection />
           <FeedbackSection />
           <RichTextSection />
@@ -994,6 +997,45 @@ function RecordsSection() {
           Delete
         </Button>
       </BulkActionBar>
+    </Specimen>
+  )
+}
+
+function TreeSection() {
+  const [items, setItems] = useState<TreeItem[]>([
+    { id: 1, parentId: 0, sort: 0, title: "Home" },
+    { id: 2, parentId: 0, sort: 1, title: "About" },
+    { id: 3, parentId: 2, sort: 0, title: "Team" },
+    { id: 4, parentId: 2, sort: 1, title: "History" },
+    { id: 5, parentId: 0, sort: 2, title: "Services" },
+    { id: 6, parentId: 0, sort: 3, title: "Contact" },
+  ])
+  const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set())
+  return (
+    <Specimen id="tree" title="Tree" file="components/sortable-tree.tsx">
+      <Example label="Collapsed at first with a child count; drag up or down to reorder, left or right to change the level" block>
+        <SortableTree
+          items={items}
+          rootId={0}
+          label="Sample menu"
+          canNest={() => true}
+          onMove={(_, __, ___, next) => setItems(next)}
+          expanded={expanded}
+          onExpandedChange={setExpanded}
+          renderRow={(item, { handle, toggle, childCount }) => (
+            <div className="hover:bg-muted/50 flex min-h-11 items-center gap-2 px-2 py-1.5">
+              {handle}
+              {toggle}
+              <span className="truncate font-medium">{item.title}</span>
+              {childCount > 0 && (
+                <Badge variant="secondary" className="tabular-nums">
+                  {childCount}
+                </Badge>
+              )}
+            </div>
+          )}
+        />
+      </Example>
     </Specimen>
   )
 }

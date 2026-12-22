@@ -507,9 +507,15 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 ## Sorting
 
 - Lists in a manual order can be reordered by drag and drop: a grip handle first in each
-  row (`DataTable reorder`, the page tree's `SortableTree`). A line shows where the row
-  lands, Escape cancels; the handle also moves the row with ↑/↓ (announced to screen
-  readers). The new order shows at once and is saved right away.
+  row (`DataTable reorder`, `SortableTree` for menus and blocks). A line (tables) or a dashed
+  placeholder the other rows make room for (`SortableTree`) shows where the row lands, Escape
+  cancels; without a mouse, a table's handle moves the row with ↑/↓ and a tree's row menu has
+  Move (announced to screen readers). The new order shows at once and is saved right away
+  (blocks: with the page).
+- Menus nest: dragging an item right puts it into the item above, left takes it out; the
+  placeholder has the level and names the parent. Items with a submenu are **collapsed at
+  first** and show their number of items in a badge. Dropping into a collapsed item opens it,
+  and so does holding a dragged item there.
 - Collections and documents: only in their manual order (ProcessWire's "Children sorted by" of
   the collection or the website's documents page is manual) and without a search or column
   sort; otherwise there are no handles.

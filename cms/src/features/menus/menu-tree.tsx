@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowSquareOutIcon, DotsThreeIcon, ListIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
+import { ArrowSquareOutIcon, DotsThreeIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
 
 import { ActiveLanguages } from "@/components/active-languages"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
@@ -22,14 +22,17 @@ import { linkLabel, linkType, MENU_ITEM_FIELDS } from "./api"
 import { MenuItemDialog, type MenuItemTarget } from "./menu-item-dialog"
 
 /**
- * A menu's items as a tree (submenus indented). Drag an item by its handle to reorder it or
- * put it into another item (a submenu), or use Move in its menu. Items are added and edited
+ * A menu's items as a tree (submenus indented), collapsed at first: an item with a submenu
+ * shows how many items it has until it's expanded. Drag an item by its handle up or down to
+ * reorder it, right to put it into the item above (a submenu) and left to take it out, or use
+ * Move in its menu. Items are added and edited
  * in a dialog with the item template's fields. Publish / Unpublish, Hide / Unhide and Active
  * languages (a submenu, like Move) in its menu are saved right away. An item inactive in the language being edited
  * gets a warning badge (left out of the menu in that language, with its submenu).
  */
 export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; title: string }; languages: string[]; canAdd: boolean }) {
   const [dialog, setDialog] = useState<MenuItemTarget | null>(null)
+  const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set())
   const [deleting, setDeleting] = useState<PageListItem | null>(null)
   // Labels and addresses in the language being edited
   const edit = useEditLanguage()
@@ -49,6 +52,8 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
         canNest={(item) => item.access.addChildren}
         canSort={(data ?? []).some((item) => item.access.move)}
         onMove={move}
+        expanded={expanded}
+        onExpandedChange={setExpanded}
         empty={
           <Empty className="border">
             <EmptyHeader>
@@ -65,13 +70,13 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
             )}
           </Empty>
         }
-        renderRow={(item, { handle, move: actions }) => {
+        renderRow={(item, { handle, toggle, childCount, move: actions }) => {
           const target = linkLabel(item.fields)
           const external = linkType(item.fields) === "url"
           return (
             <div className="hover:bg-muted/50 flex min-h-11 items-center gap-2 px-2 py-1.5">
               {handle}
-              <ListIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+              {toggle}
               <button
                 type="button"
                 className={cn("min-w-0 truncate text-left font-medium underline-offset-4 hover:underline", statusClass(item))}
@@ -79,6 +84,11 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
               >
                 {item.title}
               </button>
+              {childCount > 0 && (
+                <Badge variant="secondary" className="tabular-nums" aria-label={`${childCount} submenu ${childCount === 1 ? "item" : "items"}`}>
+                  {childCount}
+                </Badge>
+              )}
               {target ? (
                 <span className="text-muted-foreground hidden min-w-0 items-center gap-1 truncate text-xs sm:flex">
                   → {target}
@@ -102,7 +112,13 @@ export function MenuTree({ menu, languages, canAdd }: { menu: { id: number; titl
                       Edit
                     </DropdownMenuItem>
                     {item.access.addChildren && (
-                      <DropdownMenuItem onClick={() => setDialog({ parent: item.id, parentTitle: item.title })}>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          // Open its submenu, so the new item shows
+                          setExpanded((ids) => new Set(ids).add(item.id))
+                          setDialog({ parent: item.id, parentTitle: item.title })
+                        }}
+                      >
                         <PlusIcon />
                         Add submenu item
                       </DropdownMenuItem>
