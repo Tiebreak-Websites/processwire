@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import { AiApps } from "@/components/account/ai-apps"
 import { ApiKeys } from "@/components/account/api-keys"
+import { EmailPasswordCard } from "@/components/account/email-password-card"
 import { PageHeader } from "@/components/page-header"
 import {
   AlertDialog,
@@ -55,10 +56,10 @@ import {
 } from "@/lib/login"
 
 /**
- * The user's own account: how they log in (Sign-in: passkeys, two-factor authentication), their
+ * The user's own account: how they log in (Sign-in: email, password, passkeys, two-factor authentication), their
  * AI apps (AI apps: connecting Claude, ChatGPT… to the MCP server, connected apps) and their API
  * keys (API keys: for scripts, agents and apps without a sign-in). The same as the admin's
- * Profile (passkeys, 2FA) and the user editor's "AI & MCP" tab and API keys.
+ * Profile (email, password, passkeys, 2FA) and the user editor's "AI & MCP" tab and API keys.
  */
 const searchSchema = z.object({ tab: z.enum(["sign-in", "ai", "api-keys"]).catch("sign-in").default("sign-in") })
 
@@ -89,8 +90,11 @@ function AccountPage() {
           <TabsTrigger value="api-keys">API keys</TabsTrigger>
         </TabsList>
         <TabsContent value="sign-in">
-          <div className="grid max-w-3xl gap-6">
-            {methods?.passkeys && <PasskeysCard />}
+          <div className="grid max-w-3xl items-start gap-6 xl:max-w-6xl xl:grid-cols-2">
+            <div className="grid min-w-0 gap-6">
+              <EmailPasswordCard />
+              {methods?.passkeys && <PasskeysCard />}
+            </div>
             <TwoFactorCard />
           </div>
         </TabsContent>

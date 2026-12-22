@@ -217,6 +217,8 @@ table: no typed columns. A website module: `site/modules/SheetAndCosts/` (`API.m
 - **network-administrator**: a superuser's rights in the CMS app and every API, without the
   ProcessWire admin and Tracy (`UserPage::isSuperuser()`, `Websites::canUseAdmin()`). The role alone:
   no `superuser`, no `websites`. Details: `site/AGENTS.md` → "Users and access".
+- Users are added and managed in the CMS app → Network → Users (`NetworkUsers`,
+  `/api/network/users/`); superusers only in the admin, network administrators only by superusers.
 - **developer**: a label on top of `superuser` for people who build the CMS and front ends
   (developer-only tools such as API docs). Always together with `superuser`; it grants
   nothing by itself. Check with `$user->hasRole('developer')`.

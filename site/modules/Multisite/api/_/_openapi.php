@@ -163,6 +163,47 @@ return [
 			'responses' => [200 => ['languages' => 'array', 'templates' => 'array'], 403 => ['message' => 'string'], 404 => ['message' => 'string'], 422 => ['message' => 'string', 'errors' => 'object']],
 		],
 	],
+	'network/users' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'get' => ['responses' => [200 => ['items' => 'array', 'roles' => 'array', 'aiAgents' => 'boolean'], 403 => ['message' => 'string']]],
+		'post' => [
+			'requestBody' => ['email' => 'string', 'name' => 'string', 'role' => 'string', 'websites' => 'array', 'aiAgent' => 'boolean', 'password' => 'string', 'invite' => 'boolean'],
+			'responses' => [201 => 'object', 403 => ['message' => 'string'], 422 => ['message' => 'string', 'errors' => 'object']],
+		],
+	],
+	'network/users/[id]' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'pathParameters' => ['id' => 'integer'],
+		'patch' => [
+			'requestBody' => ['email' => 'string', 'name' => 'string', 'role' => 'string', 'websites' => 'array', 'aiAgent' => 'boolean', 'active' => 'boolean'],
+			'responses' => [200 => 'object', 403 => ['message' => 'string'], 404 => ['message' => 'string'], 422 => ['message' => 'string', 'errors' => 'object']],
+		],
+		'get' => ['responses' => [200 => 'object', 403 => ['message' => 'string'], 404 => ['message' => 'string']]],
+		'delete' => [],
+	],
+	'network/users/[id]/password' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'pathParameters' => ['id' => 'integer'],
+		'post' => ['requestBody' => ['password' => 'string']],
+	],
+	'network/users/[id]/passkeys/[passkey]' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'pathParameters' => ['id' => 'integer', 'passkey' => 'integer'],
+	],
+	'network/users/[id]/api-keys/[key]' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'pathParameters' => ['id' => 'integer', 'key' => 'integer'],
+	],
+	'network/users/[id]/invite' => [
+		'auth' => true,
+		'tags' => ['CMS'],
+		'pathParameters' => ['id' => 'integer'],
+	],
 	'network/submit-contact-form' => [
 		'audience' => ['website'],
 		'tags' => ['Network'],

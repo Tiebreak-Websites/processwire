@@ -23,6 +23,7 @@ site/modules/Login/
 ├── LoginPasskeys.php          relying party, registration, verify(), list, rename, remove
 ├── LoginLinks.php             send(), peek(), redeem(), limits
 ├── LoginTwoFactor.php         required(), API 2FA step (challenge, verify, resend), user's 2FA settings
+├── LoginAccount.php          a user changes their own password and email: changePassword(), changeEmail(), currentRequired()
 ├── LoginTfa.php               trait of the Tfa modules: apiStart(), apiVerify(), adminStart()
 ├── TfaAuthenticator.module.php   2FA: authenticator app (TOTP), recovery codes
 ├── TfaEmailCode.module.php       2FA: a code by email
@@ -81,6 +82,9 @@ writes, as every API). Errors: `{ success: false, message }` with the status bel
 | POST | `/api/login/passkeys/` | `{ credential, name? }`: add a passkey (201) |
 | PATCH | `/api/login/passkeys/{id}/` | `{ name }`: rename |
 | DELETE | `/api/login/passkeys/{id}/` | Remove |
+| GET | `/api/login/password/` | `{ currentRequired }`: whether changing my password or email needs the current password |
+| POST | `/api/login/password/` | `{ password, current? }`: change my password. 422 by field, 429 after 5 wrong ones |
+| POST | `/api/login/email/` | `{ email, current? }`: change my email address. The same errors |
 | GET | `/api/login/two-factor/settings/` | My 2FA: `enabled` (authenticator\|email\|null), `other`, `methods`, `recoveryCodesLeft` |
 | POST | `/api/login/two-factor/authenticator/` | Setup: `{ secret, uri, qrCode }` (SVG data URI) |
 | POST | `/api/login/two-factor/authenticator/enable/` | `{ code }`: turn on; returns `recoveryCodes` once |
@@ -118,6 +122,15 @@ Auth's **Public paths**, or nobody can log in.
 - A link works once, in the app it was asked for, for `linkMinutes` (15).
 - Limits: 3 links per user per 15 minutes, 20 requests per IP per hour; more are dropped
   quietly (logged). Rows older than a day are removed.
+
+## Changing the password and email address
+
+- The user's own, in the CMS app's Account (the admin has it in the Profile). Requirements: the
+  `pass` field's. The user's other sessions end; API keys and connected apps keep working.
+- The current password is required, except for 15 minutes after a passkey or login link login, so
+  users invited by email (no known password) and those who forgot theirs can set one. The email
+  address asks for the same: login links go to it. Links sent to the old address stop working.
+- Not with an API key or app token (403).
 
 ## Rules
 

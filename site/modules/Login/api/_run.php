@@ -16,6 +16,6 @@ return function (callable $call) {
 	try {
 		return $call($login);
 	} catch (LoginException $e) {
-		throw new ApiRouterException($e->getMessage(), $e->getCode() ?: 400);
+		throw new ApiRouterException($e->getMessage(), $e->getCode() ?: 400, $e->errors);
 	}
 };

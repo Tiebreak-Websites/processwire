@@ -345,7 +345,7 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 ## Network
 
 - **Network** is on top of the website switcher, larger than a website and above the search box, for superusers and
-  network administrators. It has its own sidebar items (Websites, Settings) in the same sidebar.
+  network administrators. It has its own sidebar items (Websites, Users, Settings) in the same sidebar.
 - Only what belongs to no single website goes there. A website's own things (snapshots, modules,
   settings) stay on the website; Network links to them.
 - **Websites** are cards in a grid (`WebsiteCard`, `features/network/website-card.tsx`): the logo
@@ -353,6 +353,14 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   when unpublished or hidden. The whole card opens the website; the row menu has its settings and
   status (Publish, Hide) and Delete (asks first, to the trash). **New website** is a dialog (name, API name, languages, page templates);
   the website starts unpublished and its Website settings open.
+- **Users** are a table (`/network/users`): name and email, role, websites, badges only for You and
+  Inactive. New user is a dialog, which also asks how they log in (a login link by email, or a
+  password); then the user's screen opens (`/network/users/{id}`) with tabs **Details** (`UserForm`)
+  and **Sign-in** (`UserSignIn`: password, login email, passkeys, API keys; your own sign-in and
+  anyone's 2FA are in their Account; every change there asks first). Websites are chosen as chips with search (`WebsitesPicker`). A
+  password someone chooses is `NewPasswordFields`: strength meter, show / hide, and typed twice;
+  weak ones are refused. Users you may not change
+  have no row menu. Delete asks first and is for good (users have no trash).
 
 ## Dashboard
 

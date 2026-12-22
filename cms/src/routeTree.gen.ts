@@ -31,6 +31,7 @@ import { Route as AppSiteSettingsRouteImport } from './routes/_app/$site/setting
 import { Route as AppSiteSnapshotsRouteRouteImport } from './routes/_app/$site/snapshots/route'
 import { Route as AppNetworkIndexRouteImport } from './routes/_app/network/index'
 import { Route as AppNetworkSettingsRouteImport } from './routes/_app/network/settings'
+import { Route as AppNetworkUsersRouteRouteImport } from './routes/_app/network/users/route'
 import { Route as AppUiKitIndexRouteImport } from './routes/_app/ui-kit/index'
 import { Route as AppUiKitPageEditScreenRouteImport } from './routes/_app/ui-kit/page-edit-screen'
 import { Route as AppSiteBlocksIndexRouteImport } from './routes/_app/$site/blocks/index'
@@ -52,6 +53,8 @@ import { Route as AppSiteModulesDotDotDotDotDotDotDotDotModulesSheetAndCostsRout
 import { Route as AppSitePagesIndexRouteImport } from './routes/_app/$site/pages/index'
 import { Route as AppSitePagesIdRouteImport } from './routes/_app/$site/pages/$id'
 import { Route as AppSiteSnapshotsIndexRouteImport } from './routes/_app/$site/snapshots/index'
+import { Route as AppNetworkUsersIndexRouteImport } from './routes/_app/network/users/index'
+import { Route as AppNetworkUsersUserIdRouteImport } from './routes/_app/network/users/$userId'
 import { Route as AppSiteCollectionsCollectionIndexRouteImport } from './routes/_app/$site/collections/$collection/index'
 import { Route as AppSiteCollectionsCollectionIdRouteImport } from './routes/_app/$site/collections/$collection/$id'
 import { Route as AppSiteCollectionsCollectionNewRouteImport } from './routes/_app/$site/collections/$collection/new'
@@ -174,6 +177,11 @@ const AppNetworkSettingsRoute = AppNetworkSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppNetworkRouteRoute,
 } as any)
+const AppNetworkUsersRouteRoute = AppNetworkUsersRouteRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AppNetworkRouteRoute,
+} as any)
 const AppUiKitIndexRoute = AppUiKitIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -288,6 +296,16 @@ const AppSiteSnapshotsIndexRoute = AppSiteSnapshotsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSiteSnapshotsRouteRoute,
 } as any)
+const AppNetworkUsersIndexRoute = AppNetworkUsersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppNetworkUsersRouteRoute,
+} as any)
+const AppNetworkUsersUserIdRoute = AppNetworkUsersUserIdRouteImport.update({
+  id: '/$userId',
+  path: '/$userId',
+  getParentRoute: () => AppNetworkUsersRouteRoute,
+} as any)
 const AppSiteCollectionsCollectionIndexRoute =
   AppSiteCollectionsCollectionIndexRouteImport.update({
     id: '/',
@@ -397,6 +415,7 @@ export interface FileRoutesByFullPath {
   '/$site/menus': typeof AppSiteMenusRouteRouteWithChildren
   '/$site/pages': typeof AppSitePagesRouteRouteWithChildren
   '/$site/snapshots': typeof AppSiteSnapshotsRouteRouteWithChildren
+  '/network/users': typeof AppNetworkUsersRouteRouteWithChildren
   '/$site/settings': typeof AppSiteSettingsRoute
   '/network/settings': typeof AppNetworkSettingsRoute
   '/ui-kit/page-edit-screen': typeof AppUiKitPageEditScreenRoute
@@ -414,6 +433,7 @@ export interface FileRoutesByFullPath {
   '/$site/globals/$global': typeof AppSiteGlobalsGlobalRoute
   '/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/$site/pages/$id': typeof AppSitePagesIdRoute
+  '/network/users/$userId': typeof AppNetworkUsersUserIdRoute
   '/$site/blocks/': typeof AppSiteBlocksIndexRoute
   '/$site/collection-builder/': typeof AppSiteCollectionBuilderIndexRoute
   '/$site/data-tables/': typeof AppSiteDataTablesIndexRoute
@@ -422,6 +442,7 @@ export interface FileRoutesByFullPath {
   '/$site/menus/': typeof AppSiteMenusIndexRoute
   '/$site/pages/': typeof AppSitePagesIndexRoute
   '/$site/snapshots/': typeof AppSiteSnapshotsIndexRoute
+  '/network/users/': typeof AppNetworkUsersIndexRoute
   '/$site/modules/blueprint/items': typeof AppSiteModulesDotDotDotDotDotDotDotDotModulesBlueprintRoutesItemsRouteRouteWithChildren
   '/$site/collections/$collection/$id': typeof AppSiteCollectionsCollectionIdRoute
   '/$site/collections/$collection/new': typeof AppSiteCollectionsCollectionNewRoute
@@ -455,6 +476,7 @@ export interface FileRoutesByTo {
   '/$site/globals/$global': typeof AppSiteGlobalsGlobalRoute
   '/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/$site/pages/$id': typeof AppSitePagesIdRoute
+  '/network/users/$userId': typeof AppNetworkUsersUserIdRoute
   '/$site/blocks': typeof AppSiteBlocksIndexRoute
   '/$site/collection-builder': typeof AppSiteCollectionBuilderIndexRoute
   '/$site/data-tables': typeof AppSiteDataTablesIndexRoute
@@ -463,6 +485,7 @@ export interface FileRoutesByTo {
   '/$site/menus': typeof AppSiteMenusIndexRoute
   '/$site/pages': typeof AppSitePagesIndexRoute
   '/$site/snapshots': typeof AppSiteSnapshotsIndexRoute
+  '/network/users': typeof AppNetworkUsersIndexRoute
   '/$site/collections/$collection/$id': typeof AppSiteCollectionsCollectionIdRoute
   '/$site/collections/$collection/new': typeof AppSiteCollectionsCollectionNewRoute
   '/$site/modules/blueprint/settings': typeof AppSiteModulesDotDotDotDotDotDotDotDotModulesBlueprintRoutesSettingsRoute
@@ -494,6 +517,7 @@ export interface FileRoutesById {
   '/_app/$site/menus': typeof AppSiteMenusRouteRouteWithChildren
   '/_app/$site/pages': typeof AppSitePagesRouteRouteWithChildren
   '/_app/$site/snapshots': typeof AppSiteSnapshotsRouteRouteWithChildren
+  '/_app/network/users': typeof AppNetworkUsersRouteRouteWithChildren
   '/_app/$site/settings': typeof AppSiteSettingsRoute
   '/_app/network/settings': typeof AppNetworkSettingsRoute
   '/_app/ui-kit/page-edit-screen': typeof AppUiKitPageEditScreenRoute
@@ -511,6 +535,7 @@ export interface FileRoutesById {
   '/_app/$site/globals/$global': typeof AppSiteGlobalsGlobalRoute
   '/_app/$site/menus/$menu': typeof AppSiteMenusMenuRoute
   '/_app/$site/pages/$id': typeof AppSitePagesIdRoute
+  '/_app/network/users/$userId': typeof AppNetworkUsersUserIdRoute
   '/_app/$site/blocks/': typeof AppSiteBlocksIndexRoute
   '/_app/$site/collection-builder/': typeof AppSiteCollectionBuilderIndexRoute
   '/_app/$site/data-tables/': typeof AppSiteDataTablesIndexRoute
@@ -519,6 +544,7 @@ export interface FileRoutesById {
   '/_app/$site/menus/': typeof AppSiteMenusIndexRoute
   '/_app/$site/pages/': typeof AppSitePagesIndexRoute
   '/_app/$site/snapshots/': typeof AppSiteSnapshotsIndexRoute
+  '/_app/network/users/': typeof AppNetworkUsersIndexRoute
   '/_app/$site/modules/blueprint/items': typeof AppSiteModulesDotDotDotDotDotDotDotDotModulesBlueprintRoutesItemsRouteRouteWithChildren
   '/_app/$site/collections/$collection/$id': typeof AppSiteCollectionsCollectionIdRoute
   '/_app/$site/collections/$collection/new': typeof AppSiteCollectionsCollectionNewRoute
@@ -551,6 +577,7 @@ export interface FileRouteTypes {
     | '/$site/menus'
     | '/$site/pages'
     | '/$site/snapshots'
+    | '/network/users'
     | '/$site/settings'
     | '/network/settings'
     | '/ui-kit/page-edit-screen'
@@ -568,6 +595,7 @@ export interface FileRouteTypes {
     | '/$site/globals/$global'
     | '/$site/menus/$menu'
     | '/$site/pages/$id'
+    | '/network/users/$userId'
     | '/$site/blocks/'
     | '/$site/collection-builder/'
     | '/$site/data-tables/'
@@ -576,6 +604,7 @@ export interface FileRouteTypes {
     | '/$site/menus/'
     | '/$site/pages/'
     | '/$site/snapshots/'
+    | '/network/users/'
     | '/$site/modules/blueprint/items'
     | '/$site/collections/$collection/$id'
     | '/$site/collections/$collection/new'
@@ -609,6 +638,7 @@ export interface FileRouteTypes {
     | '/$site/globals/$global'
     | '/$site/menus/$menu'
     | '/$site/pages/$id'
+    | '/network/users/$userId'
     | '/$site/blocks'
     | '/$site/collection-builder'
     | '/$site/data-tables'
@@ -617,6 +647,7 @@ export interface FileRouteTypes {
     | '/$site/menus'
     | '/$site/pages'
     | '/$site/snapshots'
+    | '/network/users'
     | '/$site/collections/$collection/$id'
     | '/$site/collections/$collection/new'
     | '/$site/modules/blueprint/settings'
@@ -647,6 +678,7 @@ export interface FileRouteTypes {
     | '/_app/$site/menus'
     | '/_app/$site/pages'
     | '/_app/$site/snapshots'
+    | '/_app/network/users'
     | '/_app/$site/settings'
     | '/_app/network/settings'
     | '/_app/ui-kit/page-edit-screen'
@@ -664,6 +696,7 @@ export interface FileRouteTypes {
     | '/_app/$site/globals/$global'
     | '/_app/$site/menus/$menu'
     | '/_app/$site/pages/$id'
+    | '/_app/network/users/$userId'
     | '/_app/$site/blocks/'
     | '/_app/$site/collection-builder/'
     | '/_app/$site/data-tables/'
@@ -672,6 +705,7 @@ export interface FileRouteTypes {
     | '/_app/$site/menus/'
     | '/_app/$site/pages/'
     | '/_app/$site/snapshots/'
+    | '/_app/network/users/'
     | '/_app/$site/modules/blueprint/items'
     | '/_app/$site/collections/$collection/$id'
     | '/_app/$site/collections/$collection/new'
@@ -849,6 +883,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppNetworkSettingsRouteImport
       parentRoute: typeof AppNetworkRouteRoute
     }
+    '/_app/network/users': {
+      id: '/_app/network/users'
+      path: '/users'
+      fullPath: '/network/users'
+      preLoaderRoute: typeof AppNetworkUsersRouteRouteImport
+      parentRoute: typeof AppNetworkRouteRoute
+    }
     '/_app/ui-kit/': {
       id: '/_app/ui-kit/'
       path: '/'
@@ -995,6 +1036,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$site/snapshots/'
       preLoaderRoute: typeof AppSiteSnapshotsIndexRouteImport
       parentRoute: typeof AppSiteSnapshotsRouteRoute
+    }
+    '/_app/network/users/': {
+      id: '/_app/network/users/'
+      path: '/'
+      fullPath: '/network/users/'
+      preLoaderRoute: typeof AppNetworkUsersIndexRouteImport
+      parentRoute: typeof AppNetworkUsersRouteRoute
+    }
+    '/_app/network/users/$userId': {
+      id: '/_app/network/users/$userId'
+      path: '/$userId'
+      fullPath: '/network/users/$userId'
+      preLoaderRoute: typeof AppNetworkUsersUserIdRouteImport
+      parentRoute: typeof AppNetworkUsersRouteRoute
     }
     '/_app/$site/collections/$collection/': {
       id: '/_app/$site/collections/$collection/'
@@ -1309,12 +1364,27 @@ const AppSiteRouteRouteWithChildren = AppSiteRouteRoute._addFileChildren(
   AppSiteRouteRouteChildren,
 )
 
+interface AppNetworkUsersRouteRouteChildren {
+  AppNetworkUsersUserIdRoute: typeof AppNetworkUsersUserIdRoute
+  AppNetworkUsersIndexRoute: typeof AppNetworkUsersIndexRoute
+}
+
+const AppNetworkUsersRouteRouteChildren: AppNetworkUsersRouteRouteChildren = {
+  AppNetworkUsersUserIdRoute: AppNetworkUsersUserIdRoute,
+  AppNetworkUsersIndexRoute: AppNetworkUsersIndexRoute,
+}
+
+const AppNetworkUsersRouteRouteWithChildren =
+  AppNetworkUsersRouteRoute._addFileChildren(AppNetworkUsersRouteRouteChildren)
+
 interface AppNetworkRouteRouteChildren {
+  AppNetworkUsersRouteRoute: typeof AppNetworkUsersRouteRouteWithChildren
   AppNetworkSettingsRoute: typeof AppNetworkSettingsRoute
   AppNetworkIndexRoute: typeof AppNetworkIndexRoute
 }
 
 const AppNetworkRouteRouteChildren: AppNetworkRouteRouteChildren = {
+  AppNetworkUsersRouteRoute: AppNetworkUsersRouteRouteWithChildren,
   AppNetworkSettingsRoute: AppNetworkSettingsRoute,
   AppNetworkIndexRoute: AppNetworkIndexRoute,
 }

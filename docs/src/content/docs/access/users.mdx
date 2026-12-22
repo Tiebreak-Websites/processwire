@@ -9,7 +9,29 @@ Every person (and every AI agent) is a ProcessWire user. Two things decide what 
 - their **Websites** field: the websites they work on. They see nothing else, in the CMS app,
   in JsonApi and through MCP.
 
-A superuser creates users in the ProcessWire admin (Access → Users).
+## Add and manage users
+
+In the CMS app, open **Network → Users**. **New user** asks for an email address, a user name, a
+role, the websites they work on and how they log in: with a login link (they get an email that
+leads to the login page) or with a password you give them.
+
+Click a user to change them. Their **Sign-in** tab manages how they log in:
+
+- **Set password** gives them a new one and logs them out everywhere. You type it twice; weak
+  passwords are refused.
+- **Send login email** tells them again where to log in.
+- **Passkeys** and **API keys**: remove those of lost devices or old apps. Only the user adds them.
+
+Two-factor authentication isn't here: everyone sets it up themselves, in **Account**, where your
+own email, password and passkeys are too.
+
+- Turn off **Active** to keep someone out without deleting them. Their API keys stop working too.
+- **Delete** is for good. The content they made stays.
+- Network administrators manage website admins and editors. Only superusers add and manage other
+  network administrators.
+- Superusers and developers are managed in the ProcessWire admin (Access → Users).
+
+## Roles
 
 | | Editor | Admin | Network administrator | Superuser | Developer |
 |---|:---:|:---:|:---:|:---:|:---:|
@@ -22,7 +44,9 @@ A superuser creates users in the ProcessWire admin (Access → Users).
 | Take and restore snapshots | | | ✓ | ✓ | ✓ |
 | Network screens in the CMS app: all websites, brand name, theme and colors | | | ✓ | ✓ | ✓ |
 | Create, publish and delete websites, set their languages and page templates | | | ✓ | ✓ | ✓ |
-| ProcessWire admin: manage users, add languages and templates to the network | | | | ✓ | ✓ |
+| Add and manage website admins and editors | | | ✓ | ✓ | ✓ |
+| Add and manage network administrators | | | | ✓ | ✓ |
+| ProcessWire admin: manage superusers, add languages and templates to the network | | | | ✓ | ✓ |
 | Create and change block types, collections and globals' fields | | | | | ✓ |
 
 - **Network administrator**: the *network-administrator* role, for people who run the network

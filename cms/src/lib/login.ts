@@ -143,7 +143,7 @@ export const isPasskeyCancel = (error: unknown) => error instanceof DOMException
 /* Passkeys: the user's own                                                                 */
 /* ---------------------------------------------------------------------------------------- */
 
-const passkeySchema = z.object({
+export const passkeySchema = z.object({
   id: z.number(),
   credentialId: z.string(),
   name: z.string(),
@@ -160,6 +160,7 @@ export const loginKeys = {
   all: ["login"] as const,
   passkeys: () => [...loginKeys.all, "passkeys"] as const,
   twoFactor: () => [...loginKeys.all, "two-factor"] as const,
+  password: () => [...loginKeys.all, "password"] as const,
 }
 
 export const passkeysQueryOptions = queryOptions({
@@ -203,6 +204,23 @@ export async function addPasskey(): Promise<Passkey> {
 export const renamePasskey = (id: number, name: string) => api.patch(`/api/login/passkeys/${id}/`, { name }, passkeySchema)
 
 export const removePasskey = (id: number) => api.delete(`/api/login/passkeys/${id}/`)
+
+/* ---------------------------------------------------------------------------------------- */
+/* Password and email address: the user's own                                               */
+/* ---------------------------------------------------------------------------------------- */
+
+/** `currentRequired`: whether changing either needs the current password; false for a while after logging in with a passkey or a login link */
+export const passwordQueryOptions = queryOptions({
+  queryKey: loginKeys.password(),
+  queryFn: () => api.get("/api/login/password/", z.object({ currentRequired: z.boolean() })),
+  staleTime: 0,
+})
+
+/** Ends the user's other sessions. 422 errors are keyed by current, password */
+export const changePassword = (input: { password: string; current?: string }) => api.post("/api/login/password/", input)
+
+/** Login links go to it. 422 errors are keyed by current, email */
+export const changeEmail = (input: { email: string; current?: string }) => api.post("/api/login/email/", input)
 
 /* ---------------------------------------------------------------------------------------- */
 /* Two-factor authentication: the user's own                                                */

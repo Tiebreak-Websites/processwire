@@ -342,6 +342,13 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   `Websites::addWebsite()`): unpublished, with its containers. Its languages and page templates
   change in Website settings (`PATCH /api/network/websites/{name}/`; JsonApi can't write
   languages: they are under the admin). Endpoints check access in `api/_/network/_network.php`.
+- **Managing users** in the CMS app: Network → Users (`/api/network/users/`, `NetworkUsers`):
+  add, change, deactivate (unpublished: no login, no API keys) and delete users, give a role,
+  Websites and `ai-agent`. Rules: superusers are only managed in the admin (whoever changes
+  their email could log in as them); network administrators are added and managed by superusers
+  only; nobody changes their own role or status. New users get an email that leads to the
+  login link page, or a password. Sign-in: new password, remove passkeys,
+  revoke API keys; not for yourself (Account does that). Users set their own 2FA in Account. Log: `network-users`.
 - **Network screens** in the CMS app (`/network/…`): what belongs to no single website: the list
   of websites (cards with the website's `logo` field, which the public API also returns in the
   website's `settings`) and the network settings (the home page's fields; colors are checked on save,

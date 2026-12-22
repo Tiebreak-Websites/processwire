@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useForm } from "react-hook-form"
 import { useTable } from "@tanstack/react-table"
 import {
   CaretLeftIcon,
@@ -19,6 +20,7 @@ import { grid } from "@/components/grid"
 import { columnHelper, DataTable, dataTableFeatures, selectColumn, useRowSelection } from "@/components/data-table"
 import { ItemTabs, type ItemTab } from "@/components/item-tabs"
 import { PageEditor } from "@/components/page-editor"
+import { NewPasswordFields } from "@/components/new-password-fields"
 import { PageHeader } from "@/components/page-header"
 import { PickerDialog } from "@/components/picker-dialog"
 import { AddFilesButton, FileRow, ImageLightbox, UploadingRow } from "@/components/fields/file-row"
@@ -66,6 +68,7 @@ import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import { AlertExamples } from "@/features/ui-kit/alert-examples"
 import { WebsiteCard, websiteGrid } from "@/features/network/website-card"
+import { WebsitesPicker } from "@/features/network/websites-picker"
 import { sampleLogo, samplePage, sampleWebsite } from "@/features/ui-kit/sample-page"
 
 /** One specimen on the page. `id` is the in-page link target. */
@@ -76,11 +79,15 @@ const sections = [
   { id: "alert", title: "Alert", file: "components/ui/alert.tsx" },
   { id: "card", title: "Card", file: "components/ui/card.tsx" },
   { id: "website-card", title: "Website card", file: "features/network/website-card.tsx" },
-  { id: "form", title: "Form", file: "components/ui/field.tsx" },
+  { id: "form", title: "Form", file: "components/ui/field.tsx, components/new-password-fields.tsx" },
   { id: "choice", title: "Choice", file: "components/ui/checkbox.tsx, components/switch-card.tsx" },
   { id: "tabs", title: "Tabs", file: "components/ui/tabs.tsx" },
   { id: "dialog", title: "Dialog", file: "components/ui/dialog.tsx" },
-  { id: "pickers", title: "Pickers", file: "components/picker-dialog.tsx, components/tabbed-picker-dialog.tsx" },
+  {
+    id: "pickers",
+    title: "Pickers",
+    file: "components/picker-dialog.tsx, components/tabbed-picker-dialog.tsx, features/network/websites-picker.tsx",
+  },
   { id: "table", title: "Data table", file: "components/grid.ts, features/data-tables/table-editor.tsx" },
   { id: "records", title: "Records", file: "features/collections/items-table.tsx" },
   { id: "tree", title: "Tree", file: "components/sortable-tree.tsx" },
@@ -442,8 +449,9 @@ function CardSection() {
 }
 
 function FormSection() {
+  const newPassword = useForm({ defaultValues: { password: "", confirm: "" } })
   return (
-    <Specimen id="form" title="Form" file="components/ui/field.tsx">
+    <Specimen id="form" title="Form" file="components/ui/field.tsx, components/new-password-fields.tsx">
       <Card>
         <CardHeader>
           <CardTitle>Page</CardTitle>
@@ -486,6 +494,7 @@ function FormSection() {
               <FieldLabel htmlFor="kit-disabled">Disabled</FieldLabel>
               <Input id="kit-disabled" disabled defaultValue="Locked" />
             </Field>
+            <NewPasswordFields control={newPassword.control} context={["ana"]} />
           </FieldGroup>
         </CardContent>
         <CardFooter className="justify-end gap-2">
@@ -656,8 +665,13 @@ function DialogSection() {
 function PickersSection() {
   const [palette, setPalette] = useState(false)
   const [tabbed, setTabbed] = useState(false)
+  const [websites, setWebsites] = useState(["acme"])
   return (
-    <Specimen id="pickers" title="Pickers" file="components/picker-dialog.tsx, components/tabbed-picker-dialog.tsx">
+    <Specimen
+      id="pickers"
+      title="Pickers"
+      file="components/picker-dialog.tsx, components/tabbed-picker-dialog.tsx, features/network/websites-picker.tsx"
+    >
       <Example label="Command palette (Add block), tabbed picker (Add field)">
         <Button variant="outline" onClick={() => setPalette(true)}>
           <PlusIcon data-icon="inline-start" />
@@ -667,6 +681,21 @@ function PickersSection() {
           <PlusIcon data-icon="inline-start" />
           Add field
         </Button>
+      </Example>
+      <Example label="Several from a long list: chips with search (WebsitesPicker)" block>
+        <Field>
+          <FieldLabel htmlFor="kit-websites">Websites</FieldLabel>
+          <WebsitesPicker
+            id="kit-websites"
+            websites={[
+              { name: "acme", title: "Acme" },
+              { name: "globex", title: "Globex" },
+              { name: "initech", title: "Initech" },
+            ]}
+            value={websites}
+            onChange={setWebsites}
+          />
+        </Field>
       </Example>
       <PickerDialog
         open={palette}

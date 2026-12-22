@@ -10,7 +10,7 @@ import { api } from "@/lib/api"
  * ProcessWire admin shows in the user editor. See site/modules/Auth/AGENTS.md.
  */
 
-const apiKeySchema = z.object({
+export const apiKeySchema = z.object({
   id: z.number(),
   name: z.string(),
   /** pwk_… and the key's last 4 characters (none for keys made before they were stored) */

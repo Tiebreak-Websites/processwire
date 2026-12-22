@@ -5,6 +5,7 @@ namespace ProcessWire;
 require_once __DIR__ . '/LoginPasskeys.php';
 require_once __DIR__ . '/LoginLinks.php';
 require_once __DIR__ . '/LoginTwoFactor.php';
+require_once __DIR__ . '/LoginAccount.php';
 
 /**
  * Login
@@ -59,6 +60,7 @@ class Login extends WireData implements Module, ConfigurableModule {
 	protected ?LoginPasskeys $passkeysService = null;
 	protected ?LoginLinks $linksService = null;
 	protected ?LoginTwoFactor $twoFactorService = null;
+	protected ?LoginAccount $accountService = null;
 
 	public static function getModuleInfo(): array {
 		return [
@@ -98,6 +100,11 @@ class Login extends WireData implements Module, ConfigurableModule {
 	/** 2FA in API logins, and the current user's 2FA settings */
 	public function twoFactor(): LoginTwoFactor {
 		return $this->twoFactorService ??= $this->wire(new LoginTwoFactor($this));
+	}
+
+	/** Users changing their own password and email address */
+	public function account(): LoginAccount {
+		return $this->accountService ??= $this->wire(new LoginAccount($this));
 	}
 
 	/** Which ways to log in are on (GET /api/login/) */
@@ -149,6 +156,7 @@ class Login extends WireData implements Module, ConfigurableModule {
 			$this->log("Login refused for $user->name ($method): unpublished or login disabled");
 			throw new LoginException("This account can't log in", 403);
 		}
+		$this->account()->loggedIn($loggedIn, $method);
 		$this->log("Logged in $user->name with $method");
 		return $loggedIn;
 	}
@@ -301,4 +309,15 @@ class Login extends WireData implements Module, ConfigurableModule {
 /**
  * A login request that failed; the code is the HTTP status for the API
  */
-class LoginException extends WireException {}
+class LoginException extends WireException {
+
+	/** @var array Messages keyed by field */
+	public array $errors = [];
+
+	/** 422 with messages keyed by field */
+	public static function fields(array $errors): self {
+		$e = new self((string) reset($errors), 422);
+		$e->errors = $errors;
+		return $e;
+	}
+}

@@ -65,6 +65,7 @@ All of them are in `api/_/`, which ApiRouter serves at `/api/` itself (not under
 | `api/_/cms/` | `/api/cms/settings/` | Anyone: the CMS app's brand and theme, before login |
 | `api/_/network/` | `/api/network/submit-contact-form/` | Anyone (form post) |
 | `api/_/network/` | `/api/network/websites/` (POST), `/api/network/websites/{website}/` (PATCH: languages, templates), `/api/network/page-templates/` | Superusers and network administrators (the CMS app's Network) |
+| `api/_/network/users…` | `/api/network/users/` (GET, POST), `/api/network/users/{id}/` (GET, PATCH, DELETE), `…/{id}/invite/`, `…/password/` (POST), `…/passkeys/{passkey}/`, `…/api-keys/{key}/` (DELETE); `classes/NetworkUsers.php` | The same, logged in (no API keys or app tokens). Superusers can't be changed there; network administrators only by superusers |
 
 `api/_/_openapi.php` holds their OpenAPI details (tags `Websites`, `CMS`, `Network`). The
 contact form's entry has `'audience' => ['website']`, which puts it in the website spec.

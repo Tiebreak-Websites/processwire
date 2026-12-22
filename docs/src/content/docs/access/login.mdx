@@ -27,6 +27,13 @@ work on another domain.
 the account exists or not. A link for the CMS app opens the CMS app; one for the admin, the
 admin.
 
+## Changing your password or email
+
+In the CMS app: **Account → Sign-in → Change password** or **Change email** (in the
+admin: your Profile). Both ask for your current password. A new password logs you out on your other
+devices. Never had a password, or forgot it? Log in with a login link or a
+passkey: for 15 minutes after that, the current password isn't asked.
+
 ## Two-factor authentication
 
 ProcessWire's own Tfa system, with two methods:
@@ -47,6 +54,7 @@ Users turn it on in the CMS app (Account → Sign-in) or their admin Profile. Su
 | `POST /api/login/passkey/options/`, `/api/login/passkey/` | Log in with a passkey |
 | `POST /api/login/link/send/`, `/api/login/link/` | Send and use a login link |
 | `POST /api/login/two-factor/` | Finish a 2FA step |
+| `/api/login/password/`, `/api/login/email/` | Change the user's own password or email address |
 | `/api/login/passkeys/…` | The user's passkeys: list, add, rename, remove |
 | `/api/login/two-factor/…` | The user's 2FA settings |
 

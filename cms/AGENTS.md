@@ -9,7 +9,7 @@ tree, blocks, access, APIs).
 | What | Where | API |
 |---|---|---|
 | Session, CSRF, current user | `src/lib/auth.ts`, `src/lib/api.ts` | `/api/auth/…` (Auth module) |
-| Logging in (password, passkeys, login links, 2FA step) and the Account screen (passkeys, 2FA) | `src/lib/login.ts` | `/api/auth/login/`, `/api/login/…` (Login module) |
+| Logging in (password, passkeys, login links, 2FA step) and the Account screen (email, password, passkeys, 2FA) | `src/lib/login.ts` | `/api/auth/login/`, `/api/login/…` (Login module) |
 | AI apps: Account → AI apps (MCP address, steps, connected apps) and the OAuth consent screen (`routes/oauth.consent.tsx`) | `src/lib/mcp.ts` | `/api/mcp/connect/` (Mcp), `/api/oauth/…` (Oauth) |
 | Websites of the user (summaries for the website switcher) | `src/lib/cms.ts` (`websitesQueryOptions`) | `GET /api/me/websites/` (`site/modules/Multisite/api/_/me/`) |
 | The open website: role, containers, documents, collections, menus, data tables, sheet and costs, globals, block types | `src/lib/cms.ts` (`websiteQueryOptions`, `useWebsite()`, `ensureWebsite()` in loaders) | `GET /api/me/websites/{name}/` |
@@ -27,7 +27,8 @@ tree, blocks, access, APIs).
 - **Network** (`routes/_app/network/`, `components/network-sidebar.tsx`, `lib/network.ts`): screens
   of no single website, for superusers and network administrators (`isSuperuser(me)` is true for
   both): Websites (`websitesQueryOptions`; New website and a website's languages and templates:
-  `features/network/api.ts`, `/api/network/`) and Settings (`PageEditor` on Core's home page). The
+  `features/network/api.ts`, `/api/network/`), Users (`features/network/users-api.ts`,
+  `/api/network/users/`: follow its `editable` and `roles`, never decide by role) and Settings (`PageEditor` on Core's home page). The
   sidebar (`app-sidebar.tsx`) shows the network's items there, `website-sidebar.tsx` on a website.
   A new top-level route's name goes in `Websites::reservedCmsNames` in Core.
 - Never hard-code access: use the role in `/api/me/websites/` (admin / editor) and the

@@ -17,6 +17,15 @@ $login->methods(): array;                               // ['passkeys' => bool, 
 `finish()` returns `Auth::loginResponse()` (user, access, new CSRF token) or
 `['success' => true, 'authenticated' => false, 'user' => null, 'access' => null, 'twoFactor' => [...]]`.
 
+## Password and email
+
+```php
+$login->account()->changePassword(User $user, string $current, string $password): void; // the logged-in user's own; LoginException 422 with $errors by field
+$login->account()->changeEmail(User $user, string $current, string $email): void; // the same; links sent to the old address stop working
+$login->account()->currentRequired(User $user): bool;  // false for 15 minutes after a passkey or link login
+$login->account()->problem(User $user, string $password): string; // what the pass field's requirements refuse, or ''
+```
+
 ## Passkeys
 
 ```php
