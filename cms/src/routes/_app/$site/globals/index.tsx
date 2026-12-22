@@ -1,11 +1,13 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, Link, stripSearchParams, useNavigate } from "@tanstack/react-router"
 import { DotsThreeIcon, GlobeIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
+import { z } from "zod"
 
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageHeader } from "@/components/page-header"
 import { PageStatusMenuItems } from "@/components/page-status-menu"
+import { SearchBox } from "@/components/search-box"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -29,12 +31,16 @@ import { pwKeys, type PageListItem } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 
+const searchSchema = z.object({ q: z.string().catch("").default("") })
+
 /**
  * The website's globals as a list: title and name, number of fields, last change, status
  * badges and a row menu (Edit, Publish / Unpublish, Hide / Unhide, Delete for developers). A
- * global opens in its editor. Developers add globals (New global) and build their fields.
+ * global opens in its editor. Search by title or name (`?q=`). Developers add globals (New global) and build their fields.
  */
 export const Route = createFileRoute("/_app/$site/globals/")({
+  validateSearch: searchSchema,
+  search: { middlewares: [stripSearchParams({ q: "" })] },
   component: GlobalsPage,
 })
 
@@ -46,7 +52,11 @@ function GlobalsPage() {
   const { data, isPending, isError } = useQuery(globalListQueryOptions(containerId))
   const [adding, setAdding] = useState(false)
   const [deleting, setDeleting] = useState<PageListItem | null>(null)
+  const { q } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const items = data?.items ?? []
+  const query = q.trim().toLowerCase()
+  const matches = query ? items.filter((item) => item.title.toLowerCase().includes(query) || item.name.toLowerCase().includes(query)) : items
   const newGlobal = developer ? (
     <Button onClick={() => setAdding(true)}>
       <PlusIcon data-icon="inline-start" />
@@ -56,7 +66,14 @@ function GlobalsPage() {
 
   return (
     <>
-      <PageHeader title="Globals" actions={newGlobal} />
+      {/* Without any globals, the empty state has the button and there is nothing to search */}
+      {data && !items.length ? (
+        <PageHeader title="Globals" />
+      ) : (
+        <PageHeader title="Globals" actions={newGlobal}>
+          <SearchBox label="Search globals" value={q} onChange={(value) => navigate({ search: { q: value }, replace: true })} />
+        </PageHeader>
+      )}
       {isError ? (
         <Alert variant="destructive">
           <AlertTitle>Couldn't load the globals</AlertTitle>
@@ -77,6 +94,8 @@ function GlobalsPage() {
           </EmptyHeader>
           {newGlobal && <EmptyContent>{newGlobal}</EmptyContent>}
         </Empty>
+      ) : !matches.length ? (
+        <p className="text-muted-foreground rounded-lg border p-6 text-sm">No global matches “{q.trim()}”.</p>
       ) : (
         <Card className="gap-0 py-0">
           <CardContent className="px-0">
@@ -92,7 +111,7 @@ function GlobalsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {items.map((item) => (
+                {matches.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell className="pl-4">
                       <div className="flex flex-wrap items-center gap-2">

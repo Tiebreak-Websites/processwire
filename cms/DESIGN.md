@@ -377,7 +377,8 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 - One sidebar item, **Globals**, in Content below Menus: shown once the website has a
   global, and always to developers (they add them).
 - The list is like the data tables' (title and name, fields, modified, status badges, row
-  menu). New global and Delete are for developers only.
+  menu), with search by title or name on the left and New global on the right. New global and
+  Delete are for developers only.
 - A global: its header (title, status badges, language switch), then for developers
   **Content | Fields** tabs above (`?tab=fields`; both stay mounted, unsaved values survive).
   Editors get the Content form only. Content is the global's fields in a card (the block form,
@@ -390,7 +391,8 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   tables are off (its `data-tables` page unpublished in ProcessWire).
 - **The list** is like a collection's items: a table in a card (title and name, columns,
   rows, modified, status badges) with a row menu (Edit, Publish / Unpublish, Hide / Unhide,
-  Delete). **New table** (website admins) in the header is a small dialog with title and name,
+  Delete), with search by title or name on the left of the header. **New table** (website
+  admins) on its right is a small dialog with title and name,
   like New page; the table starts unpublished.
 - **A table** opens on its own screen. The header has its title (in the language being
   edited) with a settings menu right after it (gear icon, outline button), **Edit title and name** (editors: Edit title): a

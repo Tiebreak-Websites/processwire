@@ -23,6 +23,7 @@ import { PageHeader } from "@/components/page-header"
 import { PickerDialog } from "@/components/picker-dialog"
 import { AddFilesButton, FileRow, ImageLightbox, UploadingRow } from "@/components/fields/file-row"
 import { RichTextEditor } from "@/components/fields/richtext-field"
+import { SearchBox } from "@/components/search-box"
 import { SortableTree, type TreeItem } from "@/components/sortable-tree"
 import { SwitchCard } from "@/components/switch-card"
 import {
@@ -828,6 +829,7 @@ function RecordsSection() {
     { id: "6", title: "Archive", published: false, hidden: true },
     { id: "7", title: "Contact", published: true, hidden: false },
   ])
+  const [q, setQ] = useState("")
   const [page, setPage] = useState(0)
   const pageCount = Math.max(1, Math.ceil(rows.length / RECORDS_PAGE_SIZE))
   const current = Math.min(page, pageCount - 1)
@@ -911,6 +913,17 @@ function RecordsSection() {
 
   return (
     <Specimen id="records" title="Records" file="features/collections/items-table.tsx">
+      <Example label="Search on the left, the primary action on the right (components/search-box.tsx in PageHeader)">
+        <div className="flex w-full flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <SearchBox label="Search pages" value={q} onChange={setQ} />
+          </div>
+          <Button>
+            <PlusIcon data-icon="inline-start" />
+            New page
+          </Button>
+        </div>
+      </Example>
       <p className="text-muted-foreground text-sm">Documents and collection items. Drag a row to reorder it. Select rows for bulk actions.</p>
       <Card className="gap-0 py-0">
         <CardContent className="px-0">

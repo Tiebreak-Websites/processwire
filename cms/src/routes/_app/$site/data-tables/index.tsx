@@ -1,11 +1,13 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router"
 import { DotsThreeIcon, PencilSimpleIcon, TableIcon, TrashIcon } from "@phosphor-icons/react"
+import { z } from "zod"
 
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageHeader } from "@/components/page-header"
 import { PageStatusMenuItems } from "@/components/page-status-menu"
+import { SearchBox } from "@/components/search-box"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -22,12 +24,16 @@ import { type PageListItem } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 
+const searchSchema = z.object({ q: z.string().catch("").default("") })
+
 /**
  * The website's data tables as a list (like a collection's items): title and name, size,
  * last change, status badges and a row menu (Edit, Publish / Unpublish, Hide / Unhide,
- * Delete). A table opens in its editor. Website admins add tables (New table).
+ * Delete). A table opens in its editor. Search by title or name (`?q=`). Website admins add tables (New table).
  */
 export const Route = createFileRoute("/_app/$site/data-tables/")({
+  validateSearch: searchSchema,
+  search: { middlewares: [stripSearchParams({ q: "" })] },
   component: DataTablesPage,
 })
 
@@ -36,12 +42,23 @@ function DataTablesPage() {
   const containerId = website.dataTablesId!
   const { data, isPending, isError } = useQuery(dataTableListQueryOptions(containerId))
   const [deleting, setDeleting] = useState<PageListItem | null>(null)
+  const { q } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const items = data?.items ?? []
+  const query = q.trim().toLowerCase()
+  const matches = query ? items.filter((item) => item.title.toLowerCase().includes(query) || item.name.toLowerCase().includes(query)) : items
   const newTable = website.role === "admin" ? <NewTableButton site={website.name} parent={containerId} /> : null
 
   return (
     <>
-      <PageHeader title="Data tables" actions={newTable} />
+      {/* Without any data tables, the empty state has the button and there is nothing to search */}
+      {data && !items.length ? (
+        <PageHeader title="Data tables" />
+      ) : (
+        <PageHeader title="Data tables" actions={newTable}>
+          <SearchBox label="Search data tables" value={q} onChange={(value) => navigate({ search: { q: value }, replace: true })} />
+        </PageHeader>
+      )}
       {isError ? (
         <Alert variant="destructive">
           <AlertTitle>Couldn't load the data tables</AlertTitle>
@@ -62,6 +79,8 @@ function DataTablesPage() {
           </EmptyHeader>
           {newTable && <EmptyContent>{newTable}</EmptyContent>}
         </Empty>
+      ) : !matches.length ? (
+        <p className="text-muted-foreground rounded-lg border p-6 text-sm">No data table matches “{q.trim()}”.</p>
       ) : (
         <Card className="gap-0 py-0">
           <CardContent className="px-0">
@@ -78,7 +97,7 @@ function DataTablesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {items.map((item) => {
+                {matches.map((item) => {
                   const size = tableSize(item)
                   return (
                     <TableRow key={item.id}>
