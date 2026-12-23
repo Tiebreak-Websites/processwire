@@ -8,6 +8,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { canUseCms, meQueryOptions } from "@/lib/auth"
 import { websitesQueryOptions } from "@/lib/cms"
 import { languagesQueryOptions } from "@/lib/pw"
+import { useWebsiteAccent } from "@/lib/website-accent"
 
 /** Layout for every signed-in page: sidebar + header + page. Guests go to /login. */
 export const Route = createFileRoute("/_app")({
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/_app")({
 })
 
 function AppLayout() {
+  useWebsiteAccent()
   return (
     <SidebarProvider>
       <AppSidebar />

@@ -5,9 +5,10 @@ namespace ProcessWire;
 /**
  * Field: accent_color
  *
- * The CMS app's accent color (buttons, links, the sidebar highlight) for the whole network, as a
- * hex value, on the home page (network settings). Not per website. Empty: VITE_CMS_ACCENT, else
- * the CMS theme's own accent.
+ * The CMS app's accent color (buttons, links, the sidebar highlight), as a hex value. On the home
+ * page (network settings) for the whole network, built into the app; empty: VITE_CMS_ACCENT, else
+ * the CMS theme's own accent. On a website: replaces the network's while that website is open,
+ * at once (Websites::cmsWebsites()); empty: the network's.
  */
 return [
 	'type' => 'text',

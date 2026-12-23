@@ -916,15 +916,47 @@ class Websites extends Wire {
 
 	/**
 	 * The network's accent color in the CMS app: the home page's accent_color as #rrggbb, or ""
-	 * when it is empty or not a hex color (the CMS then uses VITE_CMS_ACCENT or its theme's)
+	 * when it is empty or not a hex color (the CMS then uses VITE_CMS_ACCENT or its theme's).
+	 * Websites' own: accentColors()
 	 *
-	 * @param Page $website
+	 * @param Page $home
 	 * @return string
 	 *
 	 */
-	public function accentColor(Page $website): string {
-		if(!$website->template->hasField('accent_color')) return '';
-		$color = trim((string) $website->getUnformatted('accent_color'));
+	public function accentColor(Page $home): string {
+		if(!$home->template->hasField('accent_color')) return '';
+		return $this->hexColor((string) $home->getUnformatted('accent_color'));
+	}
+
+	/**
+	 * The websites' own accent colors in the CMS app (their accent_color)
+	 *
+	 * One query for all of them, not one per website.
+	 *
+	 * @param WebsitePage[] $websites
+	 * @return array<int, string> Website id => #rrggbb, only websites with a valid color
+	 *
+	 */
+	protected function accentColors(array $websites): array {
+		$field = $this->wire()->fields->get('accent_color');
+		$ids = [];
+		foreach($websites as $website) if($website->template->hasField('accent_color')) $ids[] = (int) $website->id;
+		if(!$field || !count($ids)) return [];
+		$table = $this->wire()->database->escapeTable($field->getTable());
+		$query = $this->wire()->database->prepare("SELECT pages_id, data FROM `$table` WHERE pages_id IN(" . implode(',', $ids) . ')');
+		$query->execute();
+		return array_filter(array_map(fn($color) => $this->hexColor((string) $color), $query->fetchAll(\PDO::FETCH_KEY_PAIR)));
+	}
+
+	/**
+	 * A color as lowercase #rrggbb, or "" when it isn't one
+	 *
+	 * @param string $color
+	 * @return string
+	 *
+	 */
+	protected function hexColor(string $color): string {
+		$color = trim($color);
 		return preg_match('/^#[0-9a-fA-F]{6}$/', $color) ? strtolower($color) : '';
 	}
 
@@ -936,12 +968,13 @@ class Websites extends Wire {
 	 * with hundreds of websites; cmsWebsite() has the details of the one being edited.
 	 *
 	 * @param User|null $user Default: current user
-	 * @return array[] { id, name, title, published, hidden, role, logo (URL or null) }
+	 * @return array[] { id, name, title, published, hidden, role, logo (URL or null), accentColor (#rrggbb or "") }
 	 *
 	 */
 	public function cmsWebsites(?User $user = null): array {
 		[$websites, $role] = $this->cmsWebsitePages($user ?: $this->wire()->user);
 		$logos = $this->logoUrls($websites);
+		$accents = $this->accentColors($websites);
 		$out = [];
 		foreach($websites as $website) {
 			$out[] = [
@@ -952,6 +985,8 @@ class Websites extends Wire {
 				'hidden' => $website->isHidden(),
 				'role' => $role,
 				'logo' => $logos[$website->id] ?? null,
+				// The CMS app's accent while editing this website ("": the network's)
+				'accentColor' => $accents[$website->id] ?? '',
 			];
 		}
 		return $out;
@@ -1515,7 +1550,7 @@ class Websites extends Wire {
 			return;
 		}
 
-		if($page->id === 1) $this->checkNetworkSettings($page);
+		if($page->id === 1 || $page instanceof WebsitePage) $this->checkColors($page);
 		$website = $this->websiteOf($page);
 		if($page instanceof WebsitePage) {
 			$this->checkWebsite($page);
@@ -1660,19 +1695,19 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Network settings (home page): colors are empty or #rrggbb
+	 * Colors of the network settings (home page) and of a website are empty or #rrggbb
 	 *
 	 * The admin's inputs check it too (the fields' pattern), the API doesn't.
 	 *
-	 * @param Page $home
+	 * @param Page $page Home page or website
 	 * @throws WebsiteRuleException
 	 *
 	 */
-	protected function checkNetworkSettings(Page $home): void {
+	protected function checkColors(Page $page): void {
 		$errors = [];
 		foreach(['accent_color', 'cms_sidebar_color'] as $name) {
-			if(!$home->template->hasField($name) || !$home->isChanged($name)) continue;
-			$color = trim((string) $home->getUnformatted($name));
+			if(!$page->template->hasField($name) || !$page->isChanged($name)) continue;
+			$color = trim((string) $page->getUnformatted($name));
 			if($color !== '' && !preg_match('/^#[0-9a-fA-F]{6}$/', $color)) $errors[$name] = 'Enter a color as #rrggbb, e.g. #0f766e';
 		}
 		if(count($errors)) throw new WebsiteRuleException('Not a valid color', $errors);

@@ -94,6 +94,8 @@ export const websiteSummarySchema = z.object({
   role: z.enum(["admin", "editor"]),
   /** URL of its logo, sized for a card (only in the list of websites; null when it has none) */
   logo: z.string().nullable().default(null),
+  /** Its own accent color, #rrggbb (only in the list of websites; "": the network's), see lib/website-accent.ts */
+  accentColor: z.string().default(""),
 })
 export type WebsiteSummary = z.infer<typeof websiteSummarySchema>
 

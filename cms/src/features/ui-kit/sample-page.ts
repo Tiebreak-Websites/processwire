@@ -276,6 +276,7 @@ export const sampleWebsite: Website = {
   hidden: false,
   role: "admin",
   logo: null,
+  accentColor: "",
   url: "https://example.com",
   stagingUrl: "https://staging.example.com",
   dashboardHidden: [],

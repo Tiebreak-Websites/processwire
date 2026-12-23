@@ -4,7 +4,7 @@
  * Websites of the current user (CMS app)
  *
  * `items`: a short summary of each website the user works on (id, name, title, published,
- * hidden, role), for the website switcher. Light enough for hundreds of websites: the details
+ * hidden, role, logo, accentColor), for the website switcher and the app's accent. Light enough for hundreds of websites: the details
  * of the website being edited come from GET /api/me/websites/{name}/. Superusers get every
  * website as admin, and `adminUrl` (the ProcessWire admin; null for others,
  * network administrators too). `docsUrl` is the

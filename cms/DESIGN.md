@@ -25,8 +25,9 @@ descriptions, required, column widths), so both editors stay in sync:
   green accent, Inter; `duo`: `default` with a dark gray sidebar). Use
   the shadcn tokens (`bg-primary`, `text-muted-foreground`, `border`, `bg-sidebar`…), never
   palette colors (`bg-green-600`) or color values in components, so every theme applies.
-- **One accent color for the whole network** (the home page's Accent color, else
-  `VITE_CMS_ACCENT`, else the theme's). Websites have no accent color of their own.
+- **Accent color**: the network's (the home page's Accent color, else `VITE_CMS_ACCENT`, else
+  the theme's). A website may have its own (its Accent color setting): it replaces the network's
+  while that website is open; Network and Account keep the network's.
 - **Alerts** (`components/ui/alert.tsx`): `default` (a plain card), `info` (the accent),
   `muted`, `success`, `warning`, `danger` (`destructive` is the same), tinted like the language
   bar: a 10% wash of the color, a border of it, the text in a readable shade of it. Compact:

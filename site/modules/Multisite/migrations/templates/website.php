@@ -19,6 +19,9 @@ return [
 		'staging_url',
 		'contact_email',
 		'languages',
+		'accent_color' => [
+			'description' => 'Color of buttons and highlights in the CMS app while editing this website, e.g. #0f766e. Leave empty for the network\'s.',
+		],
 		'dashboard_hidden',
 		'templates' => [
 			'label' => 'Page templates',

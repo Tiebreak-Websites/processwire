@@ -60,10 +60,6 @@ if (!wire()->cache->get('migrations.blank-language-values')) {
 Websites::instance()->moveSchemas();
 if (wire()->templates->get('block')?->hasField('json_data')) $rm->removeFieldFromTemplate('json_data', 'block');
 
-// One-off (2026-12-21): the accent color is the network's only (home page), not per website.
-// Remove once every environment has run it.
-if (wire()->templates->get('website')?->hasField('accent_color')) $rm->removeFieldFromTemplate('accent_color', 'website');
-
 // Collection item templates carry the "collections" tag (Websites::itemTemplateTag): only tagged
 // templates can be item templates. Templates collections use already get it, so collections
 // made before the tag existed (2026-12) stay valid.
