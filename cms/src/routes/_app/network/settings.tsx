@@ -18,7 +18,7 @@ function NetworkSettings() {
   const { data: page } = useSuspenseQuery(pageWithSchemaQueryOptions(NETWORK_PAGE_ID))
   return (
     <>
-      <PageHeader title="Network settings" />
+      <PageHeader title="Network settings" art="settings" />
       <Alert variant="info">
         <InfoIcon />
         <AlertTitle>Changes show after the next deploy</AlertTitle>

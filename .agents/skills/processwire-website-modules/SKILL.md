@@ -306,7 +306,7 @@ export default defineModule({
   `pages.{x}` page as an `ItemList` (`blueprintCollection()` in `api.ts`) and use
   `ItemsTable` / `PageEditor`, as Blueprint's items. API drawer: targets in `api.ts`.
 - Import only from `@/…` core and the module's own files; another module never.
-- Screens follow `cms/DESIGN.md` and the `processwire-cms-app` skill (cards, PageHeader, crumbs).
+- Screens follow `cms/DESIGN.md` and the `processwire-cms-app` skill (cards, crumbs, `PageHeader` with `art` on the module's main screens).
 
 ## 7. Abilities (agents, MCP)
 

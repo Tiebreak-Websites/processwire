@@ -16,6 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useWebsite } from "@/lib/cms"
 import { contactSearchDefaults, contactSearchSchema, contactsQueryOptions, PAGE_SIZE, type ContactSearch } from "../../api"
 import { ErasePersonDialog } from "../../dialogs"
+import { formatCount } from "@/lib/format"
 
 /** Inbox → Contacts: everyone who wrote with an email address, by name; search and page in the URL */
 export const Route = createFileRoute("/_app/$site/modules/inbox/contacts/")({
@@ -38,6 +39,8 @@ function Contacts() {
     <>
       <PageHeader
         title="Contacts"
+        art="people"
+        summary={data ? formatCount(total, "contact") + (search.q ? " found" : "") : null}
         actions={
           website.role === "admin" && (
             <Button variant="outline" onClick={() => setErasing(true)}>

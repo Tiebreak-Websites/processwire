@@ -34,7 +34,17 @@ function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Dashboard" />
+      <PageHeader
+        title={website.title}
+        art="dashboard"
+        summary={
+          website.url ? (
+            <a href={website.url} target="_blank" rel="noreferrer" className="hover:text-foreground hover:underline">
+              {website.url.replace(/^https?:\/\/|\/$/g, "")}
+            </a>
+          ) : undefined
+        }
+      />
       {website.role === "admin" && (
         <HeaderActions>
           <DashboardSettings website={website} />

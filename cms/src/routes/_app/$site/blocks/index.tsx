@@ -29,6 +29,7 @@ import { ApiError } from "@/lib/api"
 import { blockBuilderKeys, builderBlockTypesQueryOptions, createBlockType, deleteBlockType, type BuilderBlockType } from "@/features/blocks/api"
 import { blockKeys, toPageName } from "@/lib/blocks"
 import { cmsKeys, useWebsite } from "@/lib/cms"
+import { formatCount } from "@/lib/format"
 
 const searchSchema = z.object({
   q: z.string().catch("").default(""),
@@ -68,6 +69,8 @@ function BlockTypesPage() {
     <>
       <PageHeader
         title="Blocks"
+        art="blocks"
+        summary={formatCount(types.length, "block type")}
         actions={
           <Button onClick={() => setAdding(true)}>
             <PlusIcon data-icon="inline-start" />

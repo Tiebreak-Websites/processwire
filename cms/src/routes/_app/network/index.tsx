@@ -9,6 +9,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { NewWebsiteButton } from "@/features/network/new-website-button"
 import { WebsiteCard, websiteGrid } from "@/features/network/website-card"
 import { websitesQueryOptions } from "@/lib/cms"
+import { formatCount } from "@/lib/format"
 
 const searchSchema = z.object({ q: z.string().catch("").default("") })
 
@@ -30,7 +31,7 @@ function NetworkWebsites() {
   if (!websites.length) {
     return (
       <>
-        <PageHeader title="Websites" />
+        <PageHeader title="Websites" art="websites" />
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -49,7 +50,7 @@ function NetworkWebsites() {
 
   return (
     <>
-      <PageHeader title="Websites" actions={<NewWebsiteButton />}>
+      <PageHeader title="Websites" art="websites" summary={formatCount(websites.length, "website")} actions={<NewWebsiteButton />}>
         <SearchBox label="Search websites" value={q} onChange={(value) => navigate({ search: { q: value }, replace: true })} />
       </PageHeader>
       {!matches.length ? (

@@ -51,7 +51,7 @@ this skill.
 3. **Data**: query options and keys in `src/lib/` (`pw.ts` JsonApi, `cms.ts` websites,
    `blocks.ts`) or `src/features/{name}/api.ts`. After a write, invalidate what shows it:
    `pwKeys.all`, `cmsKeys.all` (sidebar, counts), `blockKeys.all`, feature keys.
-4. **Layout**: `PageHeader` (search and primary actions; the title shows only with `showTitle`, on the screen of one named thing), then the content. Forms
+4. **Layout**: `PageHeader` (search and primary actions; `art` and `summary`: a section's banner; `showTitle`: the screen of one named thing), then the content. Forms
    in a card, never a card in a card; lists edited one by one aren't in a card. Tabs that
    switch a view go above the content; several things of one kind get a tab each with its
    own URL (the Menus screen).

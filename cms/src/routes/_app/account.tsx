@@ -33,6 +33,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { ApiError } from "@/lib/api"
+import { meQueryOptions } from "@/lib/auth"
 import { formatDate, formatDateTime } from "@/lib/format"
 import {
   addPasskey,
@@ -74,11 +75,12 @@ const errorText = (error: unknown) => (error instanceof ApiError ? error.message
 
 function AccountPage() {
   const { data: methods } = useQuery(loginMethodsQueryOptions)
+  const { data: me } = useQuery(meQueryOptions)
   const { tab } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <>
-      <PageHeader title="Account" />
+      <PageHeader title="Account" art="account" summary={me?.user?.email || me?.user?.name || null} />
       <Tabs
         value={tab}
         onValueChange={(value) => void navigate({ search: { tab: value as "sign-in" | "ai" | "api-keys" }, replace: true })}

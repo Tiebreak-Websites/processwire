@@ -1,9 +1,10 @@
-import { queryOptions, useQueries } from "@tanstack/react-query"
+import { queryOptions, useQueries, useQuery } from "@tanstack/react-query"
 import { z } from "zod"
 
 import type { Icon } from "@phosphor-icons/react"
 
-import { pageNameSchema, pw, templateSchemaQueryOptions } from "@/lib/pw"
+import { useEditLanguage } from "@/lib/edit-language"
+import { DEFAULT_INACTIVE, descendantsQueryOptions, pageNameSchema, pw, templateSchemaQueryOptions } from "@/lib/pw"
 import { templateIcon } from "@/lib/template-icons"
 
 /**
@@ -26,6 +27,12 @@ export const pagesRootQueryOptions = (id: number) =>
     queryFn: () => pw.getPage(id, rootSchema),
     staleTime: 5 * 60 * 1000,
   })
+
+/** Every page under the "pages" container, in the language being edited (one request, whoever asks) */
+export function useWebsitePages(rootId: number) {
+  const edit = useEditLanguage()
+  return useQuery(descendantsQueryOptions(rootId, { fields: DEFAULT_INACTIVE, lang: edit && !edit.isDefault ? edit.language.name : undefined }))
+}
 
 /** Whether a page is the website's home page ("/"): named "home", directly under "pages" */
 export const isHomePage = (page: { name: string; parentId: number }, root: { id: number }) => page.parentId === root.id && page.name === "home"

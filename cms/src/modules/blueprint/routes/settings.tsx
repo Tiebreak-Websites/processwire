@@ -46,7 +46,7 @@ function Settings({ id }: { id: number }) {
   const { data: container } = useSuspenseQuery(globalQueryOptions(id))
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings" art="settings" summary={websiteModule(website, BLUEPRINT)?.title} />
       <GlobalContent key={container.id} global={container} website={website} />
     </>
   )

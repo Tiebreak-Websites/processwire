@@ -69,12 +69,17 @@ descriptions, required, column widths), so both editors stay in sync:
 - Use the stock shadcn components (`src/components/ui/`) with their **default variants**.
   Customize only when a rule below or a request asks for it.
 - Icons: Phosphor (`@phosphor-icons/react`, `…Icon` names such as `PlusIcon`), regular weight; pass `weight` (`bold`, `fill`) only for a deliberate one.
-- **No title or description on a section's screen** (Pages, Menus, Globals, Settings, New…):
-  the breadcrumb and the sidebar name it, and the title is for screen readers only
-  (`PageHeader`). Its search box and primary action share one row. The screen of one named
-  thing (a page, an item, a table, a block type) shows its name (`showTitle`), which the
-  breadcrumb shortens, and under it only what the name doesn't say (its address). No text that
-  only explains the screen; a first-time hint goes in the empty state.
+- **A section's screen opens with a banner** (Dashboard, Pages, Menus, Settings, a collection's
+  list…; `PageHeader art`), edge to edge under the top bar, not a box: the title, under it one short live fact (`summary`: "12 pages",
+  "3 new", the website's address on the dashboard), and a small drawing of what the section
+  holds (`components/section-art.tsx`), on a wash of the accent. The search box and the primary
+  action share one row below it; without a search box, the action is in the banner. The drawing
+  is plain shapes in theme colors, still, and left out where there is no room. A new section
+  uses the closest drawing or adds one.
+- The screen of one named thing (a page, an item, a table, a block type) has no banner: it shows
+  its name (`showTitle`), which the breadcrumb shortens, and under it only what the name doesn't
+  say (its address). New… screens show no title (screen readers only). No text that only explains
+  the screen, in the banner either; a first-time hint goes in the empty state.
 - The top bar breadcrumb keeps each name to about 16 characters, then an ellipsis. The full
   name stays in the link (and on hover).
 - Text inputs, textareas, selects and the rich text field are `bg-card` (white in light
@@ -177,7 +182,7 @@ every field.
   button (`components/language-switcher.tsx`).
 - **The language being edited is always visible** where content is edited: a badge with the
   language icon and name next to the title of edit screens (a page, a collection item, a
-  global, a data table; `PageHeader language`; screens without a title, such as menus and
+  global, a data table; `PageHeader language`; screens with a banner, such as menus and
   website settings, have the top bar's language switch) and of dialogs that edit content (a
   block, a menu item), `EditingLanguage` (`components/editing-language.tsx`). Another
   language than the default is a primary badge, the default an outline one. Forms that

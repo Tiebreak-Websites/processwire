@@ -19,7 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { dataTableListQueryOptions, tableSize } from "@/features/data-tables/api"
 import { NewTableButton } from "@/features/data-tables/new-table-button"
 import { cmsKeys, useWebsite } from "@/lib/cms"
-import { formatDateTime } from "@/lib/format"
+import { formatCount, formatDateTime } from "@/lib/format"
 import { type PageListItem } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
@@ -53,9 +53,9 @@ function DataTablesPage() {
     <>
       {/* Without any data tables, the empty state has the button and there is nothing to search */}
       {data && !items.length ? (
-        <PageHeader title="Data tables" />
+        <PageHeader title="Data tables" art="table" />
       ) : (
-        <PageHeader title="Data tables" actions={newTable}>
+        <PageHeader title="Data tables" art="table" summary={data ? formatCount(items.length, "table") : null} actions={newTable}>
           <SearchBox label="Search data tables" value={q} onChange={(value) => navigate({ search: { q: value }, replace: true })} />
         </PageHeader>
       )}

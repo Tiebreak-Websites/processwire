@@ -35,6 +35,7 @@ import {
 import { ApiError } from "@/lib/api"
 import { toPageName, type BlockFieldDef } from "@/lib/blocks"
 import { useWebsite } from "@/lib/cms"
+import { formatCount } from "@/lib/format"
 
 /** The website's collections: fields, items; add and delete (developers) */
 export const Route = createFileRoute("/_app/$site/collection-builder/")({
@@ -51,6 +52,8 @@ function CollectionBuilderList() {
     <>
       <PageHeader
         title="Collections"
+        art="collection"
+        summary={formatCount(collections.length, "collection")}
         actions={
           <Button onClick={() => setAdding(true)}>
             <PlusIcon data-icon="inline-start" />

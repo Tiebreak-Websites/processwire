@@ -17,6 +17,7 @@ import { DeleteUserDialog } from "@/features/network/delete-user-dialog"
 import { NewUserButton } from "@/features/network/new-user-button"
 import { NETWORK_ROLE, ROLE_LABELS, networkUsersQueryOptions, type NetworkUser } from "@/features/network/users-api"
 import { websitesQueryOptions } from "@/lib/cms"
+import { formatCount } from "@/lib/format"
 
 /**
  * The network's users: role, websites and status, search (`?q=`), New user and a row menu
@@ -48,7 +49,12 @@ function UsersPage() {
 
   return (
     <>
-      <PageHeader title="Users" actions={data && <NewUserButton roles={data.roles} aiAgents={data.aiAgents} />}>
+      <PageHeader
+        title="Users"
+        art="people"
+        summary={data ? formatCount(data.items.length, "user") : null}
+        actions={data && <NewUserButton roles={data.roles} aiAgents={data.aiAgents} />}
+      >
         <SearchBox
           label="Search users"
           placeholder="Search by name, email or website"

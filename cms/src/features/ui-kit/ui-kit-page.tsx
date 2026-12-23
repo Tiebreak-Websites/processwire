@@ -30,6 +30,7 @@ import { PickerDialog } from "@/components/picker-dialog"
 import { AddFilesButton, FileRow, ImageLightbox, UploadingRow } from "@/components/fields/file-row"
 import { RichTextEditor } from "@/components/fields/richtext-field"
 import { SearchBox } from "@/components/search-box"
+import { SectionArt, sectionArtNames } from "@/components/section-art"
 import { SortableTree, type TreeItem } from "@/components/sortable-tree"
 import { SwitchCard } from "@/components/switch-card"
 import {
@@ -68,6 +69,7 @@ import { columnTypeInfo, type Column, type Row } from "@/features/data-tables/ap
 import { DataTableCell } from "@/features/data-tables/table-editor"
 import { AddFieldDialog } from "@/features/field-builder/add-field-dialog"
 import { FIELD_KINDS } from "@/lib/blocks"
+import { formatCount } from "@/lib/format"
 import type { PwFile } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
@@ -79,6 +81,7 @@ import { sampleLogo, samplePage, sampleWebsite } from "@/features/ui-kit/sample-
 /** One specimen on the page. `id` is the in-page link target. */
 const sections = [
   { id: "colors", title: "Colors", file: "src/themes/" },
+  { id: "page-header", title: "Page header", file: "components/page-header.tsx, components/section-art.tsx" },
   { id: "button", title: "Button", file: "components/ui/button.tsx" },
   { id: "badge", title: "Badge", file: "components/ui/badge.tsx" },
   { id: "alert", title: "Alert", file: "components/ui/alert.tsx" },
@@ -150,11 +153,12 @@ export function UiKitPage() {
 
   return (
     <>
-      <PageHeader title="UI kit" />
+      <PageHeader title="UI kit" art="kit" summary={formatCount(sections.length, "component")} />
       <div className="flex flex-col gap-8 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:items-start md:gap-10">
         <ComponentNav current={current} />
         <div className="flex min-w-0 flex-col gap-10">
           <ColorsSection />
+          <PageHeaderSection />
           <ButtonSection />
           <BadgeSection />
           <AlertSection />
@@ -247,6 +251,51 @@ function Example({ label, children, block }: { label: string; children: ReactNod
       <p className="text-muted-foreground text-xs font-medium">{label}</p>
       <div className={block ? "flex flex-col gap-3" : "flex flex-wrap items-center gap-2"}>{children}</div>
     </div>
+  )
+}
+
+function PageHeaderSection() {
+  const [q, setQ] = useState("")
+  return (
+    <Specimen id="page-header" title="Page header" file="components/page-header.tsx, components/section-art.tsx">
+      <Example block label="A section's screen (art): title, a live fact (summary), search and the primary action below">
+        <div className="bg-background flex flex-col gap-4 overflow-hidden rounded-lg border p-(--page-gutter) [--page-gutter:--spacing(4)]">
+          <PageHeader
+            title="Pages"
+            art="pages"
+            summary="12 pages"
+            actions={
+              <Button>
+                <PlusIcon data-icon="inline-start" />
+                New page
+              </Button>
+            }
+          >
+            <SearchBox label="Search pages" value={q} onChange={setQ} />
+          </PageHeader>
+        </div>
+      </Example>
+      <Example block label="Without a search box, the primary action is in the banner">
+        <div className="bg-background flex flex-col overflow-hidden rounded-lg border p-(--page-gutter) [--page-gutter:--spacing(4)]">
+          <PageHeader title="Snapshots" art="snapshots" summary="3 snapshots" actions={<Button>Take snapshot</Button>} />
+        </div>
+      </Example>
+      <Example block label="One named thing (showTitle)">
+        <PageHeader title="About us" showTitle titleActions={<Badge variant="outline">Unpublished</Badge>} description="/about-us" />
+      </Example>
+      <Example block label="Drawings (SectionArt)">
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {sectionArtNames.map((name) => (
+            <li key={name} className="flex flex-col gap-1">
+              <div className="from-card to-primary/15 bg-card overflow-hidden rounded-lg border bg-linear-to-r">
+                <SectionArt name={name} className="h-auto w-full" />
+              </div>
+              <span className="text-muted-foreground font-mono text-xs">{name}</span>
+            </li>
+          ))}
+        </ul>
+      </Example>
+    </Specimen>
   )
 }
 

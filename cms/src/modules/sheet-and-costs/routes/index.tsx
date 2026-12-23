@@ -34,6 +34,7 @@ function SheetAndCostsPage() {
   return (
     <ItemsTable
       collection={collection}
+      art="table"
       search={search}
       onSearch={(next: Partial<ItemSearch>) => navigate({ search: (prev) => ({ ...prev, ...next }), replace: true })}
       ItemLink={ItemLink}

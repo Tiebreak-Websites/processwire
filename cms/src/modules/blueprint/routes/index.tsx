@@ -33,7 +33,7 @@ function BlueprintDashboard() {
 
   return (
     <>
-      <PageHeader title={ref.title} />
+      <PageHeader title={ref.title} art="blocks" />
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>

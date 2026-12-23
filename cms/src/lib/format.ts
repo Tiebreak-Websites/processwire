@@ -53,3 +53,6 @@ export const formatBytes = (size: number) => {
   }
   return `${bytes.format(value)} ${units[unit]}`
 }
+
+/** "1 page", "12 pages"; `many` when it isn't the word with an s */
+export const formatCount = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`

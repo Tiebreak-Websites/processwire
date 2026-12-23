@@ -8,10 +8,11 @@ import { publicApi } from "@/components/api-links"
 import { PageHeader } from "@/components/page-header"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
-import { pagesRootQueryOptions, useTemplateLabels } from "@/features/pages/api"
+import { pagesRootQueryOptions, useTemplateLabels, useWebsitePages } from "@/features/pages/api"
 import { NewPageButton } from "@/features/pages/new-page-button"
 import { PageTree } from "@/features/pages/page-tree"
 import { ensureWebsite, useWebsite } from "@/lib/cms"
+import { formatCount } from "@/lib/format"
 
 const searchSchema = z.object({
   q: z.string().catch("").default(""),
@@ -48,6 +49,7 @@ function PagesTree({ pagesId }: { pagesId: number }) {
   const website = useWebsite()
   const { data: root } = useSuspenseQuery(pagesRootQueryOptions(pagesId))
   const labels = useTemplateLabels(website.pageTemplates)
+  const { data: pages } = useWebsitePages(pagesId)
   const { q, page } = Route.useSearch()
   const navigate = Route.useNavigate()
 
@@ -55,6 +57,8 @@ function PagesTree({ pagesId }: { pagesId: number }) {
     <>
       <PageHeader
         title="Pages"
+        art="pages"
+        summary={pages ? formatCount(pages.length, "page") : null}
         actions={
           website.pageTemplates.length > 0 && <NewPageButton site={website.name} parent={pagesId} templates={website.pageTemplates} labels={labels} />
         }

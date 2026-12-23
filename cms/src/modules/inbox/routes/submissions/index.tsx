@@ -69,7 +69,7 @@ function Submissions() {
   const invalidate = useInvalidateInbox()
   const [deleting, setDeleting] = useState<number[] | null>(null)
   const [emptyingSpam, setEmptyingSpam] = useState(false)
-  const { data: newCount = 0 } = useQuery(newCountQueryOptions(website.name))
+  const { data: newCount } = useQuery(newCountQueryOptions(website.name))
   const { data, isPending, isError } = useQuery({ ...submissionsQueryOptions(website.name, search), placeholderData: keepPreviousData })
   const onSearch = (next: Partial<SubmissionSearch>) => void navigate({ search: (prev) => ({ ...prev, page: 1, ...next }), replace: true })
 
@@ -181,7 +181,7 @@ function Submissions() {
 
   return (
     <>
-      <PageHeader title="Submissions" />
+      <PageHeader title="Submissions" art="inbox" summary={newCount === undefined ? null : newCount ? `${newCount} new` : "Nothing new"} />
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         {/* Shortcuts of the status filter: Read has no tab, it is a filter of All */}
         <Tabs
@@ -195,7 +195,7 @@ function Submissions() {
             </TabsTrigger>
             <TabsTrigger value="new">
               {STATUS_LABELS.new}
-              {newCount > 0 && <TabCount count={newCount} />}
+              {!!newCount && <TabCount count={newCount} />}
             </TabsTrigger>
             <TabsTrigger value="spam">{STATUS_LABELS.spam}</TabsTrigger>
           </TabsList>

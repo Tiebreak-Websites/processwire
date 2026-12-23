@@ -47,7 +47,7 @@ function Settings({ id }: { id: number }) {
   const { data: container } = useSuspenseQuery(globalQueryOptions(id))
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings" art="settings" summary={websiteModule(website, INBOX)?.title} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
           <GlobalContent key={container.id} global={container} website={website} actionsInCard />

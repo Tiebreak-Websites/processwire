@@ -32,6 +32,7 @@ function DocumentsPage() {
   return (
     <ItemsTable
       collection={documents}
+      art="documents"
       search={search}
       onSearch={(next: Partial<ItemSearch>) => navigate({ search: (prev) => ({ ...prev, ...next }), replace: true })}
       ItemLink={ItemLink}

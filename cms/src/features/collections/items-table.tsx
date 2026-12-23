@@ -7,6 +7,7 @@ import { DataTable, dataTableFeatures, selectColumn, sortToState, stateToSort, u
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { ListPagination } from "@/components/list-pagination"
 import { PageHeader } from "@/components/page-header"
+import type { SectionArtName } from "@/components/section-art"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -25,6 +26,7 @@ import { itemColumns, referencedIds, type ItemLinkComponent } from "@/features/c
 import { ApiError } from "@/lib/api"
 import { COLLECTION_ITEM_TEMPLATE, type ItemList } from "@/lib/cms"
 import { useEditLanguage } from "@/lib/edit-language"
+import { formatCount } from "@/lib/format"
 import { pw, templateSchemaQueryOptions, type PageListItem, type PageListResponse } from "@/lib/pw"
 
 const noItems: PageListItem[] = []
@@ -41,6 +43,7 @@ export function ItemsTable({
   onSearch,
   ItemLink,
   newButton,
+  art = "collection",
 }: {
   /** The parent: a collection, the documents container, a website module's page */
   collection: ItemList
@@ -50,6 +53,8 @@ export function ItemsTable({
   ItemLink: ItemLinkComponent
   /** The header's New button, for users who may add items (`noun`: what one item is called, lowercase) */
   newButton: (noun: string) => ReactNode
+  /** The drawing in the header */
+  art?: SectionArtName
 }) {
   const edit = useEditLanguage()
   const itemsQuery = itemsQueryOptions(collection, search, edit && !edit.isDefault ? edit.language.name : undefined)
@@ -120,7 +125,12 @@ export function ItemsTable({
 
   return (
     <>
-      <PageHeader title={collection.title} actions={canAdd && newButton(noun)}>
+      <PageHeader
+        title={collection.title}
+        art={art}
+        summary={data ? formatCount(total, "item") + (search.q ? " found" : "") : null}
+        actions={canAdd && newButton(noun)}
+      >
         <SearchBox value={search.q} onChange={(q) => onSearch({ q, page: 1 })} />
       </PageHeader>
       {isError ? (

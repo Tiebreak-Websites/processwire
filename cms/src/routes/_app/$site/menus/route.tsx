@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useWebsite } from "@/lib/cms"
+import { formatCount } from "@/lib/format"
 
 /**
  * The website's menus on one screen: a tab per menu above it (as Core lists them, GET
@@ -22,7 +23,7 @@ function MenusLayout() {
 
   return (
     <>
-      <PageHeader title="Menus" />
+      <PageHeader title="Menus" art="menus" summary={formatCount(website.menus.length, "menu")} />
       {website.menus.length ? (
         <>
           <Tabs

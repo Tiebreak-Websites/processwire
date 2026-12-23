@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { CaretLeftIcon, CaretRightIcon, DotsThreeIcon, HouseIcon, LightningIcon, TrashIcon } from "@phosphor-icons/react"
 
@@ -13,11 +12,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem } from "@/components/ui/pagination"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Website } from "@/lib/cms"
-import { useEditLanguage } from "@/lib/edit-language"
-import { DEFAULT_INACTIVE, descendantsQueryOptions, type PageListItem } from "@/lib/pw"
+import { type PageListItem } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
-import { isHomePage, useTemplateIcons, websiteUrl } from "./api"
+import { isHomePage, useTemplateIcons, useWebsitePages, websiteUrl } from "./api"
 import { QuickEditDialog } from "./quick-edit-dialog"
 
 const noMove = () => {}
@@ -66,10 +64,7 @@ export function PageTree({
   const [editing, setEditing] = useState<PageListItem | null>(null)
   // default_inactive: the Inactive badge in the default language (languageStatus has the others)
   // Titles in the language being edited
-  const edit = useEditLanguage()
-  const { data, isPending, isError } = useQuery(
-    descendantsQueryOptions(root.id, { fields: DEFAULT_INACTIVE, lang: edit && !edit.isDefault ? edit.language.name : undefined }),
-  )
+  const { data, isPending, isError } = useWebsitePages(root.id)
   const site = website.name
   // The home page always comes first
   const items = useMemo(() => (data ?? []).map((page) => (isHomePage(page, root) ? { ...page, sort: -1 } : page)), [data, root])

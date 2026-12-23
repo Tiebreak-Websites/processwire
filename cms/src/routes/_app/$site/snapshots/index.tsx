@@ -44,7 +44,7 @@ import {
 } from "@/features/snapshots/api"
 import { ApiError } from "@/lib/api"
 import { useWebsite } from "@/lib/cms"
-import { formatBytes, formatDateTime } from "@/lib/format"
+import { formatBytes, formatCount, formatDateTime } from "@/lib/format"
 
 /** The website's snapshots: take one, download, restore, delete (superusers) */
 export const Route = createFileRoute("/_app/$site/snapshots/")({
@@ -73,6 +73,8 @@ function SnapshotsPage() {
     <>
       <PageHeader
         title="Snapshots"
+        art="snapshots"
+        summary={formatCount(snapshots.length, "snapshot")}
         actions={
           <Button onClick={() => setTaking(true)}>
             <CameraIcon data-icon="inline-start" />

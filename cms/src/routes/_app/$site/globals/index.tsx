@@ -26,7 +26,7 @@ import { ApiError } from "@/lib/api"
 import { isDeveloper, meQueryOptions } from "@/lib/auth"
 import { toPageName } from "@/lib/blocks"
 import { cmsKeys, useWebsite } from "@/lib/cms"
-import { formatDateTime } from "@/lib/format"
+import { formatCount, formatDateTime } from "@/lib/format"
 import { pwKeys, type PageListItem } from "@/lib/pw"
 import { statusClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
@@ -68,9 +68,9 @@ function GlobalsPage() {
     <>
       {/* Without any globals, the empty state has the button and there is nothing to search */}
       {data && !items.length ? (
-        <PageHeader title="Globals" />
+        <PageHeader title="Globals" art="globals" />
       ) : (
-        <PageHeader title="Globals" actions={newGlobal}>
+        <PageHeader title="Globals" art="globals" summary={data ? formatCount(items.length, "global") : null} actions={newGlobal}>
           <SearchBox label="Search globals" value={q} onChange={(value) => navigate({ search: { q: value }, replace: true })} />
         </PageHeader>
       )}
