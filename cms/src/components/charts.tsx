@@ -25,20 +25,9 @@ function axis(max: number): number[] {
 
 /**
  * Counts over time as columns: hover, tap or the arrow keys show a column's value.
- * `label` says what it shows ("Submissions per day"), `unit` what is counted, for a number. `size` `sm`: lower, for a widget.
+ * `label` says what it shows ("Submissions per day"), `unit` what is counted, for a number.
  */
-export function ColumnChart({
-  columns,
-  label,
-  unit,
-  size = "default",
-}: {
-  columns: Column[]
-  label: string
-  unit: (n: number) => string
-  size?: "default" | "sm"
-}) {
-  const height = size === "sm" ? "h-28" : "h-52"
+export function ColumnChart({ columns, label, unit }: { columns: Column[]; label: string; unit: (n: number) => string }) {
   const [active, setActive] = useState<number | null>(null)
   const ticks = axis(Math.max(0, ...columns.map((c) => c.value)))
   const top = ticks[ticks.length - 1]
@@ -63,7 +52,7 @@ export function ColumnChart({
 
   return (
     <div className="flex min-w-0 gap-2 text-xs">
-      <div className={cn("text-muted-foreground relative shrink-0 text-right tabular-nums", height)} aria-hidden="true">
+      <div className="text-muted-foreground relative h-36 shrink-0 text-right tabular-nums" aria-hidden="true">
         {/* As wide as the widest number */}
         <span className="invisible">{number.format(top)}</span>
         {ticks.map((tick) => (
@@ -77,7 +66,7 @@ export function ColumnChart({
           role="img"
           tabIndex={0}
           aria-label={`${label}. Use the arrow keys to read the values.`}
-          className={cn("focus-visible:ring-ring/50 relative rounded-sm outline-none focus-visible:ring-3", height)}
+          className="focus-visible:ring-ring/50 relative h-36 rounded-sm outline-none focus-visible:ring-3"
           onPointerMove={onPointer}
           onPointerDown={onPointer}
           onPointerLeave={() => setActive(null)}

@@ -19,7 +19,7 @@ import { dashboardWidgets, useSetWidgetHidden } from "@/features/dashboard/api"
 import { useWebsite, type Website } from "@/lib/cms"
 
 /**
- * The website's dashboard, its first screen: widgets in a masonry grid. Which widgets show is
+ * The website's dashboard, its first screen: widgets in a grid. Which widgets show is
  * the website's Hidden dashboard widgets (`dashboard_hidden`) in ProcessWire, changed by
  * website admins from the settings menu in the top bar (saved right away).
  */
@@ -41,10 +41,10 @@ function DashboardPage() {
         </HeaderActions>
       )}
       {widgets.length ? (
-        <div className="columns-1 gap-4 lg:columns-2 2xl:columns-3">
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
           {widgets.map(({ name, Component }) => (
             // A module's widget loads when it is shown
-            <Suspense key={name} fallback={<Skeleton className="mb-4 h-80" />}>
+            <Suspense key={name} fallback={<Skeleton className="h-80 xl:col-span-2" />}>
               <Component website={website} />
             </Suspense>
           ))}

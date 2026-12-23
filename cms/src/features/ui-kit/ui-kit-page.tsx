@@ -469,24 +469,14 @@ function ChartsSection() {
   return (
     <Specimen id="charts" title="Charts" file="components/charts.tsx">
       <p className="text-muted-foreground text-sm">For dashboard widgets: one color, the accent. Hover, tap or arrow keys show a value.</p>
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Counts over time</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ColumnChart columns={sampleColumns} label="Submissions per day" unit={(n) => `${n} submissions`} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Small, in a widget</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ColumnChart size="sm" columns={sampleColumns} label="Submissions per day" unit={(n) => `${n} submissions`} />
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Counts over time</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ColumnChart columns={sampleColumns} label="Submissions per day" unit={(n) => `${n} submissions`} />
+        </CardContent>
+      </Card>
     </Specimen>
   )
 }

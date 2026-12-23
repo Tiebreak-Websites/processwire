@@ -42,7 +42,17 @@ export function WebsiteWidget({ website }: { website: Website }) {
   ]
 
   return (
-    <Widget title={website.title}>
+    <Widget
+      title={website.title}
+      action={
+        website.role === "admin" && (
+          <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/$site/settings" params={{ site: website.name }} />}>
+            <GearIcon data-icon="inline-start" />
+            Settings
+          </Button>
+        )
+      }
+    >
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         {rows.map((row) => (
           <div key={row.label} className="contents">
@@ -51,18 +61,6 @@ export function WebsiteWidget({ website }: { website: Website }) {
           </div>
         ))}
       </dl>
-      {website.role === "admin" && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-4"
-          nativeButton={false}
-          render={<Link to="/$site/settings" params={{ site: website.name }} />}
-        >
-          <GearIcon data-icon="inline-start" />
-          Website settings
-        </Button>
-      )}
     </Widget>
   )
 }

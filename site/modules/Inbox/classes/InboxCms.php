@@ -14,7 +14,7 @@ class InboxCms extends Wire {
 
 	/** The dashboard widget: days counted, and latest submissions listed */
 	const overviewDays = 30;
-	const overviewSize = 5;
+	const overviewSize = 4;
 
 	/** Newest activities sent with a submission or contact */
 	const maxActivities = 200;

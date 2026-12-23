@@ -101,7 +101,7 @@ The page editor does this with `FieldList grouped` (`components/fields/field-lis
 ## Charts
 
 `components/charts.tsx`, for dashboard widgets: `ColumnChart` (counts over time; hover, tap or arrow keys
-show a value; `size="sm"` in a widget). One color, the accent; text stays in the text colors.
+show a value). One color, the accent; text stays in the text colors.
 
 ## Text
 
@@ -375,7 +375,8 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 ## Dashboard
 
 - A website opens on its **Dashboard** (`/$site/`), the first sidebar item, above Content.
-- Widgets are cards in a **masonry grid** (CSS columns: one, two from `lg`, three from `2xl`).
+- Widgets are cards in a **grid** (one column, three from `xl`); a `wide` one takes two places. Each has a
+  header bar (`Widget`): title, a small outline button with an icon to its screen, a line below.
   Website info (address, languages, status, role; Website settings for admins), then the widgets of
   the website's modules (Inbox).
 - Which widgets show is the website's **Hidden dashboard widgets** (`dashboard_hidden` options
@@ -422,8 +423,8 @@ A CMS module (`src/modules/inbox/`): what the website's forms sent. Nothing of i
 
 - No dashboard of its own: it opens on Submissions, as an email inbox. The number of new submissions is a
   badge on its sidebar item (`count` in `module.ts`, `SidebarCount`; nothing at 0).
-- **Widget** on the website's dashboard: new, high priority and last 30 days as figures, submissions per
-  day, the latest ones with avatars, and Open inbox.
+- **Widget** on the website's dashboard, `wide`: on the left new, high priority and last 30 days as figures
+  and submissions per day, on the right the latest ones with avatars; Open inbox next to the title.
 - **Submissions**: tabs for All, New and Spam above the table, opening on All; status, priority and form
   selects on the right of the tabs, in one row with the search (Read is only in the status select, under All). New has its number (`TabCount`, the sidebar's request). New ones are bold (name
   and message), the others normal, here and in the widget. High priority is the primary

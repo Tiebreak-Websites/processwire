@@ -33,7 +33,7 @@ function AppLayout() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <HeaderActionsProvider>
           <AppHeader />
           {/* --sticky-top: where sticky parts of the content stop, under the top bar (dialogs: 0) */}
