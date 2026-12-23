@@ -19,10 +19,13 @@ $rm->installModule('Multisite');
 // Field groups for block forms in the CMS app (GET /api/blocks/groups/): editors need it
 $rm->installModule('Blocks');
 
-// The CMS app's builders (developers only; their endpoints refuse everyone else): the
-// Blocks and Collection builder screens call them on every environment
+// The CMS app's builder of block types, globals, collections and custom pages' fields (developers
+// only; its endpoints refuse everyone else): its screens call it on every environment
 $rm->installModule('BlocksBuilder');
-$rm->installModule('CollectionBuilder');
+
+// One-off (2026-12-23): the CollectionBuilder module is part of BlocksBuilder now, its files are
+// gone. Remove this line once every environment has run it.
+if (wire()->modules->removeModuleEntry('CollectionBuilder')) wire()->modules->refresh();
 
 // Website snapshots, taken and restored by hand (superusers only): the API, abilities and the
 // admin page Setup → Website snapshots

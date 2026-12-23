@@ -68,7 +68,8 @@ async function fetchLanguage(apiLang) {
   }
 
   for (const [sort, { name }] of (await get("collections/", apiLang)).items.entries()) {
-    const first = await get(`collections/${name}/`, apiLang, { start: 0, limit: 500 });
+    // With its schema (?schema=1: npm run sync-up creates its fields in the CMS)
+    const first = await get(`collections/${name}/`, apiLang, { start: 0, limit: 500, schema: 1 });
     const items = [...first.items];
     while (items.length < first.total) {
       const next = await get(`collections/${name}/`, apiLang, { start: items.length, limit: 500 });

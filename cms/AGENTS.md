@@ -20,7 +20,7 @@ tree, blocks, access, APIs).
 | Block schemas and values | `src/lib/blocks.ts` | JsonApi (`block` pages, a blocks page's `json_data`) |
 | Block builder (developers): block types' title and schema | `src/features/blocks/api.ts` | `/api/blocks-builder/` (BlocksBuilder module) |
 | Globals: values (editors) and schema (developers) | `src/features/globals/api.ts` | JsonApi (`global` pages: `json_data`, `images`, `files`); `/api/blocks-builder/globals/` |
-| Collection builder (developers) | `src/features/collection-builder/api.ts` | `/api/collection-builder/` (CollectionBuilder module) |
+| Collection builder (developers) | `src/features/collection-builder/api.ts` | `/api/blocks-builder/collections/` (BlocksBuilder module) |
 | Inbox: submissions, contacts, erasing a person, spam, CSV | `src/modules/inbox/api.ts` | `/api/inbox/{site}/` (Inbox module); JsonApi for status, priority and contacts |
 | Website snapshots (superusers) | `src/features/snapshots/api.ts` | `/api/website-snapshots/` (WebsiteSnapshots module) |
 | Revisions of pages and documents (the editors' Revisions tab: `PageEditor revisions`) | `src/features/revisions/api.ts` | `/api/website-revisions/` (WebsiteRevisions module) |
@@ -64,8 +64,9 @@ tree, blocks, access, APIs).
   Items and Settings). Settings screens edit the module's
   container with `GlobalContent` (`features/globals/`). A
   new module folder needs a restart of the dev server. `src/modules/blueprint/` is the one to copy.
-- `src/features/collections/items-table.tsx`: the table of a collection's items, also the
-  website's documents (`routes/_app/$site/documents/`, the container in a collection's shape:
+- `src/features/collections/items-table.tsx`: the table of a collection's items (labels and
+  values by the collection's schema, `collectionPageQueryOptions()`), also the
+  website's documents (`routes/_app/$site/documents/`, the container as an `ItemList`:
   `documentsCollection()` in `lib/cms.ts`).
 - `src/features/data-tables/`: a table's editor (`TableEditor`: header with the title menu
   (`TableSettingsDialog`: title and name), the grid in a card with Discard / Save in its footer,
@@ -84,21 +85,22 @@ tree, blocks, access, APIs).
 - `src/components/fields/`: one component per JsonApi field kind (`field-control.tsx`
   registers them). A blocks page's `json_data` (field kind `pageBlocks`, `blocksPageFieldSet()`
   in `lib/blocks.ts`) is rendered by `components/blocks/blocks-field.tsx`; a custom page's
-  (`schemaData`) by `components/blocks/schema-data-field.tsx`.
+  and a collection item's (`schemaData`, `customPageFieldSet()`, `collectionItemFieldSet()`) by `components/blocks/schema-data-field.tsx`.
 - `src/components/blocks/`: the page's blocks (list, dialog per block) and `block-fields.tsx`,
   which renders a block type's schema with the field components.
 - `src/features/blocks/schema-builder.tsx`: `SchemaBuilder`, the form that builds a block
   schema (title, field list, Discard / Save, a confirmation before removing fields with
-  content); `block-builder.tsx` (block types, with Preview) and `features/globals/global-fields.tsx`
-  use it.
+  content); `block-builder.tsx` (block types, with Preview) `features/globals/global-fields.tsx`,
+  `features/pages/custom-page-fields.tsx` and the collection builder use it. `copy-fields.tsx`:
+  its "Copy fields from" card.
 - `src/features/globals/`: a global's Content form (`GlobalContent`: `BlockFields` of its
   schema, saved as `json_data`) and Fields (`GlobalFields`, developers); routes in
   `routes/_app/$site/globals/` (list, then `/globals/{name}?tab=fields`).
 - `src/features/collection-builder/`: the collection builder (`/$site/collection-builder`,
-  developers): a collection's item template fields as ProcessWire fields.
-- `src/features/field-builder/field-list-editor.tsx`: the field list both builders share
-  (rows, settings, reorder, add). What each builder allows (locked names, kinds and settings,
-  fixed rows, its Add field picker) is its `FieldPolicy`.
+  developers): `SchemaBuilder` with a Settings tab (title, labels, table columns).
+- `src/features/field-builder/field-list-editor.tsx`: `SchemaBuilder`'s field list
+  (rows, settings, reorder, add). What it allows (locked names and kinds, the Add field picker)
+  is its `FieldPolicy`.
 - Top bar: a route's loader returns `{ crumb }` for the breadcrumb and `{ api }` (`publicApi.*`
   in `components/api-links.tsx`) for the API drawer of its content in the public
   website API; the deepest route's `api` wins. Give new screens of public content one.

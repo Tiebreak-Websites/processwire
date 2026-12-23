@@ -769,10 +769,6 @@ function PickersSection() {
       <AddFieldDialog
         open={tabbed}
         onOpenChange={setTabbed}
-        existing={[
-          { key: "field:summary", icon: KIND_INFO.textarea.icon, title: "Summary", description: "summary · Textarea · used by 2 templates" },
-          { key: "field:date", icon: KIND_INFO.datetime.icon, title: "Date", description: "date · Date · not used" },
-        ]}
         groups={[
           { key: "group:button", icon: KIND_INFO.group.icon, title: "Button", description: "Label, Link, Open in a new tab" },
           { key: "group:seo", icon: KIND_INFO.group.icon, title: "SEO", description: "Title, Description, Image" },

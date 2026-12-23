@@ -316,7 +316,7 @@ export type Language = { id?: number; name: string; title: string; default: bool
 
 /**
  * The default language's "Active" status, which ProcessWire doesn't have: a checkbox field on
- * page and collection item templates, checked = not on the website in the install's default
+ * page templates and collection items, checked = not on the website in the install's default
  * language (Published still applies). Shown as the default language in "Active languages",
  * never in the page form.
  */

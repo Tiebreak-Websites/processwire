@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { api } from "@/lib/api"
 import { parseSchema, type BlockFieldDef, type BlockSchema } from "@/lib/blocks"
+import type { CollectionSchema } from "@/features/collections/api"
 import { fileSchema, type FieldSet, type PwFile } from "@/lib/pw"
 
 /**
@@ -45,6 +46,26 @@ export function customPageFieldSet(set: FieldSet, values: Record<string, unknown
   return {
     order: set.order.filter((name) => !HIDDEN.includes(name)),
     fields: { ...set.fields, json_data: { ...data, kind: "schemaData", schemaData } },
+  }
+}
+
+/**
+ * A collection item's form: its title (with the collection's label for it) and the form of its
+ * collection's schema; also on a new item, whose files are added once it is saved (a new item
+ * has no `values`). A collection without fields: titles only.
+ */
+export function collectionItemFieldSet(set: FieldSet, values: Record<string, unknown> | null, schema: CollectionSchema): FieldSet {
+  const { title, json_data: data } = set.fields
+  if (!data) return set
+  const schemaData: SchemaData = { schema, images: toFiles(values?.images), files: toFiles(values?.files) }
+  const hidden = schema.fields.length ? HIDDEN : [...HIDDEN, "json_data"]
+  return {
+    order: set.order.filter((name) => !hidden.includes(name)),
+    fields: {
+      ...set.fields,
+      ...(title ? { title: { ...title, label: schema.titleLabel || title.label } } : {}),
+      json_data: { ...data, kind: "schemaData", schemaData },
+    },
   }
 }
 

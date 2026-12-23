@@ -37,7 +37,7 @@ The URLs use the project's name (`processwire` here). An instance set up under a
 |---|---|
 | API | JsonApi, ApiRouter, OpenApi, Validation, Abilities |
 | Login and access | Auth, Login (passkeys, login links, 2FA), Oauth, Mcp |
-| Content | Blocks, BlocksBuilder, CollectionBuilder, WebsiteRevisions, WebsiteSnapshots, WebsiteImport, Inbox, PageActivity |
+| Content | Blocks, BlocksBuilder, WebsiteRevisions, WebsiteSnapshots, WebsiteImport, Inbox, PageActivity |
 | Development | RockMigrations + MigrationHelper (schema in code), AutoloadHooks, AgentTools, TracyDebugger |
 | Operations | WireMailTransport (SMTP, Amazon SES, Resend), CronjobDatabaseBackup, ProcessDatabaseBackups |
 

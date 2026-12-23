@@ -18,26 +18,25 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import {
+  allCollectionsQueryOptions,
   builderCollectionsQueryOptions,
-  builderKeys,
+  collectionPath,
   createCollection,
   deleteCollection,
-  itemTemplatesQueryOptions,
-  type BuilderCollectionSummary,
+  invalidateCollections,
+  type BuilderCollection,
 } from "@/features/collection-builder/api"
 import { ApiError } from "@/lib/api"
-import { toPageName } from "@/lib/blocks"
-import { cmsKeys, useWebsite } from "@/lib/cms"
-import { pwKeys } from "@/lib/pw"
+import { toPageName, type BlockFieldDef } from "@/lib/blocks"
+import { useWebsite } from "@/lib/cms"
 
-/** The website's collections: item template, fields, items; add and delete (developers) */
+/** The website's collections: fields, items; add and delete (developers) */
 export const Route = createFileRoute("/_app/$site/collection-builder/")({
   component: CollectionBuilderList,
 })
@@ -46,7 +45,7 @@ function CollectionBuilderList() {
   const website = useWebsite()
   const { data: collections } = useSuspenseQuery(builderCollectionsQueryOptions(website.name))
   const [adding, setAdding] = useState(false)
-  const [deleting, setDeleting] = useState<BuilderCollectionSummary | null>(null)
+  const [deleting, setDeleting] = useState<BuilderCollection | null>(null)
 
   return (
     <>
@@ -60,43 +59,47 @@ function CollectionBuilderList() {
         }
       />
       <ul className="bg-card flex flex-col divide-y rounded-lg border">
-        {collections.map((collection) => (
-          <li key={collection.id} className="hover:bg-muted/50 flex min-h-14 items-center gap-3 px-3 py-2">
-            <DatabaseIcon className="text-muted-foreground size-4 shrink-0" />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <Link
-                to="/$site/collection-builder/$id"
-                params={{ site: website.name, id: collection.id }}
-                className="truncate font-medium underline-offset-4 hover:underline"
-              >
-                {collection.title}
-              </Link>
-              <span className="text-muted-foreground truncate text-xs">
-                <code>{collection.name}</code> · {collection.itemTemplate ? <code>{collection.itemTemplate}</code> : "no item template"} ·{" "}
-                {collection.fields} field{collection.fields === 1 ? "" : "s"}
+        {collections.map((collection) => {
+          const fields = collection.schema.fields.filter((f) => f.kind !== "tab").length
+          return (
+            <li key={collection.id} className="hover:bg-muted/50 flex min-h-14 items-center gap-3 px-3 py-2">
+              <DatabaseIcon className="text-muted-foreground size-4 shrink-0" />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <Link
+                  to="/$site/collection-builder/$id"
+                  params={{ site: website.name, id: collection.id }}
+                  className="truncate font-medium underline-offset-4 hover:underline"
+                >
+                  {collection.title}
+                </Link>
+                <span className="text-muted-foreground truncate text-xs">
+                  <code>{collection.name}</code> · {fields} field{fields === 1 ? "" : "s"}
+                </span>
+              </div>
+              {!collection.published && <Badge variant="outline">Unpublished</Badge>}
+              <span className="text-muted-foreground hidden text-xs sm:inline">
+                {collection.items ? `${collection.items} item${collection.items === 1 ? "" : "s"}` : "No items"}
               </span>
-            </div>
-            {!collection.published && <Badge variant="outline">Unpublished</Badge>}
-            <span className="text-muted-foreground hidden text-xs sm:inline">
-              {collection.items ? `${collection.items} item${collection.items === 1 ? "" : "s"}` : "No items"}
-            </span>
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${collection.title}`} />}>
-                <DotsThreeIcon />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-auto min-w-44">
-                <DropdownMenuItem render={<Link to="/$site/collections/$collection" params={{ site: website.name, collection: collection.name }} />}>
-                  <ListDashesIcon />
-                  Open items
-                </DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" disabled={collection.items > 0} onClick={() => setDeleting(collection)}>
-                  <TrashIcon />
-                  {collection.items > 0 ? "Has items: can't delete" : "Delete"}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </li>
-        ))}
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${collection.title}`} />}>
+                  <DotsThreeIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-auto min-w-44">
+                  <DropdownMenuItem
+                    render={<Link to="/$site/collections/$collection" params={{ site: website.name, collection: collection.name }} />}
+                  >
+                    <ListDashesIcon />
+                    Open items
+                  </DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" disabled={collection.items > 0} onClick={() => setDeleting(collection)}>
+                    <TrashIcon />
+                    {collection.items > 0 ? "Has items: can't delete" : "Delete"}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </li>
+          )
+        })}
         {!collections.length && <li className="text-muted-foreground p-6 text-sm">No collections yet. Create the first one.</li>}
       </ul>
       <NewCollectionDialog open={adding} onClose={() => setAdding(false)} existing={collections.map((c) => c.name)} />
@@ -105,56 +108,61 @@ function CollectionBuilderList() {
   )
 }
 
-const invalidateAll = (queryClient: ReturnType<typeof useQueryClient>) =>
-  Promise.all([
-    queryClient.invalidateQueries({ queryKey: builderKeys.all }),
-    queryClient.invalidateQueries({ queryKey: cmsKeys.all }),
-    queryClient.invalidateQueries({ queryKey: pwKeys.all }),
-  ])
+/** What a new collection starts with, besides a copy of another collection's fields */
+const STARTERS: { value: string; label: string; fields: BlockFieldDef[] }[] = [
+  { value: "empty", label: "No fields", fields: [] },
+  {
+    value: "record",
+    label: "Key and value",
+    fields: [
+      { name: "key", kind: "text", label: "Key", description: "Identifier used by code, the same in every language.", multilanguage: false },
+      { name: "value", kind: "text", label: "Value" },
+    ],
+  },
+]
 
 function NewCollectionDialog({ open, onClose, existing }: { open: boolean; onClose: () => void; existing: string[] }) {
   const website = useWebsite()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { data: templates = [] } = useQuery({ ...itemTemplatesQueryOptions, enabled: open })
+  const { data: all = [] } = useQuery({ ...allCollectionsQueryOptions, enabled: open })
   const [title, setTitle] = useState("")
-  // Sharing an existing item template is the default (a smaller schema); new when there is none
-  const [chosenSource, setSource] = useState<"new" | "existing" | null>(null)
-  const [shared, setShared] = useState<string | null>(null)
-  const [template, setTemplate] = useState<string | null>(null)
   const [label, setLabel] = useState<string | null>(null)
+  const [start, setStart] = useState("empty")
   const [errors, setErrors] = useState<Record<string, string>>({})
   const name = toPageName(title)
   const taken = existing.includes(name)
-  const source = chosenSource ?? (templates.length ? "existing" : "new")
-  const reuse = source === "existing"
-  const itemTemplate = reuse ? (shared ?? "") : (template ?? `${name.replace(/-/g, "_")}_item`)
-  const itemLabel = label ?? (title.trim() ? `${title.trim()} item` : "")
-  const sharedTemplate = templates.find((t) => t.name === shared)
-  const templateItems = templates.map((t) => ({ value: t.name, label: `${t.label} (${t.name})` }))
+  const source = all.find((c) => `copy:${c.id}` === start)
+  const itemLabel = label ?? source?.itemLabel ?? ""
+  const startItems = [...STARTERS, ...all.map((c) => ({ value: `copy:${c.id}`, label: `Fields of ${collectionPath(c)}` }))]
 
   const create = useMutation({
     mutationFn: () =>
-      createCollection(
-        reuse
-          ? { website: website.name, title: title.trim(), name, itemTemplate, existing: true }
-          : { website: website.name, title: title.trim(), name, itemTemplate, itemLabel: itemLabel.trim() },
-      ),
+      createCollection({
+        website: website.name,
+        title: title.trim(),
+        name,
+        itemLabel: itemLabel.trim(),
+        titleLabel: source?.titleLabel ?? "",
+        fields: source?.schema.fields ?? STARTERS.find((s) => s.value === start)?.fields ?? [],
+      }),
     onSuccess: async (created) => {
-      await invalidateAll(queryClient)
+      await invalidateCollections(queryClient)
       setTitle("")
-      setSource(null)
-      setShared(null)
-      setTemplate(null)
       setLabel(null)
+      setStart("empty")
       setErrors({})
       onClose()
       await navigate({ to: "/$site/collection-builder/$id", params: { site: website.name, id: created.id } })
     },
     onError: (error) => {
-      if (error instanceof ApiError && Object.keys(error.errors).length) setErrors(error.errors)
+      if (error instanceof ApiError && (error.errors.name || error.errors.title)) setErrors(error.errors)
       else
-        toast.add({ title: "Couldn't create the collection", description: error instanceof ApiError ? error.message : "Try again.", type: "error" })
+        toast.add({
+          title: "Couldn't create the collection",
+          description: error instanceof ApiError ? (Object.values(error.errors)[0] ?? error.message) : "Try again.",
+          type: "error",
+        })
     },
   })
 
@@ -178,115 +186,49 @@ function NewCollectionDialog({ open, onClose, existing }: { open: boolean; onClo
               id="new-collection-title"
               value={title}
               autoFocus
-              placeholder="FAQ, Team, Products…"
+              placeholder="FAQ, Team, Partners…"
               onChange={(e) => {
                 setTitle(e.target.value)
                 setErrors({})
               }}
             />
             {title.trim() &&
-              (taken || errors.name ? (
-                <FieldError>{errors.name ?? `A collection named "${name}" exists.`}</FieldError>
+              (taken || errors.name || errors.title ? (
+                <FieldError>{errors.name ?? errors.title ?? `A collection named "${name}" exists.`}</FieldError>
               ) : (
                 <FieldDescription>
                   Name in the API: <code>{name}</code>
                 </FieldDescription>
               ))}
           </Field>
-          <FieldSet>
-            <FieldLegend variant="label">Item template</FieldLegend>
-            <RadioGroup
-              value={source}
-              onValueChange={(v) => {
-                setSource(v as "new" | "existing")
-                setErrors({})
-              }}
-            >
-              <Field orientation="horizontal" data-disabled={!templates.length || undefined}>
-                <RadioGroupItem id="new-collection-source-existing" value="existing" disabled={!templates.length} />
-                <FieldLabel htmlFor="new-collection-source-existing" className="font-normal">
-                  Use an existing template{!templates.length && " (none yet)"}
-                </FieldLabel>
-              </Field>
-              <Field orientation="horizontal">
-                <RadioGroupItem id="new-collection-source-new" value="new" />
-                <FieldLabel htmlFor="new-collection-source-new" className="font-normal">
-                  Create a new template
-                </FieldLabel>
-              </Field>
-            </RadioGroup>
-          </FieldSet>
-          {reuse ? (
-            <Field data-invalid={!!errors.itemTemplate || undefined}>
-              <FieldLabel htmlFor="new-collection-existing">Template</FieldLabel>
-              <Select
-                items={templateItems}
-                value={shared}
-                onValueChange={(v) => {
-                  setShared(v)
-                  setErrors({})
-                }}
-              >
-                <SelectTrigger id="new-collection-existing" className="w-full">
-                  <SelectValue placeholder="Choose a template" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {templateItems.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              {errors.itemTemplate ? (
-                <FieldError>{errors.itemTemplate}</FieldError>
-              ) : (
-                <FieldDescription>
-                  {sharedTemplate
-                    ? `${sharedTemplate.fields} field${sharedTemplate.fields === 1 ? "" : "s"}` +
-                      (sharedTemplate.usedBy.length ? `, used by ${sharedTemplate.usedBy.join(", ")}` : ", not used yet") +
-                      ". Changing its fields changes them in every collection that uses it."
-                    : 'Templates tagged "collections" in ProcessWire. Sharing one keeps the schema small.'}
-                </FieldDescription>
-              )}
-            </Field>
-          ) : (
-            <>
-              <Field data-invalid={!!errors.itemLabel || undefined}>
-                <FieldLabel htmlFor="new-collection-label">Item label</FieldLabel>
-                <Input id="new-collection-label" value={itemLabel} placeholder="Product, Team member…" onChange={(e) => setLabel(e.target.value)} />
-                {errors.itemLabel ? (
-                  <FieldError>{errors.itemLabel}</FieldError>
-                ) : (
-                  <FieldDescription>What one item is called: "New {itemLabel || "item"}".</FieldDescription>
-                )}
-              </Field>
-              <Field data-invalid={!!errors.itemTemplate || undefined}>
-                <FieldLabel htmlFor="new-collection-template">Item template</FieldLabel>
-                <Input
-                  id="new-collection-template"
-                  value={itemTemplate}
-                  className="font-mono"
-                  onChange={(e) => {
-                    setTemplate(e.target.value.toLowerCase())
-                    setErrors({})
-                  }}
-                />
-                {errors.itemTemplate ? (
-                  <FieldError>{errors.itemTemplate}</FieldError>
-                ) : (
-                  <FieldDescription>A new ProcessWire template for the items. Template names are shared by all websites.</FieldDescription>
-                )}
-              </Field>
-            </>
-          )}
+          <Field>
+            <FieldLabel htmlFor="new-collection-label">Item label</FieldLabel>
+            <Input id="new-collection-label" value={itemLabel} placeholder="Team member, Partner…" onChange={(e) => setLabel(e.target.value)} />
+            <FieldDescription>What one item is called: "New {(itemLabel || "item").toLowerCase()}".</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="new-collection-start">Start with</FieldLabel>
+            <Select items={startItems} value={start} onValueChange={(v) => setStart(v ?? "empty")}>
+              <SelectTrigger id="new-collection-start" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {startItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <FieldDescription>A start for this collection only: its fields are its own.</FieldDescription>
+          </Field>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!title.trim() || taken || !itemTemplate || create.isPending}>
+            <Button type="submit" disabled={!title.trim() || taken || create.isPending}>
               {create.isPending && <Spinner data-icon="inline-start" />}
               Create
             </Button>
@@ -297,12 +239,12 @@ function NewCollectionDialog({ open, onClose, existing }: { open: boolean; onClo
   )
 }
 
-function DeleteCollectionDialog({ collection, onClose }: { collection: BuilderCollectionSummary | null; onClose: () => void }) {
+function DeleteCollectionDialog({ collection, onClose }: { collection: BuilderCollection | null; onClose: () => void }) {
   const queryClient = useQueryClient()
   const remove = useMutation({
     mutationFn: (id: number) => deleteCollection(id),
     onSuccess: async () => {
-      await invalidateAll(queryClient)
+      await invalidateCollections(queryClient)
       toast.add({ title: "Collection deleted" })
       onClose()
     },
@@ -319,8 +261,7 @@ function DeleteCollectionDialog({ collection, onClose }: { collection: BuilderCo
         <AlertDialogHeader>
           <AlertDialogTitle>Delete "{collection?.title}"?</AlertDialogTitle>
           <AlertDialogDescription>
-            It has no items. Its item template <code>{collection?.itemTemplate}</code> is deleted too, unless other collections use it or it is
-            built in; its fields stay in ProcessWire.
+            It has no items. Its fields go with it. A superuser can restore it from the trash in ProcessWire.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

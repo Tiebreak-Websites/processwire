@@ -29,6 +29,8 @@
  * - maxlength (text kinds), min / max (integer, decimal), maxItems (repeater)
  * - options (options): [ { "value": "left", "title": "Left" } ]; multiple: several values
  * - templates (page): template names the pages must use (e.g. ["collection"]); multiple
+ * - collections (page): names of the website's collections whose items can be chosen (e.g.
+ *   ["team"]), instead of templates: every collection's items have the same template
  * - datatable: one data table of the website (`data_table` page, DataTablePage); the public API
  *   returns the table itself ({ name, title, columns, rows }), null when it isn't public
  * - maxFiles (image, file): 1 for a single file; 0 for any number
@@ -53,7 +55,9 @@
  *
  * Globals (`global` pages under a website's `globals/`) and custom pages (`custom-page` pages
  * under its `pages/`) use the same formats: the schema in their `json_schema`, the values in
- * their `json_data`, files in their own `images` / `files`.
+ * their `json_data`, files in their own `images` / `files`. So do collections (`collection` pages,
+ * CollectionPage): the schema in the collection's `json_schema`, the values and files in each of
+ * its items (`collection_item` pages).
  *
  */
 class BlockSchema extends Wire {
@@ -176,6 +180,11 @@ class BlockSchema extends Wire {
 			}
 			if($kind === 'page') {
 				$field['templates'] = array_values(array_filter(array_map('strval', (array) ($def['templates'] ?? [])), 'strlen'));
+				$collections = array_values(array_unique(array_filter(array_map('strval', (array) ($def['collections'] ?? [])), 'strlen')));
+				if(count($collections)) {
+					$field['templates'] = [];
+					$field['collections'] = $collections;
+				}
 				$field['multiple'] = !empty($def['multiple']);
 			}
 			if($kind === 'image' || $kind === 'file') {
@@ -262,8 +271,6 @@ class BlockSchema extends Wire {
 
 	/**
 	 * One field (in its template context) as a block field definition
-	 *
-	 * Also used by the CollectionBuilder module for the fields of collection item templates.
 	 *
 	 * @param Field $sub The field, in its template's context for labels, required and widths
 	 * @return array|null Null for fields of kinds a block can't hold
@@ -362,13 +369,14 @@ class BlockSchema extends Wire {
 	 *
 	 * @param array $schema From parseSchema()
 	 * @param mixed $values Decoded json_data of the block
-	 * @param Page $item The page holding the values and their images and files: blocks page, global or custom page
+	 * @param Page $item The page holding the values and their images and files: blocks page, global, custom page or collection item
 	 * @param WebsitePage $website
+	 * @param bool $allowEmpty Without any content nothing is required (false: a published collection item)
 	 * @return array Normalized values
 	 * @throws WebsiteRuleException With errors keyed by "json_data.{path}"
 	 *
 	 */
-	public function normalizeValues(array $schema, mixed $values, Page $item, WebsitePage $website): array {
+	public function normalizeValues(array $schema, mixed $values, Page $item, WebsitePage $website, bool $allowEmpty = true): array {
 		$errors = [];
 		$noun = $item instanceof RepeaterPage ? 'Block content' : 'Content';
 		if(!is_array($values) || (array_is_list($values) && $values !== [])) {
@@ -376,7 +384,7 @@ class BlockSchema extends Wire {
 		}
 		// A block without any content is a placeholder (just added in the CMS, files can be
 		// uploaded to it): nothing is required yet, and the public API leaves it out
-		if($values === []) return [];
+		if($values === [] && $allowEmpty) return [];
 		$languages = $website->languageNames() ?: ['default'];
 		$out = $this->normalizeLevel($schema['fields'], $values, $item, $website, $languages, '', $errors);
 		if(count($errors)) {
@@ -487,6 +495,10 @@ class BlockSchema extends Wire {
 					if(!Websites::same($websites->websiteOf($page), $website)) { $errors[$path] = 'Only pages of this website'; continue; }
 					if(!empty($def['templates']) && !in_array($page->template->name, $def['templates'], true)) {
 						$errors[$path] = 'Must use template: ' . implode(', ', $def['templates']);
+						continue;
+					}
+					if(!empty($def['collections']) && ($page->template->name !== Websites::collectionItemTemplate || !in_array($page->parent->name, $def['collections'], true))) {
+						$errors[$path] = 'Must be an item of: ' . implode(', ', $def['collections']);
 						continue;
 					}
 					$out[] = $page->id;

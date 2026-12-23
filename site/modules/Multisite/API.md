@@ -87,7 +87,7 @@ and the path parameters to its names (`{collection}`: its public collections…)
 | `WebsiteInfo` | The website (index, common), `settings` from the website template's fields |
 | `WebsitePage` | Union of one schema per page template the website allows or uses (`BlocksPage`, `BasicPage`: `data` from the template's fields, JsonApi field kinds as JsonApi formats them) and one per public custom page (`PricingCustomPage`, `id` const, `data` from its own schema) |
 | `Block` | Union of one schema per public block type (`HeroBlock`), discriminated by `type`; `data` from the block schema (`BlockSchema` kinds as `resolveValues()` returns them) |
-| `{Name}Collection`, `{ItemTemplate}Item` | Each public collection; items by item template |
+| `{Name}Collection`, `{Name}Item` | Each public collection and its items, `data` from its schema |
 | `{Name}Global` | Each public global, `data` from its schema |
 | `{Name}DataTable`, `WebsiteDataTable` | Each public data table: its columns (names, types) and rows |
 | `{Module}Settings` | A website module's settings, where its endpoint's response documents `settings` (Blueprint) |

@@ -2,8 +2,7 @@
   "sort": 0,
   "collection": {
     "name": "faq",
-    "title": "FAQ",
-    "itemTemplate": "faq_item"
+    "title": "FAQ"
   },
   "total": 3,
   "start": 0,
@@ -12,7 +11,6 @@
     {
       "id": 1049,
       "name": "what-is-example",
-      "template": "faq_item",
       "title": "What is Example?",
       "modified": "2026-12-14T07:39:47+02:00",
       "data": {
@@ -22,7 +20,6 @@
     {
       "id": 1050,
       "name": "who-can-edit",
-      "template": "faq_item",
       "title": "Who can edit it?",
       "modified": "2026-12-11T16:08:46+02:00",
       "data": {
@@ -32,12 +29,23 @@
     {
       "id": 1051,
       "name": "how-are-pages-built",
-      "template": "faq_item",
       "title": "How are pages built?",
       "modified": "2026-12-11T16:08:46+02:00",
       "data": {
         "body": "<p>From blocks: each block type is defined per website.</p>"
       }
     }
-  ]
+  ],
+  "schema": {
+    "itemLabel": "FAQ item",
+    "titleLabel": "Question",
+    "fields": [
+      {
+        "name": "body",
+        "kind": "richtext",
+        "label": "Answer",
+        "multilanguage": true
+      }
+    ]
+  }
 }

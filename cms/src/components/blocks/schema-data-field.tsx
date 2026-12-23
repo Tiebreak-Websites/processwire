@@ -10,8 +10,8 @@ import { useCurrentWebsite } from "@/lib/cms"
 import type { PwFile } from "@/lib/pw"
 
 /**
- * A custom page's own fields (field kind `schemaData`, made by customPageFieldSet()): the form
- * of the page's schema (BlockFields, as a global's), its value the page's json_data as JSON.
+ * A custom page's own fields or a collection item's (field kind `schemaData`, made by
+ * customPageFieldSet() and collectionItemFieldSet()): the form of the page's or collection's schema (BlockFields, as a global's), its value the page's json_data as JSON.
  * Images and files upload to the page right away; the values reference them by name, and
  * saving values without a file deletes it. Core's 422 errors ("json_data.intro") land on the
  * fields. Without fields: a note that a developer adds them (the page's Fields tab).

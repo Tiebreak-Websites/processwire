@@ -10,14 +10,14 @@
  *   pages/{lang}/about/team.json     = "/about/team/"
  *   documents/{lang}/{name}.json     = GET documents/{name}/ (the list: these without body and seo)
  *   menus/{lang}/{name}.json         = GET menus/{name}/
- *   collections/{lang}/{name}.json   = GET collections/{name}/ (all items)
+ *   collections/{lang}/{name}.json   = GET collections/{name}/?schema=1 (all items, the items' fields)
  *   data-tables/{lang}/{name}.json   = GET data-tables/{name}/
  *   sheet-and-costs/{lang}/{name}.json = GET sheet-and-costs/{name}/ (the list: all of them, in full)
  *   globals/{lang}/{name}.json       = GET globals/{name}/?schema=1 (header, footer…: data + schema)
  *
  * `npm run sync` writes these files from the API. A page's path comes from its
- * file, so hand-written pages need only title, template and data/blocks. Block types and
- * globals keep their `schema` (sync-up needs it); like the API, it's returned only with
+ * file, so hand-written pages need only title, template and data/blocks. Block types,
+ * collections and globals keep their `schema` (sync-up needs it); like the API, it's returned only with
  * ?schema=1.
  * Lists follow each file's `sort` (the API's order, set by sync), then file name.
  * No language fallback: a file missing in a language is missing.
@@ -117,7 +117,7 @@ const routes = {
     if (!data) return null;
     const start = Number(query.get("start") ?? 0);
     const limit = Math.min(Number(query.get("limit") ?? 50), 500);
-    return { ...data, total: data.items.length, start, limit, items: data.items.slice(start, start + limit) };
+    return schemaIf({ ...data, total: data.items.length, start, limit, items: data.items.slice(start, start + limit) }, query);
   },
 };
 

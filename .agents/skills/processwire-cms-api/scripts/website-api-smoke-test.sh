@@ -64,7 +64,7 @@ if(!\$w->id) { echo 'ERROR no website $SITE'; return; }
 \$unpub = \$mk(\$parent, \$tpl, 'zz-api-test-unpublished', Page::statusUnpublished);
 \$item = 0;
 foreach(\$w->container('collections')->children('include=all') as \$c) {
-	if(\$c instanceof CollectionPage && \$c->itemTemplate()) { \$item = \$mk(\$c, \$c->itemTemplate(), 'zz-api-test-item', Page::statusHidden); \$col = \$c->name; break; }
+	if(\$c instanceof CollectionPage && !array_filter(\$c->schema()['fields'], fn(\$f) => !empty(\$f['required']))) { \$item = \$mk(\$c, 'collection_item', 'zz-api-test-item', Page::statusHidden); \$col = \$c->name; break; }
 }
 echo json_encode(['env' => \$config->env, 'hidden' => \$hidden->id, 'unpublished' => \$unpub->id, 'collection' => \$item ? \$col : null]);
 ")"
@@ -88,7 +88,7 @@ status "GET menus/" 200 "$(get /menus/)"
 python3 -c 'import json,sys; [print(i["api"]) for i in json.load(open(sys.argv[1]))["items"]]' "$TMP/body" > "$TMP/menus"
 while read -r url; do status "menu $url" 200 "$(curl -sk -o "$TMP/body" -w '%{http_code}' "$url")"; done < "$TMP/menus"
 status "GET collections/" 200 "$(get /collections/)"
-check "collections have name, title, itemTemplate, api" "all({'name', 'title', 'itemTemplate', 'api'} <= set(c) for c in d['items'])"
+check "collections have name, title, api" "all({'name', 'title', 'api'} <= set(c) for c in d['items'])"
 python3 -c 'import json,sys; [print(i["api"]) for i in json.load(open(sys.argv[1]))["items"]]' "$TMP/body" > "$TMP/cols"
 while read -r url; do status "collection $url" 200 "$(curl -sk -o "$TMP/body" -w '%{http_code}' "$url")"; done < "$TMP/cols"
 status "GET globals/" 200 "$(get /globals/)"

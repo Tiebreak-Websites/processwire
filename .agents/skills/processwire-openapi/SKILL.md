@@ -120,7 +120,7 @@ import type { components } from './api/schema';
 type Page  = components['schemas']['WebsitePage'];   // union: narrow with page.template
 type Block = components['schemas']['Block'];         // union: narrow with block.type
 type Hero  = components['schemas']['HeroBlock']['data'];
-type Faq   = components['schemas']['FaqItem'];        // items of collections using faq_item
+type Faq   = components['schemas']['FaqItem'];        // items of the collection "faq"
 ```
 
 **Any other client** (CMS, JsonApi, abilities): the full spec. It requires login, so download it with a session (or an API key when **Require API Key**

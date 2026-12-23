@@ -25,18 +25,19 @@
  *   so the same validation and structure rules apply as in the CMS app.
  * - Text equal to the default language's, in a field that inherits blank values, is stored
  *   blank (the API had filled it in). A page missing from a language is inactive in it.
- * - Page references are matched by website path (collections and data tables by name: a data
+ * - Page references are matched by website path (collections, their items and data tables by name: a data
  *   table reference is the embedded table, or `{ "name": "prices" }`).
  * - Images and files: a local `url` (/images/cms/1181/hero.jpg) is a file uploaded with
  *   the content (`files`: url => { name, data (base64) }), checked against the target field
  *   (extensions, size, a real image); a full URL is downloaded. Page fields that hold files,
  *   repeaters or field groups are skipped (a warning each).
- * - A missing collection item template is created from existing fields (never new fields).
+ * - A collection is imported with its schema (synced with ?schema=1); its items' values as a
+ *   custom page's.
  * - One database transaction: all or nothing. A dry run rolls back, checks uploaded files
  *   but adds none, downloads nothing and replaces no blocks (it adds the imported ones).
  *
  * Developers only (WebsiteImport::canImport(): superusers with the developer role): it creates
- * websites and templates.
+ * websites and schemas.
  *
  * ~~~~~
  * $importer = $wire->wire(new WebsiteImporter('acme', ['default', 'es'], $content, $files, true));
@@ -76,6 +77,9 @@ class WebsiteImporter extends Wire {
 
 	/** @var array<string, int> Collection name => ID */
 	protected array $collectionIds = [];
+
+	/** @var array<string, int> "collection/item" => ID */
+	protected array $itemIds = [];
 
 	/** @var array<string, int> Data table name => ID */
 	protected array $dataTableIds = [];
@@ -118,7 +122,7 @@ class WebsiteImporter extends Wire {
 		$database = $this->wire()->database;
 		$database->beginTransaction();
 		try {
-			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importSections', 'importCollections', 'importPages', 'importBlocks', 'importCustomPages', 'importDocuments', 'importGlobals', 'importMenus'] as $step) {
+			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importSections', 'importCollections', 'importPages', 'importBlocks', 'importCustomPages', 'importCollectionItems', 'importDocuments', 'importGlobals', 'importMenus'] as $step) {
 				$this->$step();
 				if($this->errors) break;
 			}
@@ -273,88 +277,83 @@ class WebsiteImporter extends Wire {
 		}
 	}
 
+	/**
+	 * Collections with their schema, and their items without values: pages and other items may
+	 * refer to them, so the values follow once everything exists (importCollectionItems())
+	 */
 	protected function importCollections(): void {
+		$websites = Websites::instance();
+		$websites->itemValuesFollow = true;
+		try {
+			$this->importCollectionPages();
+		} finally {
+			$websites->itemValuesFollow = false;
+		}
+	}
+
+	protected function importCollectionPages(): void {
 		$container = $this->website->container('collections');
 		$byName = $this->byKey('collections', fn($doc) => $doc['collection']['name'] ?? null);
-		$collectionTemplate = $this->wire()->templates->get('collection');
+		$template = $this->wire()->templates->get('collection');
+		$itemTemplate = $this->wire()->templates->get(Websites::collectionItemTemplate);
 		foreach($byName[$this->defaultLanguage()] ?? [] as $name => $doc) {
 			$where = "collection $name";
-			$itemTemplateName = (string) ($doc['collection']['itemTemplate'] ?? '');
-			$items = is_array($doc['items'] ?? null) ? $doc['items'] : [];
-			$itemTemplate = $itemTemplateName !== '' ? $this->itemTemplate($itemTemplateName, $items, $where) : null;
-			if($this->errors) return;
-
+			if(!is_array($doc['schema'] ?? null)) {
+				$this->errors[$where] = 'No schema: the content was synced without ?schema=1 (npm run sync asks for it)';
+				return;
+			}
 			$titles = [];
 			foreach($this->languages as $language) $titles[$language] = $byName[$language][$name]['collection']['title'] ?? null;
-			$data = ['title' => $this->mergeText($titles, $this->inherits($collectionTemplate, 'title'))];
-			if($itemTemplate) $data['fields'] = ['templates' => $itemTemplate->name];
-			$collection = $this->upsert($container, 'collection', $name, $data, $where);
+			$collection = $this->upsert($container, 'collection', (string) $name, [
+				'title' => $this->mergeText($titles, $this->inherits($template, 'title')),
+				'fields' => ['json_schema' => json_encode($doc['schema'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)],
+			], $where);
 			if(!$collection) return;
 			$this->collectionIds[$name] = $collection->id;
-			if(!$itemTemplate) continue;
 
-			// Items, matched by name across languages
-			$itemsByName = [];
-			foreach($this->languages as $language) {
-				foreach((array) ($byName[$language][$name]['items'] ?? []) as $item) {
-					if(is_array($item) && !empty($item['name'])) $itemsByName[$language][$item['name']] = $item;
-				}
-			}
-			foreach($items as $item) {
-				$itemName = (string) ($item['name'] ?? '');
-				if($itemName === '') continue;
-				$titles = $fields = [];
-				foreach($this->languages as $language) {
-					$titles[$language] = $itemsByName[$language][$itemName]['title'] ?? null;
-					$fields[$language] = $this->valuesOf($itemsByName[$language][$itemName] ?? []);
-				}
-				$data = [
-					'title' => $this->mergeText($titles, $this->inherits($itemTemplate, 'title')),
-					'fields' => $this->fieldValues($itemTemplate, $fields, "$where/$itemName"),
-				];
-				if($this->languageStatusSupported()) $data['languageStatus'] = $this->languageStatus($itemsByName, $itemName);
-				if(!$this->upsert($this->wire()->pages->get($collection->id), $itemTemplate->name, $itemName, $data, "$where/$itemName")) return;
+			$items = $this->collectionItems($byName, (string) $name);
+			foreach(array_keys($items[$this->defaultLanguage()] ?? []) as $itemName) {
+				$titles = [];
+				foreach($this->languages as $language) $titles[$language] = $items[$language][$itemName]['title'] ?? null;
+				$data = ['title' => $this->mergeText($titles, $this->inherits($itemTemplate, 'title'))];
+				if($this->languageStatusSupported()) $data['languageStatus'] = $this->languageStatus($items, (string) $itemName);
+				$item = $this->upsert($this->wire()->pages->get($collection->id), $itemTemplate->name, (string) $itemName, $data, "$where/$itemName");
+				if(!$item) return;
+				$this->itemIds["$name/$itemName"] = $item->id;
 			}
 		}
 	}
 
-	/**
-	 * The item template of a collection; a missing one is created from existing fields. Both
-	 * get the item template tag ("collections"), which item templates need.
-	 */
-	protected function itemTemplate(string $name, array $items, string $where): ?Template {
-		$templates = $this->wire()->templates;
-		$template = $templates->get($name);
-		if($template) {
-			if(!$template->hasTag(Websites::itemTemplateTag)) {
-				$template->addTag(Websites::itemTemplateTag);
-				$template->save();
-				$this->created[] = "tag \"" . Websites::itemTemplateTag . "\" on template $name";
+	/** Values of the collections' items from every language's `data`, as a global's */
+	protected function importCollectionItems(): void {
+		$byName = $this->byKey('collections', fn($doc) => $doc['collection']['name'] ?? null);
+		foreach($byName[$this->defaultLanguage()] ?? [] as $name => $doc) {
+			$collection = $this->wire()->pages->get($this->collectionIds[$name] ?? 0);
+			if(!$collection instanceof CollectionPage) continue;
+			$items = $this->collectionItems($byName, (string) $name);
+			foreach(array_keys($items[$this->defaultLanguage()] ?? []) as $itemName) {
+				$item = $this->wire()->pages->get($this->itemIds["$name/$itemName"] ?? 0);
+				if(!$item->id) continue;
+				$item->of(false);
+				$dataByLanguage = [];
+				foreach($this->languages as $language) {
+					$data = $items[$language][$itemName]['data'] ?? null;
+					$dataByLanguage[$language] = is_array($data) ? $data : null;
+				}
+				if(!$this->importSchemaValues($item, $dataByLanguage, "collection $name/$itemName", $collection->schema()['fields'])) return;
 			}
-			return $template;
 		}
-		$fields = $this->wire()->fields;
-		$names = ['title'];
-		foreach($items as $item) foreach(array_keys($this->valuesOf($item)) as $fieldName) $names[] = (string) $fieldName;
-		$names = array_values(array_unique($names));
-		$missing = array_values(array_filter($names, fn($n) => !$fields->get($n)));
-		if(count($missing)) {
-			$this->errors["$where.itemTemplate"] = "Template \"$name\" doesn't exist and can't be created: no field " . implode(', ', $missing) . ' (add it in the admin)';
-			return null;
+	}
+
+	/** Items of a collection by language and name: [ language => [ item name => item ] ] */
+	protected function collectionItems(array $byName, string $name): array {
+		$out = [];
+		foreach($this->languages as $language) {
+			foreach((array) ($byName[$language][$name]['items'] ?? []) as $item) {
+				if(is_array($item) && !empty($item['name'])) $out[$language][(string) $item['name']] = $item;
+			}
 		}
-		$fieldgroup = $this->wire(new Fieldgroup());
-		$fieldgroup->name = $name;
-		foreach($names as $fieldName) $fieldgroup->add($fields->get($fieldName));
-		$fieldgroup->save();
-		$template = $this->wire(new Template());
-		$template->name = $name;
-		$template->label = ucfirst(str_replace(['_', '-'], ' ', $name));
-		$template->fieldgroup = $fieldgroup;
-		$template->noChildren = 1;
-		$template->tags = Websites::itemTemplateTag;
-		$template->save();
-		$this->created[] = "template $name (" . implode(', ', $names) . ')';
-		return $template;
+		return $out;
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -453,7 +452,7 @@ class WebsiteImporter extends Wire {
 	}
 
 	/**
-	 * A page's or collection item's own field values in the website API's format: `data`
+	 * A page's own field values in the website API's format: `data`
 	 * (`fields` in content synced before the API renamed it)
 	 *
 	 * @param array $doc
@@ -775,7 +774,8 @@ class WebsiteImporter extends Wire {
 	}
 
 	/**
-	 * A saved page's values by its own schema (global, custom page) from every language's
+	 * A saved page's values by its own schema (global, custom page) or `$defs` (a collection
+	 * item: its collection's) from every language's
 	 * `data`, as a block's (page references by path, files uploaded to the page). The imported
 	 * values replace its own, and so do their files (not in a dry run, whose rollback wouldn't
 	 * bring removed files back).
@@ -783,11 +783,12 @@ class WebsiteImporter extends Wire {
 	 * @param Page $page Saved, with its schema
 	 * @param array $dataByLanguage language => `data` (null: none in that language)
 	 * @param string $where
+	 * @param array|null $defs Field definitions, when they aren't the page's own
 	 * @return bool Saved
 	 *
 	 */
-	protected function importSchemaValues(Page $page, array $dataByLanguage, string $where): bool {
-		$defs = BlockSchema::parseSchema((string) $page->getUnformatted('json_schema'))['fields'];
+	protected function importSchemaValues(Page $page, array $dataByLanguage, string $where, ?array $defs = null): bool {
+		$defs ??= BlockSchema::parseSchema((string) $page->getUnformatted('json_schema'))['fields'];
 		if(!$this->dryRun) {
 			foreach(['images', 'files'] as $fieldName) {
 				$files = $page->getUnformatted($fieldName);
@@ -1097,14 +1098,18 @@ class WebsiteImporter extends Wire {
 		return $out;
 	}
 
-	/** ID of a referenced page ({ path }, { collection } or a data table) of this website, or null */
+	/** ID of a referenced page ({ path }, { collection }, a collection's item or a data table) of this website, or null */
 	protected function refId(mixed $ref, string $where): ?int {
 		if(!is_array($ref)) return null;
 		$id = null;
 		// A data table: embedded by the API ({ name, title, columns, rows }) or { name }
 		$isTable = isset($ref['columns']) || ($ref['template'] ?? null) === 'data_table' || array_keys($ref) === ['name'];
 		if($isTable) return $this->dataTableId($ref, $where);
-		if(!empty($ref['collection'])) {
+		if(!empty($ref['collection']) && ($ref['template'] ?? '') === Websites::collectionItemTemplate) {
+			$collection = $this->wire()->sanitizer->pageName((string) $ref['collection']);
+			$name = $this->wire()->sanitizer->pageName((string) ($ref['name'] ?? ''));
+			$id = $this->itemIds["$collection/$name"] ?? ($name !== '' ? $this->website->container('collections')->child("name=$collection, include=all")->child("name=$name, include=all")->id : 0) ?: null;
+		} else if(!empty($ref['collection'])) {
 			$name = (string) $ref['collection'];
 			$id = $this->collectionIds[$name] ?? ($this->website->container('collections')->child("name=$name, include=all")->id ?: null);
 		} else if(isset($ref['path'])) {

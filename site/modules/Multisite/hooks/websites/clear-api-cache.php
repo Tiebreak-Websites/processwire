@@ -12,8 +12,8 @@ namespace ProcessWire;
  * - A page of a website (also its blocks, menus, collections and block types): that website.
  *   Not a page of a website module that is never public (`publicApi` false: form submissions).
  * - A field: websites with pages of templates using it (also through repeaters and field
- *   groups) and block types or globals using it as a field group (Websites::websitesUsingField()).
- * - A template: websites with its pages, or naming it as a page or item template
+ *   groups) and block types, globals or collections using it as a field group (Websites::websitesUsingField()).
+ * - A template: websites with its pages, or naming it as a page template
  *   (Websites::websitesUsingTemplate()).
  * - A language: websites using it; the default language: every website.
  */

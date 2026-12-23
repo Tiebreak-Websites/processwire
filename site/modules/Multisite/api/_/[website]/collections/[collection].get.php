@@ -4,8 +4,9 @@
  * Items of a collection
  *
  * Published items in the collection's order, `?start=0&limit=50` (limit 1-500): `total`,
- * `items` [ { id, name, template, title, published, modified, data } ], `data` the item's values keyed by
- * field name. With `?schema=1` also `schema`: the items' fields, in the block schema format.
+ * `items` [ { id, name, title, published, modified, data } ], `data` the item's values keyed by
+ * field name. With `?schema=1` also `schema`: `{ itemLabel?, titleLabel?, fields }`, the
+ * items' fields in the block schema format.
  */
 $query = $modules->get('Validation')->validate($input->get->getArray(), [
 	'start' => 'sometimes|integer|min:0',

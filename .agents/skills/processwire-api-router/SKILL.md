@@ -142,7 +142,7 @@ routes; the config page shows the module file as overridden.
 - First docblock in the file → summary (first line) and description (rest). No docblock → no summary.
 - Plain files are documented as GET. If a plain file handles other methods, list them in
   `_openapi.php` (or split it into method files).
-- Tags: a module's endpoints get the module's tag (`CollectionBuilder`), site endpoints
+- Tags: a module's endpoints get the module's tag (`BlocksBuilder`), site endpoints
   `Site`. Set `tags` only to group endpoints differently (Multisite uses `CMS` and
   `Websites`); every tag in use is declared in the spec, so it gets its own section.
 - `_openapi.php` can sit in any folder (`site/api/_openapi.php`, a module's `api/_openapi.php`,

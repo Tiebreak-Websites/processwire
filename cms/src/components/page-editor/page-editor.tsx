@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
-import { CUSTOM_PAGE, customPageFieldSet } from "@/features/pages/custom-page"
+import type { CollectionSchema } from "@/features/collections/api"
+import { CUSTOM_PAGE, collectionItemFieldSet, customPageFieldSet } from "@/features/pages/custom-page"
 import { RevisionsList } from "@/features/revisions/revisions-list"
 import { ApiError } from "@/lib/api"
 import { meQueryOptions } from "@/lib/auth"
@@ -43,6 +44,8 @@ export type PageEditorProps = {
   page?: PageWithSchema
   /** Create: the template's schema and the parent page */
   create?: { template: TemplateSchema; parent: number }
+  /** A collection's item: its collection's schema, the form of its json_data */
+  itemSchema?: CollectionSchema
   /** Language names the website edits (default first); multi-language fields show these */
   languages: string[]
   /** Used in toasts ("Product saved") */
@@ -116,6 +119,7 @@ const REVISIONS_TAB = "_revisions"
 export function PageEditor({
   page,
   create,
+  itemSchema,
   languages,
   title,
   variant = "page",
@@ -160,13 +164,15 @@ export function PageEditor({
     // A custom page: its json_data is the form of its own schema
     const template = page?.template ?? createTemplate?.name
     if (template === CUSTOM_PAGE) base = customPageFieldSet(base, page ? page.fields : null)
+    // A collection's item: its json_data is the form of its collection's schema
+    if (itemSchema) base = collectionItemFieldSet(base, page ? page.fields : null, itemSchema)
     // A blocks page: its json_data is its blocks
     if (template === BLOCKS_PAGE) base = blocksPageFieldSet(base, page ? page.fields : null)
     return {
       order: base.order.filter((name) => !skip.has(name)),
       fields: base.fields,
     }
-  }, [page, createTemplate, me, excluded])
+  }, [page, createTemplate, itemSchema, me, excluded])
 
   const initial: Values = useMemo(() => {
     if (page) return page.fields

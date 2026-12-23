@@ -6,8 +6,8 @@ namespace ProcessWire;
  * Hook: multisite/websites-field-options
  *
  * Options of the website structure fields in forms:
- * - templates: page templates of a website; item templates (tagged "collections") of a collection
- * - columns: the fields of the collection's item template
+ * - templates: page templates of a website
+ * - columns: the fields of the collection's items (its schema)
  * - link_page: pages of the menu item's website
  * - data_table: data tables of the page's website
  */
@@ -25,18 +25,12 @@ return [
 		$websites = Websites::instance();
 
 		if($name === 'templates') {
-			$inputfield->set('tagsList', $page instanceof CollectionPage ? $websites->itemTemplates() : $websites->pageTemplateOptions());
+			$inputfield->set('tagsList', $websites->pageTemplateOptions());
 
 		} else if($name === 'columns') {
-			$template = $page instanceof CollectionPage ? $page->itemTemplate() : null;
-			$tags = [];
-			if($template) {
-				foreach($template->fieldgroup as $f) {
-					/** @var Field $f */
-					if($f->type instanceof FieldtypeFieldsetOpen) continue;
-					$tags[$f->name] = $f->getLabel() ?: $f->name;
-				}
-			}
+			$schema = $page instanceof CollectionPage ? $page->schema() : ['fields' => []];
+			$tags = ['title' => $schema['titleLabel'] ?? 'Title'];
+			foreach($schema['fields'] as $def) if($def['kind'] !== 'tab') $tags[$def['name']] = $def['label'];
 			$tags['created'] = 'Date created';
 			$tags['modified'] = 'Date modified';
 			$inputfield->set('tagsList', $tags);

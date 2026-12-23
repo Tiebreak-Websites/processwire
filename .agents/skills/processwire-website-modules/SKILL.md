@@ -68,7 +68,7 @@ site/modules/{Module}/
 
 cms/src/modules/{name}/
   module.ts                manifest: name, icon, to, screens (defineModule from @/lib/define-module)
-  api.ts                   constants (section name, templates), collection shape, API drawer targets
+  api.ts                   constants (section name, templates), its list (`ItemList`), API drawer targets
   routes/route.tsx         layout at /$site/modules/{name}: crumb, Empty when the module is off
   routes/index.tsx         first screen (dashboard or main list)
   routes/items/…           a group of screens: route.tsx (crumb), index, new, $id
@@ -303,7 +303,7 @@ export default defineModule({
 - A group of screens (items: list, new, edit) gets its own `route.tsx` with its `crumb`.
 - **Data**: `websiteModule(website, name)` gives `{ id, title, pages: { name: id }, settings }`
   from `/api/me/websites/{name}/` (`Websites::cmsDetails()`). Lists of pages: give a
-  `pages.{x}` page a collection's shape (`blueprintCollection()` in `api.ts`) and use
+  `pages.{x}` page as an `ItemList` (`blueprintCollection()` in `api.ts`) and use
   `ItemsTable` / `PageEditor`, as Blueprint's items. API drawer: targets in `api.ts`.
 - Import only from `@/…` core and the module's own files; another module never.
 - Screens follow `cms/DESIGN.md` and the `processwire-cms-app` skill (cards, PageHeader, crumbs).

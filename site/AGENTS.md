@@ -36,8 +36,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
     sheet-and-costs/           website_sheet_and_costs  SheetAndCosts module; delete or unpublish to turn it off
       {table}/                 sheet_and_costs_table    CSV per language in csv; one per front-end tab
     collections/               website_collections
-      {collection}/            collection           holds items of ONE template
-        {item}/                {item template}
+      {collection}/            collection           its items' fields in json_schema
+        {item}/                collection_item      its values in json_data
     globals/                   website_globals
       {global}/                global               header, footer…: json_schema + values in json_data
     blocks/                    website_blocks
@@ -68,12 +68,18 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 3. **Data tables or collections.** A data table (`data_table` under `data-tables/`) is one page
    whose rows and columns are JSON: for tabular data shown as a table (prices, specifications,
    opening hours), hundreds of rows at most, rows without their own status or URL. Anything
-   whose items need real fields, files, their own status or many rows is a collection.
-4. **A collection holds items of exactly one template**, set in the collection's `templates`
-   field. Never mix item templates in one collection. Collections are data shown as tables
-   in the CMS; anything that needs its own URL in the site belongs under `pages/`.
+   whose items need files, rich text, their own status or many rows is a collection.
+4. **Collections: one template for all their items.** A `collection` page holds its items'
+   fields as a block schema in `json_schema`, with what one item and its title are called
+   (`itemLabel`, `titleLabel`; `CollectionPage`); every item of every collection is a
+   `collection_item` page with its values in `json_data` and its files in `images` / `files`,
+   so hundreds of websites add no templates or fields. Every item has a `title`; other fields
+   can't be named `title`, `created` or `modified`. Items sort by hand, title or date, not by
+   their fields. A list that needs queries, search or sorting on its fields, or its own logic
+   (products, a blog), is a **website module** with its own template, not a collection.
+   Anything that needs its own URL in the site belongs under `pages/`.
 5. **Block types belong to a website.** A block page holds its schema in `json_schema`.
-   Everywhere: definitions (block, global and custom page schemas, data table columns) are in `json_schema`,
+   Everywhere: definitions (block, global, collection and custom page schemas, data table columns) are in `json_schema`,
    the content they shape in `json_data`.
 6. **Globals: one template for all.** Content used across a whole website (header, footer,
    contact details) is a `global` page under `globals/`. Every global uses the `global`
@@ -86,10 +92,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 8. **Files per language are language alternate fields.** File fields have no values per
    language. A field named `{field}_{language}` (`pdf_es`) next to `{field}` in a template is
    that field in that language (ProcessWire's LanguageSupportFields): used when it holds a
-   file, else `{field}`. Made by `site/modules/Multisite/classes/LanguageAlternates.php`: the document's `pdf` by
-   `site/modules/Multisite/migrations/afterData.php`, other file and image fields by the collection builder
-   ("File per language": `multilanguage: true`, never listed on their own); every migration
-   adds a later language's. The public API returns it as `{field}` in `?lang` (never `pdf_es`
+   file, else `{field}`. Made by `site/modules/Multisite/classes/LanguageAlternates.php` for the document's `pdf`
+   (`site/modules/Multisite/migrations/afterData.php`); every migration adds a later language's. The public API returns it as `{field}` in `?lang` (never `pdf_es`
    itself), the CMS shows it as one field following the language switch. In block schemas
    (json_data, no ProcessWire fields) a file per language is `multilanguage: true` on the
    image/file field, its value `{ language: files }`.
@@ -105,7 +109,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   holds the block's schema `{ "fields": [ … ] }`, built in the CMS app's block builder. The
   format is documented in `site/modules/Multisite/classes/BlockSchema.php`: field definitions use JsonApi's
   field description keys (`name`, `kind`, `label`, `required`, `multilanguage`, `options`,
-  `templates`, `maxFiles`, `fields`…) so the CMS renders them with its field components.
+  `templates`, `collections`, `maxFiles`, `fields`…) so the CMS renders them with its field components.
   Kinds: text, textarea, richtext, integer, decimal, checkbox, toggle, options, datetime,
   email, url, page, datatable (one of the website's data tables), image, file, repeater (a list
   of sub-fields, one level).
@@ -232,9 +236,9 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - **Optional per website:** unpublishing the website's `data-tables` page turns data tables
   off: the CMS hides the screen (`dataTablesId` null in `/api/me/websites/{name}/`) and the public
   API lists none. Each table is published, unpublished or hidden like any page.
-- **Referenced** from collection items and page templates with the `data_table` field (page
-  reference, one table of the same website), from blocks with the block field kind
-  `datatable`. The public API returns the referenced table itself (`{ name, title, columns,
+- **Referenced** from page templates with the `data_table` field (page reference, one table of
+  the same website), from blocks, collection items, globals and custom pages with the block field
+  kind `datatable`. The public API returns the referenced table itself (`{ name, title, columns,
   rows }`), null when it isn't public.
 - **Abilities** (`site/modules/Multisite/abilities/data-tables/`, REST `/api/abilities/multisite/data-tables-…/run/`,
   not MCP tools): `multisite/data-tables-list`, `-get` (stored form, every language), `-create`
@@ -325,8 +329,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - **Developers only** (`Websites::isDeveloper()`: superuser + `developer` role), for everyone else,
   network administrators and superusers without the role included: block types
   (`Websites::developerOnlyTemplates`); adding, deleting and renaming globals and collections
-  (`developerStructureTemplates`); the schema of globals and custom pages and a collection's item
-  template (`developerTemplateFields`); custom pages from scratch. Checked on every save
+  (`developerStructureTemplates`); the schema of globals, collections and custom pages
+  (`developerTemplateFields`); custom pages from scratch. Checked on every save
   (`Websites::checkDeveloperOnly()`), except by superuser scripts on the command line
   (migrations, seeds). A data table's columns aren't part of it: website admins change them.
 - Access is enforced with hooks (`site/modules/Multisite/hooks/access/`, logic in `site/modules/Multisite/classes/Websites.php`),
@@ -378,17 +382,12 @@ save that breaks the structure with `WebsiteRuleException` (JsonApi: `422` with 
 
 - Templates per parent: containers under a website; pages (the website's page templates)
   under `pages/` and under pages; `menu` → `menu_item` (nested); `collection` under
-  `collections/`; items of the collection's template in a collection; `global` under
+  `collections/`; `collection_item` under a collection; `global` under
   `globals/`; `block` under `blocks/`.
-- A collection has one item template, which can't change while items of another template exist.
-  Item templates are tagged `collections` (Setup → Templates → Basics → Tags;
-  `Websites::itemTemplateTag`): only tagged templates can be a collection's item template, and
-  they aren't offered as page templates. The collection builder tags the templates it makes; tag
-  a template made in the admin by hand. Collections may share an item template: prefer that to
-  a new one per collection, so hundreds of websites don't flood the shared schema.
-- **`record` is the generic item template** (core schema): `title`, `key` (identifier for code,
-  the same in every language) and `value` (translatable, blank = the default language's). Use it
-  for simple lists such as options and types: a collection "Account types" with a record per type.
+- A collection's `json_schema` is a valid schema (`CollectionPage::parseSchema()`) and its items'
+  `json_data` valid values for it; a published item needs its required fields. Items move only to
+  a collection with the same fields. A collection that page fields choose items from (their
+  `collections`) can't be renamed.
 - A data table's `json_schema` (columns) and `json_data` (rows) are valid
   (`DataTablePage::parse()`); website editors don't change
   its columns (names, types, order, translatable) or its name.
@@ -402,7 +401,7 @@ save that breaks the structure with `WebsiteRuleException` (JsonApi: `422` with 
 ## Example website (development)
 
 `ddev exec php site/seeds/example.php` creates or completes the `example` website (pages
-from blocks, block types, menus, an FAQ collection with the `faq_item` template), an empty
+from blocks, block types, menus, an FAQ collection), an empty
 `other` website, and users `example-admin` / `example-editor` (password `EXAMPLE_PASSWORD`,
 default `example-password-1`) on `example` only. Idempotent; development only.
 
@@ -428,8 +427,8 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   | `GET /api/{website}/sheet-and-costs/` | the sheet and costs tables in their order, each in full { name, title, columns, rows, api } (none when turned off) |
   | `GET /api/{website}/sheet-and-costs/{table}/` | { name, title, columns [ { name, label } ], rows [ { column: text } ] }: the table's CSV in `?lang` (blank: the default language's) |
   | `GET /api/{website}/data-tables/{table}/` | { name, title, columns [ { name, label, type } ], rows [ { column: value } ] }: every row has every column; text and textarea in `?lang`, numbers and urls null when empty, checkboxes true/false |
-  | `GET /api/{website}/collections/` | the collections { name, title, itemTemplate, api } |
-  | `GET /api/{website}/collections/{c}/` | items { id, name, template, title, published, modified, data } (`published`: when it was first published, ISO 8601), `?start&limit` (max 500), in the collection's order |
+  | `GET /api/{website}/collections/` | the collections { name, title, api } |
+  | `GET /api/{website}/collections/{c}/` | items { id, name, title, published, modified, data } (`published`: when it was first published, ISO 8601), `?start&limit` (max 500), in the collection's order |
   | `GET /api/{website}/collections/{c}/{item}/` | one item by name |
   | `GET /api/{website}/globals/` | the globals { name, title, data }: `data` keyed by its field names, as a block's |
   | `GET /api/{website}/globals/{name}/` | one global { name, title, data } |
@@ -487,7 +486,7 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   `POST /api/website-import/import/` (developers: superuser + `developer` role), creates or
   completes a website from public API documents in each language (the Astro starter's
   `npm run sync-up`), the reverse of `WebsiteApi`: website, block types, data tables, globals, documents,
-  collections (a missing item template from existing fields), pages, blocks, menus. Images and files with a local `url`
+  collections (with their schema), pages, blocks, menus. Images and files with a local `url`
   come in the request (`files`, base64, checked against the target field); full URLs are
   downloaded. Creates and updates, never deletes; one transaction; `dryRun` by default.
 - **Website snapshots:** the WebsiteSnapshots module (`site/modules/WebsiteSnapshots/API.md`),
@@ -507,20 +506,13 @@ default `example-password-1`) on `example` only. Idempotent; development only.
   `/api/website-revisions/{page}/…` (users who may edit the page) and abilities
   (`website-revisions/list|compare|restore`, MCP tools). Restoring shows a comparison first
   (now next to the revision, field by field).
-- **Block builder:** the BlocksBuilder module (`site/modules/BlocksBuilder/API.md`),
-  `/api/blocks-builder/…` (developers), behind the CMS app's Website → Blocks and Globals
-  (Fields tab), and a custom page's Fields tab: creates, changes (title, schema) and deletes
-  block types and globals, and changes custom pages' schemas. Website users can't write
-  block types' or globals' or custom pages' schemas anywhere; editors read block types
-  (JsonApi) to add blocks to pages, and write the values of globals and custom pages.
-- **Collection builder:** the CollectionBuilder module (`site/modules/CollectionBuilder/API.md`),
-  `/api/collection-builder/…` (developers: superuser + `developer` role), behind the CMS app's
-  Website → Collections. It creates a collection with its own, new item template (only under
-  `collection` pages, tagged `collections`) or with an existing item template (shared with the
-  collections using it), and sets that template's fields: existing fields (labels, required and
-  widths per template; a field's own settings only while no other template uses it) or new
-  fields of the block builder's kinds. Removing a field from a template deletes its values on
-  the items; fields are never deleted.
+- **Block and collection builder:** the BlocksBuilder module (`site/modules/BlocksBuilder/API.md`),
+  `/api/blocks-builder/…` (developers), behind the CMS app's Website → Blocks and Website →
+  Collections, Globals (Fields tab), and a custom page's Fields tab: creates, changes (title,
+  schema; a collection's labels and table columns) and deletes block types, globals and
+  collections, and changes custom pages' schemas. Website users can't write these schemas
+  anywhere; editors read block types (JsonApi) to add blocks to pages, and write the values of
+  globals, collection items and custom pages.
 - **Logging in:** the Login module (`site/modules/Login/AGENTS.md`): passkeys, login links by
   email (existing users only) and two-factor authentication (authenticator app with recovery
   codes, or codes by email; ProcessWire's Tfa) for the admin and the CMS app alike,
@@ -561,8 +553,7 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | OpenAPI specs | `site/modules/OpenApi` (full spec `/api/openapi/`, website spec `/api/openapi/website/`); one website's typed spec: `site/modules/Multisite/classes/WebsiteOpenApi.php` (`/api/{website}/openapi/`) |
 | CMS app | `cms/` |
 | Website import (seeding) | `site/modules/WebsiteImport` (install where websites are seeded) |
-| Collection builder | `site/modules/CollectionBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |
-| Block builder | `site/modules/BlocksBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |
+| Block and collection builder | `site/modules/BlocksBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |
 | Website snapshots | `site/modules/WebsiteSnapshots` (`/api/website-snapshots/`, abilities, Setup → Website snapshots; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Revisions of pages and documents | `site/modules/WebsiteRevisions` (`/api/website-revisions/`, abilities, the page editor's Revisions tab; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Inbox (form submissions and contacts of a website) | `site/modules/Inbox` (website module; endpoints call `submit()`; the shared `contact` template is Multisite's; installed everywhere by `site/RockMigrations/afterData.php`) |

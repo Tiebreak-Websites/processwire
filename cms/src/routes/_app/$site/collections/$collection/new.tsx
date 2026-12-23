@@ -3,16 +3,19 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 
 import { PageEditor } from "@/components/page-editor"
 import { PageHeader } from "@/components/page-header"
-import { collectionKeys } from "@/features/collections/api"
-import { ensureWebsite, useWebsite } from "@/lib/cms"
+import { collectionKeys, collectionPageQueryOptions } from "@/features/collections/api"
+import { COLLECTION_ITEM_TEMPLATE, ensureWebsite, useWebsite } from "@/lib/cms"
 import { templateSchemaQueryOptions } from "@/lib/pw"
 
 export const Route = createFileRoute("/_app/$site/collections/$collection/new")({
   staticData: { title: "New" },
   loader: async ({ context, params }) => {
     const website = await ensureWebsite(context.queryClient, params.site)
-    const template = website.collections.find((c) => c.name === params.collection)?.itemTemplate
-    if (template) await context.queryClient.ensureQueryData(templateSchemaQueryOptions(template))
+    const collection = website.collections.find((c) => c.name === params.collection)
+    await Promise.all([
+      context.queryClient.ensureQueryData(templateSchemaQueryOptions(COLLECTION_ITEM_TEMPLATE)),
+      collection && context.queryClient.ensureQueryData(collectionPageQueryOptions(collection.id)),
+    ])
   },
   component: NewItem,
 })
@@ -22,8 +25,9 @@ function NewItem() {
   const website = useWebsite()
   const navigate = useNavigate()
   const collection = website.collections.find((c) => c.name === name)!
-  const { data: template } = useSuspenseQuery(templateSchemaQueryOptions(collection.itemTemplate ?? ""))
-  const noun = template.label || "Item"
+  const { data: template } = useSuspenseQuery(templateSchemaQueryOptions(COLLECTION_ITEM_TEMPLATE))
+  const { data: collectionPage } = useSuspenseQuery(collectionPageQueryOptions(collection.id))
+  const noun = collectionPage.schema.itemLabel || "Item"
   const params = { site: website.name, collection: collection.name }
 
   return (
@@ -31,6 +35,7 @@ function NewItem() {
       <PageHeader title={`New ${noun.toLowerCase()}`} />
       <PageEditor
         create={{ template, parent: collection.id }}
+        itemSchema={collectionPage.schema}
         languages={website.languages}
         title={noun}
         invalidates={[collectionKeys.all]}

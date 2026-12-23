@@ -1,6 +1,6 @@
 ---
 name: processwire-cms-websites
-description: Workflows for the structure of the headless multisite CMS - websites (`website` pages under the root) and their containers (pages, documents, menus, data-tables, collections, globals, blocks), page templates (blocks-page, basic-page), documents (document pages: rich text with an optional PDF, ordered by the documents page, turned off per website by unpublishing it), collections (one item template, table columns), data tables (data_table pages, columns in json_schema and rows in json_data, turned off per website by unpublishing its data-tables page), menus and menu items, globals (header, footer, contact details: one `global` template, fields in json_schema, values in json_data), website users and access (website-admin / website-editor roles, the `websites` user field, access hooks in site/modules/Multisite/hooks/access/), structure rules (Websites::checkSave, WebsiteRuleException 422s), published and hidden status, and what is core schema versus schema made in the admin. Use when adding a website, page template, document, collection, data table, global or menu, deciding where new content or a new field belongs, giving a user access to a website, changing access or structure rules, or debugging a 403/422 when saving pages, a page or collection missing from the CMS, or a user who sees too much or too little.
+description: Workflows for the structure of the headless multisite CMS - websites (`website` pages under the root) and their containers (pages, documents, menus, data-tables, collections, globals, blocks), page templates (blocks-page, basic-page), documents (document pages: rich text with an optional PDF, ordered by the documents page, turned off per website by unpublishing it), collections (`collection` pages: their items' fields in json_schema, one `collection_item` template for every item, values in json_data), data tables (data_table pages, columns in json_schema and rows in json_data, turned off per website by unpublishing its data-tables page), menus and menu items, globals (header, footer, contact details: one `global` template, fields in json_schema, values in json_data), website users and access (website-admin / website-editor roles, the `websites` user field, access hooks in site/modules/Multisite/hooks/access/), structure rules (Websites::checkSave, WebsiteRuleException 422s), published and hidden status, and what is core schema versus schema made in the admin. Use when adding a website, page template, document, collection, data table, global or menu, deciding where new content or a new field belongs, giving a user access to a website, changing access or structure rules, or debugging a 403/422 when saving pages, a page or collection missing from the CMS, or a user who sees too much or too little.
 ---
 
 # Website structure workflows
@@ -10,7 +10,7 @@ description: Workflows for the structure of the headless multisite CMS - website
 - `site/AGENTS.md`: the page tree, content modelling rules, users and access, structure
   rules. Read it before changing the structure.
 - `site/modules/Multisite/classes/Websites.php` (structure rules, access decisions), `WebsitePage.php`
-  (containers, page templates, languages), `CollectionPage.php` (item template, columns).
+  (containers, page templates, languages), `CollectionPage.php` (schema, labels, columns).
 - `site/modules/Multisite/hooks/access/`, `site/modules/Multisite/hooks/websites/`: the hooks that apply them.
 - Related skills: `processwire-cms-blocks`, `processwire-cms-api` (what the public sees),
   `processwire-cms-app` (CMS screens), `processwire-migrations` (core schema),
@@ -98,29 +98,28 @@ Use it instead of block types that only one page would use. Never a new template
 
 ## 3. Add a collection
 
-A collection is a table of items of exactly **one** template (FAQ, team, products). Things
-that need their own URL on the site belong under `pages/` instead.
+A collection is a table of items with the same fields (FAQ, team, partners). Its fields are its
+own schema (`json_schema`, block schema format), so it adds no template or field; every item is
+a `collection_item` page with its values in `json_data`.
 
-**In the CMS (developers):** Website → **Collections** (the collection builder) → New collection (title, then
-**Create a new template** (item label, template name) or **Use an existing template**: one tagged
-`collections`, shared with the collections using it; prefer sharing), then add fields: existing ones first (reuse), or new ones of the
-block builder's kinds. Settings: table columns. This is the CollectionBuilder module
-(`site/modules/CollectionBuilder/API.md`, `/api/collection-builder/`), installed on every environment by `site/RockMigrations/afterData.php`.
-It gives the collection its own item template, allowed only under `collection` pages.
+Not a collection: things that need their own URL on the site (pages under `pages/`), and lists
+queried, searched or sorted by their fields or with logic of their own, such as products or a
+blog (a **website module** with its own template: `processwire-website-modules`).
 
-**Simple lists (options, types):** use the existing item template **Record** (`record`, core
-schema: `title`, `key`, `value`) instead of creating one; set the table columns to `key value`.
-
-**In the admin** (same result):
-
-1. Admin → Setup → Templates: create the item template (e.g. `faq_item`: `title`, `body`).
-   Reuse fields. Tag it `collections` (Basics → Tags): only tagged templates can be item
-   templates (`Websites::itemTemplateTag`), and they aren't offered as page templates.
-2. Create a **collection** page under the website's `collections/` (admin, developers): title, **Item template** (`templates`, one), **Table columns**
-   (`columns`: item fields shown in the CMS table, in order; empty = title and date).
-3. The CMS sidebar lists it on the next load (`GET /api/me/websites/`); editors add items,
-   with bulk actions and the row menu. Public: `GET /api/{website}/collections/{name}/`.
-4. The item template can't change while items of another template exist.
+1. CMS (developers): Website → **Collections** → New collection: title (its API name follows),
+   item label ("Team member"), and what it starts with: no fields, **Key and value** (simple lists
+   of options or types) or the fields of any website's collection.
+2. **Fields** tab: the block builder's field list. **Copy fields from** another collection
+   replaces them (unsaved). Every item has a title, so fields can't be named `title`, `created`
+   or `modified`. **Settings** tab: title, item label, label of the title ("Question"), table columns.
+   BlocksBuilder module, `/api/blocks-builder/collections/` (`site/modules/BlocksBuilder/API.md`).
+3. Editors add items in the sidebar's collection, with bulk actions and the row menu. Files can
+   be added once an item is saved. Public: `GET /api/{website}/collections/{name}/`.
+4. **Refer to items** from a block, global, custom page or another collection: a *page* field
+   with **Items of collections…** (`"collections": ["team"]`). Such a collection can't be renamed.
+5. Changing fields keeps the items' values by field name; a change between text, textarea and rich
+   text converts them (`Websites::afterSave()`); values of a removed field leave the API at once.
+   A collection with items can't be deleted in the builder.
 
 ## 4. Add a menu
 
@@ -252,8 +251,8 @@ table: no typed columns. A website module: `site/modules/SheetAndCosts/` (`API.m
 | 422 "not allowed here" saving a page | Template not allowed under that parent: page templates under `pages/` (and only the website's Page templates), items of the collection's template, `menu_item` under menus |
 | 422 on a page reference | It points to another website's page |
 | 403 / access false for an editor | User's `websites` field, role, or the page is in another website; `admin`-only actions (settings, menus, collections); block types, globals, collections and custom pages from scratch are developers only |
-| 422 "not an item template" saving a collection | The template isn't tagged `collections` (Setup → Templates → Basics → Tags) |
-| Collection or menu missing from the CMS | The app has an old `/api/me/websites/{name}/` (reload), or it's under another website's container. The CMS lists every collection, unpublished or without an item template too; the public API only published ones |
+| 422 `json_data.{field}` "Required" saving or publishing an item | A published item needs its collection's required fields; an unpublished one can be empty |
+| Collection or menu missing from the CMS | The app has an old `/api/me/websites/{name}/` (reload), or it's under another website's container. The CMS lists every collection, unpublished ones too; the public API only published ones |
 | Page template not offered in New page | Not in the website's Page templates field |
 | Website name rejected | Reserved name or taken by an ApiRouter route |
 | No Documents in the CMS sidebar | The website's `documents` page is unpublished (turned off) or missing (run the migration) |

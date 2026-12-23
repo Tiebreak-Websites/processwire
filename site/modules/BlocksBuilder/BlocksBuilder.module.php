@@ -3,30 +3,33 @@
 /**
  * BlocksBuilder
  *
- * Builds the block types, the globals and the custom pages' fields of the headless multisite
- * CMS from the CMS app's block builder:
+ * Builds the block types, the globals, the collections and the custom pages' fields of the
+ * headless multisite CMS from the CMS app's builders:
  *
  * - a block type: a `block` page under a website's `blocks/` with its schema in `json_schema`
  * - a global: a `global` page under a website's `globals/` with its schema in `json_schema`
  *   (its values, edited by website users, are in its `json_data`)
+ * - a collection: a `collection` page under a website's `collections/` with its items' fields in
+ *   `json_schema` (CollectionPage); each item (`collection_item`) holds its values in its `json_data`
  * - a custom page: a `custom-page` page under a website's `pages/` with its schema in
  *   `json_schema` (its values in its `json_data`, as a global's). Website users create and
  *   edit custom pages; developers build their fields here, or copy another one's.
  *
  * Schemas use the block schema's format (site/modules/Multisite/classes/BlockSchema.php, which checks every save).
- * They are content, not ProcessWire schema, but they decide what blocks and globals hold, so
+ * They are content, not ProcessWire schema, but they decide what blocks, globals and items hold, so
  * only developers build them.
  *
  *   BlocksBuilder.module.php   types(), type(), create(), update(), delete();
  *                              globals(), global(), createGlobal(), updateGlobal(), deleteGlobal();
+ *                              collections(), collectionInfo(), createCollection(), updateCollection(), deleteCollection();
  *                              customPages(), getCustomPage(), updateCustomPage()
  *   api/                       /api/blocks-builder/… (developers only)
  *
  * Developers only: superusers with the developer role. Nobody else can add, edit or
  * delete block types anywhere (Websites::developerOnlyTemplates), nor add, delete, rename or
- * change the schema of globals (Websites::developerStructureTemplates) or custom pages
+ * change the schema of globals and collections (Websites::developerStructureTemplates) or custom pages
  * (Websites::developerTemplateFields); editors read block types to add blocks to pages and
- * fill in the values of globals and custom pages.
+ * fill in the values of globals, collection items and custom pages.
  *
  * Copyright 2026 by Ivan Milincic
  *
@@ -42,7 +45,7 @@ class BlocksBuilder extends WireData implements Module {
 		return [
 			'title' => 'Blocks builder',
 			'version' => 100,
-			'summary' => 'Build the block types, globals and custom pages\' fields of the CMS websites from the CMS app',
+			'summary' => 'Build the block types, globals, collections and custom pages\' fields of the CMS websites from the CMS app',
 			'author' => 'Ivan Milincic',
 			'icon' => 'cube',
 			'singular' => true,
@@ -316,20 +319,21 @@ class BlocksBuilder extends WireData implements Module {
 	}
 
 	/**
-	 * Save a page with its own schema (global, custom page): `fields` (if given) become its
-	 * whole schema
+	 * Save a page with its own schema (global, collection, custom page): `fields` (if given)
+	 * become its whole schema
 	 *
 	 * @param Page $page
 	 * @param array $data { fields?: block field definitions }
+	 * @param array $labels Other keys of the schema (a collection's CollectionPage::schemaLabels)
 	 * @throws WebsiteRuleException With errors keyed by input path ("fields.2.kind")
 	 *
 	 */
-	protected function saveSchema(Page $page, array $data): void {
+	protected function saveSchema(Page $page, array $data, array $labels = []): void {
 		if(array_key_exists('fields', $data)) {
-			$page->set('json_schema', json_encode(['fields' => array_values($data['fields'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+			$page->set('json_schema', json_encode(['fields' => array_values($data['fields'])] + $labels, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 		}
 		try {
-			// Checked and normalized on save (Websites::checkSchemaValues → BlockSchema::parseSchema)
+			// Checked and normalized on save (Websites::checkSchemaValues, checkCollection → BlockSchema::parseSchema)
 			$page->save();
 		} catch(WebsiteRuleException $e) {
 			// Schema errors as the builder's input paths: "json_schema.fields.2.kind" → "fields.2.kind"
@@ -347,6 +351,135 @@ class BlocksBuilder extends WireData implements Module {
 	 */
 	public function deleteGlobal(Page $global): void {
 		$this->wire()->pages->trash($global);
+	}
+
+	/* ---------------------------------------------------------------------------------- */
+	/* Collections                                                                        */
+	/* ---------------------------------------------------------------------------------- */
+
+	/**
+	 * A collection by ID
+	 *
+	 * @throws Wire404Exception
+	 */
+	public function getCollection(int $id): CollectionPage {
+		$collection = $this->wire()->pages->get("id=$id, template=collection, include=all");
+		if(!$collection instanceof CollectionPage || !$collection->id || $collection->isTrash()) throw new Wire404Exception('Unknown collection');
+		return $collection;
+	}
+
+	/**
+	 * The collections of a website in order, or every website's (to copy fields from)
+	 *
+	 * @param WebsitePage|null $website
+	 * @return array[] collectionInfo() of each, without `filled`
+	 *
+	 */
+	public function collections(?WebsitePage $website = null): array {
+		$found = $website
+			? $website->container('collections')->children('template=collection, include=all')
+			: $this->wire()->pages->find('template=collection, include=all, sort=path');
+		$out = [];
+		foreach($found as $collection) if(!$collection->isTrash()) $out[] = $this->collectionInfo($collection, false);
+		return $out;
+	}
+
+	/**
+	 * One collection
+	 *
+	 * @param CollectionPage $collection
+	 * @param bool $withFilled Find the fields with values, in every item
+	 * @return array { id, name, title, published, hidden, website, items, itemLabel, titleLabel, columns, filled?, schema: { fields } }
+	 *   `items`: how many it has; `filled`: names of the fields that have a value in an item
+	 *   (renaming them would lose it)
+	 *
+	 */
+	public function collectionInfo(CollectionPage $collection, bool $withFilled = true): array {
+		$schema = $collection->schema();
+		$info = [
+			'id' => $collection->id,
+			'name' => $collection->name,
+			'title' => (string) $collection->getUnformatted('title'),
+			'published' => !$collection->isUnpublished(),
+			'hidden' => $collection->isHidden(),
+			'website' => Websites::instance()->websiteOf($collection)?->name,
+			'items' => $collection->numChildren('include=all'),
+			'itemLabel' => $schema['itemLabel'] ?? '',
+			'titleLabel' => $schema['titleLabel'] ?? '',
+			'columns' => $collection->columnNames(),
+			'schema' => ['fields' => $schema['fields']],
+		];
+		if($withFilled) {
+			$filled = [];
+			foreach(Websites::instance()->itemData($collection) as $values) $filled += $values;
+			$info['filled'] = array_keys($filled);
+		}
+		return $info;
+	}
+
+	/**
+	 * Create a collection
+	 *
+	 * @param WebsitePage $website
+	 * @param string $title
+	 * @param string $name Page name: its name in the API (default: from the title)
+	 * @param array $data { itemLabel?, titleLabel?, columns?, fields? } as updateCollection()
+	 * @return CollectionPage
+	 * @throws WebsiteRuleException With errors keyed by input name
+	 *
+	 */
+	public function createCollection(WebsitePage $website, string $title, string $name = '', array $data = []): CollectionPage {
+		$container = $website->container('collections');
+		if(!$container->id) throw new WebsiteRuleException('The website has no collections container', ['website' => 'Has no collections']);
+		$errors = [];
+		$title = trim($title);
+		if($title === '') $errors['title'] = 'Required';
+		$name = $this->wire()->sanitizer->pageName($name ?: $title, true);
+		if($name === '') $errors['name'] = 'Required';
+		else if($container->child("name=$name, include=all")->id) $errors['name'] = "A collection named \"$name\" exists";
+		if($errors) throw new WebsiteRuleException('Check the collection', $errors);
+
+		/** @var CollectionPage $collection */
+		$collection = $this->wire()->pages->newPage(['template' => 'collection', 'parent' => $container, 'name' => $name]);
+		$this->updateCollection($collection, ['title' => $title] + $data + ['fields' => []]);
+		return $collection;
+	}
+
+	/**
+	 * Change a collection: title, labels, table columns, its items' fields (the whole schema).
+	 * The items' values stay: values of removed fields disappear from the API at once and from
+	 * an item's json_data on its next save.
+	 *
+	 * @param CollectionPage $collection
+	 * @param array $data { title?, itemLabel?, titleLabel?, columns?: string[], fields?: field definitions (BlockSchema) }
+	 * @throws WebsiteRuleException With errors keyed by input path ("fields.2.kind")
+	 *
+	 */
+	public function updateCollection(CollectionPage $collection, array $data): void {
+		$errors = [];
+		if(array_key_exists('title', $data) && trim((string) $data['title']) === '') $errors['title'] = 'Required';
+		if(array_key_exists('fields', $data) && !is_array($data['fields'])) $errors['fields'] = 'Must be a list of field definitions';
+		if($errors) throw new WebsiteRuleException('Check the collection', $errors);
+
+		$collection->of(false);
+		if(array_key_exists('title', $data)) $collection->title = trim((string) $data['title']);
+		if(array_key_exists('columns', $data)) $collection->set('columns', implode(' ', array_filter(array_map('strval', (array) $data['columns']), 'strlen')));
+		$schema = $collection->schema();
+		foreach(CollectionPage::schemaLabels as $key) if(array_key_exists($key, $data)) $schema[$key] = (string) $data[$key];
+		$this->saveSchema($collection, ['fields' => $data['fields'] ?? $schema['fields']], $schema);
+	}
+
+	/**
+	 * Move an empty collection to the trash
+	 *
+	 * @param CollectionPage $collection
+	 * @throws WebsiteRuleException When it has items
+	 *
+	 */
+	public function deleteCollection(CollectionPage $collection): void {
+		$items = $collection->numChildren('include=all');
+		if($items) throw new WebsiteRuleException("The collection has $items item" . ($items === 1 ? '' : 's') . ': delete them first', ['items' => 'Not empty']);
+		$this->wire()->pages->trash($collection);
 	}
 
 	/* ---------------------------------------------------------------------------------- */

@@ -43,8 +43,8 @@ AI apps. OAuth itself: **`processwire-oauth`**.
 **Not for website content.** Template content tools (`find_article`…) list every page of the
 template, across websites; website content goes through the website tools (`find_pages`,
 `get_page`, … in `site/modules/Multisite/abilities/`), which are scoped per website. `ContentAbilities` already
-skips `website*` templates; don't give `blocks-page`, `basic-page`, `document`, collection item
-templates or menu templates an `mcp` setting. Use this workflow only for content outside the
+skips `website*` templates; don't give `blocks-page`, `basic-page`, `document`, `collection_item`
+or menu templates an `mcp` setting. Use this workflow only for content outside the
 websites.
 
 1. **Decide with the user**: which templates, which operations (`find`, `get`, `create`,

@@ -12,7 +12,7 @@
  *   page per page (`PricingCustomPage`) from its own schema; `WebsitePage` is their union
  * - blocks: one schema per block type (`HeroBlock`, `data` from its block schema), `Block`
  *   their union, discriminated by `type`
- * - collections (`FaqCollection`), their items by item template (`FaqItem`), globals
+ * - collections (`FaqCollection`), their items (`FaqItem`), globals
  *   (`CompanyInfoGlobal`), data tables with their columns and rows (`MyTableDataTable`), the
  *   names of menus and documents, website module settings (`BlueprintSettings`)
  *
@@ -242,10 +242,8 @@ class WebsiteOpenApi extends Wire {
 				return [$ref($this->dataTableUnion()), ['table' => $names]];
 			case 'collections':
 				$names = array_column($this->api->collectionList(), 'name');
-				$templates = array_values(array_unique(array_filter(array_column($this->api->collectionList(), 'itemTemplate'))));
 				return [$this->listOf($this->object([
 					'name' => $this->enum($names), 'title' => ['type' => 'string'],
-					'itemTemplate' => count($templates) ? ['enum' => array_merge($templates, [null])] : ['type' => ['string', 'null']],
 					'api' => ['type' => 'string', 'format' => 'uri'],
 				])), []];
 			case 'collections/{collection}':
@@ -253,12 +251,10 @@ class WebsiteOpenApi extends Wire {
 				$names = array_keys($collections);
 				return [count($collections) ? $this->oneOf(array_map(fn($c) => $ref($this->collectionSchema($c)), array_values($collections))) : null, ['collection' => $names]];
 			case 'collections/{collection}/{item}':
-				$items = [];
-				foreach($this->collections() as $collection) {
-					$template = $collection->itemTemplate();
-					if($template) $items[$template->name] = $ref($this->itemSchema($template));
-				}
-				return [count($items) ? $this->oneOf(array_values($items)) : null, ['collection' => array_keys($this->collections())]];
+				$collections = $this->collections();
+				$items = array_map(fn($c) => $ref($this->itemSchema($c)), array_values($collections));
+				// anyOf: collections with the same fields have items of the same shape
+				return [count($items) ? (count($items) === 1 ? $items[0] : ['anyOf' => $items]) : null, ['collection' => array_keys($collections)]];
 			case 'globals':
 				$globals = $this->globals();
 				return [count($globals) ? $this->listOf($this->oneOf(array_map(fn($g) => $ref($this->globalSchema($g)), $globals))) : null, []];
@@ -413,7 +409,7 @@ class WebsiteOpenApi extends Wire {
 			'id' => ['type' => 'integer'], 'name' => ['type' => 'string'], 'template' => ['type' => 'string'], 'title' => ['type' => 'string'],
 		], [
 			'path' => ['type' => 'string', 'description' => 'Pages of the website: its path'],
-			'collection' => ['type' => 'string', 'description' => 'Collections: the collection\'s name'],
+			'collection' => ['type' => 'string', 'description' => 'Collections and their items: the collection\'s name'],
 		], 'A page of the website the public may see'));
 		if(!count($templates)) return $this->ref($name);
 		return ['allOf' => [$this->ref($name), ['type' => 'object', 'properties' => ['template' => ['type' => 'string', 'enum' => $templates]]]]];
@@ -518,31 +514,32 @@ class WebsiteOpenApi extends Wire {
 
 	protected function collectionSchema(CollectionPage $collection): string {
 		return $this->schema($this->pascal($collection->name, 'Collection'), function() use ($collection) {
-			$template = $collection->itemTemplate();
 			return $this->object([
 				'collection' => $this->object([
 					'name' => ['type' => 'string', 'const' => $collection->name],
 					'title' => ['type' => 'string'],
-					'itemTemplate' => $template ? ['type' => 'string', 'const' => $template->name] : ['type' => 'null'],
 				]),
 				'total' => ['type' => 'integer'],
 				'start' => ['type' => 'integer'],
 				'limit' => ['type' => 'integer'],
-				'items' => $template ? ['type' => 'array', 'items' => $this->ref($this->itemSchema($template))] : ['type' => 'array', 'maxItems' => 0, 'items' => new \stdClass()],
+				'items' => ['type' => 'array', 'items' => $this->ref($this->itemSchema($collection))],
 			], ['schema' => $this->schemaProperty()], $this->api->titleOf($collection));
 		});
 	}
 
-	protected function itemSchema(Template $template): string {
-		return $this->schema($this->pascal($template->name, 'Item'), fn() => $this->object([
-			'id' => ['type' => 'integer'],
-			'name' => ['type' => 'string'],
-			'template' => ['type' => 'string', 'const' => $template->name],
-			'title' => ['type' => 'string'],
-			'published' => ['type' => 'string', 'format' => 'date-time'],
-			'modified' => ['type' => 'string', 'format' => 'date-time'],
-			'data' => $this->templateData($template, $this->ownFieldNames($template), "Values of the fields of \"{$template->name}\" items"),
-		], ['schema' => $this->schemaProperty()], 'Collection item: ' . $template->getLabel()));
+	/** An item of a collection, by the collection's name: "faq" → FaqItem */
+	protected function itemSchema(CollectionPage $collection): string {
+		return $this->schema($this->pascal($collection->name, 'Item'), function() use ($collection) {
+			$schema = $collection->schema();
+			return $this->object([
+				'id' => ['type' => 'integer'],
+				'name' => ['type' => 'string'],
+				'title' => ['type' => 'string'] + (isset($schema['titleLabel']) ? ['description' => $schema['titleLabel']] : []),
+				'published' => ['type' => 'string', 'format' => 'date-time'],
+				'modified' => ['type' => 'string', 'format' => 'date-time'],
+				'data' => $this->blockData($schema['fields'], "Values of an item of \"$collection->name\""),
+			], ['schema' => $this->schemaProperty()], $schema['itemLabel'] ?? 'Item of ' . $this->api->titleOf($collection));
+		});
 	}
 
 	/** WebsiteDataTable: any public data table of the website (each by `name`) */
@@ -599,7 +596,7 @@ class WebsiteOpenApi extends Wire {
 	}
 
 	/* ---------------------------------------------------------------------------------- */
-	/* Values: block schema fields (blocks, globals, custom pages, module settings)       */
+	/* Values: block schema fields (blocks, globals, collection items, custom pages…)      */
 	/* ---------------------------------------------------------------------------------- */
 
 	/**
@@ -657,7 +654,7 @@ class WebsiteOpenApi extends Wire {
 			case 'url':
 				return ['type' => ['string', 'null']];
 			case 'page':
-				return $listOr($this->pageRef((array) ($def['templates'] ?? [])));
+				return $listOr($this->pageRef(empty($def['collections']) ? (array) ($def['templates'] ?? []) : [Websites::collectionItemTemplate]));
 			case 'datatable':
 				return $this->nullable($this->ref($this->dataTableUnion()));
 			case 'image':
@@ -674,11 +671,11 @@ class WebsiteOpenApi extends Wire {
 	}
 
 	/* ---------------------------------------------------------------------------------- */
-	/* Values: template fields (pages, collection items, website settings), JsonApi format */
+	/* Values: template fields (pages, website settings), JsonApi format                  */
 	/* ---------------------------------------------------------------------------------- */
 
 	/**
-	 * Fields of a template that go in a page's or item's `data` (WebsiteApi::ownFieldNames())
+	 * Fields of a template that go in a page's `data` (WebsiteApi::ownFieldNames())
 	 */
 	protected function ownFieldNames(Template $template): array {
 		$skip = $template->name === PageBlocks::template ? array_merge(WebsiteApi::pageOwnFields, WebsiteApi::blocksPageFields) : WebsiteApi::pageOwnFields;
@@ -839,7 +836,7 @@ class WebsiteOpenApi extends Wire {
 	}
 
 	/**
-	 * "company-info" + "Global" → "CompanyInfoGlobal", "faq_item" + "Item" → "FaqItem"
+	 * "company-info" + "Global" → "CompanyInfoGlobal", "faq" + "Item" → "FaqItem"
 	 */
 	protected function pascal(string $name, string $suffix): string {
 		$base = implode('', array_map('ucfirst', preg_split('/[^a-z0-9]+/i', $name, -1, PREG_SPLIT_NO_EMPTY)));

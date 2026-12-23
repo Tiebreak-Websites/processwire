@@ -51,7 +51,7 @@ or to generate types.
 | `checkbox`, `toggle` | | `true` / `false` |
 | `options` | `options: [{ value, title }]`, `multiple` | The value, or a list with `multiple` |
 | `datetime` | | ISO 8601 string or `null` |
-| `page` | `templates`, `multiple` | `{ id, name, template, title, path }` or `null` (a list with `multiple`) |
+| `page` | `templates` or `collections` (their items), `multiple` | `{ id, name, template, title, path }` or `null` (a list with `multiple`); for a collection or an item, `collection` (its name) instead of `path` |
 | `image`, `file` | `maxFiles` (1 = single, 0 = any number), `multilanguage` (files per language) | `{ url, basename, description, ext, filesize, … }` (images also `width`, `height`, `focus`) or `null`; a list unless `maxFiles: 1` |
 | `datatable` | | The whole [data table](/content/data-tables/) `{ name, title, columns, rows }` or `null` |
 | `repeater` | `fields` (one level), `maxItems` | A list of objects |

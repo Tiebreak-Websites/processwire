@@ -91,8 +91,7 @@ export type BlockFieldDef = {
   columnWidth?: number
   /**
    * Text kinds: translatable, default true. Image and file: files per language, default false
-   * (`{ default: "a.pdf", de: "a-de.pdf" }`; a language without files uses the default's). In a
-   * collection, a file field per language is ProcessWire's language alternates (pdf, pdf_de…)
+   * (`{ default: "a.pdf", de: "a-de.pdf" }`; a language without files uses the default's)
    */
   multilanguage?: boolean
   maxlength?: number
@@ -104,6 +103,8 @@ export type BlockFieldDef = {
   multiple?: boolean
   /** page: templates the pages must use (empty: any page of the website) */
   templates?: string[]
+  /** page: names of the website's collections whose items can be chosen (instead of templates) */
+  collections?: string[]
   /** image and file: 1 = one file, 0 = any number */
   maxFiles?: number
   /** repeater */
@@ -132,6 +133,7 @@ const fieldDefSchema: z.ZodType<BlockFieldDef> = z.lazy(() =>
       options: z.array(z.object({ value: z.string(), title: z.string() })).optional(),
       multiple: z.boolean().optional(),
       templates: z.array(z.string()).optional(),
+      collections: z.array(z.string()).optional(),
       maxFiles: z.number().optional(),
       maxItems: z.number().optional(),
       fields: z.array(fieldDefSchema).optional(),
@@ -140,7 +142,7 @@ const fieldDefSchema: z.ZodType<BlockFieldDef> = z.lazy(() =>
     .loose(),
 )
 
-/** A block type's or global's json_schema → its schema ({ fields: [] } when empty or unreadable) */
+/** A json_schema (block type, global, collection, custom page) → its schema ({ fields: [] } when empty or unreadable) */
 export function parseSchema(json: unknown): BlockSchema {
   if (typeof json !== "string" || !json.trim()) return { fields: [] }
   try {

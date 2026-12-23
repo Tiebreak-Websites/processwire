@@ -4,8 +4,7 @@
  * Seed: the Example website, for development and testing
  *
  * Creates (or completes; idempotent) the "example" website with pages built from blocks,
- * block types, menus, an FAQ collection, the faq_item template it uses (a template as made
- * in the admin), and two users: example-admin (website-admin) and example-editor
+ * block types, menus, an FAQ collection, and two users: example-admin (website-admin) and example-editor
  * (website-editor), both with access to the Example website only. Also creates an empty
  * "other" website, to test that users can't reach websites that aren't theirs.
  *
@@ -24,8 +23,6 @@ include(dirname(__DIR__, 2) . '/index.php');
 /** @var ProcessWire $wire */
 $config = $wire->config;
 $pages = $wire->pages;
-$templates = $wire->templates;
-$fields = $wire->fields;
 $users = $wire->users;
 
 if($config->get('env') !== 'development') {
@@ -55,29 +52,6 @@ $page = function(Page $parent, string $template, string $name, array $values = [
 
 /** JSON helper */
 $json = fn(array $data): string => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-// --- An item template, as it would be made in the admin -------------------------------
-
-if(!$templates->get('faq_item')) {
-	$fieldgroup = new Fieldgroup();
-	$fieldgroup->name = 'faq_item';
-	$fieldgroup->add($fields->get('title'));
-	$fieldgroup->add($fields->get('body'));
-	$fieldgroup->save();
-	$template = new Template();
-	$template->name = 'faq_item';
-	$template->label = 'FAQ item';
-	$template->fieldgroup = $fieldgroup;
-	$template->noChildren = 1;
-	$template->tags = Websites::itemTemplateTag; // an item template of collections
-	$template->save();
-	foreach(['title' => 'Question', 'body' => 'Answer'] as $fieldName => $label) {
-		$field = $template->fieldgroup->getFieldContext($fieldName);
-		$field->label = $label;
-		$fields->saveFieldgroupContext($field, $template->fieldgroup);
-	}
-	echo "created template faq_item\n";
-}
 
 // --- The website and its block types ---------------------------------------------------
 
@@ -137,8 +111,10 @@ $cards = $blockType('cards', 'Cards', [
 
 $faq = $page($website->container('collections'), 'collection', 'faq', [
 	'title' => 'FAQ',
-	'templates' => 'faq_item',
 	'columns' => 'title modified',
+	'json_schema' => $json(['itemLabel' => 'FAQ item', 'titleLabel' => 'Question', 'fields' => [
+		['name' => 'body', 'kind' => 'richtext', 'label' => 'Answer'],
+	]]),
 ]);
 $questions = [
 	'what-is-example' => ['What is Example?', '<p>A website to develop and test the CMS with.</p>'],
@@ -146,7 +122,7 @@ $questions = [
 	'how-are-pages-built' => ['How are pages built?', '<p>From blocks: each block type is defined per website.</p>'],
 ];
 foreach($questions as $name => [$question, $answer]) {
-	$page($faq, 'faq_item', $name, ['title' => $question, 'body' => $answer]);
+	$page($faq, Websites::collectionItemTemplate, $name, ['title' => $question, 'json_data' => $json(['body' => ['default' => $answer]])]);
 }
 
 // --- Pages -----------------------------------------------------------------------------

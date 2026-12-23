@@ -20,7 +20,7 @@ The full spec of every API (`/api/openapi/`) is for logged-in users; front ends 
 |---|---|
 | `WebsitePage` | Any page (`pages/{id}/`, `pages/?path=`, `route/`): one schema per page template the website uses (`BlocksPage`, `BasicPage`…), `data` typed from the template's fields; a custom page has its own schema (`PricingCustomPage`, by its `id`) |
 | `Block` | A block of a page: one schema per block type (`HeroBlock`, `CardsBlock`…), `data` typed from the block type's fields. A union on `type` |
-| `{Name}Collection`, `{Template}Item` | A collection's response (`FaqCollection`) and its items (`FaqItem`, by item template) |
+| `{Name}Collection`, `{Name}Item` | A collection's response (`FaqCollection`) and its items (`FaqItem`) |
 | `{Name}Global` | A global and its values (`CompanyInfoGlobal`) |
 | `{Name}DataTable` | A data table's columns and rows (`PricesDataTable`) |
 | `{Module}Settings` | A website module's settings (`BlueprintSettings`) |

@@ -9,14 +9,21 @@ import { ListPagination } from "@/components/list-pagination"
 import { PageHeader } from "@/components/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { toast } from "@/components/ui/toast"
-import { collectionKeys, collectionPageQueryOptions, itemsQueryOptions, PAGE_SIZE, type ItemSearch } from "@/features/collections/api"
+import {
+  collectionKeys,
+  collectionPageQueryOptions,
+  itemsQueryOptions,
+  PAGE_SIZE,
+  pageTitlesQueryOptions,
+  type ItemSearch,
+} from "@/features/collections/api"
 import { BulkItemActions } from "@/features/collections/bulk-item-actions"
-import { itemColumns, type ItemLinkComponent } from "@/features/collections/columns"
+import { itemColumns, referencedIds, type ItemLinkComponent } from "@/features/collections/columns"
 import { ApiError } from "@/lib/api"
-import type { Collection } from "@/lib/cms"
+import { COLLECTION_ITEM_TEMPLATE, type ItemList } from "@/lib/cms"
 import { useEditLanguage } from "@/lib/edit-language"
 import { pw, templateSchemaQueryOptions, type PageListItem, type PageListResponse } from "@/lib/pw"
 
@@ -35,13 +42,13 @@ export function ItemsTable({
   ItemLink,
   newButton,
 }: {
-  /** The parent: a collection, or the documents container in a collection's shape */
-  collection: Collection
+  /** The parent: a collection, the documents container, a website module's page */
+  collection: ItemList
   search: ItemSearch
   onSearch: (next: Partial<ItemSearch>) => void
   /** Link to an item's edit screen */
   ItemLink: ItemLinkComponent
-  /** The header's New button, for users who may add items (`noun`: the item template's label, lowercase) */
+  /** The header's New button, for users who may add items (`noun`: what one item is called, lowercase) */
   newButton: (noun: string) => ReactNode
 }) {
   const edit = useEditLanguage()
@@ -70,16 +77,25 @@ export function ItemsTable({
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: collectionKeys.items(collection.id) }),
   })
-  const { data: template } = useQuery({ ...templateSchemaQueryOptions(collection.itemTemplate ?? ""), enabled: !!collection.itemTemplate })
+  // A collection's items: labels and values by its schema; other lists: by the items' template
+  const bySchema = collection.itemTemplate === COLLECTION_ITEM_TEMPLATE
+  const { data: template } = useQuery({ ...templateSchemaQueryOptions(collection.itemTemplate), enabled: !bySchema })
   const { data: collectionPage } = useQuery(collectionPageQueryOptions(collection.id))
+  const schema = bySchema ? (collectionPage?.schema ?? null) : null
+  const referenced = useMemo(() => (schema ? referencedIds(rowsData, schema, collection.columns) : []), [rowsData, schema, collection.columns])
+  const { data: pageTitles } = useQuery({ ...pageTitlesQueryOptions(referenced), placeholderData: keepPreviousData })
+  const language = edit?.language.name ?? "default"
   const [deleting, setDeleting] = useState<PageListItem | null>(null)
 
   const fields = useMemo(() => template?.fields ?? {}, [template])
   // Selection: cleared when the page, search or sort changes (a new list)
   const { rowSelection, ...selectionOptions } = useRowSelection(search)
   const columns = useMemo(
-    () => [selectColumn<PageListItem>(), ...itemColumns({ collection, fields, onDelete: setDeleting, ItemLink })],
-    [collection, fields, ItemLink],
+    () => [
+      selectColumn<PageListItem>(),
+      ...itemColumns({ collection, fields, schema, cells: { language, pageTitles }, onDelete: setDeleting, ItemLink }),
+    ],
+    [collection, fields, schema, language, pageTitles, ItemLink],
   )
   const sorting = useMemo(() => sortToState(search.sort || collection.sort.split(",")[0] || ""), [search.sort, collection.sort])
 
@@ -97,21 +113,10 @@ export function ItemsTable({
     onSortingChange: (updater: Updater<SortingState>) => onSearch({ sort: stateToSort(functionalUpdate(updater, sorting)), page: 1 }),
   })
 
-  const noun = (template?.label || "item").toLowerCase()
+  const noun = ((bySchema ? schema?.itemLabel : template?.label) || "item").toLowerCase()
   const total = data?.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const canAdd = !!collection.itemTemplate && !!collectionPage?.access.addChildren
-
-  if (!collection.itemTemplate) {
-    return (
-      <Empty className="border">
-        <EmptyHeader>
-          <EmptyTitle>{collection.title} has no item template</EmptyTitle>
-          <EmptyDescription>Choose the item template on the collection page in the System panel.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    )
-  }
+  const canAdd = !!collectionPage?.access.addChildren
 
   return (
     <>

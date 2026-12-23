@@ -1,10 +1,13 @@
 # BlocksBuilder
 
-Builds the block types, the globals and the custom pages' fields of the CMS websites from the
-CMS app's block builder (Website → Blocks; Globals → a global's Fields tab; a custom page's
-Fields tab). A block type is a `block` page under a website's `blocks/`, with its schema in
+Builds the block types, the globals, the collections and the custom pages' fields of the CMS
+websites from the CMS app's builders (Website → Blocks; Website → Collections; Globals → a global's
+Fields tab; a custom page's Fields tab). A block type is a `block` page under a website's `blocks/`, with its schema in
 `json_schema`. A global is a `global` page under a website's `globals/`, with its schema in
 `json_schema` and its values (edited by website users through JsonApi) in `json_data`. A
+collection is a `collection` page under a website's `collections/`: its `json_schema` holds its
+items' fields (and `itemLabel`, `titleLabel`: what one item and its title are called,
+`CollectionPage`), each item (`collection_item`) its values in `json_data`. A
 custom page is a `custom-page` page under a website's `pages/`, schema and values as a
 global's; developers create it and build its fields here (or copy another custom page's),
 everyone else fills it in or copies the whole page. `site/modules/Multisite/classes/BlockSchema.php` checks and normalizes every
@@ -44,6 +47,12 @@ $builder->update($type, ['fields' => [
 | `createGlobal(WebsitePage $w, string $title, string $name = '')` | `Page` | New global without fields; `name` defaults to one made from the title |
 | `updateGlobal(Page $global, array $data)` | `void` | `{ title?, name?, fields? }`: `fields` is the whole schema; values stay |
 | `deleteGlobal(Page $global)` | `void` | To the trash, with its values |
+| `getCollection(int $id)` | `CollectionPage` | A collection by ID (not in the trash); `Wire404Exception` if unknown |
+| `collections(?WebsitePage $website = null)` | `array` | `collectionInfo()` of each without `filled`, in order; without a website: every website's |
+| `collectionInfo(CollectionPage $c, bool $withFilled = true)` | `array` | `{ id, name, title, published, hidden, website, items, itemLabel, titleLabel, columns, filled, schema: { fields } }`; `items`: how many; `filled`: names of fields with a value in an item |
+| `createCollection(WebsitePage $w, string $title, string $name = '', array $data = [])` | `CollectionPage` | New collection; `$data` as `updateCollection()` |
+| `updateCollection(CollectionPage $c, array $data)` | `void` | `{ title?, itemLabel?, titleLabel?, columns?, fields? }`: `fields` is the whole schema; the items' values stay. Fields can't be named `title`, `created` or `modified` |
+| `deleteCollection(CollectionPage $c)` | `void` | To the trash; refused while it has items |
 | `getCustomPage(int $id)` | `Page` | A custom page by ID (not in the trash); `Wire404Exception` if unknown |
 | `customPages(WebsitePage $website)` | `array` | `customPageInfo()` of each, in page tree order |
 | `customPageInfo(Page $page)` | `array` | `{ id, name, title, path, published, hidden, website, filled, schema: { fields } }`; `path` in the website (`/pricing/`) |
@@ -54,7 +63,7 @@ Rule errors are `WebsiteRuleException`s with `errors` keyed by input path (`fiel
 
 A field that changes between `text`, `textarea` and `richtext` (also inside a repeater) keeps
 its content: the values are converted between plain text and HTML (`BlockSchema::convertValues()`)
-in every block of the type, after the type is saved (`Websites::afterSave()`, hook
+in every block of the type, or every item of the collection, after it is saved (`Websites::afterSave()`, hook
 `site/modules/Multisite/hooks/websites/convert-text-kinds.php`), and in a global's values as its schema is
 saved (`Websites::checkSchemaValues()`), and the same in a custom page's. The CMS's builders offer only these kind changes for fields
 with content.
@@ -73,6 +82,11 @@ with content.
 | `GET /api/blocks-builder/globals/{id}/` | | the global |
 | `PATCH /api/blocks-builder/globals/{id}/` | `{ title?, name?, fields? }` | the global |
 | `DELETE /api/blocks-builder/globals/{id}/` | | `{ deleted: true }` |
+| `GET /api/blocks-builder/collections/` | `?website=` (none: every website's) | `{ items: [collections] }` without `filled` |
+| `POST /api/blocks-builder/collections/` | `{ website, title, name?, itemLabel?, titleLabel?, columns?, fields? }` | 201, the collection |
+| `GET /api/blocks-builder/collections/{id}/` | | the collection |
+| `PATCH /api/blocks-builder/collections/{id}/` | `{ title?, itemLabel?, titleLabel?, columns?, fields? }` | the collection |
+| `DELETE /api/blocks-builder/collections/{id}/` | | `{ deleted: true }`, 422 when it has items |
 | `GET /api/blocks-builder/custom-pages/` | `?website=` | `{ items: [custom pages] }` (to copy fields from) |
 | `GET /api/blocks-builder/custom-pages/{id}/` | | the custom page |
 | `PATCH /api/blocks-builder/custom-pages/{id}/` | `{ fields }` | the custom page |

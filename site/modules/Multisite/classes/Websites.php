@@ -27,11 +27,11 @@ class Websites extends Wire {
 	const defaultInactiveField = 'default_inactive';
 
 	/**
-	 * Templates of the website structure (not offered as page or item templates)
+	 * Templates of the website structure (not offered as page templates)
 	 */
 	const structureTemplates = [
 		'home', 'website', 'website_pages', 'website_documents', 'website_menus', 'website_data_tables', 'website_collections',
-		'website_globals', 'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'global', 'block', 'document',
+		'website_globals', 'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'collection_item', 'global', 'block', 'document',
 		'contact', // contacts of modules (Inbox)
 		'page_activity', // PageActivity module
 	];
@@ -41,20 +41,13 @@ class Websites extends Wire {
 	 * ("Blank behavior": inherit). Every other multi-language field remains blank: new ones get
 	 * it when they are created (hook multisite/websites-blank-language-values)
 	 */
-	const inheritBlankFields = ['title', 'link_url', 'contact_email', 'value'];
+	const inheritBlankFields = ['title', 'link_url', 'contact_email'];
 
 	/**
-	 * Tag of collection item templates (Setup → Templates → Basics → Tags): only templates with
-	 * it can be a collection's item template, and they aren't page templates. The collection
-	 * builder tags the templates it makes; a template made in the admin gets the tag by hand.
+	 * Template of the items of every collection: their fields are the collection's schema
+	 * (CollectionPage), their values their json_data
 	 */
-	const itemTemplateTag = 'collections';
-
-	/**
-	 * Item templates of the core schema (Multisite's migrations/), for any collection to share:
-	 * kept when no collection uses them
-	 */
-	const coreItemTemplates = ['record'];
+	const collectionItemTemplate = 'collection_item';
 
 	/**
 	 * Child templates only website admins may add
@@ -81,12 +74,12 @@ class Websites extends Wire {
 	const developerStructureTemplates = ['global', 'collection'];
 
 	/**
-	 * Fields only developers change, by template: the schema of a global and of a custom page, a
-	 * collection's item template
+	 * Fields only developers change, by template: the schema of a global, a collection and a
+	 * custom page
 	 */
 	const developerTemplateFields = [
 		'global' => ['json_schema'],
-		'collection' => ['templates'],
+		'collection' => ['json_schema'],
 		self::customPageTemplate => ['json_schema'],
 	];
 
@@ -113,7 +106,10 @@ class Websites extends Wire {
 
 	protected static ?Websites $instance = null;
 
-	/** Block types being saved whose fields changed between text kinds: id => BlockSchema::textKindChanges() */
+	/** Collection items are being added whose values are saved after them (WebsiteImport): nothing is required yet */
+	public bool $itemValuesFollow = false;
+
+	/** Block types and collections being saved whose fields changed between text kinds: id => BlockSchema::textKindChanges() */
 	protected array $textKindChanges = [];
 
 	/** @var array<string, array> Sections of website modules (WebsiteModule): container name => definition */
@@ -468,15 +464,14 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Templates websites can use for pages and collection items: name => label
+	 * Templates websites can use for pages (their Page templates): name => label
 	 *
-	 * Every template except system, repeater and structure templates. pageTemplateOptions()
-	 * and itemTemplates() divide them by the itemTemplateTag.
+	 * Every template except system, repeater and structure templates and website modules'.
 	 *
 	 * @return array<string, string>
 	 *
 	 */
-	public function contentTemplates(): array {
+	public function pageTemplateOptions(): array {
 		$out = [];
 		foreach($this->wire()->templates as $template) {
 			/** @var Template $template */
@@ -492,7 +487,7 @@ class Websites extends Wire {
 
 	/**
 	 * Add the default_inactive field (the default language's "Active" status) to a template,
-	 * after its title: content templates and documents have it (idempotent)
+	 * after its title: page templates have it (idempotent)
 	 */
 	public function addDefaultInactive(Template $template): void {
 		$field = $this->wire()->fields->get(self::defaultInactiveField);
@@ -508,35 +503,6 @@ class Websites extends Wire {
 	 */
 	public static function inactiveInDefault(Page $page): bool {
 		return $page->template && $page->template->hasField(self::defaultInactiveField) && (int) $page->getUnformatted(self::defaultInactiveField) === 1;
-	}
-
-	/**
-	 * Templates websites can use for pages (their Page templates): name => label
-	 *
-	 * Content templates without the itemTemplateTag.
-	 *
-	 * @return array<string, string>
-	 *
-	 */
-	public function pageTemplateOptions(): array {
-		return array_diff_key($this->contentTemplates(), $this->itemTemplates());
-	}
-
-	/**
-	 * Templates collections can use for their items: name => label
-	 *
-	 * Content templates tagged with the itemTemplateTag ("collections").
-	 *
-	 * @return array<string, string>
-	 *
-	 */
-	public function itemTemplates(): array {
-		$out = [];
-		foreach($this->contentTemplates() as $name => $label) {
-			$template = $this->wire()->templates->get($name);
-			if($template && $template->hasTag(self::itemTemplateTag)) $out[$name] = $label;
-		}
-		return $out;
 	}
 
 	/**
@@ -560,9 +526,7 @@ class Websites extends Wire {
 			case 'website_data_tables': return ['data_table'];
 			case 'website_collections': return ['collection'];
 			case 'website_globals': return ['global'];
-			case 'collection':
-				$template = $parent instanceof CollectionPage ? $parent->itemTemplate() : null;
-				return $template ? [$template->name] : [];
+			case 'collection': return [self::collectionItemTemplate];
 			case 'website_blocks': return ['block'];
 		}
 		// Website modules: their own templates have the children they allow, and no others
@@ -1091,10 +1055,10 @@ class Websites extends Wire {
 			$collections = [];
 			foreach($children['collections'][$website->container('collections')->id] ?? [] as $c) {
 				/** @var CollectionPage $c */
-				$template = $c instanceof CollectionPage ? $c->itemTemplate() : null;
 				$collections[] = [
 					'id' => $c->id, 'name' => $c->name, 'title' => $title($c), 'published' => !$c->isUnpublished(),
-					'itemTemplate' => $template ? $template->name : null,
+					// What one item is called ("" when not set)
+					'itemLabel' => $c instanceof CollectionPage ? ($c->schema()['itemLabel'] ?? '') : '',
 					'columns' => $c instanceof CollectionPage ? $c->columnNames() : [],
 					// The effective "Children sorted by": the template's setting overrides the page's
 					'sort' => (string) ($c->sortfield() ?: 'sort'),
@@ -1177,8 +1141,8 @@ class Websites extends Wire {
 
 	/**
 	 * Websites whose content uses a field: pages of templates with it (also through repeaters
-	 * and field groups, whose items live outside websites) and block types, globals or custom
-	 * pages with it as a field group (`"field":"name"` in their schema)
+	 * and field groups, whose items live outside websites) and block types, globals, collections or
+	 * custom pages with it as a field group (`"field":"name"` in their schema)
 	 *
 	 * @param Field $field
 	 * @return int[] Website IDs
@@ -1194,7 +1158,7 @@ class Websites extends Wire {
 
 	/**
 	 * Websites whose content uses a template: its pages (a repeater's template: the pages
-	 * with the repeater), and websites and collections naming it (page templates, item template)
+	 * with the repeater), and websites naming it (their page templates)
 	 *
 	 * @param Template $template
 	 * @return int[] Website IDs
@@ -1203,7 +1167,7 @@ class Websites extends Wire {
 	public function websitesUsingTemplate(Template $template): array {
 		$owner = $this->repeaterOwner($template);
 		$ids = $owner ? $this->websitesUsingField($owner) : $this->websitesUsingTemplateIds([$template->id]);
-		// Named in a `templates` field: a website's page templates, a collection's item template
+		// Named in a `templates` field: a website's page templates
 		$name = $this->wire()->sanitizer->selectorValue($template->name);
 		$refs = $this->wire()->pages->findIDs("templates%=$name, include=all, check_access=0");
 		return $this->uniqueIds(array_merge($ids, $this->websitesOfPageIds($refs)));
@@ -1288,7 +1252,7 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Websites with block types, globals or custom pages using these field groups (`"field":"name"` in their schema)
+	 * Websites with block types, globals, collections or custom pages using these field groups (`"field":"name"` in their schema)
 	 *
 	 * @param string[] $names FieldsetPage field names
 	 * @return int[] Website IDs
@@ -1569,9 +1533,7 @@ class Websites extends Wire {
 			}
 			$allowed = $this->allowedChildTemplates($page->parent);
 			if($allowed !== null && !in_array($page->template->name, $allowed, true)) {
-				$where = $page->parent->template->name === 'collection'
-					? 'this collection only holds ' . ($allowed ? "\"$allowed[0]\" items" : 'items once its item template is set')
-					: ($allowed ? 'allowed: ' . implode(', ', $allowed) : 'no pages can be added here');
+				$where = $allowed ? 'allowed: ' . implode(', ', $allowed) : 'no pages can be added here';
 				throw new WebsiteRuleException("Template \"{$page->template->name}\" is not allowed here ($where)", ['template' => $where]);
 			}
 		}
@@ -1579,6 +1541,7 @@ class Websites extends Wire {
 		$this->checkDeveloperOnly($page);
 		if($module = $this->moduleOfContainer($page)) $this->checkModuleContainer($page, $module, $website);
 		if($page instanceof CollectionPage) $this->checkCollection($page);
+		if($page->template->name === self::collectionItemTemplate) $this->checkCollectionItem($page, $website);
 		if($page->template->name === 'block') $this->checkBlockType($page);
 		if(PageBlocks::isBlocksPage($page)) $this->checkBlocksPage($page, $website);
 		if($page->template->name === 'global') $this->checkGlobal($page, $website);
@@ -1741,16 +1704,16 @@ class Websites extends Wire {
 
 	/**
 	 * After a page is saved (Pages::saved, site/modules/Multisite/hooks/websites/convert-text-kinds.php): when it
-	 * is a block type whose fields changed between text kinds (text, textarea, richtext),
-	 * convert those fields' values in every block of that type on the website's blocks pages
-	 * (also unpublished ones), so their content stays
+	 * is a block type or a collection whose fields changed between text kinds (text, textarea,
+	 * richtext), convert those fields' values in every block of that type on the website's blocks
+	 * pages, or in every item of the collection (also unpublished ones), so their content stays
 	 *
 	 * @param Page $page
 	 *
 	 */
 	public function afterSave(Page $page): void {
 		$changes = $this->textKindChanges[$page->id] ?? null;
-		if(!$changes || $page->template->name !== 'block') return;
+		if(!$changes) return;
 		unset($this->textKindChanges[$page->id]);
 		$website = $this->websiteOf($page);
 		$field = $this->wire()->fields->get('json_data');
@@ -1758,6 +1721,18 @@ class Websites extends Wire {
 		$schema = $this->wire(new BlockSchema());
 		$update = $this->wire()->database->prepare("UPDATE `{$field->getTable()}` SET data=:data WHERE pages_id=:id");
 		$changed = 0;
+		if($page instanceof CollectionPage) {
+			foreach($this->itemData($page) as $id => $values) {
+				$converted = $schema->convertValues($values, $changes);
+				if($converted === $values) continue;
+				$update->bindValue(':data', json_encode($converted, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+				$update->bindValue(':id', $id, \PDO::PARAM_INT);
+				$update->execute();
+				$changed++;
+			}
+			if($changed) $this->wire()->pages->uncacheAll();
+			return;
+		}
 		foreach($this->blocksPageData($website->id) as $id => $json) {
 			$blocks = PageBlocks::decode($json);
 			$touched = false;
@@ -1778,7 +1753,29 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * A block type's, global's or custom page's schema (json_schema) as it is stored (before the changes being
+	 * The stored values of a collection's items (also unpublished ones), without loading the
+	 * pages; items without values are left out
+	 *
+	 * @param CollectionPage $collection
+	 * @return array<int, array> Item ID => values by field name
+	 *
+	 */
+	public function itemData(CollectionPage $collection): array {
+		$field = $this->wire()->fields->get('json_data');
+		if(!$field || !$collection->id) return [];
+		$query = $this->wire()->database->prepare("SELECT p.id, d.data FROM pages AS p JOIN `{$field->getTable()}` AS d ON d.pages_id=p.id WHERE p.parent_id=:id");
+		$query->bindValue(':id', $collection->id, \PDO::PARAM_INT);
+		$query->execute();
+		$out = [];
+		foreach($query->fetchAll(\PDO::FETCH_KEY_PAIR) as $id => $json) {
+			$values = json_decode((string) $json, true);
+			if(is_array($values) && count($values) && !array_is_list($values)) $out[(int) $id] = $values;
+		}
+		return $out;
+	}
+
+	/**
+	 * A block type's, global's, collection's or custom page's schema (json_schema) as it is stored (before the changes being
 	 * saved); empty when invalid
 	 *
 	 * @param Page $page
@@ -1870,11 +1867,26 @@ class Websites extends Wire {
 				$page->set('json_data', json_encode($this->wire(new BlockSchema())->convertValues($stored, $changes), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 			}
 		}
-		if($page->id && !$page->isChanged('json_data')) return;
+		$this->checkValues($page, $schema, $website);
+	}
+
+	/**
+	 * A page's values (json_data) are checked and normalized against a schema, its own or its
+	 * collection's, when they changed; files they no longer reference are deleted
+	 *
+	 * @param Page $page
+	 * @param array $schema { fields }
+	 * @param WebsitePage|null $website
+	 * @param bool $allowEmpty Without any content nothing is required
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkValues(Page $page, array $schema, ?WebsitePage $website, bool $allowEmpty = true): void {
+		if($page->id && !$page->isChanged('json_data') && $allowEmpty) return;
 		$json = trim((string) $page->getUnformatted('json_data'));
 		$data = $json === '' ? [] : json_decode($json, true);
 		if(!$website) return;
-		$values = $this->wire(new BlockSchema())->normalizeValues($schema, $data, $page, $website);
+		$values = $this->wire(new BlockSchema())->normalizeValues($schema, $data, $page, $website, $allowEmpty);
 		$json = $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
 		$page->set('json_data', $json);
 		if($page->id) $this->deleteUnusedFiles($page, $json); // a new page has no files yet
@@ -1972,31 +1984,89 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * Collection: one valid item template, which its items use
+	 * Collection: its json_schema is a valid schema (CollectionPage::parseSchema()), stored
+	 * normalized; its table columns are fields of the schema, title or dates. A collection that
+	 * page fields choose items from can't be renamed (they name it).
+	 *
+	 * A changed schema leaves the items' values as they are, as a block type's (the API filters
+	 * them through the schema); fields changed between text kinds are converted (afterSave()).
 	 *
 	 * @param CollectionPage $collection
 	 * @throws WebsiteRuleException
 	 *
 	 */
 	protected function checkCollection(CollectionPage $collection): void {
-		$names = self::splitNames((string) $collection->getUnformatted('templates'));
-		if(count($names) > 1) {
-			throw new WebsiteRuleException('A collection holds items of one template', ['templates' => 'Choose one item template']);
+		if($collection->id && $collection->isChanged('name') && $collection->namePrevious && $this->isCollectionReferenced($collection, $collection->namePrevious)) {
+			throw new WebsiteRuleException('Fields choose items from this collection: its name can\'t change', ['name' => 'In use: can\'t change']);
 		}
-		if(count($names) && !array_key_exists($names[0], $this->itemTemplates())) {
-			$tag = self::itemTemplateTag;
-			throw new WebsiteRuleException("\"$names[0]\" can not be an item template", [
-				'templates' => "\"$names[0]\" is not an item template: tag it \"$tag\" in Setup → Templates",
-			]);
+		if($collection->id && !$collection->isChanged('json_schema') && !$collection->isChanged('columns')) return;
+		try {
+			$schema = CollectionPage::parseSchema((string) $collection->getUnformatted('json_schema'));
+		} catch(WebsiteRuleException $e) {
+			if($collection->id && !$collection->isChanged('json_schema')) return; // a stored invalid schema: a developer fixes it
+			$errors = [];
+			foreach($e->errors as $key => $message) $errors[$key === 'json_schema' ? $key : "json_schema.$key"] = $message;
+			throw new WebsiteRuleException($e->getMessage(), $errors);
 		}
-		if($collection->id && $collection->isChanged('templates')) {
-			$other = $collection->numChildren(count($names) ? "include=all, template!=$names[0]" : 'include=all');
-			if($other) {
-				throw new WebsiteRuleException("The item template can not change: the collection has $other items of another template", [
-					'templates' => 'The collection has items of another template',
-				]);
+		$collection->set('json_schema', json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+		$names = array_column(array_filter($schema['fields'], fn($def) => $def['kind'] !== 'tab'), 'name');
+		$columns = array_intersect($collection->columnNames(), array_merge(CollectionPage::reservedFields, $names));
+		$collection->set('columns', implode(' ', array_unique($columns)));
+		if($collection->id) {
+			$changes = BlockSchema::textKindChanges($this->storedSchema($collection), $schema);
+			if($changes) $this->textKindChanges[$collection->id] = $changes;
+			else unset($this->textKindChanges[$collection->id]);
+		}
+	}
+
+	/**
+	 * Does a page field in a schema of the website (block types, globals, collections, custom
+	 * pages) choose items from this collection (its `collections`)?
+	 */
+	protected function isCollectionReferenced(CollectionPage $collection, string $name): bool {
+		$website = $this->websiteOf($collection);
+		$field = $this->wire()->fields->get('json_schema');
+		if(!$website || !$field) return false;
+		$uses = function(array $defs) use (&$uses, $name): bool {
+			foreach($defs as $def) {
+				if(in_array($name, $def['collections'] ?? [], true) || $uses($def['fields'] ?? [])) return true;
 			}
+			return false;
+		};
+		$query = $this->wire()->database->prepare("SELECT pages_id FROM `{$field->getTable()}` WHERE data LIKE :like");
+		$query->bindValue(':like', '%"collections":[%');
+		$query->execute();
+		$ids = array_map('intval', $query->fetchAll(\PDO::FETCH_COLUMN));
+		foreach(count($ids) ? $this->wire()->pages->getById($ids) : [] as $page) {
+			if($page->isTrash() || !self::same($this->websiteOf($page), $website)) continue;
+			if($uses(BlockSchema::schemaOf($page)['fields'] ?? [])) return true;
 		}
+		return false;
+	}
+
+	/**
+	 * Item of a collection: its values (json_data) are checked against the collection's schema.
+	 * It moves to another collection only when that one has the same fields.
+	 *
+	 * Required fields need a value once the item is published; an unpublished one can be empty (the
+	 * admin adds a page by its title). WebsiteImport adds items first and their values after them
+	 * ($itemValuesFollow).
+	 *
+	 * @param Page $item
+	 * @param WebsitePage|null $website
+	 * @throws WebsiteRuleException
+	 *
+	 */
+	protected function checkCollectionItem(Page $item, ?WebsitePage $website): void {
+		$collection = $item->parent;
+		if(!$collection instanceof CollectionPage) return;
+		$schema = $collection->schema();
+		$previous = $item->id && $item->isChanged('parent') ? $item->parentPrevious : null;
+		if($previous instanceof CollectionPage && $previous->id !== $collection->id && $previous->schema()['fields'] !== $schema['fields']) {
+			throw new WebsiteRuleException('Items can only move to a collection with the same fields', ['parent' => 'This collection has other fields']);
+		}
+		$published = !$item->isUnpublished() && (!$item->id || $item->isChanged('json_data') || ($item->statusPrevious & Page::statusUnpublished));
+		$this->checkValues($item, $schema, $website, !$published || $this->itemValuesFollow);
 	}
 
 	/**

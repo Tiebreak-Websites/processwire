@@ -90,9 +90,9 @@ Every place that knows the kinds (keep them in step):
 | `site/modules/Multisite/classes/BlockSchema.php` | `kinds`, its docblock, `normalizeDefs()` (allowed settings), `normalizeValue()` (stored form, errors), `isEmpty()`, `resolveValue()` (public output), `groupKinds` if a ProcessWire fieldtype maps to it |
 | `cms/src/lib/blocks.ts` | `BLOCK_KINDS`, `KIND_LABELS`, the `BlockFieldDef` type and `fieldDefSchema` for new settings |
 | `cms/src/features/blocks/kind-info.ts` | icon and description in the kind picker |
-| `cms/src/features/field-builder/field-list-editor.tsx` | the kind's settings in both builders (`DraftSettings`, `toDefs`, `newDraft` defaults) |
-| `cms/src/features/blocks/add-field-dialog.tsx`, `cms/src/features/collection-builder/collection-builder.tsx` | the Add field pickers (block builder and globals' Fields, collection builder) |
-| `site/modules/CollectionBuilder/CollectionFields.php` | if collections may create it: `newKinds`, the Fieldtype in `create()`, its settings in `updateSettings()` |
+| `cms/src/features/field-builder/field-list-editor.tsx` | the kind's settings in every builder (`DraftSettings`, `toDefs`, `newDraft` defaults) |
+| `cms/src/features/field-builder/add-field-dialog.tsx`, `cms/src/features/blocks/schema-builder.tsx` | the Add field picker and what the builder allows (block types, globals, collections, custom pages) |
+| `cms/src/features/collections/columns.tsx` | `SchemaCell`: the value in a collection's table |
 | `cms/src/components/blocks/block-fields.tsx` | the control: map to a shared field component when the stored value matches JsonApi's format, or a custom control |
 | `site/AGENTS.md` → "Blocks", `cms/AGENTS.md` → "Blocks" | the list of kinds |
 

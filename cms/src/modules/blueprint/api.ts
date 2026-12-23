@@ -1,5 +1,5 @@
 import type { ApiTarget } from "@/components/api-links"
-import type { Collection, Website } from "@/lib/cms"
+import type { ItemList, Website } from "@/lib/cms"
 import { websiteModule } from "@/lib/modules"
 
 /** The section name (Blueprint::name in site/modules/Blueprint/Blueprint.module.php) */
@@ -9,10 +9,10 @@ export const BLUEPRINT = "blueprint"
 export const BLUEPRINT_ITEM_TEMPLATE = "blueprint_item"
 
 /**
- * The website's blueprint items page ({site}/blueprint/items/) in a collection's shape, for
+ * The website's blueprint items page ({site}/blueprint/items/) as a list of items, for
  * `ItemsTable` (manual order: drag and drop), or null when the module is off for the website
  */
-export function blueprintCollection(website: Website): Collection | null {
+export function blueprintCollection(website: Website): ItemList | null {
   const ref = websiteModule(website, BLUEPRINT)
   const id = ref?.pages.items ?? null
   if (!ref || id === null) return null

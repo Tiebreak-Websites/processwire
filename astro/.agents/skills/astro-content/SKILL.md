@@ -177,12 +177,17 @@ every language, translated.
 
 A link to a page has `url` and `page.path` (the same path); an address has `url` only.
 
-**`collections/{lang}/{name}.json`**: a collection with all its items.
+**`collections/{lang}/{name}.json`**: a collection with all its items and its `schema`: their
+fields (as a block type's in `blocks.json`), what one item is called (`itemLabel`) and the
+label of its title (`titleLabel`). The same `name` and `schema` in every language.
 
 ```json
-{ "collection": { "name": "faq", "title": "FAQ", "itemTemplate": "faq_item" }, "items": [
-  { "name": "how-long", "title": "How long does it take?", "fields": { "body": "<p>Two weeks.</p>" } }
-] }
+{ "collection": { "name": "faq", "title": "FAQ" },
+  "schema": { "itemLabel": "FAQ item", "titleLabel": "Question",
+    "fields": [ { "name": "body", "kind": "richtext", "label": "Answer" } ] },
+  "items": [
+    { "name": "how-long", "title": "How long does it take?", "data": { "body": "<p>Two weeks.</p>" } }
+  ] }
 ```
 
 **`data-tables/{lang}/{name}.json`**: a data table, as the API returns it.
@@ -221,9 +226,8 @@ block's). The same `name` and `schema` in every language; only text in `data` di
   "data": { "copyright": "© Acme", "phone": "+1 555 0100" } }
 ```
 
-Item `fields` must be existing CMS fields (`body`, `summary`, `image`, `images`,
-`link_url`…): the import creates a missing item template from them, never new fields. Item
-`name`: lowercase, the same in every language.
+A collection item's `name`: lowercase, the same in every language. Its fields can't be named
+`title`, `created` or `modified`.
 
 Check: `CONTENT_SOURCE=local npm run build` renders everything, then
 `npm run sync-up -- --out=bundle.json` writes the import's request (and `npm run sync-up`, a

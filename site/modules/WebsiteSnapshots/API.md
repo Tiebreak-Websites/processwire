@@ -60,6 +60,8 @@ The website's rows are deleted and the snapshot's inserted, in one transaction:
 - **Snapshots from before blocks moved into their pages** (2026-12, when the `blocks` repeater
   went away) can't be restored: the restore refuses them with an error. Use a database backup
   from that time.
+- **Snapshots with collection items from before collections had schemas** (2026-12-23, when item
+  templates such as `faq_item` went away) can't be restored either (missing template).
 - **Pages deleted since come back** with their old IDs. Pages trashed since come back from
   the trash.
 - **Left as they are:** sections that opt out of snapshots (the Inbox: its submissions, contacts and

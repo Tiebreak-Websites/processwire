@@ -1,146 +1,91 @@
-import { queryOptions } from "@tanstack/react-query"
+import { queryOptions, type QueryClient } from "@tanstack/react-query"
 import { z } from "zod"
 
+import { collectionKeys } from "@/features/collections/api"
 import { api } from "@/lib/api"
-import { BLOCK_KINDS } from "@/lib/blocks"
-import type { Draft } from "@/features/field-builder/field-list-editor"
+import { parseSchema, type BlockFieldDef, type BlockSchema } from "@/lib/blocks"
+import { cmsKeys } from "@/lib/cms"
+import { pwKeys } from "@/lib/pw"
 
 /**
- * The collection builder (developers): `/api/collection-builder/` of the CollectionBuilder
- * module (site/modules/CollectionBuilder). A collection's item template and its fields are
- * real ProcessWire templates and fields, shared by all websites; field definitions use the
- * block builder's format (site/modules/CollectionBuilder/CollectionFields.php).
+ * The collection builder (developers): `/api/blocks-builder/collections/` of the BlocksBuilder
+ * module. A collection's `json_schema` holds its items' fields (block schema format,
+ * site/modules/Multisite/classes/BlockSchema.php) and what an item and its title are called
+ * (CollectionPage); every item is a `collection_item` page with its values in `json_data`.
  */
 
-const BASE = "/api/collection-builder"
+const BASE = "/api/blocks-builder/collections"
 
-/** A field definition as the builder returns it (block schema format, plus `other`) */
-export type BuilderFieldDef = Omit<Draft, "key" | "nameEdited" | "fields"> & {
-  /** Its Fieldtype (FieldtypeText…) */
-  type?: string
-  /** Existing fields (the library): templates using it */
-  usedBy?: string[]
-  fields?: BuilderFieldDef[]
-}
-
-const fieldDefSchema: z.ZodType<BuilderFieldDef> = z.lazy(() =>
-  z
-    .object({
-      name: z.string(),
-      kind: z.enum([...BLOCK_KINDS, "other"]),
-      label: z.string().catch(""),
-      description: z.string().optional(),
-      notes: z.string().optional(),
-      required: z.boolean().optional(),
-      columnWidth: z.number().optional(),
-      multilanguage: z.boolean().optional(),
-      maxlength: z.number().optional(),
-      min: z.number().optional(),
-      max: z.number().optional(),
-      options: z.array(z.object({ value: z.string(), title: z.string() })).optional(),
-      multiple: z.boolean().optional(),
-      templates: z.array(z.string()).optional(),
-      maxFiles: z.number().optional(),
-      maxItems: z.number().optional(),
-      fields: z.array(fieldDefSchema).optional(),
-      field: z.string().optional(),
-      type: z.string().optional(),
-      usedBy: z.array(z.string()).optional(),
-      shared: z.array(z.string()).optional(),
-      groupFields: z.array(z.string()).optional(),
-    })
-    .loose(),
-)
-
-const summarySchema = z.object({
-  id: z.number(),
-  name: z.string(),
-  title: z.string(),
-  published: z.boolean(),
-  itemTemplate: z.string().nullable(),
-  /** Number of items */
-  items: z.number(),
-  /** Number of fields of the item template */
-  fields: z.number(),
-})
-export type BuilderCollectionSummary = z.infer<typeof summarySchema>
-
-export const builderCollectionSchema = z.object({
+const builderCollectionSchema = z.object({
   id: z.number(),
   name: z.string(),
   title: z.string(),
   published: z.boolean(),
   website: z.string().nullable(),
-  itemTemplate: z.string().nullable(),
-  /** The item template's label: what one item is called ("FAQ item") */
-  itemLabel: z.string(),
+  /** Number of items */
   items: z.number(),
+  /** What one item is called ("Team member"), "" when not set */
+  itemLabel: z.string(),
+  /** Label of the items' title ("Name"), "" when not set */
+  titleLabel: z.string(),
+  /** Table columns: field names, "created" */
   columns: z.array(z.string()),
-  /** Other collections ("site/name") with the same item template */
-  sharedTemplate: z.array(z.string()),
-  fields: z.array(fieldDefSchema),
+  /** Names of the fields with a value in an item (only for one collection): their names are locked */
+  filled: z.array(z.string()).default([]),
+  schema: z.unknown(),
 })
-export type BuilderCollection = z.infer<typeof builderCollectionSchema>
+
+export type BuilderCollection = Omit<z.infer<typeof builderCollectionSchema>, "schema"> & { schema: BlockSchema }
+
+const toCollection = (raw: z.infer<typeof builderCollectionSchema>): BuilderCollection => ({
+  ...raw,
+  schema: parseSchema(JSON.stringify(raw.schema)),
+})
+
+/** Names fields can't have: every item has these (CollectionPage::reservedFields) */
+export const RESERVED_NAMES = ["title", "created", "modified"]
 
 export const builderKeys = {
   all: ["collection-builder"] as const,
   list: (site: string) => ["collection-builder", "list", site] as const,
+  everywhere: ["collection-builder", "everywhere"] as const,
   one: (id: number) => ["collection-builder", "one", id] as const,
-  fields: ["collection-builder", "fields"] as const,
-  templates: ["collection-builder", "templates"] as const,
 }
+
+const listSchema = z.object({ items: z.array(builderCollectionSchema) })
 
 export const builderCollectionsQueryOptions = (site: string) =>
   queryOptions({
     queryKey: builderKeys.list(site),
-    queryFn: async () => (await api.get(`${BASE}/collections/`, z.object({ items: z.array(summarySchema) }), { website: site })).items,
+    queryFn: async () => (await api.get(`${BASE}/`, listSchema, { website: site })).items.map(toCollection),
   })
+
+/** Every website's collections with fields: to copy fields from */
+export const allCollectionsQueryOptions = queryOptions({
+  queryKey: builderKeys.everywhere,
+  queryFn: async () => (await api.get(`${BASE}/`, listSchema)).items.map(toCollection).filter((c) => c.schema.fields.length > 0),
+})
+
+/** The collection's website and title, for a list of every website's ("example / FAQ") */
+export const collectionPath = (collection: BuilderCollection) => `${collection.website ?? "?"} / ${collection.title}`
 
 export const builderCollectionQueryOptions = (id: number) =>
   queryOptions({
     queryKey: builderKeys.one(id),
-    queryFn: () => api.get(`${BASE}/collections/${id}/`, builderCollectionSchema),
+    queryFn: async () => toCollection(await api.get(`${BASE}/${id}/`, builderCollectionSchema)),
   })
 
-/** Existing fields a collection can use (field library) */
-export const builderFieldsQueryOptions = queryOptions({
-  queryKey: builderKeys.fields,
-  queryFn: async () => (await api.get(`${BASE}/fields/`, z.object({ items: z.array(fieldDefSchema) }))).items,
-  staleTime: 60 * 1000,
-})
+/** What a collection's settings and fields are saved as; `fields` is the whole schema */
+export type CollectionInput = { title: string; itemLabel: string; titleLabel: string; columns?: string[]; fields: BlockFieldDef[] }
 
-/** An item template a new collection can use: a ProcessWire template tagged "collections" */
-const itemTemplateSchema = z.object({
-  name: z.string(),
-  label: z.string(),
-  /** Number of its fields */
-  fields: z.number(),
-  /** Collections using it, "website/collection" */
-  usedBy: z.array(z.string()),
-})
-export type ItemTemplate = z.infer<typeof itemTemplateSchema>
+export const createCollection = async (input: { website: string; name: string } & CollectionInput) =>
+  toCollection(await api.post(`${BASE}/`, input, builderCollectionSchema))
 
-/** Existing item templates (tagged "collections" in ProcessWire), to share with a new collection */
-export const itemTemplatesQueryOptions = queryOptions({
-  queryKey: builderKeys.templates,
-  queryFn: async () => (await api.get(`${BASE}/templates/`, z.object({ items: z.array(itemTemplateSchema) }))).items,
-  staleTime: 60 * 1000,
-})
+export const updateCollection = async (id: number, input: CollectionInput) =>
+  toCollection(await api.patch(`${BASE}/${id}/`, input, builderCollectionSchema))
 
-/**
- * Create a collection with a new item template (`itemTemplate` its name, `itemLabel` its label),
- * or with `existing`, the existing item template `itemTemplate` (shared)
- */
-export const createCollection = (input: {
-  website: string
-  title: string
-  name: string
-  itemTemplate: string
-  itemLabel?: string
-  existing?: boolean
-}) => api.post(`${BASE}/collections/`, input, builderCollectionSchema)
+export const deleteCollection = (id: number) => api.delete(`${BASE}/${id}/`)
 
-export const updateCollection = (id: number, input: { title?: string; itemLabel?: string; columns?: string[]; fields?: unknown[] }) =>
-  api.patch(`${BASE}/collections/${id}/`, input, builderCollectionSchema)
-
-export const deleteCollection = (id: number) => api.delete(`${BASE}/collections/${id}/`)
+/** After a collection changed: the builder, the website (sidebar), its items and pages */
+export const invalidateCollections = (queryClient: QueryClient) =>
+  Promise.all([builderKeys.all, cmsKeys.all, collectionKeys.all, pwKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey })))

@@ -22,7 +22,7 @@ $route = [
 	'published' => 'string', 'modified' => 'string', 'link' => 'string', 'api' => 'string',
 ];
 $page = $route + ['seo' => ['title' => 'string', 'description' => 'string', 'image' => 'object'], 'data' => 'object', 'blocks' => 'array', 'schema' => 'object'];
-$item = ['id' => 'integer', 'name' => 'string', 'template' => 'string', 'title' => 'string', 'published' => 'string', 'modified' => 'string', 'data' => 'object', 'schema' => 'object'];
+$item = ['id' => 'integer', 'name' => 'string', 'title' => 'string', 'published' => 'string', 'modified' => 'string', 'data' => 'object', 'schema' => 'object'];
 $tags = ['tags' => ['Websites']];
 
 return [
@@ -132,7 +132,7 @@ return [
 	'[website]/collections/[collection]' => $tags + [
 		'parameters' => ['start' => 'integer', 'limit' => 'integer'] + $query,
 		'responses' => [
-			200 => ['collection' => ['name' => 'string', 'title' => 'string', 'itemTemplate' => 'string'], 'total' => 'integer', 'start' => 'integer', 'limit' => 'integer', 'items' => 'array', 'schema' => 'object'],
+			200 => ['collection' => ['name' => 'string', 'title' => 'string'], 'total' => 'integer', 'start' => 'integer', 'limit' => 'integer', 'items' => 'array', 'schema' => 'object'],
 			422 => ['message' => 'string', 'errors' => 'object'],
 		],
 	],

@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ApiError } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { blockGroupsQueryOptions, isMultilanguage, isPerLanguageFiles, type BlockFieldDef } from "@/lib/blocks"
-import type { Website } from "@/lib/cms"
+import { COLLECTION_ITEM_TEMPLATE, type Website } from "@/lib/cms"
 import { useEditLanguage } from "@/lib/edit-language"
 import { fileSchema, pw, type FieldDescriptor, type PwFile } from "@/lib/pw"
 
@@ -221,11 +221,18 @@ const pageChoiceSchema = pw.listSchema
 
 /**
  * Page reference: pages of the website (its page tree), or, with templates, pages using
- * them anywhere in the website (e.g. collections). Stored as ids.
+ * them anywhere in the website (e.g. collections), or items of collections. Stored as ids.
  */
 function PageControl({ def, field, path, value, onChange, editable, ctx, website }: ControlProps) {
   const templates = def.templates ?? []
-  const selector = templates.length ? `has_parent=${website.id}, template=${templates.join("|")}` : `has_parent=${website.pagesId ?? website.id}`
+  // Items of these collections (names; none of them on the website: nothing to choose), pages of
+  // these templates, or any page of the website
+  const parents = website.collections.filter((c) => def.collections?.includes(c.name)).map((c) => c.id)
+  const selector = def.collections?.length
+    ? `template=${COLLECTION_ITEM_TEMPLATE}, parent=${parents.join("|") || website.id}`
+    : templates.length
+      ? `has_parent=${website.id}, template=${templates.join("|")}`
+      : `has_parent=${website.pagesId ?? website.id}`
   const ids = (Array.isArray(value) ? value : value == null ? [] : [value]).filter((v): v is number => typeof v === "number")
 
   if (def.multiple) {
@@ -422,7 +429,7 @@ function MediaControl({ def, field, path, value, onChange, editable, ctx, media 
           <AddFilesButton label={`Add ${isImage ? "images" : "files"}`} busy={upload.isPending} onClick={choose} />
         )}
         {media.itemId === null ? (
-          <p className="text-muted-foreground text-sm">Save the page with this block first, then add {isImage ? "images" : "files"}.</p>
+          <p className="text-muted-foreground text-sm">Save first, then add {isImage ? "images" : "files"}.</p>
         ) : (
           (canAdd || (editable && single && files.length > 0)) && (
             <>

@@ -8,7 +8,7 @@ namespace ProcessWire;
 $pages = require __DIR__ . '/_pages.php';
 return [
 	'label' => 'Create a page',
-	'description' => 'Create a page, collection item or menu item in a website. parent: a page, collection or menu ID (default: the top of the page tree). template: one the parent allows (get_page of the parent lists childTemplates; for the page tree, pageTemplates in get_website). Only developers create a custom-page; other users copy an existing one in the CMS (New page → Copy of). New pages are hidden: published, but left out of the public website, so front ends in development (?env=dev) show them for review. Ask the user before making one public (hidden false). Returns the page as get_page does.',
+	'description' => 'Create a page, collection item or menu item in a website. parent: a page, collection or menu ID (default: the top of the page tree). template: one the parent allows (get_page of the parent lists childTemplates; for the page tree, pageTemplates in get_website). A collection item: parent the collection, template collection_item, its values in fields.json_data by the collection\'s fields (get_page of the collection: json_schema). Only developers create a custom-page; other users copy an existing one in the CMS (New page → Copy of). New pages are hidden: published, but left out of the public website, so front ends in development (?env=dev) show them for review. Ask the user before making one public (hidden false). Returns the page as get_page does.',
 	'permission' => fn(User $user) => $pages->allowed($user),
 	'mcp' => ['name' => 'create_page', 'title' => 'Create a page'],
 	'input' => [

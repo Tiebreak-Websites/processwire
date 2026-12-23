@@ -1,5 +1,5 @@
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { z } from "zod"
 
@@ -10,15 +10,22 @@ import { PageEditor } from "@/components/page-editor"
 import { PageHeader } from "@/components/page-header"
 import { Card, CardContent } from "@/components/ui/card"
 import { EditLayout, PageSidebar } from "@/components/page-sidebar"
-import { collectionKeys } from "@/features/collections/api"
+import { collectionKeys, collectionPageQueryOptions } from "@/features/collections/api"
 import { ItemNameForm } from "@/features/collections/item-name-form"
-import { useWebsite } from "@/lib/cms"
-import { pageWithSchemaQueryOptions, templateSchemaQueryOptions } from "@/lib/pw"
+import { ensureWebsite, useWebsite } from "@/lib/cms"
+import { pageWithSchemaQueryOptions } from "@/lib/pw"
 
 export const Route = createFileRoute("/_app/$site/collections/$collection/$id")({
   params: { parse: (p) => ({ ...p, id: z.coerce.number().int().positive().parse(p.id) }), stringify: (p) => ({ ...p, id: String(p.id) }) },
   loader: async ({ context, params }) => {
-    const page = await context.queryClient.ensureQueryData(pageWithSchemaQueryOptions(params.id))
+    const website = await ensureWebsite(context.queryClient, params.site)
+    const collection = website.collections.find((c) => c.name === params.collection)
+    if (!collection) throw notFound()
+    const [page] = await Promise.all([
+      context.queryClient.ensureQueryData(pageWithSchemaQueryOptions(params.id)),
+      context.queryClient.ensureQueryData(collectionPageQueryOptions(collection.id)),
+    ])
+    if (page.parentId !== collection.id) throw notFound()
     return { crumb: page.title, api: publicApi.item(params.site, params.collection, page.name) }
   },
   component: EditItem,
@@ -29,16 +36,19 @@ function EditItem() {
   const website = useWebsite()
   const navigate = useNavigate()
   const { data: page } = useSuspenseQuery(pageWithSchemaQueryOptions(id))
-  const { data: template } = useQuery(templateSchemaQueryOptions(page.template))
+  const collection = website.collections.find((c) => c.name === name)!
+  const { data: collectionPage } = useSuspenseQuery(collectionPageQueryOptions(collection.id))
+  const noun = collectionPage.schema.itemLabel || "Item"
   const [deleting, setDeleting] = useState(false)
 
   return (
     <>
       <PageHeader title={page.title} showTitle language page={page} />
-      <EditLayout sidebar={<PageSidebar page={page} templateLabel={template?.label || page.template} invalidates={[collectionKeys.all]} />}>
+      <EditLayout sidebar={<PageSidebar page={page} templateLabel={noun} invalidates={[collectionKeys.all]} />}>
         <PageEditor
           key={page.id}
           page={page}
+          itemSchema={collectionPage.schema}
           languages={website.languages}
           copyLanguage
           title={page.title}

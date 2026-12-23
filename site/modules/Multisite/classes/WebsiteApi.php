@@ -432,7 +432,7 @@ class WebsiteApi extends Wire {
 	 * Public children of a page: published, not hidden (hidden too when showsHidden())
 	 *
 	 * @param Page $parent
-	 * @param string $selector More selector, e.g. "template=faq_item, start=0, limit=20"
+	 * @param string $selector More selector, e.g. "template=collection_item, start=0, limit=20"
 	 * @return PageArray
 	 *
 	 */
@@ -752,8 +752,7 @@ class WebsiteApi extends Wire {
 	public function schemaValues(Page $page): array {
 		try {
 			$schema = BlockSchema::parseSchema((string) $page->getUnformatted('json_schema'));
-			$values = json_decode((string) $page->getUnformatted('json_data'), true);
-			return [$schema, $this->wire(new BlockSchema())->resolveValues($schema, is_array($values) ? $values : [], $page, $this)];
+			return [$schema, $this->valuesThrough($schema, $page)];
 		} catch(WebsiteRuleException) {
 			// An invalid stored schema: no values until a developer fixes it
 			return [['fields' => []], []];
@@ -761,7 +760,20 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * Fields of a template that go in a page's or item's `data`: all but title, seo, a blocks
+	 * A page's values (json_data) through a schema (its own, or its collection's), for the public
+	 *
+	 * @param array $schema { fields }
+	 * @param Page $page
+	 * @return array { name: value }
+	 *
+	 */
+	protected function valuesThrough(array $schema, Page $page): array {
+		$values = json_decode((string) $page->getUnformatted('json_data'), true);
+		return $this->wire(new BlockSchema())->resolveValues($schema, is_array($values) ? $values : [], $page, $this);
+	}
+
+	/**
+	 * Fields of a template that go in a page's `data`: all but title, seo, a blocks
 	 * page's blocks (json_data, images, files: `blocks`) and the default language's Active setting
 	 *
 	 * @param Template $template
@@ -810,7 +822,9 @@ class WebsiteApi extends Wire {
 		if(!$this->isPublic($page)) return null;
 		$ref = ['id' => $page->id, 'name' => $page->name, 'template' => $page->template->name, 'title' => $this->titleOf($page)];
 		if(Websites::instance()->sectionOf($page) === 'pages') $ref['path'] = $this->path($page, $this->language);
+		// A collection's name; an item's: the collection it is in
 		if($page instanceof CollectionPage) $ref['collection'] = $page->name;
+		if($page->template->name === Websites::collectionItemTemplate) $ref['collection'] = $page->parent->name;
 		return $ref;
 	}
 
@@ -1292,8 +1306,7 @@ class WebsiteApi extends Wire {
 	/* ---------------------------------------------------------------------------------- */
 
 	/**
-	 * The website's public collections: [ { name, title, itemTemplate, api } ] (`api`: the
-	 * collection's endpoint)
+	 * The website's public collections: [ { name, title, api } ] (`api`: the collection's endpoint)
 	 *
 	 * @return array
 	 *
@@ -1303,11 +1316,9 @@ class WebsiteApi extends Wire {
 		$out = [];
 		if($container->id) foreach($this->publicChildren($container) as $collection) {
 			if(!$collection instanceof CollectionPage) continue;
-			$template = $collection->itemTemplate();
 			$out[] = [
 				'name' => $collection->name,
 				'title' => $this->titleOf($collection),
-				'itemTemplate' => $template ? $template->name : null,
 				'api' => $this->endpoint("collections/$collection->name"),
 			];
 		}
@@ -1335,18 +1346,16 @@ class WebsiteApi extends Wire {
 	 *
 	 */
 	public function collection(CollectionPage $collection, int $start, int $limit): array {
-		$template = $collection->itemTemplate();
-		$items = $template
-			? $this->publicChildren($collection, "template=$template, start=$start, limit=$limit") // collection's own sort
-			: $this->wire()->pages->newPageArray();
+		$schema = $collection->schema();
+		$items = $this->publicChildren($collection, 'template=' . Websites::collectionItemTemplate . ", start=$start, limit=$limit"); // collection's own sort
 		$out = [
-			'collection' => ['name' => $collection->name, 'title' => $this->titleOf($collection), 'itemTemplate' => $template ? $template->name : null],
+			'collection' => ['name' => $collection->name, 'title' => $this->titleOf($collection)],
 			'total' => $items->getTotal(),
 			'start' => $start,
 			'limit' => $limit,
-			'items' => array_map(fn(Page $item) => $this->item($item, false), $items->getArray()),
+			'items' => array_map(fn(Page $item) => $this->item($item, $schema, false), $items->getArray()),
 		];
-		if($this->showsSchema()) $out['schema'] = $template ? $this->templateSchema($template, $this->ownFieldNames($template)) : ['fields' => []];
+		if($this->showsSchema()) $out['schema'] = BlockSchema::expand($schema);
 		return $out;
 	}
 
@@ -1359,28 +1368,27 @@ class WebsiteApi extends Wire {
 	}
 
 	/**
-	 * A collection item: { id, name, template, title, modified, data }, with `schema` when
+	 * A collection item: { id, name, title, published, modified, data }, with `schema` when
 	 * asked (showsSchema()) and `$withSchema` (a list gives it once, not per item)
 	 *
-	 * `data`: the values of its fields (but title) keyed by name.
+	 * `data`: its values (json_data) through its collection's schema, as a global's.
 	 *
 	 * @param Page $item
+	 * @param array $schema Its collection's (CollectionPage::schema())
 	 * @param bool $withSchema
 	 * @return array
 	 *
 	 */
-	public function item(Page $item, bool $withSchema = true): array {
-		$names = $this->ownFieldNames($item->template);
+	public function item(Page $item, array $schema, bool $withSchema = true): array {
 		$out = [
 			'id' => $item->id,
 			'name' => $item->name,
-			'template' => $item->template->name,
 			'title' => $this->titleOf($item),
 			'published' => $this->publishedAt($item),
 			'modified' => date('c', $item->modified),
-			'data' => $this->fieldValues($item, $names),
+			'data' => (object) $this->valuesThrough($schema, $item),
 		];
-		if($withSchema && $this->showsSchema()) $out['schema'] = $this->templateSchema($item->template, $names);
+		if($withSchema && $this->showsSchema()) $out['schema'] = BlockSchema::expand($schema);
 		return $out;
 	}
 

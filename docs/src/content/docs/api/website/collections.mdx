@@ -21,14 +21,11 @@ returned, in the collection's order.
     {
       "name": "faq",
       "title": "FAQ",
-      "itemTemplate": "faq_item",
       "api": "https://cms.example.com/api/example/collections/faq/"
     }
   ]
 }
 ```
-
-`itemTemplate` is the template of its items: it decides the fields in their `data`.
 
 ### `GET /api/{website}/collections/{name}/`
 
@@ -39,7 +36,7 @@ returned, in the collection's order.
 
 ```json title="GET /api/example/collections/faq/?limit=1"
 {
-  "collection": { "name": "faq", "title": "FAQ", "itemTemplate": "faq_item" },
+  "collection": { "name": "faq", "title": "FAQ" },
   "total": 3,
   "start": 0,
   "limit": 1,
@@ -47,7 +44,6 @@ returned, in the collection's order.
     {
       "id": 1049,
       "name": "what-is-example",
-      "template": "faq_item",
       "title": "What is Example?",
       "published": "2026-12-14T07:39:47+02:00",
       "modified": "2026-12-14T07:39:47+02:00",
@@ -61,10 +57,11 @@ returned, in the collection's order.
   `getCollection()` without `limit` fetches them all.
 - `published`, `modified`: when the item was first published and last changed (ISO 8601),
   e.g. an announcement's date.
-- `data`: the values of the item template's fields besides `title`, by field name, in the
+- `data`: the item's values by field name, in the
   shapes of the [field kinds](/content/blocks/#field-kinds).
-- With `?schema=1` the response adds `schema`, the item template's fields
-  (`{ "fields": [ … ] }`, as a [block type's](/api/website/blocks/)), once for all items.
+- With `?schema=1` the response adds `schema`, once for all items: their fields
+  (`{ "fields": [ … ] }`, as a [block type's](/api/website/blocks/)), and `itemLabel` and
+  `titleLabel` when set (what one item and its title are called).
 - **404** `Collection not found`; **422** for an invalid `start` or `limit`
   (`{ "errors": { "limit": "Must be at least 1" } }`).
 
@@ -81,3 +78,13 @@ A block's *page* field limited to collections returns the collection's name as `
 ```
 
 Fetch its items with `collections/{collection}/` ([Fetching content](/astro/fetching/#a-collection-chosen-in-a-block)).
+
+## An item chosen in a block
+
+A *page* field for items of collections returns the item with the name of its collection:
+
+```json
+{ "id": 1201, "name": "jane-doe", "template": "collection_item", "title": "Jane Doe", "collection": "team" }
+```
+
+Its values are at `collections/{collection}/{name}/`.

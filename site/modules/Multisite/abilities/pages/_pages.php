@@ -111,6 +111,8 @@ return new class {
 			'access' => ['edit' => $page->editable(), 'publish' => $page->publishable(), 'trash' => $page->trashable(), 'addChildren' => $page->addable()],
 			'fields' => $values,
 			'schema' => $this->schema($page->template),
+			// A collection item: the fields of its json_data are its collection's
+			...($page->parent instanceof CollectionPage ? ['itemSchema' => $page->parent->schema()] : []),
 			'childTemplates' => $children === null ? null : array_values($children),
 		];
 	}
@@ -141,9 +143,12 @@ return new class {
 			if ($field->name === 'json_data' && $template->hasField('json_schema')) {
 				$item['description'] = 'The page\'s own content: { field name: value } by the fields in json_schema (block schema format, as a global\'s: list_globals). Writing merges by field name (null removes a value; an object such as a translation or a field group is merged with the stored one). Translatable text: { language: text } or a string (the default language). Images and files: names of files already uploaded to the page in the CMS.';
 			}
+			if ($field->name === 'json_data' && $template->name === Websites::collectionItemTemplate) {
+				$item['description'] = 'The item\'s values: { field name: value } by the fields of its collection (itemSchema here; json_schema of the collection\'s get_page). Writing merges by field name (null removes a value; an object such as a translation or a field group is merged with the stored one). Translatable text: { language: text } or a string (the default language). Images and files: names of files already uploaded to the item in the CMS.';
+			}
 			if ($field->name === 'json_schema') {
-				$item['readOnly'] = 'Developers build the page\'s fields in the CMS';
-				$item['description'] = 'The fields of json_data: { fields: [ { name, kind, label, … } ] }';
+				$item['readOnly'] = 'Developers build the fields in the CMS';
+				$item['description'] = ($template->name === 'collection' ? 'The fields of its items\' json_data' : 'The fields of json_data') . ': { fields: [ { name, kind, label, … } ] }';
 			}
 			$out[] = $item;
 		}
@@ -152,14 +157,14 @@ return new class {
 
 	/**
 	 * Field values from the AI, for JsonApi: a blocks page's blocks (the whole list) and a custom
-	 * page's values (merged by field name) as JSON
+	 * page's or collection item's values (merged by field name) as JSON
 	 */
 	public function fieldsIn(WebsitePage $website, array $fields, ?Page $page = null): array {
 		if (isset($fields['json_data']) && (is_array($fields['json_data']) || is_object($fields['json_data'])) && $page && PageBlocks::isBlocksPage($page)) {
 			$blocks = json_decode(json_encode($fields['json_data']), true);
 			$fields['json_data'] = json_encode(is_array($blocks) ? $blocks : ['blocks' => []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		}
-		// A custom page's own values (and schema, developers) as objects
+		// A custom page's or collection item's values (and schema, developers) as objects
 		if (isset($fields['json_data']) && (is_array($fields['json_data']) || is_object($fields['json_data']))) {
 			$values = $this->mergeValues($page, (array) $fields['json_data']);
 			$fields['json_data'] = $values ? json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
@@ -171,7 +176,7 @@ return new class {
 	}
 
 	/**
-	 * A custom page's values merged by field name into its stored ones (as update_global's):
+	 * A custom page's or collection item's values merged by field name into its stored ones (as update_global's):
 	 * null removes a value, an object (translations, a field group) is merged with the stored
 	 * object. A new page (null) has none stored.
 	 */

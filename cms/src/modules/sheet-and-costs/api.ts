@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import type { ApiTarget } from "@/components/api-links"
 import { api } from "@/lib/api"
-import type { Collection, Website } from "@/lib/cms"
+import type { ItemList, Website } from "@/lib/cms"
 import { websiteModule } from "@/lib/modules"
 import { pageSchema, pwKeys } from "@/lib/pw"
 
@@ -21,11 +21,11 @@ export const SHEET_AND_COSTS = "sheet-and-costs"
 export const SHEET_AND_COSTS_TABLE_TEMPLATE = "sheet_and_costs_table"
 
 /**
- * The website's sheet and costs container in a collection's shape (its items table,
+ * The website's sheet and costs container as a list of items (its table,
  * `ItemsTable`: manual order, the order of the front end's tabs), or null when the module is off
  * for the website
  */
-export function sheetAndCostsCollection(website: Website): Collection | null {
+export function sheetAndCostsCollection(website: Website): ItemList | null {
   const ref = websiteModule(website, SHEET_AND_COSTS)
   if (!ref) return null
   return {

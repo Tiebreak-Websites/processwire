@@ -4,7 +4,7 @@
 import { pwGet } from "./processwire.js";
 
 /**
- * All collections: [{ name, title, itemTemplate, api }]
+ * All collections: [{ name, title, api }]
  * @example const collections = await getCollections(Astro);
  */
 export async function getCollections(astro) {
@@ -13,6 +13,7 @@ export async function getCollections(astro) {
 
 /**
  * One collection: { collection, total, start, limit, items }, null when not found.
+ * An item: { id, name, title, published, modified, data }.
  * limit max 500; leave it out for every item.
  * @example
  * const faq = await getCollection("faq", Astro);

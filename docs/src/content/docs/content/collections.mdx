@@ -1,35 +1,46 @@
 ---
 title: "Collections"
-description: "Lists of items with the same fields: team, FAQ, testimonials, products."
+description: "Lists of items with the same fields: team, FAQ, testimonials, partners."
 ---
 
-A collection is a list of items that share one template: team members with a name, role and
-photo; FAQ entries with a question and an answer. Editors manage them as a table in the CMS.
-Items have no address on the site: the front end shows them inside pages.
+A collection is a list of items with the same fields: team members with a role and a photo, FAQ
+entries with an answer. Editors manage them as a table in the CMS. Items have no address on the
+site: the front end shows them inside pages.
 
-**Collection or page?** If each item needs its own URL (a blog post, a product page), make
-them pages with their own [page template](/content/templates/#when-to-add-a-template) instead.
+A collection's fields are its own, stored with it like a [block type's](/content/blocks/). Making one
+adds nothing to the network's shared templates and fields.
+
+**Collection or something else?**
+
+- Each item needs its own URL (a news article): make them [pages](/content/templates/) instead.
+- The list is large, or searched, filtered or sorted by its fields (products): a developer makes
+  a website module for it, with a template of its own.
 
 ## Creating a collection
 
 - **In the CMS:** Collections (in the Website group) → **New collection** (developers only):
-  a title (its API name follows, e.g. `team`), an item label (*Team member*), and a new item
-  template name (`team_member`).
-- **In local content:** `src/content/collections/{lang}/{name}.json`, pushed with
-  `npm run sync-up`. A missing item template is created from existing fields.
+  - a **title** (its API name follows, e.g. `team`);
+  - an **item label** (*Team member*);
+  - what it **starts with**: no fields, *Key and value* (for simple lists of options or types), or the
+    fields of another collection, of any website.
+- **In local content:** `src/content/collections/{lang}/{name}.json` with its `schema`, pushed with
+  `npm run sync-up`.
 
-Then add fields:
+Then add fields, of the same [kinds as block fields](/content/blocks/#field-kinds), field groups
+and tabs. **Copy fields from** takes another collection's fields as a start.
 
-- **Existing fields first.** Fields are shared by all websites in ProcessWire: reuse `body`,
-  `image`, `summary` when they fit. Label, help text and width can differ per collection.
-- **New fields** take the same [kinds as block fields](/content/blocks/#field-kinds). Name them
-  for what they hold (`price`), never for a website (`acme_price`).
-- **Kind:** an existing field's kind is fixed, except between text, textarea and rich text when
-  no other template uses it. Its content is converted (as for [block fields](/content/blocks/#changing-a-block-type-in-use)).
-- **Data table:** add `data_table` to let each item hold a [data table](/content/data-tables/).
+Every item has a **title**, always first, so a field can't be named `title` (or `created`, `modified`).
 
-Every item has a **title**, always first; relabel it (e.g. *Name*) if needed. **Settings →
-Table columns** chooses the columns editors see in the CMS.
+**Settings** holds the collection's title, the item label, the **label of the title** (*Name*,
+*Question*) and the **table columns** editors see in the CMS.
+
+## Referring to items
+
+A *page* field can offer **Items of collections…**: a project's team members, a page's
+testimonials. The field works in blocks, globals, custom pages and other collections. The API
+returns the item's name and its collection
+([An item chosen in a block](/api/website/collections/#an-item-chosen-in-a-block)). A collection
+that fields choose from can't be renamed.
 
 ## What the API returns
 
@@ -38,12 +49,12 @@ collection's order.
 
 ```json
 {
-  "collection": { "name": "team", "title": "Team", "itemTemplate": "team_member" },
+  "collection": { "name": "team", "title": "Team" },
   "total": 12, "start": 0, "limit": 50,
   "items": [
-    { "id": 1201, "name": "jane-doe", "template": "team_member", "title": "Jane Doe",
-      "modified": "2026-12-11T16:08:46+02:00",
-      "fields": { "role": "CEO", "image": { "url": "…", "width": 800, "height": 800 } } }
+    { "id": 1201, "name": "jane-doe", "title": "Jane Doe",
+      "published": "2026-12-08T17:03:00+02:00", "modified": "2026-12-11T16:08:46+02:00",
+      "data": { "role": "CEO", "photo": { "url": "…", "width": 800, "height": 800 } } }
   ]
 }
 ```
@@ -55,8 +66,12 @@ const faq = await getCollection("faq", Astro);                // all items
 const latest = await getCollection("news", Astro, { limit: 3 });
 ```
 
+Items are ordered by hand, by title or by date, as set on the collection.
+
 ## Changing a collection
 
-- Removing a field deletes its content from every item (the CMS asks first). The field stays
-  in ProcessWire.
-- A collection can only be deleted when it has no items. Its item template goes with it.
+- A field with content keeps its name. Its kind changes only between text, textarea and rich text;
+  the content is converted (as for [block fields](/content/blocks/#changing-a-block-type-in-use)).
+- Removing a field takes its content off the website at once (the CMS asks first), and out of
+  each item the next time it is saved.
+- A collection can only be deleted when it has no items.

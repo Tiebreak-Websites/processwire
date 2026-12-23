@@ -18,14 +18,20 @@ export const collectionSchema = z.object({
   name: z.string(),
   title: z.string(),
   published: z.boolean(),
-  /** Template of the collection's items, null until it is set */
-  itemTemplate: z.string().nullable(),
+  /** What one item is called ("Team member"; "" when not set), from its schema */
+  itemLabel: z.string(),
   /** Item fields shown as table columns, in order */
   columns: z.array(z.string()),
   /** Default sort, JsonApi format: "-date", "title", "sort" (manual) */
   sort: z.string(),
 })
 export type Collection = z.infer<typeof collectionSchema>
+
+/** The template of every collection's items (site/modules/Multisite/migrations/templates/collection_item.php) */
+export const COLLECTION_ITEM_TEMPLATE = "collection_item"
+
+/** Pages of one template under a parent, as a table (`ItemsTable`): a collection's items, documents, a website module's pages */
+export type ItemList = Omit<Collection, "itemLabel"> & { itemTemplate: string }
 
 export const menuSchema = z.object({
   id: z.number(),
@@ -212,10 +218,10 @@ export const MENU_ITEM_TEMPLATE = "menu_item"
 export const DOCUMENT_TEMPLATE = "document"
 
 /**
- * The website's documents container in a collection's shape (its items table, `ItemsTable`), or
+ * The website's documents container as a list of items (its table, `ItemsTable`), or
  * null when the website has no documents
  */
-export function documentsCollection(website: Website): Collection | null {
+export function documentsCollection(website: Website): ItemList | null {
   if (website.documentsId === null) return null
   return {
     id: website.documentsId,

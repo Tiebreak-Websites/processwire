@@ -6,7 +6,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { builderCollectionsQueryOptions } from "@/features/collection-builder/api"
 import { isDeveloper, meQueryOptions } from "@/lib/auth"
 
-/** The collection builder (developers): the website's collections, their item templates and fields */
+/** The collection builder (developers): the website's collections and their items' fields */
 export const Route = createFileRoute("/_app/$site/collection-builder")({
   loader: async ({ context, params }) => {
     const me = await context.queryClient.ensureQueryData(meQueryOptions)
@@ -24,7 +24,7 @@ function CollectionBuilderLayout() {
         <EmptyHeader>
           <EmptyTitle>Only developers build collections</EmptyTitle>
           <EmptyDescription>
-            Collections are ProcessWire templates and fields, shared by all websites. Ask a developer for a new one.
+            A collection&apos;s fields decide what its items hold and what the website reads. Ask a developer for a new one.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

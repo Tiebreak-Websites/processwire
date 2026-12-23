@@ -39,10 +39,8 @@ function useSchemaPolicy(locked: (name: string) => boolean, lockReason: string):
   return {
     nameLock: (d, depth) => (depth === 0 && locked(d.name) ? `${lockReason}: its name can't change.` : null),
     kindLock: (d, depth) => (depth === 0 && locked(d.name) ? `${lockReason}: remove it and add a new one to change its kind.` : null),
-    // Text, textarea and rich text: the server converts the content of every block or the global
-    compatibleKinds: (d) => (d.savedKind && TEXT_KINDS.includes(d.savedKind as BlockKind) ? TEXT_KINDS : null),
-    translatableLock: () => null,
-    settingsLock: () => null,
+    // Text, textarea and rich text: the server converts the content of every block, item or the global
+    compatibleKinds: (d) => (d.savedKind && TEXT_KINDS.includes(d.savedKind) ? TEXT_KINDS : null),
     nameHint: "The key in the API. Can't change once it has content.",
     groupInfo: (d) => {
       const group = groups.find((g) => g.name === d.field)
@@ -73,7 +71,7 @@ function useSchemaPolicy(locked: (name: string) => boolean, lockReason: string):
 }
 
 export type SchemaBuilderProps = {
-  /** What is built: "block type", "global" (labels, toasts) */
+  /** What is built: "block type", "global", "collection" (labels, toasts) */
   noun: string
   title: string
   /** Under the title: its name in the API, its use */
@@ -87,17 +85,44 @@ export type SchemaBuilderProps = {
   removeWarning: (names: string[]) => ReactNode
   /** Saves; Core's 422 errors are keyed by path ("fields.2.kind") */
   onSave: (input: { title: string; fields: BlockFieldDef[] }) => Promise<unknown>
-  /** The Preview tab, with the form as it is being built; none: no tabs */
+  /** The Preview tab, with the form as it is being built */
   preview?: (defs: BlockFieldDef[], title: string) => ReactNode
   website: Website
   /** false: no Title card (a custom page's title is the page's own, edited in its form) */
   showTitle?: boolean
   /** Above the fields: e.g. copying another page's fields; `apply` replaces the drafts (unsaved) */
   tools?: (apply: (fields: BlockFieldDef[]) => void) => ReactNode
+  /** A Settings tab after Fields (a collection's), saved with the fields by `onSave` */
+  settings?: BuilderSettings
+  /** Names fields can't have (a collection's items have a title and dates of their own) */
+  reservedNames?: string[]
+}
+
+export type BuilderSettings = {
+  /** Its cards; `defs`: the fields as they are being built */
+  content: (defs: BlockFieldDef[]) => ReactNode
+  dirty: boolean
+  discard: () => void
+  /** Why they can't be saved ("The collection needs a title") */
+  problem?: string | null
+}
+
+/** The draft key at a 422's error path ("fields.2.fields.0.name": that repeater field's key) */
+function keyAt(drafts: Draft[], path: string): string | null {
+  const parts = path.split(".")
+  let list = drafts
+  let key: string | null = null
+  for (let i = 0; i + 1 < parts.length && parts[i] === "fields"; i += 2) {
+    const draft = list[Number(parts[i + 1])]
+    if (!draft) break
+    key = draft.key
+    list = draft.fields ?? []
+  }
+  return key
 }
 
 /**
- * A block schema builder (block types, globals, custom pages): the title and the fields, saved as a schema
+ * A schema builder (block types, globals, collections, custom pages): the title and the fields, saved as a schema
  * (site/modules/Multisite/classes/BlockSchema.php). The names of fields that hold content are locked; removing
  * such a field asks first.
  */
@@ -114,33 +139,60 @@ export function SchemaBuilder({
   website,
   showTitle = true,
   tools,
+  settings,
+  reservedNames,
 }: SchemaBuilderProps) {
   const [title, setTitle] = useState(savedTitle)
   const [drafts, setDrafts] = useState<Draft[]>(() => toDrafts(fields))
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [confirming, setConfirming] = useState<string[] | null>(null)
+  const [tab, setTab] = useState("fields")
+  const [serverProblems, setServerProblems] = useState<Record<string, string>>({})
+  const savedDefs = useMemo(() => JSON.stringify(toDefs(toDrafts(fields))), [fields])
   const savedNames = useMemo(() => names(fields), [fields])
   const locked = (name: string) => savedNames.has(name) && isLocked(name)
   const policy = useSchemaPolicy(locked, lockReason)
 
   const defs = toDefs(drafts)
-  const problems = checkDrafts(drafts)
-  const dirty = title !== savedTitle || JSON.stringify(defs) !== JSON.stringify(fields)
+  const problems = { ...serverProblems, ...checkDrafts(drafts, reservedNames) }
+  const dirty = title !== savedTitle || JSON.stringify(defs) !== savedDefs || !!settings?.dirty
   const removed = [...savedNames].filter((name) => locked(name) && !drafts.some((d) => d.name === name))
 
   const save = useMutation({
     mutationFn: () => onSave({ title, fields: defs }),
     onSuccess: () => toast.add({ title: `${noun[0].toUpperCase()}${noun.slice(1)} saved`, type: "success" }),
-    onError: (error) =>
+    onError: (error) => {
+      if (error instanceof ApiError) {
+        const byKey: Record<string, string> = {}
+        for (const [path, message] of Object.entries(error.errors)) {
+          const key = keyAt(drafts, path)
+          if (key) byKey[key] ??= message
+        }
+        setServerProblems(byKey)
+        setOpen((o) => ({ ...o, ...Object.fromEntries(Object.keys(byKey).map((k) => [k, true])) }))
+        if (Object.keys(byKey).length) setTab("fields")
+        else if (settings && Object.keys(error.errors).length) setTab("settings")
+      }
       toast.add({
         title: `Couldn't save the ${noun}`,
         description: error instanceof ApiError ? (Object.values(error.errors)[0] ?? error.message) : "Check your connection and try again.",
         type: "error",
-      }),
+      })
+    },
   })
+  const change = (next: Draft[]) => {
+    setDrafts(next)
+    setServerProblems({})
+  }
 
   function submit() {
+    if (settings?.problem) {
+      setTab("settings")
+      toast.add({ title: settings.problem, type: "error" })
+      return
+    }
     if (Object.keys(problems).length) {
+      setTab("fields")
       setOpen((o) => ({
         ...o,
         ...Object.fromEntries(Object.keys(problems).map((k) => [k, true])),
@@ -170,17 +222,13 @@ export function SchemaBuilder({
   const fieldList = (
     <FieldListEditor
       drafts={drafts}
-      onChange={setDrafts}
+      onChange={change}
       open={open}
       setOpen={setOpen}
       problems={problems}
       policy={policy}
       depth={0}
-      templateHint={website.collections
-        .map((c) => c.itemTemplate)
-        .filter(Boolean)
-        .slice(0, 2)
-        .join(", ")}
+      collections={website.collections}
     />
   )
   const actions = (
@@ -191,7 +239,8 @@ export function SchemaBuilder({
         disabled={!dirty || save.isPending}
         onClick={() => {
           setTitle(savedTitle)
-          setDrafts(toDrafts(fields))
+          change(toDrafts(fields))
+          settings?.discard()
         }}
       >
         Discard changes
@@ -212,23 +261,28 @@ export function SchemaBuilder({
         submit()
       }}
     >
-      {preview ? (
-        <Tabs defaultValue="fields" className="gap-6">
+      {preview || settings ? (
+        <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="gap-6">
           <TabsList>
-            <TabsTrigger value="fields">Fields ({drafts.length})</TabsTrigger>
-            <TabsTrigger value="preview">Preview</TabsTrigger>
+            <TabsTrigger value="fields">Fields ({drafts.filter((d) => d.kind !== "tab").length})</TabsTrigger>
+            {preview && <TabsTrigger value="preview">Preview</TabsTrigger>}
+            {settings && <TabsTrigger value="settings">Settings</TabsTrigger>}
           </TabsList>
           <div className="flex flex-col gap-6">
             {titleCard}
-            <TabsContent value="fields">{fieldList}</TabsContent>
-            <TabsContent value="preview">{preview(defs, title || savedTitle)}</TabsContent>
+            <TabsContent value="fields" className="flex flex-col gap-6">
+              {tools?.((next) => change(toDrafts(next)))}
+              {fieldList}
+            </TabsContent>
+            {preview && <TabsContent value="preview">{preview(defs, title || savedTitle)}</TabsContent>}
+            {settings && <TabsContent value="settings">{settings.content(defs)}</TabsContent>}
             {actions}
           </div>
         </Tabs>
       ) : (
         <div className="flex flex-col gap-6">
           {titleCard}
-          {tools?.((next) => setDrafts(toDrafts(next)))}
+          {tools?.((next) => change(toDrafts(next)))}
           {fieldList}
           {actions}
         </div>

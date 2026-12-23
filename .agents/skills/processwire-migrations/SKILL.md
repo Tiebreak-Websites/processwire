@@ -27,7 +27,7 @@ This skill covers workflows only. If it disagrees with those docs, the docs win;
 - **Core schema is in files; website schema is not.** The core schema (website, containers,
   page, block, collection, menu templates, their fields, roles, permissions) is only created or
   changed by migration files: never change it in the admin or with one-off scripts.
-  Website-specific templates and fields (page and collection item types) are made in the
+  Website-specific templates and fields (page types) are made in the
   admin (or later via MCP) and live only in the database: don't put them in files (see
   `site/AGENTS.md`). Core template files list `fields` (additive), never `fields-`, so fields
   added to core templates in the admin survive.

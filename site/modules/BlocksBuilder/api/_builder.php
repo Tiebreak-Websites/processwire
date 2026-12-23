@@ -7,7 +7,7 @@
  * @var User $user
  */
 if (!$user->isLoggedin()) throw new ApiRouterException('Not authenticated', 401);
-if (!$apiModule->canBuild()) throw new ApiRouterException('Only developers can build block types, globals and the fields of custom pages', 403);
+if (!$apiModule->canBuild()) throw new ApiRouterException('Only developers can build block types, globals, collections and the fields of custom pages', 403);
 
 /**
  * Run a builder call, turning its rule and not-found errors into API errors

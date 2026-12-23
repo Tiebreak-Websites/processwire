@@ -70,13 +70,13 @@ this skill.
    Developer-only screens (Blocks, Collections: the collection builder) show their sidebar item and content only
    when `isDeveloper(me)`; the layout route renders an `Empty` explanation otherwise. Core
    checks again (the builder modules answer 403).
-6. **Builders** (block types, globals' Fields, collections) share the field list
-   `features/field-builder/field-list-editor.tsx` (`FieldListEditor`). Each passes a
-   `FieldPolicy`: which names, kinds, Translatable and settings are locked (with the reason
-   shown), fixed rows, the group lookup and its Add field picker. They write through their
-   modules: `/api/blocks-builder/` (`features/blocks/api.ts`) and `/api/collection-builder/`
-   (`features/collection-builder/api.ts`). Map their 422 errors (`fields.2.fields.0.name`) to
-   rows by position.
+6. **Builders** (block types, globals' Fields, collections, custom pages' Fields) are one form:
+   `SchemaBuilder` (`features/blocks/schema-builder.tsx`), around the field list
+   `features/field-builder/field-list-editor.tsx`. Pass `locked` (names of fields with content),
+   `settings` for a Settings tab (collections), `preview`, `tools` (`CopyFields`,
+   `features/blocks/copy-fields.tsx`). It maps 422 errors (`fields.2.fields.0.name`) to their
+   rows. They write through BlocksBuilder, `/api/blocks-builder/` (`api.ts` of `features/blocks`,
+   `globals`, `pages/custom-page.ts`, `collection-builder`).
 
 ## 2. Edit a page or item
 
@@ -108,11 +108,15 @@ this skill.
 
 ## 3a. Collections and documents (tables of pages)
 
+A collection's items are `collection_item` pages: labels, table cells and the form
+(`PageEditor itemSchema`, `collectionItemFieldSet()`) come from the collection's schema
+(`collectionPageQueryOptions()`), the values from `json_data`.
+
 A collection's items and a website's documents share one table: `ItemsTable`
 (`features/collections/items-table.tsx`): the parent's columns and sort, search, sort and page
 in the URL, drag and drop in manual order, bulk actions, delete. Each route passes its
 `ItemLink` (link to the edit screen) and New button. Documents (`routes/_app/$site/documents/`)
-give the documents container a collection's shape with `documentsCollection(website)`
+give the documents container as a list of items (`ItemList`) with `documentsCollection(website)`
 (`lib/cms.ts`: template `document`, columns title and PDF, the sort from `documentsSort`), and
 edit a document with `PageEditor` like a collection item. Its PDF per language: `FieldList`
 shows a field's language alternate (`pdf_es`, ProcessWire's LanguageSupportFields) in its place

@@ -60,21 +60,22 @@ if (!wire()->cache->get('migrations.blank-language-values')) {
 Websites::instance()->moveSchemas();
 if (wire()->templates->get('block')?->hasField('json_data')) $rm->removeFieldFromTemplate('json_data', 'block');
 
-// Collection item templates carry the "collections" tag (Websites::itemTemplateTag): only tagged
-// templates can be item templates. Templates collections use already get it, so collections
-// made before the tag existed (2026-12) stay valid.
-foreach (wire()->pages->find('template=collection, templates!=, include=all') as $collection) {
-	$template = $collection instanceof CollectionPage ? $collection->itemTemplate() : null;
-	if (!$template || $template->hasTag(Websites::itemTemplateTag)) continue;
-	$template->addTag(Websites::itemTemplateTag);
-	$template->save();
+// One-off (2026-12-23): collections had a ProcessWire template per kind of item; now the items'
+// fields are the collection's json_schema and every item is a collection_item with its values in
+// json_data (site/modules/Multisite/classes/CollectionTemplatesMigration.php; deletes the item
+// templates and fields nothing uses any more). Nothing happens once it has run. Remove it once
+// every environment has.
+if (wire()->templates->get('collection')?->hasField('templates')) {
+	$collectionsMigration = wire(new CollectionTemplatesMigration());
+	$collectionsMigration->run();
+	foreach ($collectionsMigration->log as $line) $rm->log($line);
 }
 
 // Language alternate fields (LanguageSupportFields, site/modules/Multisite/classes/LanguageAlternates.php): a field
 // per language, named {field}_{language} (pdf_es), that ProcessWire uses instead of {field} in that
 // language when it holds a value, else {field} (the default language's). For files, which have no
 // language values of their own. The document's PDF is per language; the CMS builders make other
-// file fields per language (collections, field groups). Every field that is per language in a
+// file fields per language (field groups). Every field that is per language in a
 // template gets the alternates it misses (a language added later), their settings the field's.
 $alternates = wire(new LanguageAlternates());
 if ($alternates->languages()) {
@@ -92,10 +93,10 @@ if ($alternates->languages()) {
 	}
 }
 
-// The default language's "Active" status (default_inactive) on every content template: page and
-// collection item templates made in the admin too. New ones get it when they are added
+// The default language's "Active" status (default_inactive) on every page template, those made in
+// the admin too. New ones get it when they are added
 // (site/modules/Multisite/hooks/websites/default-inactive-field.php)
-foreach (array_keys(Websites::instance()->contentTemplates()) as $name) {
+foreach (array_keys(Websites::instance()->pageTemplateOptions()) as $name) {
 	$template = wire()->templates->get($name);
 	if ($template) Websites::instance()->addDefaultInactive($template);
 }

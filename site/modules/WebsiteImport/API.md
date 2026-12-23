@@ -21,8 +21,8 @@ $report = $import->import('acme', ['default', 'es'], $content, $files, dryRun: t
 `$languages`: language names, the website's default first. `$content`: language name =>
 `{ common, blocks, pages, menus, collections, dataTables, sheetAndCosts, globals, documents }`, each as the public API returns it
 (`common/`, `blocks/?schema=1` items, `pages/{id}/` per page, `menus/{name}/` with `title`,
-`collections/{name}/` with all items, `data-tables/{name}/`, `sheet-and-costs/{name}/`, `globals/{name}/?schema=1`,
-`documents/{name}/`). Block types and globals need their `schema` (an error without it); a
+`collections/{name}/?schema=1` with all items, `data-tables/{name}/`, `sheet-and-costs/{name}/`, `globals/{name}/?schema=1`,
+`documents/{name}/`). Block types, globals and collections need their `schema` (an error without it); a
 page's or item's values are its `data` (`fields` in content synced before the API renamed it
 is read too). A global's values replace its values and files on every import. A
 document's PDF replaces the stored one when its name or size differs (another language's PDF goes
@@ -90,12 +90,12 @@ template it created, listed under `created` in the report) in the admin.
 - Pages, items, collections, menus and the website are written through JsonApi (its
   validation, the structure rules and access hooks apply). Block values are stored in
   `BlockSchema` form: text per language, page references as IDs (matched by website path,
-  collections and data tables by name), files by basename.
+  collections, their items and data tables by name), files by basename.
 - Text equal to the default language's, in a field that inherits blank values, is stored
   blank. A page missing from a language is inactive in it.
 - Uploaded files: sanitized name, an extension the target field allows, its size limit, a real
   image for image fields. Full URLs are downloaded.
-- A missing collection item template is created from existing fields (never new fields).
+- A collection's `schema` replaces its stored one; its items' values replace theirs, as a global's.
 - One database transaction. A dry run checks uploads but adds no files, downloads nothing and
   replaces no blocks, then rolls back.
 - Page fields holding files, repeaters or field groups are skipped (a warning each).

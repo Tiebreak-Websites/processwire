@@ -66,7 +66,7 @@ export const publicApi = {
   }),
   collections: (site: string): ApiTarget => ({
     path: `/api/${site}/collections/`,
-    what: "the website's collections, each with its item template and endpoint",
+    what: "the website's collections, each with its endpoint",
   }),
   collection: (site: string, collection: string): ApiTarget => ({
     path: `/api/${site}/collections/${collection}/`,
