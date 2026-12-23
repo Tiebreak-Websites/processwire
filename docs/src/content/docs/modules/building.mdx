@@ -57,7 +57,8 @@ be private.
 all of them (`screens`, the first one first). A screen can be for website admins only
 (`admin: true`), and the settings screen (`settings: true`) shows only when the module has
 settings. Screens are routes in `routes/`, at `/{website}/modules/{name}/…`; copy Blueprint's
-Settings screen as it is.
+Settings screen as it is. A module can also show a number on its sidebar item (`count`) and a widget
+on the website's dashboard (`widget`), as the Inbox does.
 
 ```ts title="cms/src/modules/blueprint/module.ts"
 export default defineModule({

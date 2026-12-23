@@ -13,19 +13,24 @@ a website without it deletes or unpublishes its `inbox` page. The
 
 ## In the CMS
 
-**Inbox** (in the sidebar's Modules group) has four screens:
+**Inbox** (in the sidebar's Modules group) shows the number of new submissions next to its name, and
+has three screens:
 
-- **Dashboard**: who to answer first (new submissions, high priority first, the longest waiting on
-  top) and the latest ones.
-- **Submissions**: a tab for New, Done, Spam and All, with search and filters by priority and form.
-  Mark one, or several at once, as done or spam.
-- **Contacts**: everyone who wrote with an email address, and what they sent.
-- **Settings** (website admins): email notifications and who gets them. The email has a link to the
+- **Submissions**: tabs for All, New and Spam, with search and filters by status, priority and form.
+  New ones are bold. Opening a new submission marks it as read, for everyone on the website. Mark one, or several at once, as
+  new, read or spam.
+- **Contacts**: everyone who wrote with an email address, and what they sent. Website admins can select
+  several of a contact's submissions and delete them. Notes about the person go on the contact's own
+  **Activity** tab.
+- **Settings** (website admins): email notifications and who gets them, and the CSV exports. The email has a link to the
   submission, and nothing the visitor wrote.
 
+The website's dashboard has an **Inbox** widget: what is new, the last 30 days and the latest submissions.
+Website admins can hide it.
+
 A submission shows everything the form sent and where the visitor came from. Set its status and
-priority, reply by email, and add **notes** for your colleagues. The activity log shows who changed
-what, and when.
+priority. Its **Activity** tab is a timeline: add **notes** for your colleagues, and see who changed what,
+and when. Superusers also have a **JSON** tab, everything as it was stored.
 
 ### Priority
 
@@ -53,7 +58,7 @@ points, a phone number, a company and a message of 40 characters or more 1 point
   tick them.
 - **Deleting is for good:** the inbox has no trash. Nothing is deleted on a schedule either; **Delete all
   spam** is on the Spam tab.
-- **Export CSV** has all submissions, spam included, or all contacts.
+- **Export** (in Settings) has all submissions, spam included, or all contacts, as CSV. It asks before it downloads.
 - The inbox is never in the public API or in website snapshots. **Database backups and sent emails do hold
   submissions**: erasing a person doesn't reach those.
 

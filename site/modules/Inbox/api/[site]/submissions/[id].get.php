@@ -4,7 +4,7 @@
  * A submission
  *
  * With everything the form sent (`data`), where it came from (`source`), why it has its priority
- * (`reasons`), its contact and its activities, newest first. Its status and priority are changed
+ * (`reasons`), its contact and its activities, newest first. Superusers also get `json`: its json_data as stored. Its status and priority are changed
  * through JsonApi (`PATCH /api/pw/pages/{id}/`).
  */
 

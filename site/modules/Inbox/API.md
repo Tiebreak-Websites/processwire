@@ -13,7 +13,8 @@ a priority and an activity log. An inbox, not a CRM: no deals, no pipelines. A w
 ```
 
 The network's contact form (`POST /api/network/submit-contact-form/`) saves here first, then sends its
-email. The CMS app's screens are `cms/src/modules/inbox/`: Dashboard, Submissions, Contacts, Settings.
+email. The CMS app's screens are `cms/src/modules/inbox/`: Submissions, Contacts,
+Settings, a widget on the website's dashboard and the number of new submissions in the sidebar.
 
 ## Submit a form
 
@@ -43,7 +44,7 @@ if($modules->isInstalled('Inbox')) {
 ## A submission
 
 Fields: `title` (name, else the email), `email`, `phone`, `company`, `message`, `contact`, `form_name`,
-`source_url`, `submission_status` (`new`, `done`, `spam`), `priority` (`high`, `normal`, `low`), and
+`source_url`, `submission_status` (`new`, `read`: someone opened it, `spam`), `priority` (`high`, `normal`, `low`), and
 `json_data`:
 
 ```json
@@ -63,8 +64,10 @@ It can be changed by hand; `json_data.priority` keeps how it was worked out.
 there is none. A new submission only fills a contact's blank fields: anyone can type anyone's
 address in a form.
 
-**Activity:** "Received", "Status changed to Done", "Priority changed to High"; notes with
-`$modules->get('PageActivity')->add($submission, 'Called back')`.
+**Activity** (PageActivity), of submissions: "Received", "Status changed to Read", "Priority changed to
+High"; of contacts: "Added by a form", "Filled in by a form: Phone", "Changed: Company". Notes on both, with
+`$modules->get('PageActivity')->add($page, 'Called back')`: about one message on the submission, about
+the person on the contact.
 
 ## Endpoints (`api/`)
 
@@ -74,12 +77,16 @@ inbox. Reads are in `classes/InboxCms.php` (`$inbox->cms()`), which doesn't chec
 
 | Endpoint | | Who |
 |---|---|---|
-| `GET /` | Counts, who to answer first, the latest submissions | users |
-| `GET /submissions/` | 25 per page; `status`, `priority`, `form`, `contact`, `q`, `page` | users |
-| `GET /submissions/{id}/` | One, with the sent data, contact and activities | users |
+| `GET /` | For the dashboard widget: new, high priority, submissions per day of the last 30 days, the latest | users |
+| `GET /count/` | Number of new submissions, for the sidebar | users |
+| `GET /submissions/` | 25 per page; `status`, `priority`, `form`, `contact`, `q`, `page`, `limit` (fewer per page) | users |
+| `GET /submissions/{id}/` | One, with the sent data, contact and activities; for superusers also `json`, its json_data as stored | users |
+| `POST /submissions/{id}/read/` | Someone opened it: new becomes read, spam stays spam | users |
 | `POST /submissions/{id}/notes/` | `{ text }` | users |
 | `DELETE /submissions/{id}/` | For good, with its activities | admins |
 | `GET /contacts/` | 25 per page, with their number of submissions; `q`, `page` | users |
+| `GET /contacts/{id}/` | One, with a summary of its submissions (counts, first and last, forms) and its activities | users |
+| `POST /contacts/{id}/notes/` | `{ text }` | users |
 | `POST /person/find/`, `/person/erase/` | `{ email }`, erase also `{ mentions }` (Privacy below) | admins |
 | `POST /delete-spam/` | One batch: repeat while `left` isn't 0 | admins |
 | `GET /export/submissions/`, `/export/contacts/` | CSV; cells that a spreadsheet would run as a formula start with `'` | admins |
@@ -87,9 +94,14 @@ inbox. Reads are in `classes/InboxCms.php` (`$inbox->cms()`), which doesn't chec
 Status, priority and contacts are saved through JsonApi (`PATCH /api/pw/pages/{id}/`), which records
 the activity.
 
-**Selectors:** `submission_status!=spam` also finds spam: use `submission_status=new|done`. A field that is
+**Selectors:** `submission_status!=spam` also finds spam: use `submission_status=new|read`. A field that is
 both searched and joined (`findJoin()`) comes back blank where another field matched: find the IDs first
 (`InboxCms::load()`).
+
+## Sample data (development)
+
+`ddev exec php site/modules/Inbox/scripts/sample-data.php [website]` adds invented submissions, contacts
+and notes to look at the screens with; `--remove` deletes them again. Refused unless debug mode is on.
 
 ## Settings (per website)
 
@@ -116,7 +128,7 @@ $report = $privacy->erase($website, 'ana@example.com'); // { contacts, submissio
   check access: the caller does (website admins).
 - **Spam:** `$privacy->deleteSpam($website)` deletes the website's spam for good, 50 per call, and returns
   `{ submissions, contacts, left }`: repeat it while `left` isn't 0. Contacts left without submissions
-  go too, unless someone edited them by hand.
+  go too, unless a user edited them or wrote a note on them.
 - **Nothing is deleted on a schedule:** submissions stay until someone deletes them.
 - **Snapshots** never hold the inbox, its settings included, and a restore leaves it as it is:
   new submissions stay, erased ones don't come back (`websiteModule()` `'snapshots' => false`).

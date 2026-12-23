@@ -8,7 +8,7 @@ import { BlockFields } from "@/components/blocks/block-fields"
 import { CopyLanguageButton } from "@/components/copy-language-button"
 import { ActionBar } from "@/components/page-editor"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
@@ -27,17 +27,21 @@ import type { GlobalPage } from "./api"
  * errors ("json_data.tagline") land on the fields.
  * `active`: the Content tab is shown (the Copy from … button in the top bar is only for it);
  * copying fills the values' empty translations, not file descriptions (saved right away).
+ * `actionsInCard`: Discard / Save in the card's footer instead of the bottom bar, where other cards
+ * are next to it (the Inbox's Settings).
  */
 export function GlobalContent({
   global,
   website,
   onBuildFields,
   active = true,
+  actionsInCard = false,
 }: {
   global: GlobalPage
   website: Website
   onBuildFields?: () => void
   active?: boolean
+  actionsInCard?: boolean
 }) {
   const queryClient = useQueryClient()
   const languages = useWebsiteLanguages()
@@ -103,6 +107,26 @@ export function GlobalContent({
     )
   }
 
+  const actions = (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={!dirty || save.isPending}
+        onClick={() => {
+          setValues(JSON.parse(baseline) as Record<string, unknown>)
+          setErrors({})
+        }}
+      >
+        Discard changes
+      </Button>
+      <Button type="submit" disabled={!dirty || save.isPending}>
+        {save.isPending && <Spinner data-icon="inline-start" />}
+        Save
+      </Button>
+    </>
+  )
+
   return (
     <form
       noValidate
@@ -137,27 +161,10 @@ export function GlobalContent({
             }}
           />
         </CardContent>
+        {canEdit && actionsInCard && <CardFooter className="flex-wrap justify-end gap-2">{actions}</CardFooter>}
       </Card>
       {canEdit && active && <CopyLanguageButton onCopy={copyFrom} />}
-      {canEdit && (
-        <ActionBar>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!dirty || save.isPending}
-            onClick={() => {
-              setValues(JSON.parse(baseline) as Record<string, unknown>)
-              setErrors({})
-            }}
-          >
-            Discard changes
-          </Button>
-          <Button type="submit" disabled={!dirty || save.isPending}>
-            {save.isPending && <Spinner data-icon="inline-start" />}
-            Save
-          </Button>
-        </ActionBar>
-      )}
+      {canEdit && !actionsInCard && <ActionBar>{actions}</ActionBar>}
     </form>
   )
 }

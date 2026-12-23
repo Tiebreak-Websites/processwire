@@ -51,9 +51,10 @@ class InboxPrivacy extends Wire {
 			$submissions->import($pages->find("$in, email=$value"));
 			if($contact->id) $submissions->import($pages->find("$in, contact=$contact->id"));
 			$mentions->import($pages->find("$in, title|company|message|json_data%=$value"));
-			foreach($pages->find('template=' . PageActivity::template . ', ' . PageActivity::fieldText . "%=$value, include=all") as $activity) {
-				if($activity->parent_id === $submissionsId || $activity->parent->parent_id === $submissionsId) $mentions->add($activity->parent);
-			}
+		}
+		// Notes, on submissions and contacts of this website
+		foreach($pages->find('template=' . PageActivity::template . ', ' . PageActivity::fieldText . "%=$value, include=all") as $activity) {
+			if(in_array($activity->parent->parent_id, array_filter([$submissionsId, $contactsId]), true)) $mentions->add($activity->parent);
 		}
 		if($contactsId) $mentions->import($pages->find("parent_id=$contactsId, template=" . Inbox::templateContact . ", title|company%=$value, include=all"));
 		foreach($mentions as $page) {
@@ -94,7 +95,8 @@ class InboxPrivacy extends Wire {
 	 * Only when someone asks for it (the CMS app's button): nothing is deleted on a schedule. Repeat it
 	 * while `left` isn't 0.
 	 *
-	 * A contact goes too when it has no submissions left and nobody but forms ever wrote to it.
+	 * A contact goes too when it has no submissions left and nobody but forms ever wrote to it: a
+	 * note or a change by a user keeps it.
 	 *
 	 * @param WebsitePage $website
 	 * @return array { submissions: deleted, contacts: deleted, left: spam still there }
@@ -113,8 +115,11 @@ class InboxPrivacy extends Wire {
 			$pages->delete($submission, true);
 			$out['submissions']++;
 		}
+		$guestId = (int) $this->wire()->config->guestUserPageID;
 		foreach($contacts as $contact) {
 			if(!$contact->modifiedUser->isGuest() || $pages->count("contact=$contact->id, include=all")) continue;
+			$byUsers = "parent_id=$contact->id, template=" . PageActivity::template . ", created_users_id!=$guestId, include=all";
+			if($pages->count($byUsers)) continue;
 			$pages->delete($contact);
 			$out['contacts']++;
 		}
@@ -133,9 +138,7 @@ class InboxPrivacy extends Wire {
 			$value = $page->getUnformatted($name);
 			$texts[] = $value instanceof LanguagesPageFieldValue ? implode("\n", $value->getArray()) : (string) $value;
 		}
-		if($page->template->name === Inbox::templateSubmission) {
-			foreach($this->wire()->modules->get('PageActivity')->all($page) as $activity) $texts[] = $activity['text'];
-		}
+		foreach($this->wire()->modules->get('PageActivity')->all($page) as $activity) $texts[] = $activity['text'];
 		// In JSON a line break before the address is \n, whose "n" isn't part of it
 		$text = str_replace(['\\n', '\\t'], ' ', implode("\n", $texts));
 		return (bool) preg_match('/(?<![\w.+-])' . preg_quote($email, '/') . '(?![\w-]|\.\w)/iu', $text);

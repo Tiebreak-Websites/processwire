@@ -1,18 +1,25 @@
+import type { ComponentType } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { toast } from "@/components/ui/toast"
+import { WebsiteWidget } from "@/features/dashboard/website-widget"
 import { ApiError } from "@/lib/api"
 import { cmsKeys, type Website } from "@/lib/cms"
+import { websiteModules } from "@/lib/modules"
 import { pw } from "@/lib/pw"
 
 /**
- * The dashboard's widgets, in order. `name` is the option value of the website's
- * `dashboard_hidden` field in ProcessWire (site/modules/Multisite/migrations/fields/dashboard_hidden.php):
- * a new widget is added there too.
+ * The website's dashboard widgets, in order: the app's own, then those of its modules (`widget` in
+ * their module.ts). `name` is the option value of the website's `dashboard_hidden` field in ProcessWire
+ * (site/modules/Multisite/migrations/fields/dashboard_hidden.php), a module's its name: a new widget is added there too.
  */
-export const DASHBOARD_WIDGETS = [{ name: "website", title: "Website info" }] as const
-export type WidgetName = (typeof DASHBOARD_WIDGETS)[number]["name"]
+export function dashboardWidgets(website: Website): { name: string; title: string; Component: ComponentType<{ website: Website }> }[] {
+  return [
+    { name: "website", title: "Website info", Component: WebsiteWidget },
+    ...websiteModules(website).flatMap(({ ref, module }) => (module.widget ? [{ name: ref.name, title: ref.title, Component: module.widget }] : [])),
+  ]
+}
 
 /**
  * Show or hide a widget: saves the website's `dashboard_hidden` (the website page, website

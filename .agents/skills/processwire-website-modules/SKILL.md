@@ -289,6 +289,10 @@ export default defineModule({
   shown by font color only. One screen (or no `screens`): a plain link (Sheet and costs).
 - Screen flags: `admin: true` (website admins only), `settings: true` (website admins and only
   when the module has settings). Core checks again; the flags only hide items.
+- `count` (optional): a number on the sidebar item, what waits for someone (new submissions); its
+  endpoint is read every few minutes, keep it fast. `widget` (optional): a card on the website's
+  dashboard, `lazy(() => import("./widget"))`, plus its option (the module's name) in
+  `site/modules/Multisite/migrations/fields/dashboard_hidden.php`. Inbox has both.
 - **First screen**: a dashboard of cards leading to the screens, or the main list when a dashboard
   would have nothing to show.
 - **Routes** live in `routes/` and are mounted at `/$site/modules/{name}` by

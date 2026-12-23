@@ -15,6 +15,8 @@ return [
 	'inputfieldClass' => 'InputfieldCheckboxes',
 	'options' => [
 		3 => 'website|Website info',
+		// Widgets of website modules, by the module's name
+		4 => 'inbox|Inbox',
 	],
 	'collapsed' => Inputfield::collapsedBlank,
 ];

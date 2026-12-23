@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import { GearIcon } from "@phosphor-icons/react"
 
@@ -13,8 +14,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { DASHBOARD_WIDGETS, useSetWidgetHidden } from "@/features/dashboard/api"
-import { DashboardWidget } from "@/features/dashboard/widgets"
+import { Skeleton } from "@/components/ui/skeleton"
+import { dashboardWidgets, useSetWidgetHidden } from "@/features/dashboard/api"
 import { useWebsite, type Website } from "@/lib/cms"
 
 /**
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/_app/$site/")({
 
 function DashboardPage() {
   const website = useWebsite()
-  const widgets = DASHBOARD_WIDGETS.filter((w) => !website.dashboardHidden.includes(w.name))
+  const widgets = dashboardWidgets(website).filter((w) => !website.dashboardHidden.includes(w.name))
 
   return (
     <>
@@ -41,8 +42,11 @@ function DashboardPage() {
       )}
       {widgets.length ? (
         <div className="columns-1 gap-4 lg:columns-2 2xl:columns-3">
-          {widgets.map((w) => (
-            <DashboardWidget key={w.name} name={w.name} website={website} />
+          {widgets.map(({ name, Component }) => (
+            // A module's widget loads when it is shown
+            <Suspense key={name} fallback={<Skeleton className="mb-4 h-80" />}>
+              <Component website={website} />
+            </Suspense>
           ))}
         </div>
       ) : (
@@ -70,7 +74,7 @@ function DashboardSettings({ website }: { website: Website }) {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Widgets</DropdownMenuLabel>
-          {DASHBOARD_WIDGETS.map((w) => (
+          {dashboardWidgets(website).map((w) => (
             <DropdownMenuCheckboxItem
               key={w.name}
               checked={!website.dashboardHidden.includes(w.name)}

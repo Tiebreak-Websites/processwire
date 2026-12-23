@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query"
+import { EnvelopeOpenIcon, EnvelopeSimpleIcon, WarningOctagonIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { ApiError, api, apiUrl } from "@/lib/api"
@@ -10,16 +11,20 @@ export const INBOX = "inbox"
 /** Rows per page of the lists (InboxCms::pageSize) */
 export const PAGE_SIZE = 25
 
+/** Rows per page of a contact's submissions */
+export const CONTACT_PAGE_SIZE = 10
+
 const base = (site: string) => `/api/inbox/${site}`
 
 // ─── Data ───────────────────────────────────────────────────────────────────
 
-export const STATUSES = ["new", "done", "spam"] as const
+export const STATUSES = ["new", "read", "spam"] as const
 export const PRIORITIES = ["high", "normal", "low"] as const
 export type Status = (typeof STATUSES)[number]
 export type Priority = (typeof PRIORITIES)[number]
 
-export const STATUS_LABELS: Record<Status, string> = { new: "New", done: "Done", spam: "Spam" }
+export const STATUS_LABELS: Record<Status, string> = { new: "New", read: "Read", spam: "Spam" }
+export const STATUS_ICONS = { new: EnvelopeSimpleIcon, read: EnvelopeOpenIcon, spam: WarningOctagonIcon }
 export const PRIORITY_LABELS: Record<Priority, string> = { high: "High", normal: "Normal", low: "Low" }
 
 const submissionBase = z.object({
@@ -61,6 +66,21 @@ const activitySchema = z.object({
   createdBy: z.string().nullable(),
 })
 
+const contactSummarySchema = contactSchema.extend({
+  submissions: z.number(),
+  new: z.number(),
+  read: z.number(),
+  spam: z.number(),
+  /** With a high priority, without spam */
+  high: z.number(),
+  /** When the first and the last submission came in */
+  first: z.string().nullable(),
+  last: z.string().nullable(),
+  /** Names of the forms they used */
+  forms: z.array(z.string()),
+  activities: z.array(activitySchema),
+})
+
 const submissionSchema = submissionBase.extend({
   message: z.string(),
   /** The page it was sent from: an http(s) address or a path */
@@ -78,19 +98,22 @@ const submissionSchema = submissionBase.extend({
   /** Why it got its priority when it came in */
   reasons: z.array(z.string()),
   activities: z.array(activitySchema),
+  /** json_data as stored: superusers only */
+  json: z.unknown().optional(),
 })
 export type Submission = z.infer<typeof submissionSchema>
 
-const dashboardSchema = z.object({
+const overviewSchema = z.object({
   new: z.number(),
   /** New with a high priority */
   high: z.number(),
-  /** Received in the last 7 days, without spam */
-  week: z.number(),
-  contacts: z.number(),
-  answer: z.array(submissionItemSchema),
+  /** In the last 30 days, without spam */
+  received: z.number(),
+  /** Each of those days, oldest first */
+  perDay: z.array(z.object({ date: z.string(), count: z.number() })),
   latest: z.array(submissionItemSchema),
 })
+export type Overview = z.infer<typeof overviewSchema>
 
 const personSchema = z.object({
   email: z.string(),
@@ -102,12 +125,12 @@ const personSchema = z.object({
 
 // ─── Reading ────────────────────────────────────────────────────────────────
 
-/** The Submissions screen's URL state; New is where the work is, so it opens on it */
+/** The Submissions screen's URL state; it opens on All, as an email inbox: new ones are bold */
 export const submissionSearchSchema = z.object({
   status: z
-    .enum([...STATUSES, "all"])
-    .catch("new")
-    .default("new"),
+    .enum(["all", ...STATUSES])
+    .catch("all")
+    .default("all"),
   priority: z
     .enum([...PRIORITIES, "all"])
     .catch("all")
@@ -117,7 +140,7 @@ export const submissionSearchSchema = z.object({
   page: z.number().int().min(1).catch(1).default(1),
 })
 export type SubmissionSearch = z.infer<typeof submissionSearchSchema>
-export const submissionSearchDefaults: SubmissionSearch = { status: "new", priority: "all", form: "", q: "", page: 1 }
+export const submissionSearchDefaults: SubmissionSearch = { status: "all", priority: "all", form: "", q: "", page: 1 }
 
 export const contactSearchSchema = z.object({
   q: z.string().catch("").default(""),
@@ -130,10 +153,18 @@ export const inboxKeys = {
   all: ["inbox"] as const,
 }
 
-export const dashboardQueryOptions = (site: string) =>
+/** For the widget on the website's dashboard */
+export const overviewQueryOptions = (site: string) =>
   queryOptions({
-    queryKey: [...inboxKeys.all, site, "dashboard"],
-    queryFn: () => api.get(`${base(site)}/`, dashboardSchema),
+    queryKey: [...inboxKeys.all, site, "overview"],
+    queryFn: () => api.get(`${base(site)}/`, overviewSchema),
+  })
+
+/** Number of new submissions, for the sidebar and the New tab: one request for both */
+export const newCountQueryOptions = (site: string) =>
+  queryOptions({
+    queryKey: [...inboxKeys.all, site, "count"],
+    queryFn: () => api.get(`${base(site)}/count/`, z.object({ new: z.number() })).then((counts) => counts.new),
   })
 
 const submissionsSchema = z.object({ items: z.array(submissionItemSchema), total: z.number(), forms: z.array(z.string()) })
@@ -155,7 +186,7 @@ export const submissionsQueryOptions = (site: string, { status, priority, form, 
 export const contactSubmissionsQueryOptions = (site: string, contact: number, page: number) =>
   queryOptions({
     queryKey: [...inboxKeys.all, site, "submissions", { contact, page }],
-    queryFn: () => api.get(`${base(site)}/submissions/`, submissionsSchema, { contact, page }),
+    queryFn: () => api.get(`${base(site)}/submissions/`, submissionsSchema, { contact, page, limit: CONTACT_PAGE_SIZE }),
   })
 
 export const submissionQueryOptions = (site: string, id: number) =>
@@ -168,6 +199,12 @@ export const contactsQueryOptions = (site: string, { q, page }: ContactSearch) =
   queryOptions({
     queryKey: [...inboxKeys.all, site, "contacts", { q, page }],
     queryFn: () => api.get(`${base(site)}/contacts/`, z.object({ items: z.array(contactItemSchema), total: z.number() }), { q: q.trim(), page }),
+  })
+
+export const contactQueryOptions = (site: string, id: number) =>
+  queryOptions({
+    queryKey: [...inboxKeys.all, site, "contact", id],
+    queryFn: () => api.get(`${base(site)}/contacts/${id}/`, contactSummarySchema),
   })
 
 /** What the inbox holds about an email address (website admins); never cached */
@@ -195,7 +232,11 @@ export const updateSubmission = (id: number, change: { status?: Status; priority
     z.object({ id: z.number() }).loose(),
   )
 
-export const addNote = (site: string, id: number, text: string) => api.post(`${base(site)}/submissions/${id}/notes/`, { text }, activitySchema)
+/** Someone opened it: new becomes read, spam stays spam. `changed`: it was new */
+export const markRead = (site: string, id: number) => api.post(`${base(site)}/submissions/${id}/read/`, {}, z.object({ changed: z.boolean() }))
+
+export const addNote = (site: string, list: "submissions" | "contacts", id: number, text: string) =>
+  api.post(`${base(site)}/${list}/${id}/notes/`, { text }, activitySchema)
 
 /** For good, with its notes (website admins) */
 export const deleteSubmission = (site: string, id: number) => api.delete(`${base(site)}/submissions/${id}/`)

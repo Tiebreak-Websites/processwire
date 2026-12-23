@@ -55,7 +55,7 @@ class Inbox extends WireData implements Module, WebsiteModule {
 	const contactsName = 'contacts';
 
 	/** Values of submission_status and priority */
-	const statuses = ['new', 'done', 'spam'];
+	const statuses = ['new', 'read', 'spam'];
 	const priorities = ['high', 'normal', 'low'];
 
 	/** Lowest scores for a high and a normal priority (priority()) */
@@ -110,6 +110,7 @@ class Inbox extends WireData implements Module, WebsiteModule {
 				self::templateSubmissions => [self::templateSubmission],
 				self::templateSubmission => [PageActivity::template],
 				self::templateContacts => [self::templateContact],
+				self::templateContact => [PageActivity::template],
 			],
 			// Editors work with them; only website admins delete them
 			'adminStructure' => [self::templateSubmission, self::templateContact],
@@ -386,16 +387,22 @@ class Inbox extends WireData implements Module, WebsiteModule {
 	}
 
 	/**
-	 * The text of a submission's activity (PageActivity::describe()): its new status and
-	 * priority by name; $text for everything else
+	 * The text of a submission's or contact's activity (PageActivity::describe()): a submission's
+	 * new status and priority by name, what a form did to a contact; $text for everything else
+	 *
+	 * The CMS app words them with these texts: activity.tsx in cms/src/modules/inbox/.
 	 */
-	public function describeActivity(Page $submission, string $event, array $changes, string $text): string {
+	public function describeActivity(Page $page, string $event, array $changes, string $text): string {
+		if($page->template->name === self::templateContact) {
+			if($event === 'created') return $this->submitting ? 'Added by a form' : 'Added';
+			return $event === 'changed' && $this->submitting ? str_replace('Changed: ', 'Filled in by a form: ', $text) : $text;
+		}
 		if($event === 'created') return 'Received';
 		if($event !== 'changed') return $text;
 		$texts = [];
 		foreach(['submission_status' => 'Status', 'priority' => 'Priority'] as $name => $label) {
 			if(!in_array($name, $changes, true)) continue;
-			$option = $submission->getUnformatted($name)->first();
+			$option = $page->getUnformatted($name)->first();
 			$texts[] = "$label changed to " . ($option ? $option->title : 'none');
 		}
 		// Changed together with other fields: their names stay

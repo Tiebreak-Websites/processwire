@@ -2,12 +2,13 @@ import { useMemo, useState } from "react"
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router"
 import { useTable } from "@tanstack/react-table"
-import { CheckCircleIcon, DotsThreeIcon, DownloadSimpleIcon, EnvelopeSimpleIcon, TrashIcon, WarningOctagonIcon } from "@phosphor-icons/react"
+import { DotsThreeIcon, TrashIcon } from "@phosphor-icons/react"
 
 import { BulkActionBar } from "@/components/bulk-actions"
 import { columnHelper, DataTable, dataTableFeatures, selectColumn, useRowSelection } from "@/components/data-table"
 import { ListPagination } from "@/components/list-pagination"
 import { PageHeader } from "@/components/page-header"
+import { TabCount } from "@/components/tab-count"
 import { SearchBox } from "@/components/search-box"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -22,13 +23,14 @@ import { formatDateTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
   errorText,
-  exportUrl,
   PAGE_SIZE,
   plural,
   PRIORITIES,
   PRIORITY_LABELS,
+  STATUS_ICONS,
   STATUS_LABELS,
   STATUSES,
+  newCountQueryOptions,
   submissionSearchDefaults,
   submissionSearchSchema,
   submissionsQueryOptions,
@@ -41,9 +43,9 @@ import { PriorityBadge, StatusBadge } from "../../badges"
 import { DeleteSpamDialog, DeleteSubmissionsDialog, useInvalidateInbox } from "../../dialogs"
 
 /**
- * Inbox → Submissions: a tab per status, search, priority and form filters and the page in the
- * URL. Row menu and bulk bar change the status; website admins also delete, export and empty
- * the spam.
+ * Inbox → Submissions: tabs for All, New and Spam, search, status, priority and form filters and the
+ * page in the URL. Row menu and bulk bar change the status; website admins also delete and empty the
+ * spam.
  */
 export const Route = createFileRoute("/_app/$site/modules/inbox/submissions/")({
   validateSearch: submissionSearchSchema,
@@ -53,11 +55,10 @@ export const Route = createFileRoute("/_app/$site/modules/inbox/submissions/")({
 
 const noItems: SubmissionItem[] = []
 
-const STATUS_ICONS = { new: EnvelopeSimpleIcon, done: CheckCircleIcon, spam: WarningOctagonIcon }
-
 /** Not "": an empty value shows as a placeholder */
 const ANY_FORM = "*"
 
+const STATUS_ITEMS = [{ value: "all", label: "Any status" }, ...STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }))]
 const PRIORITY_ITEMS = [{ value: "all", label: "Any priority" }, ...PRIORITIES.map((value) => ({ value, label: PRIORITY_LABELS[value] }))]
 
 function Submissions() {
@@ -68,6 +69,7 @@ function Submissions() {
   const invalidate = useInvalidateInbox()
   const [deleting, setDeleting] = useState<number[] | null>(null)
   const [emptyingSpam, setEmptyingSpam] = useState(false)
+  const { data: newCount = 0 } = useQuery(newCountQueryOptions(website.name))
   const { data, isPending, isError } = useQuery({ ...submissionsQueryOptions(website.name, search), placeholderData: keepPreviousData })
   const onSearch = (next: Partial<SubmissionSearch>) => void navigate({ search: (prev) => ({ ...prev, page: 1, ...next }), replace: true })
 
@@ -99,7 +101,7 @@ function Submissions() {
               to="/$site/modules/inbox/submissions/$id"
               params={{ site: website.name, id: item.id }}
               title={item.name}
-              className={cn("truncate underline-offset-4 hover:underline", item.status === "new" ? "font-semibold" : "font-medium")}
+              className={cn("truncate underline-offset-4 hover:underline", item.status === "new" && "font-semibold")}
             >
               {item.name}
             </Link>
@@ -110,7 +112,9 @@ function Submissions() {
       col.accessor("excerpt", {
         header: "Message",
         enableSorting: false,
-        cell: ({ getValue }) => <div className="text-muted-foreground max-w-60 truncate xl:max-w-96">{getValue()}</div>,
+        cell: ({ row: { original: item } }) => (
+          <div className={cn("max-w-60 truncate xl:max-w-96", item.status === "new" ? "font-semibold" : "text-muted-foreground")}>{item.excerpt}</div>
+        ),
       }),
       col.accessor("form", { header: "Form", enableSorting: false, cell: ({ getValue }) => <div className="max-w-32 truncate">{getValue()}</div> }),
       col.accessor("priority", { header: "Priority", enableSorting: false, cell: ({ getValue }) => <PriorityBadge priority={getValue()} /> }),
@@ -177,39 +181,43 @@ function Submissions() {
 
   return (
     <>
-      <PageHeader
-        title="Submissions"
-        actions={
-          isAdmin && (
-            <>
-              {search.status === "spam" && total > 0 && (
-                <Button variant="destructive" onClick={() => setEmptyingSpam(true)}>
-                  <TrashIcon data-icon="inline-start" />
-                  Delete all spam…
-                </Button>
-              )}
-              <Button variant="outline" nativeButton={false} render={<a href={exportUrl(website.name, "submissions")} download />}>
-                <DownloadSimpleIcon data-icon="inline-start" />
-                Export CSV
-              </Button>
-            </>
-          )
-        }
-      >
-        <SearchBox label="Search submissions" placeholder="Search by name, email or message" value={search.q} onChange={(q) => onSearch({ q })} />
-      </PageHeader>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Tabs value={search.status} onValueChange={(status) => onSearch({ status: status as SubmissionSearch["status"] })}>
-          <TabsList aria-label="Status">
-            {STATUSES.map((status) => (
-              <TabsTrigger key={status} value={status}>
-                {STATUS_LABELS[status]}
-              </TabsTrigger>
-            ))}
-            <TabsTrigger value="all">All</TabsTrigger>
+      <PageHeader title="Submissions" />
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        {/* Shortcuts of the status filter: Read has no tab, it is a filter of All */}
+        <Tabs
+          value={search.status === "read" ? "all" : search.status}
+          onValueChange={(status) => onSearch({ status: status as SubmissionSearch["status"] })}
+        >
+          <TabsList aria-label="Submissions">
+            {/* Also a click on it while filtered by Read, when it is the tab already */}
+            <TabsTrigger value="all" onClick={() => search.status === "read" && onSearch({ status: "all" })}>
+              All
+            </TabsTrigger>
+            <TabsTrigger value="new">
+              {STATUS_LABELS.new}
+              {newCount > 0 && <TabCount count={newCount} />}
+            </TabsTrigger>
+            <TabsTrigger value="spam">{STATUS_LABELS.spam}</TabsTrigger>
           </TabsList>
         </Tabs>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 lg:flex-1 lg:justify-end">
+          <div className="shrink-0 grow basis-full sm:basis-48 lg:max-w-sm">
+            <SearchBox label="Search submissions" placeholder="Search by name, email or message" value={search.q} onChange={(q) => onSearch({ q })} />
+          </div>
+          <Select items={STATUS_ITEMS} value={search.status} onValueChange={(status) => onSearch({ status: status as SubmissionSearch["status"] })}>
+            <SelectTrigger aria-label="Status">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {STATUS_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
           <Select
             items={PRIORITY_ITEMS}
             value={search.priority}
@@ -247,6 +255,12 @@ function Submissions() {
                 </SelectGroup>
               </SelectContent>
             </Select>
+          )}
+          {isAdmin && search.status === "spam" && total > 0 && (
+            <Button variant="destructive" onClick={() => setEmptyingSpam(true)}>
+              <TrashIcon data-icon="inline-start" />
+              Delete all spam…
+            </Button>
           )}
         </div>
       </div>

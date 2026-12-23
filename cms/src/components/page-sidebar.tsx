@@ -10,7 +10,7 @@ import { formatDateTime } from "@/lib/format"
 import type { PageWithSchema, UserRef } from "@/lib/pw"
 
 /** One detail: label on the left, value on the right */
-function Detail({ label, children }: { label: string; children: ReactNode }) {
+export function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3 text-sm">
       <dt className="text-muted-foreground shrink-0">{label}</dt>
@@ -20,7 +20,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** A date, with who did it on the line below */
-function When({ date, user }: { date: string; user?: UserRef | null }) {
+export function When({ date, user }: { date: string; user?: UserRef | null }) {
   return (
     <>
       <span className="text-xs tabular-nums">{formatDateTime(date)}</span>

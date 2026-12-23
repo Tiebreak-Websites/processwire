@@ -15,14 +15,17 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react"
 
+import { SidebarCount } from "@/components/sidebar-item"
 import { ActivityLog, type Activity } from "@/components/activity-log"
 import { BulkActionBar } from "@/components/bulk-actions"
 import { grid } from "@/components/grid"
+import { ColumnChart } from "@/components/charts"
 import { columnHelper, DataTable, dataTableFeatures, selectColumn, useRowSelection } from "@/components/data-table"
 import { ItemTabs, type ItemTab } from "@/components/item-tabs"
 import { PageEditor } from "@/components/page-editor"
 import { NewPasswordFields } from "@/components/new-password-fields"
 import { PageHeader } from "@/components/page-header"
+import { PersonAvatar } from "@/components/person-avatar"
 import { PickerDialog } from "@/components/picker-dialog"
 import { AddFilesButton, FileRow, ImageLightbox, UploadingRow } from "@/components/fields/file-row"
 import { RichTextEditor } from "@/components/fields/richtext-field"
@@ -39,6 +42,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { TabCount } from "@/components/tab-count"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -80,9 +84,11 @@ const sections = [
   { id: "alert", title: "Alert", file: "components/ui/alert.tsx" },
   { id: "card", title: "Card", file: "components/ui/card.tsx" },
   { id: "website-card", title: "Website card", file: "features/network/website-card.tsx" },
+  { id: "charts", title: "Charts", file: "components/charts.tsx" },
+  { id: "avatar", title: "Avatar", file: "components/person-avatar.tsx" },
   { id: "form", title: "Form", file: "components/ui/field.tsx, components/new-password-fields.tsx" },
   { id: "choice", title: "Choice", file: "components/ui/checkbox.tsx, components/switch-card.tsx" },
-  { id: "tabs", title: "Tabs", file: "components/ui/tabs.tsx" },
+  { id: "tabs", title: "Tabs", file: "components/ui/tabs.tsx, components/tab-count.tsx" },
   { id: "dialog", title: "Dialog", file: "components/ui/dialog.tsx" },
   {
     id: "pickers",
@@ -154,6 +160,8 @@ export function UiKitPage() {
           <AlertSection />
           <CardSection />
           <WebsiteCardSection />
+          <ChartsSection />
+          <AvatarSection />
           <FormSection />
           <ChoiceSection />
           <TabsSection />
@@ -401,6 +409,10 @@ function BadgeSection() {
         <Badge variant="warning">Warning</Badge>
         <Badge variant="ghost">Ghost</Badge>
       </Example>
+      <Example label="SidebarCount (components/sidebar-item.tsx): what waits for someone, on a sidebar item">
+        <SidebarCount count={3} label="new" />
+        <SidebarCount count={120} label="new" />
+      </Example>
     </Specimen>
   )
 }
@@ -447,6 +459,46 @@ function CardSection() {
           <Button>Save</Button>
         </CardFooter>
       </Card>
+    </Specimen>
+  )
+}
+
+const sampleColumns = [2, 0, 3, 5, 1, 4, 7].map((value, i) => ({ key: `${i}`, tick: `${i + 1} Dec`, label: `${i + 1} December`, value }))
+
+function ChartsSection() {
+  return (
+    <Specimen id="charts" title="Charts" file="components/charts.tsx">
+      <p className="text-muted-foreground text-sm">For dashboard widgets: one color, the accent. Hover, tap or arrow keys show a value.</p>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Counts over time</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ColumnChart columns={sampleColumns} label="Submissions per day" unit={(n) => `${n} submissions`} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Small, in a widget</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ColumnChart size="sm" columns={sampleColumns} label="Submissions per day" unit={(n) => `${n} submissions`} />
+          </CardContent>
+        </Card>
+      </div>
+    </Specimen>
+  )
+}
+
+function AvatarSection() {
+  return (
+    <Specimen id="avatar" title="Avatar" file="components/person-avatar.tsx">
+      <Example label="A person's initials, next to their name in lists">
+        <PersonAvatar name="Ana Kovač" size="sm" />
+        <PersonAvatar name="Ana Kovač" />
+        <PersonAvatar name="james@example.com" size="lg" />
+      </Example>
     </Specimen>
   )
 }
@@ -566,17 +618,24 @@ function SwitchCardDemo() {
 
 function TabsSection() {
   return (
-    <Specimen id="tabs" title="Tabs" file="components/ui/tabs.tsx">
+    <Specimen id="tabs" title="Tabs" file="components/ui/tabs.tsx, components/tab-count.tsx">
       <Tabs defaultValue="content">
         <TabsList>
           <TabsTrigger value="content">Content</TabsTrigger>
           <TabsTrigger value="seo">SEO</TabsTrigger>
+          <TabsTrigger value="activity">
+            Activity
+            <TabCount count={4} />
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="content" className="text-sm">
           The page body.
         </TabsContent>
         <TabsContent value="seo" className="text-sm">
           Title and description for search.
+        </TabsContent>
+        <TabsContent value="activity" className="text-sm">
+          The number is a badge after the name.
         </TabsContent>
       </Tabs>
     </Specimen>
@@ -1072,21 +1131,15 @@ function ActivitySection() {
   return (
     <Specimen id="activity" title="Activity log" file="components/activity-log.tsx">
       <p className="text-muted-foreground text-sm">
-        What happened to a page and notes about it (PageActivity in ProcessWire), newest first. In a card, below what it is about.
+        What happened to a page and notes about it (PageActivity in ProcessWire), newest first, by day. In a tab of its own, not in a card: its notes
+        are cards.
       </p>
-      <Card>
-        <CardHeader>
-          <CardTitle>Activity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ActivityLog
-            activities={activities}
-            onAddNote={async (text) =>
-              setActivities((list) => [{ id: list.length + 1, type: "note", text, created: new Date().toISOString(), createdBy: "you" }, ...list])
-            }
-          />
-        </CardContent>
-      </Card>
+      <ActivityLog
+        activities={activities}
+        onAddNote={async (text) =>
+          setActivities((list) => [{ id: list.length + 1, type: "note", text, created: new Date().toISOString(), createdBy: "you" }, ...list])
+        }
+      />
     </Specimen>
   )
 }

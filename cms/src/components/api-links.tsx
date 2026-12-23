@@ -1,10 +1,8 @@
-import type { ReactNode } from "react"
 import { ArrowSquareOutIcon, CodeIcon } from "@phosphor-icons/react"
 
+import { Snippet } from "@/components/snippet"
 import { Button } from "@/components/ui/button"
-import { CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockLine } from "@/components/ui/code-block"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { useHighlightedCode } from "@/hooks/use-highlighted-code"
 import { useCurrentWebsite } from "@/lib/cms"
 
 /**
@@ -87,35 +85,6 @@ export const publicApi = {
     what: "this global's values (data), text in the requested language",
     schema: true,
   }),
-}
-
-/** A highlighted snippet with a copy button (shadcn Code Block) */
-function Snippet({
-  code,
-  language = "javascript",
-  lineNumbers = true,
-  children,
-}: {
-  code: string
-  language?: string
-  /** Off for one-liners such as the URL */
-  lineNumbers?: boolean
-  children?: ReactNode
-}) {
-  const lines = useHighlightedCode(code, language)
-  return (
-    <CodeBlock size="sm">
-      <CodeBlockActions>
-        {children}
-        <CodeBlockCopyButton value={code} />
-      </CodeBlockActions>
-      <CodeBlockContent lineNumbers={lineNumbers}>
-        {lines.map((line, index) => (
-          <CodeBlockLine key={index}>{line}</CodeBlockLine>
-        ))}
-      </CodeBlockContent>
-    </CodeBlock>
-  )
 }
 
 /**

@@ -1,10 +1,11 @@
 import { useState } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router"
-import { DownloadSimpleIcon, UserMinusIcon } from "@phosphor-icons/react"
+import { UserMinusIcon } from "@phosphor-icons/react"
 
 import { ListPagination } from "@/components/list-pagination"
 import { PageHeader } from "@/components/page-header"
+import { PersonAvatar } from "@/components/person-avatar"
 import { SearchBox } from "@/components/search-box"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -13,7 +14,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useWebsite } from "@/lib/cms"
-import { contactSearchDefaults, contactSearchSchema, contactsQueryOptions, exportUrl, PAGE_SIZE, type ContactSearch } from "../../api"
+import { contactSearchDefaults, contactSearchSchema, contactsQueryOptions, PAGE_SIZE, type ContactSearch } from "../../api"
 import { ErasePersonDialog } from "../../dialogs"
 
 /** Inbox → Contacts: everyone who wrote with an email address, by name; search and page in the URL */
@@ -39,16 +40,10 @@ function Contacts() {
         title="Contacts"
         actions={
           website.role === "admin" && (
-            <>
-              <Button variant="outline" onClick={() => setErasing(true)}>
-                <UserMinusIcon data-icon="inline-start" />
-                Erase a person…
-              </Button>
-              <Button variant="outline" nativeButton={false} render={<a href={exportUrl(website.name, "contacts")} download />}>
-                <DownloadSimpleIcon data-icon="inline-start" />
-                Export CSV
-              </Button>
-            </>
+            <Button variant="outline" onClick={() => setErasing(true)}>
+              <UserMinusIcon data-icon="inline-start" />
+              Erase a person…
+            </Button>
           )
         }
       >
@@ -84,16 +79,19 @@ function Contacts() {
                 {data.items.map((contact) => (
                   <TableRow key={contact.id}>
                     <TableCell className="pl-4">
-                      <div className="flex max-w-56 flex-col lg:max-w-96">
-                        <Link
-                          to="/$site/modules/inbox/contacts/$id"
-                          params={{ site: website.name, id: contact.id }}
-                          title={contact.name}
-                          className="truncate font-medium underline-offset-4 hover:underline"
-                        >
-                          {contact.name}
-                        </Link>
-                        <span className="text-muted-foreground truncate text-xs">{contact.email}</span>
+                      <div className="flex items-center gap-3">
+                        <PersonAvatar name={contact.name} />
+                        <div className="flex max-w-56 min-w-0 flex-col lg:max-w-96">
+                          <Link
+                            to="/$site/modules/inbox/contacts/$id"
+                            params={{ site: website.name, id: contact.id }}
+                            title={contact.name}
+                            className="truncate font-medium underline-offset-4 hover:underline"
+                          >
+                            {contact.name}
+                          </Link>
+                          <span className="text-muted-foreground truncate text-xs">{contact.email}</span>
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">

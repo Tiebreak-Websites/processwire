@@ -3,7 +3,7 @@
 /**
  * PageActivity
  *
- * What was done on a page: short entries ("Status changed to Done", a note), each a
+ * What was done on a page: short entries ("Status changed to Read", a note), each a
  * page_activity page below the page it is about. As child pages, they follow their page:
  * its access, the trash, and deleting it deletes them.
  *

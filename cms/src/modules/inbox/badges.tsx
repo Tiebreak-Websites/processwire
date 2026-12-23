@@ -1,16 +1,9 @@
-import { FlagIcon } from "@phosphor-icons/react"
-
 import { Badge } from "@/components/ui/badge"
 import { PRIORITY_LABELS, STATUS_LABELS, type Priority, type Status } from "./api"
 
-/** High in the accent color, so the ones to answer first stand out */
+/** High in the accent color, so it stands out */
 export function PriorityBadge({ priority }: { priority: Priority }) {
-  return (
-    <Badge variant={priority === "high" ? "default" : priority === "normal" ? "outline" : "secondary"}>
-      {priority === "high" && <FlagIcon weight="fill" data-icon="inline-start" />}
-      {PRIORITY_LABELS[priority]}
-    </Badge>
-  )
+  return <Badge variant={priority === "high" ? "default" : priority === "normal" ? "outline" : "secondary"}>{PRIORITY_LABELS[priority]}</Badge>
 }
 
 export function StatusBadge({ status }: { status: Status }) {

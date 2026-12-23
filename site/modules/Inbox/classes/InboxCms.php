@@ -1,7 +1,7 @@
 <?php namespace ProcessWire;
 
 /**
- * What the CMS app's Inbox screens read: the dashboard, lists, one submission or contact, and the
+ * What the CMS app's Inbox screens read: the overview, lists, one submission or contact, and the
  * CSV export (Inbox::cms(), used by api/)
  *
  * Only website() checks access: endpoints get their website from it.
@@ -12,10 +12,11 @@ class InboxCms extends Wire {
 	/** Rows per page of the lists; CMS: PAGE_SIZE in cms/src/modules/inbox/api.ts */
 	const pageSize = 25;
 
-	/** Submissions in each list of the dashboard */
-	const dashboardSize = 6;
+	/** The dashboard widget: days counted, and latest submissions listed */
+	const overviewDays = 30;
+	const overviewSize = 5;
 
-	/** Newest activities sent with a submission */
+	/** Newest activities sent with a submission or contact */
 	const maxActivities = 200;
 
 	/** Pages loaded at a time by the export */
@@ -73,21 +74,70 @@ class InboxCms extends Wire {
 	/* ---------------------------------------------------------------------------------- */
 
 	/**
-	 * The dashboard: who to answer first (new, by priority, longest waiting first), the latest
-	 * submissions and a few counts
+	 * Number of new submissions: what waits for an answer
 	 */
-	public function dashboard(WebsitePage $website): array {
-		$pages = $this->wire()->pages;
+	public function newCount(WebsitePage $website): int {
+		return $this->wire()->pages->count($this->in($website, Inbox::submissionsName) . ', submission_status=new');
+	}
+
+	/**
+	 * For the widget on the website's dashboard: what is new, what came in during the last
+	 * overviewDays (today included, without spam) and the latest submissions
+	 *
+	 * @return array { new, high: new with a high priority, received, perDay: [ { date, count } ], latest }
+	 *
+	 */
+	public function overview(WebsitePage $website): array {
 		$in = $this->in($website, Inbox::submissionsName);
-		$limit = 'limit=' . self::dashboardSize;
+		$perDay = $this->perDay($website, self::overviewDays);
 		return [
-			'new' => $pages->count("$in, submission_status=new"),
-			'high' => $pages->count("$in, submission_status=new, priority=high"),
-			'week' => $pages->count("$in, submission_status=new|done, created>=" . (time() - 7 * 86400)),
-			'contacts' => $pages->count($this->in($website, Inbox::contactsName)),
-			'answer' => $this->submissionItems("$in, submission_status=new, sort=priority, sort=created, sort=id, $limit"),
-			'latest' => $this->submissionItems("$in, submission_status=new|done, sort=-created, sort=-id, $limit"),
+			'new' => $this->newCount($website),
+			'high' => $this->wire()->pages->count("$in, submission_status=new, priority=high"),
+			'received' => array_sum(array_column($perDay, 'count')),
+			'perDay' => $perDay,
+			'latest' => $this->submissionItems("$in, submission_status=new|read, sort=-created, sort=-id, limit=" . self::overviewSize),
 		];
+	}
+
+	/**
+	 * Submissions of each of the last days, without spam
+	 *
+	 * @return array [ { date, count } ], oldest first
+	 *
+	 */
+	protected function perDay(WebsitePage $website, int $days): array {
+		$from = strtotime('today -' . ($days - 1) . ' days');
+		$database = $this->wire()->database;
+		$table = $database->escapeTable($this->wire()->fields->get('submission_status')->getTable());
+		// By half hour, turned into days here: the database may be in another time zone
+		$query = $database->prepare(
+			"SELECT FLOOR(UNIX_TIMESTAMP(p.created) / 1800) AS slot, COUNT(*) AS number FROM pages p JOIN `$table` s ON s.pages_id=p.id " .
+			"WHERE p.parent_id=:parent AND p.created>=FROM_UNIXTIME(:since) AND s.data!=:spam GROUP BY slot"
+		);
+		$query->bindValue(':parent', $this->inbox->section($website, Inbox::submissionsName)->id, \PDO::PARAM_INT);
+		$query->bindValue(':since', $from, \PDO::PARAM_INT);
+		$query->bindValue(':spam', $this->optionIds('submission_status')['spam'], \PDO::PARAM_INT);
+		$query->execute();
+		$counts = [];
+		for($i = 0; $i < $days; $i++) $counts[date('Y-m-d', strtotime("+$i days", $from))] = 0;
+		foreach($query->fetchAll(\PDO::FETCH_KEY_PAIR) as $slot => $number) {
+			$date = date('Y-m-d', (int) $slot * 1800);
+			if(isset($counts[$date])) $counts[$date] += (int) $number;
+		}
+		return array_map(fn(string $date, int $count) => ['date' => $date, 'count' => $count], array_keys($counts), $counts);
+	}
+
+	/**
+	 * Option IDs of submission_status or priority, as the database has them
+	 *
+	 * @return array<string, int> Inbox::statuses or Inbox::priorities => ID
+	 *
+	 */
+	protected function optionIds(string $name): array {
+		$field = $this->wire()->fields->get($name);
+		$ids = array_fill_keys($name === 'priority' ? Inbox::priorities : Inbox::statuses, 0);
+		foreach($field->type->getOptions($field) as $option) $ids[(string) $option->value] = (int) $option->id;
+		return $ids;
 	}
 
 	/**
@@ -95,7 +145,7 @@ class InboxCms extends Wire {
 	 *
 	 * @param WebsitePage $website
 	 * @param array $filter All optional: `status`, `priority`, `form`, `contact` (ID), `q` (in the name,
-	 *   email, phone, company and message), `page` (from 1)
+	 *   email, phone, company and message), `page` (from 1), `limit` (rows per page, at most self::pageSize)
 	 * @return array { items, total, forms: names of the website's forms }
 	 *
 	 */
@@ -115,7 +165,8 @@ class InboxCms extends Wire {
 	}
 
 	/**
-	 * A submission with everything known about it and its activities
+	 * A submission with everything known about it and its activities; for superusers also `json`,
+	 * its json_data as stored
 	 */
 	public function submission(Page $submission): array {
 		$json = json_decode((string) $submission->getUnformatted('json_data'), true);
@@ -135,7 +186,7 @@ class InboxCms extends Wire {
 			'source' => (object) (is_array($json['source'] ?? null) ? $json['source'] : []),
 			'reasons' => array_values(array_filter((array) ($json['priority']['reasons'] ?? []), 'is_string')),
 			'activities' => $activity->all($submission, self::maxActivities),
-		];
+		] + ($this->wire()->user->isSuperuser() ? ['json' => (object) $json] : []);
 	}
 
 	/**
@@ -153,6 +204,59 @@ class InboxCms extends Wire {
 		$items = [];
 		foreach($contacts as $contact) $items[] = $this->contactInfo($contact) + ['submissions' => $counts[$contact->id] ?? 0];
 		return ['items' => $items, 'total' => $this->wire()->pages->count($selector)];
+	}
+
+	/**
+	 * Someone opened the submission: new becomes read, any other status stays
+	 *
+	 * @return bool Was it new?
+	 *
+	 */
+	public function markRead(Page $submission): bool {
+		if($this->option($submission, 'submission_status') !== 'new') return false;
+		$submission->of(false);
+		$submission->set('submission_status', 'read');
+		return $submission->save();
+	}
+
+	/**
+	 * A contact with a summary of what they sent and its activities
+	 *
+	 * @return array contactInfo() and { submissions, new, read, spam, high, first, last, forms, activities }:
+	 *   `high` without spam, `first` and `last` ISO 8601 or null, `forms` their names
+	 *
+	 */
+	public function contact(Page $contact): array {
+		$database = $this->wire()->database;
+		$table = fn(string $name): string => $database->escapeTable($this->wire()->fields->get($name)->getTable());
+		$query = $database->prepare(
+			"SELECT s.data AS status, r.data AS priority, COUNT(*) AS number, MIN(UNIX_TIMESTAMP(p.created)) AS first, MAX(UNIX_TIMESTAMP(p.created)) AS last " .
+			"FROM `{$table('contact')}` c JOIN pages p ON p.id=c.pages_id JOIN `{$table('submission_status')}` s ON s.pages_id=p.id " .
+			"LEFT JOIN `{$table('priority')}` r ON r.pages_id=p.id WHERE c.data=:contact GROUP BY status, priority"
+		);
+		$query->bindValue(':contact', $contact->id, \PDO::PARAM_INT);
+		$query->execute();
+		$statuses = array_flip($this->optionIds('submission_status'));
+		$high = $this->optionIds('priority')['high'];
+		$counts = ['submissions' => 0, 'new' => 0, 'read' => 0, 'spam' => 0, 'high' => 0];
+		$times = [];
+		foreach($query->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+			$number = (int) $row['number'];
+			$status = $statuses[(int) $row['status']] ?? 'new';
+			$counts['submissions'] += $number;
+			$counts[$status] += $number;
+			if((int) $row['priority'] === $high && $status !== 'spam') $counts['high'] += $number;
+			array_push($times, (int) $row['first'], (int) $row['last']);
+		}
+		$query = $database->prepare("SELECT DISTINCT f.data FROM `{$table('contact')}` c JOIN `{$table('form_name')}` f ON f.pages_id=c.pages_id WHERE c.data=:contact ORDER BY f.data LIMIT 10");
+		$query->bindValue(':contact', $contact->id, \PDO::PARAM_INT);
+		$query->execute();
+		return $this->contactInfo($contact) + $counts + [
+			'first' => count($times) ? date('c', min($times)) : null,
+			'last' => count($times) ? date('c', max($times)) : null,
+			'forms' => $query->fetchAll(\PDO::FETCH_COLUMN),
+			'activities' => $this->wire()->modules->get('PageActivity')->all($contact, self::maxActivities),
+		];
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -253,7 +357,8 @@ class InboxCms extends Wire {
 
 	protected function paging(array $filter): string {
 		$page = min(max(1, (int) ($filter['page'] ?? 1)), 100000);
-		return 'start=' . (($page - 1) * self::pageSize) . ', limit=' . self::pageSize;
+		$limit = min(max(1, (int) ($filter['limit'] ?? self::pageSize)), self::pageSize);
+		return 'start=' . (($page - 1) * $limit) . ", limit=$limit";
 	}
 
 	/** Submissions of a selector for a list */

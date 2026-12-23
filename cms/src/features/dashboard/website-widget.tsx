@@ -4,33 +4,9 @@ import type { ReactNode } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { WidgetName } from "@/features/dashboard/api"
+import { Widget } from "@/features/dashboard/widget"
 import type { Website } from "@/lib/cms"
 import { useWebsiteLanguages } from "@/lib/edit-language"
-
-/** A widget: a card with its title, in the dashboard's masonry grid */
-function Widget({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return (
-    <Card className="mb-4 break-inside-avoid">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
-  )
-}
-
-/** The widget of the given name */
-export function DashboardWidget({ name, website }: { name: WidgetName; website: Website }) {
-  switch (name) {
-    case "website":
-      return <WebsiteWidget website={website} />
-  }
-}
-
-// ─── Website info ───────────────────────────────────────────────────────────
 
 /** An address that opens in a new tab, shown without its scheme; "Not set" when empty */
 function ExternalAddress({ url }: { url: string }) {
@@ -44,7 +20,7 @@ function ExternalAddress({ url }: { url: string }) {
 }
 
 /** The website's address, staging address, languages, status and the user's role on it */
-function WebsiteWidget({ website }: { website: Website }) {
+export function WebsiteWidget({ website }: { website: Website }) {
   const languages = useWebsiteLanguages()
   const rows: { label: string; value: ReactNode }[] = [
     { label: "Address", value: <ExternalAddress url={website.url} /> },

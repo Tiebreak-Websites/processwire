@@ -14,7 +14,7 @@ import {
 } from "@phosphor-icons/react"
 import { useState, type ReactElement, type ReactNode } from "react"
 
-import { SidebarItem } from "@/components/sidebar-item"
+import { SidebarCount, SidebarItem } from "@/components/sidebar-item"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
   SidebarGroup,
@@ -170,8 +170,12 @@ export function WebsiteSidebar({ website }: { website: Website }) {
                 const params = { site: website.name }
                 const active = !!matchRoute({ to, params, fuzzy: true })
                 const screens = moduleScreens(website, ref, module)
-                if (screens.length < 2) return item(`m-${ref.name}`, ref.title, <Icon />, <Link to={to} params={params} />, active)
-                return <ModuleItem key={`m-${ref.name}`} title={ref.title} icon={<Icon />} to={to} screens={screens} params={params} />
+                const count = module.count && <ModuleCount site={website.name} count={module.count} />
+                if (screens.length < 2) {
+                  const link = <Link to={to} params={params} />
+                  return <SidebarItem key={`m-${ref.name}`} title={ref.title} icon={<Icon />} link={link} active={active} badge={count} />
+                }
+                return <ModuleItem key={`m-${ref.name}`} title={ref.title} icon={<Icon />} badge={count} to={to} screens={screens} params={params} />
               })}
             </SidebarMenu>
           </SidebarGroupContent>
@@ -227,6 +231,16 @@ export function WebsiteSidebar({ website }: { website: Website }) {
   )
 }
 
+/** A module's `count` on its sidebar item, as unread mail: nothing at 0 or while it can't be read */
+function ModuleCount({ site, count }: { site: string; count: NonNullable<CmsModule["count"]> }) {
+  const { data } = useQuery({
+    ...count.query(site),
+    refetchOnWindowFocus: true,
+    refetchInterval: 5 * 60 * 1000,
+  })
+  return <SidebarCount count={data ?? 0} label={count.label} />
+}
+
 /**
  * A module with several screens, as WordPress's admin menu: its name links to its first screen
  * (`to`), the chevron next to it opens and closes the list of its screens, the first one included,
@@ -236,12 +250,14 @@ export function WebsiteSidebar({ website }: { website: Website }) {
 function ModuleItem({
   title,
   icon,
+  badge,
   to,
   screens,
   params,
 }: {
   title: string
   icon: ReactNode
+  badge?: ReactNode
   to: CmsModule["to"]
   screens: CmsModuleScreen[]
   params: { site: string }
@@ -263,7 +279,8 @@ function ModuleItem({
     <Collapsible open={open} onOpenChange={setOpen} className="group/collapsible" render={<SidebarMenuItem />}>
       <SidebarMenuButton isActive={inside} tooltip={title} render={<Link to={to} params={params} />}>
         {icon}
-        <span>{title}</span>
+        <span className="truncate">{title}</span>
+        {badge}
       </SidebarMenuButton>
       <CollapsibleTrigger render={<SidebarMenuAction aria-label={open ? `Hide ${title} screens` : `Show ${title} screens`} />}>
         <CaretRightIcon className="transition-transform duration-200 group-data-open/collapsible:rotate-90" />

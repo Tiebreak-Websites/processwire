@@ -98,6 +98,11 @@ tables (in their card), data grids, file rows. Controls inside them are `rounded
 
 The page editor does this with `FieldList grouped` (`components/fields/field-list.tsx`).
 
+## Charts
+
+`components/charts.tsx`, for dashboard widgets: `ColumnChart` (counts over time; hover, tap or arrow keys
+show a value; `size="sm"` in a widget). One color, the accent; text stays in the text colors.
+
 ## Text
 
 - A single page reference (Link to page) is a combobox. It loads nothing until it opens,
@@ -150,6 +155,8 @@ The page editor does this with `FieldList grouped` (`components/fields/field-lis
   tab are its Content tab (Content | SEO). A dialog shows only the main content fields (those
   before the first tab), without tabs; SEO and the other tabs are edited on the screen. Tabs
   inside a field group stay in the group.
+- A number on a tab (how many submissions, activities) is a badge after its name (`TabCount`,
+  `components/tab-count.tsx`), not in parentheses.
 - Several things of one kind on one screen get a tab each above it, with its own URL: the
   Menus screen (one sidebar item under Pages) has a tab per menu.
 
@@ -369,15 +376,16 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 - A website opens on its **Dashboard** (`/$site/`), the first sidebar item, above Content.
 - Widgets are cards in a **masonry grid** (CSS columns: one, two from `lg`, three from `2xl`).
-  For now one widget: Website info (address, languages, status, role; Website settings for
-  admins).
+  Website info (address, languages, status, role; Website settings for admins), then the widgets of
+  the website's modules (Inbox).
 - Which widgets show is the website's **Hidden dashboard widgets** (`dashboard_hidden` options
   on the website template), in ProcessWire and in Website settings. Website admins also change
   it from the settings menu in the top bar (`HeaderActions`; gear icon, outline button): a checkbox per
   widget, saved right away; the menu stays open. Editors don't get the menu. With every widget
   hidden, an `Empty` says how to turn them on.
-- A new widget: its option in `site/modules/Multisite/migrations/fields/dashboard_hidden.php`, its entry in
-  `DASHBOARD_WIDGETS` (`features/dashboard/api.ts`) and its component in `widgets.tsx`.
+- A new widget: its option in `site/modules/Multisite/migrations/fields/dashboard_hidden.php` and its
+  component (`Widget`, `features/dashboard/widget.tsx`), in `dashboardWidgets()` (`features/dashboard/api.ts`)
+  or, a module's, as `widget` in its `module.ts`.
 
 ## Documents
 
@@ -412,20 +420,33 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 A CMS module (`src/modules/inbox/`): what the website's forms sent. Nothing of it is public.
 
-- **Dashboard** (first screen): Answer first (new ones by priority, the longest waiting first), Latest,
-  Contacts, each a card leading to its list.
-- **Submissions**: a tab per status (New, Done, Spam, All) above the table, opening on New; priority
-  and form selects on the right of the tabs. New ones have a bold name. High priority is the primary
-  badge with a flag, normal an outline one, low a gray one: no other colors. Row menu and bulk bar mark
-  as new, done or spam; website admins also delete, export and, on Spam, **Delete all spam…** (asks
+- No dashboard of its own: it opens on Submissions, as an email inbox. The number of new submissions is a
+  badge on its sidebar item (`count` in `module.ts`, `SidebarCount`; nothing at 0).
+- **Widget** on the website's dashboard: new, high priority and last 30 days as figures, submissions per
+  day, the latest ones with avatars, and Open inbox.
+- **Submissions**: tabs for All, New and Spam above the table, opening on All; status, priority and form
+  selects on the right of the tabs, in one row with the search (Read is only in the status select, under All). New has its number (`TabCount`, the sidebar's request). New ones are bold (name
+  and message), the others normal, here and in the widget. High priority is the primary
+  badge, normal an outline one, low a gray one: no other colors, no icons. Row menu and bulk bar mark
+  as new, read or spam; website admins also delete and, on Spam, **Delete all spam…** (asks
   first, shows its progress, can be stopped).
-- **A submission** is read-only: Message, Details (what else the form sent), Activity; its status and
-  priority are selects in the sidebar, saved right away. Reply by email is a mail link.
-- **A contact** is a form for website admins (read-only for editors) with its submissions below.
+- Opening a submission marks it as read, for everyone; spam stays spam, and one set back to New stays new
+  until it is opened again.
+- **A submission** has the tabs Content | Activity | JSON (`?tab=`): Content is read-only (Message, Details:
+  what else the form sent), JSON is the stored `json_data`, for superusers only. The sidebar stays next to
+  all of them: status and priority (selects, saved right away), the contact with its avatar (no card
+  title), the source.
+- **Contacts** have an avatar with their initials (`PersonAvatar`).
+- **A contact** has the tabs Contact (a form for website admins, read-only for editors), Submissions (10 at a
+  time, website admins select rows to delete them) and Activity (notes about the person, anyone's). The sidebar has a card with who it is, the
+  number of submissions by status, last and first sent, forms, created and modified.
+- **Export** (submissions, contacts; CSV) is a card in Settings, right of the settings, whose
+  Discard / Save are in their own card's footer (`actionsInCard`; only here). Not a button on the lists. It asks first: it says what is in the file and that it holds personal data.
 - **Erase a person** (website admins) finds what is stored about an email address and shows it before
   deleting. Entries of other people that mention the address are listed, deleted only when ticked.
-- **Activity log** (`ActivityLog`, `components/activity-log.tsx`): the note field, then notes and
-  recorded changes, newest first. For any page with activities (PageActivity).
+- **Activity log** (`ActivityLog`, `components/activity-log.tsx`): the note field, then a timeline, newest
+  first, under the day it happened: notes as cards with the author's avatar, recorded changes as one line
+  with an icon and the badges the lists use (`look`). For any page with activities (PageActivity).
 
 ## Data tables
 

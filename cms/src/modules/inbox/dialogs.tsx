@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { DownloadSimpleIcon } from "@phosphor-icons/react"
 
 import {
   AlertDialog,
@@ -20,12 +21,43 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { useWebsite } from "@/lib/cms"
-import { deleteSpamBatch, deleteSubmission, erasePerson, errorText, inboxInvalidates, inboxKeys, personQueryOptions, plural } from "./api"
+import { deleteSpamBatch, deleteSubmission, erasePerson, errorText, exportUrl, inboxInvalidates, inboxKeys, personQueryOptions, plural } from "./api"
 
 /** Refresh every inbox screen */
 export function useInvalidateInbox() {
   const queryClient = useQueryClient()
   return () => Promise.all(inboxInvalidates.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+}
+
+/** Exports all submissions or contacts as CSV (Settings): asks first, then downloads */
+export function ExportButton({ list }: { list: "submissions" | "contacts" }) {
+  const website = useWebsite()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <DownloadSimpleIcon data-icon="inline-start" />
+        Export {list}
+      </Button>
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Export all {list}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Downloads every {list === "contacts" ? "contact" : "submission, spam too,"} of {website.title} as a CSV file. It holds personal data:
+              keep it safe and delete it when you're done.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction nativeButton={false} render={<a href={exportUrl(website.name, list)} download />} onClick={() => setOpen(false)}>
+              Download CSV
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
 }
 
 /** Confirm, then delete submissions for good, one request each */

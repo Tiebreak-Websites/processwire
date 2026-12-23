@@ -3,7 +3,7 @@
 /**
  * Submissions of a website's inbox, newest first
  *
- * 25 per page. Filters: `status`, `priority`, `form`, `contact` (ID) and `q`, searched in the name,
+ * 25 per page, or fewer with `limit`. Filters: `status`, `priority`, `form`, `contact` (ID) and `q`, searched in the name,
  * email, phone, company and message. `forms`: the forms the website has submissions of.
  */
 
@@ -19,5 +19,6 @@ $filter = $modules->get('Validation')->validate($input->get->getArray(), [
 	'contact' => 'sometimes|nullable|integer|min:1',
 	'q' => 'sometimes|nullable|string|max:100',
 	'page' => 'sometimes|nullable|integer|min:1',
+	'limit' => 'sometimes|nullable|integer|min:1|max:' . InboxCms::pageSize,
 ]);
 return $apiModule->cms()->submissions($website, array_filter($filter, fn($value) => $value !== null));
