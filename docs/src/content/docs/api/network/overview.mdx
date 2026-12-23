@@ -9,12 +9,12 @@ with a `website` field, which holds the website's name.
 
 The [Website API](/api/website/overview/) only reads content. Network endpoints are actions,
 such as sending a form. They need no login, and everything that belongs to a website (where its
-email goes, whether it has a contact form) comes from the website's settings in the CMS, never
+email goes, whether it has an inbox) comes from the website's settings in the CMS, never
 from the request.
 
 | Endpoint | Does |
 |---|---|
-| [`POST /api/network/submit-contact-form/`](/api/network/contact-form/) | Emails a website's contact form to its contact email |
+| [`POST /api/network/submit-contact-form/`](/api/network/contact-form/) | Saves a website's contact form in its inbox and emails it to its contact email |
 
 The exact schemas are in OpenAPI, tag *Network*, at `/api/openapi/ui/`.
 

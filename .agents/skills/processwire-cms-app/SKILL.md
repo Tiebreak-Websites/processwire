@@ -30,7 +30,7 @@ this skill.
   the user menu) is the catalog of the app's components and patterns: build a screen from
   what it shows, the same way. Adding a component, pattern or variant? Add a specimen to the
   UI kit in the same change (its `sections` list and a `…Section` with the file it lives in).
-- **Stock shadcn components, default variants**, Tabler icons. Customize only when a rule
+- **Stock shadcn components, default variants**, Phosphor icons. Customize only when a rule
   or a request asks.
 - **Theme tokens only** (`bg-primary`, `text-muted-foreground`…), never palette colors or
   color values: colors, radius and font come from the theme (the home page's

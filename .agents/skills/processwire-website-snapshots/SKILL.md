@@ -29,6 +29,9 @@ this skill.
 - **Same page IDs.** A restore deletes the website's rows and inserts the snapshot's in one
   transaction. Page references, block values (`json_data` page IDs), menu links and users'
   `websites` stay valid. Pages made since are removed, deleted or trashed ones come back.
+- **Module sections can opt out** (`websiteModule()` `'snapshots' => false`: the Inbox, personal data):
+  never in a snapshot, untouched by a restore, also one of an older snapshot that has them
+  (`leftOut()`, `removeLeftOut()`).
 - **Schema isn't in a snapshot.** Fields, templates and modules come from
   the migrations (Multisite's `migrations/`, other modules', `site/RockMigrations/`). A missing template refuses the restore. A missing field or column
   restores the rest with a warning.

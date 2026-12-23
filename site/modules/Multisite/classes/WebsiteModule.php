@@ -43,6 +43,8 @@ interface WebsiteModule {
 	 *   'settings' => [                     // settings per website: block schema fields (site/modules/Multisite/classes/BlockSchema.php)
 	 *     ['name' => 'intro', 'kind' => 'textarea', 'label' => 'Introduction'],
 	 *   ],
+	 *   'snapshots' => true,                // false: website snapshots leave the section out, and restoring one leaves it as it is
+	 *   'publicApi' => true,                // false: nothing of it is in the public website API (saves don't clear its cache)
 	 * ];
 	 * ~~~~~
 	 *

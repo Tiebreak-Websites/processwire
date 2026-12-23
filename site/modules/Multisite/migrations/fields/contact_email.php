@@ -14,7 +14,7 @@ return [
 	'type' => 'TextLanguage',
 	'label' => 'Contact email',
 	'description' => 'Where the contact form of the website is sent. Several addresses: separate them with commas.',
-	'notes' => 'Blank in a language: the default language\'s address. Blank everywhere: the website has no contact form.',
+	'notes' => 'Blank in a language: the default language\'s address. Blank everywhere: no email is sent (the form is still saved in the website\'s inbox, when it has one).',
 	'maxlength' => 1024,
 	'langBlankInherit' => LanguagesPageFieldValue::langBlankInheritDefault,
 ];

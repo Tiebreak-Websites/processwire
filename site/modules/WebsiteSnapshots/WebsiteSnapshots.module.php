@@ -31,6 +31,9 @@
  * A snapshot of the website as it is is taken before every restore, so a restore can be
  * undone.
  *
+ * Sections of website modules that opt out (websiteModule() 'snapshots' => false: the Inbox,
+ * personal data) are never in a snapshot, and a restore leaves them exactly as they are.
+ *
  * Snapshots stay on the server: they undo mistakes on one website. They don't replace
  * database and file backups of the whole install.
  *
@@ -196,7 +199,7 @@ class WebsiteSnapshots extends WireData implements Module {
 	protected function createSnapshot(WebsitePage $website, string $note): array {
 		$config = $this->wire()->config;
 		$files = $this->wire()->files;
-		$ids = $this->pageIds([$website->id]);
+		$ids = $this->pageIds([$website->id], $this->leftOut($website));
 		$id = date('Ymd-His') . '-' . bin2hex(random_bytes(3));
 		$dir = $this->path($website);
 		$target = $dir . "$id.zip";
@@ -323,11 +326,14 @@ class WebsiteSnapshots extends WireData implements Module {
 			if(!isset($restore['pages'])) $report['errors'][] = 'The snapshot has no pages';
 			if(count($report['errors'])) return $report;
 
+			// Sections that are never restored, in a snapshot from before they were left out
+			$this->removeLeftOut($website, $restore, $manifest);
+
 			// Pages the snapshot has, pages the website has now (and those of the snapshot's
 			// pages that are elsewhere now, i.e. in the trash, with what is under them)
 			$snapshotIds = array_map(fn($row) => (int) $row['id'], $restore['pages']['rows']);
 			$existing = $this->existingIds($snapshotIds);
-			$currentIds = $this->pageIds([$website->id]);
+			$currentIds = $this->pageIds([$website->id], $this->leftOut($website));
 			$elsewhere = array_diff($existing, $currentIds);
 			$replace = array_values(array_unique(array_merge($currentIds, count($elsewhere) ? $this->pageIds($elsewhere) : [], $snapshotIds)));
 			$report['restored'] = count($snapshotIds);
@@ -452,23 +458,67 @@ class WebsiteSnapshots extends WireData implements Module {
 	 * repeater items and FieldsetPage values (under admin/repeaters/), and theirs
 	 *
 	 * @param int[] $rootIds
+	 * @param int[] $without Pages to leave out, with everything below them
 	 * @return int[]
 	 *
 	 */
-	public function pageIds(array $rootIds): array {
+	public function pageIds(array $rootIds, array $without = []): array {
 		$ids = [];
 		foreach($rootIds as $rootId) $ids[(int) $rootId] = true;
 		// By parent_id, not the pages_parents index (has_parent): a stale index mustn't
 		// leave pages out
+		$without = array_fill_keys(array_map('intval', $without), true);
 		$new = array_keys($ids);
 		while(count($new)) {
 			$found = array_merge($this->childIds($new), $this->repeaterIds($new));
-			$new = array_values(array_unique(array_filter($found, fn($id) => !isset($ids[$id]))));
+			$new = array_values(array_unique(array_filter($found, fn($id) => !isset($ids[$id]) && !isset($without[$id]))));
 			foreach($new as $id) $ids[$id] = true;
 		}
 		$out = array_keys($ids);
 		sort($out);
 		return $out;
+	}
+
+	/**
+	 * Containers of the website that are never in a snapshot (Websites::templatesWithoutSnapshots())
+	 *
+	 * @return int[]
+	 */
+	protected function leftOut(WebsitePage $website): array {
+		$templates = Websites::instance()->templatesWithoutSnapshots();
+		if(!count($templates)) return [];
+		return array_map('intval', $this->wire()->pages->findIDs("parent_id=$website->id, template=" . implode('|', $templates) . ', include=all'));
+	}
+
+	/**
+	 * Take the rows and files of those containers, and all below them, out of a snapshot that has them
+	 *
+	 * @param WebsitePage $website
+	 * @param array $restore Table => { key, columns, rows }
+	 * @param array $manifest
+	 */
+	protected function removeLeftOut(WebsitePage $website, array &$restore, array &$manifest): void {
+		$templateIds = [];
+		foreach(Websites::instance()->templatesWithoutSnapshots() as $name) {
+			if($template = $this->wire()->templates->get($name)) $templateIds[] = (int) $template->id;
+		}
+		$children = [];
+		$new = [];
+		foreach($restore['pages']['rows'] as $row) {
+			$children[(int) $row['parent_id']][] = (int) $row['id'];
+			if((int) $row['parent_id'] === $website->id && in_array((int) $row['templates_id'], $templateIds, true)) $new[] = (int) $row['id'];
+		}
+		$out = [];
+		while(count($new)) {
+			$id = array_pop($new);
+			$out[$id] = true;
+			array_push($new, ...($children[$id] ?? []));
+		}
+		if(!count($out)) return;
+		foreach($restore as $table => $data) {
+			$restore[$table]['rows'] = array_values(array_filter($data['rows'], fn($row) => !isset($out[(int) $row[$data['key']]])));
+		}
+		$manifest['dirs'] = array_diff_key((array) ($manifest['dirs'] ?? []), $out);
 	}
 
 	/**

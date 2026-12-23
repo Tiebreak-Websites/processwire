@@ -7,7 +7,7 @@ import { apiLang, getApiUrl } from "./processwire.js";
 
 /**
  * Where a contact form posts, and the website it belongs to (the last segment of API_URL).
- * The CMS emails it to the website's contact email in the page's language; the browser posts
+ * The CMS saves it in the website's inbox and emails it to its contact email in the page's language; the browser posts
  * the form itself (form data, no CORS preflight), so this only builds the address.
  * @returns {{ action: string, website: string }}
  * @example

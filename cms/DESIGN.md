@@ -408,6 +408,25 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
   `BlockFields`) with Discard / Save in the action bar; Fields is the block builder's form
   without Preview (Content is the real form). Names of fields that have a value are locked.
 
+## Inbox
+
+A CMS module (`src/modules/inbox/`): what the website's forms sent. Nothing of it is public.
+
+- **Dashboard** (first screen): Answer first (new ones by priority, the longest waiting first), Latest,
+  Contacts, each a card leading to its list.
+- **Submissions**: a tab per status (New, Done, Spam, All) above the table, opening on New; priority
+  and form selects on the right of the tabs. New ones have a bold name. High priority is the primary
+  badge with a flag, normal an outline one, low a gray one: no other colors. Row menu and bulk bar mark
+  as new, done or spam; website admins also delete, export and, on Spam, **Delete all spam…** (asks
+  first, shows its progress, can be stopped).
+- **A submission** is read-only: Message, Details (what else the form sent), Activity; its status and
+  priority are selects in the sidebar, saved right away. Reply by email is a mail link.
+- **A contact** is a form for website admins (read-only for editors) with its submissions below.
+- **Erase a person** (website admins) finds what is stored about an email address and shows it before
+  deleting. Entries of other people that mention the address are listed, deleted only when ticked.
+- **Activity log** (`ActivityLog`, `components/activity-log.tsx`): the note field, then notes and
+  recorded changes, newest first. For any page with activities (PageActivity).
+
 ## Data tables
 
 - One sidebar item, **Data tables**, below Pages and Menus. Not shown when the website's data

@@ -15,6 +15,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react"
 
+import { ActivityLog, type Activity } from "@/components/activity-log"
 import { BulkActionBar } from "@/components/bulk-actions"
 import { grid } from "@/components/grid"
 import { columnHelper, DataTable, dataTableFeatures, selectColumn, useRowSelection } from "@/components/data-table"
@@ -90,6 +91,7 @@ const sections = [
   },
   { id: "table", title: "Data table", file: "components/grid.ts, features/data-tables/table-editor.tsx" },
   { id: "records", title: "Records", file: "features/collections/items-table.tsx" },
+  { id: "activity", title: "Activity log", file: "components/activity-log.tsx" },
   { id: "tree", title: "Tree", file: "components/sortable-tree.tsx" },
   { id: "empty", title: "Empty", file: "components/ui/empty.tsx" },
   { id: "feedback", title: "Feedback", file: "components/ui/toast.tsx" },
@@ -159,6 +161,7 @@ export function UiKitPage() {
           <PickersSection />
           <TableSection />
           <RecordsSection />
+          <ActivitySection />
           <TreeSection />
           <EmptySection />
           <FeedbackSection />
@@ -1054,6 +1057,36 @@ function RecordsSection() {
           Delete
         </Button>
       </BulkActionBar>
+    </Specimen>
+  )
+}
+
+const sampleActivities: Activity[] = [
+  { id: 3, type: "note", text: "Called back.\nThey want a quote by Friday.", created: "2026-12-22T14:05:00+00:00", createdBy: "ana" },
+  { id: 2, type: "changed", text: "Priority changed to High", created: "2026-12-22T13:40:00+00:00", createdBy: "ana" },
+  { id: 1, type: "created", text: "Received", created: "2026-12-22T09:12:00+00:00", createdBy: null },
+]
+
+function ActivitySection() {
+  const [activities, setActivities] = useState(sampleActivities)
+  return (
+    <Specimen id="activity" title="Activity log" file="components/activity-log.tsx">
+      <p className="text-muted-foreground text-sm">
+        What happened to a page and notes about it (PageActivity in ProcessWire), newest first. In a card, below what it is about.
+      </p>
+      <Card>
+        <CardHeader>
+          <CardTitle>Activity</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ActivityLog
+            activities={activities}
+            onAddNote={async (text) =>
+              setActivities((list) => [{ id: list.length + 1, type: "note", text, created: new Date().toISOString(), createdBy: "you" }, ...list])
+            }
+          />
+        </CardContent>
+      </Card>
     </Specimen>
   )
 }

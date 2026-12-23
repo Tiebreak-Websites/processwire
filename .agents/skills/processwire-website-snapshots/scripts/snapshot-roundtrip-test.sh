@@ -66,7 +66,10 @@ try {
 
 	echo "== Snapshot\n";
 	$snapshot = $m->create($website, 'round trip');
-	$check('snapshot taken', $snapshot['pages'] === count($original['ids']), "$snapshot[pages] pages");
+	// Module sections that opt out of snapshots (the Inbox) aren't in it
+	$out = $wire->pages->findIDs('parent_id=' . $website->id . ', template=' . (implode('|', Websites::instance()->templatesWithoutSnapshots()) ?: 'none') . ', include=all');
+	$expected = count($original['ids']) - (count($out) ? count($m->pageIds($out)) : 0);
+	$check('snapshot taken', $snapshot['pages'] === $expected, "$snapshot[pages] pages, expected $expected");
 
 	echo "== Change the website\n";
 	$a->of(false); $a->title = 'A changed'; $a->seo->of(false); $a->seo->image->removeAll(); $a->seo->save(); $a->save();

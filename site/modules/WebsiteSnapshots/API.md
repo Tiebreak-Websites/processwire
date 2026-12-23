@@ -43,6 +43,9 @@ pages, its FieldsetPage values (`seo`) and repeater items under `admin/repeaters
 page's blocks are its own `json_data`, their files in its own folder),
 and theirs (`pageIds()`).
 
+Never in a snapshot: the sections of website modules that opt out (`websiteModule()`
+`'snapshots' => false`), as the Inbox (personal data).
+
 Fields, templates and modules are not in a snapshot: they are the install's schema, in the
 migrations (Multisite's `migrations/`, other modules', `site/RockMigrations/`). Users aren't either. Their `websites` field keeps pointing at the
 website, which keeps its ID.
@@ -59,6 +62,9 @@ The website's rows are deleted and the snapshot's inserted, in one transaction:
   from that time.
 - **Pages deleted since come back** with their old IDs. Pages trashed since come back from
   the trash.
+- **Left as they are:** sections that opt out of snapshots (the Inbox: its submissions, contacts and
+  settings). New ones stay and erased ones don't come back, also with a snapshot from before they were
+  left out.
 - **Files folders** of the website's pages are replaced by the snapshot's.
 - `pages_parents` and `pages_access` are rebuilt, and the website's public API cache is cleared.
 - No save hooks run. The rows were valid when the snapshot was taken.
@@ -90,7 +96,7 @@ elsewhere.
 | `restore(WebsitePage $website, string $id, bool $dryRun = true)` | `array` | `{ snapshot, dryRun, restored, removed, recreated, files, before, warnings, errors }` |
 | `delete(WebsitePage $website, string $id)` | `void` | Delete a snapshot (the website isn't changed) |
 | `file(WebsitePage $website, string $id)` | `string` | Path of its ZIP |
-| `pageIds(array $rootIds)` | `int[]` | The pages a snapshot of these pages holds |
+| `pageIds(array $rootIds, array $without = [])` | `int[]` | The pages a snapshot of these pages holds |
 
 `create()` and `restore()` throw `WebsiteRuleException` (409 in the API) while another
 snapshot or restore of the website runs.

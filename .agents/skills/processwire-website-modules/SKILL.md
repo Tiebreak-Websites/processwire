@@ -148,6 +148,8 @@ class Shop extends WireData implements Module, WebsiteModule {
 			'adminStructure' => [],          // editors edit, only admins add/delete/sort/rename
 			'adminOnly' => [],               // only admins at all
 			'settings' => [],                // section 4
+			// personal data, as the Inbox: 'snapshots' => false (left out of website snapshots and
+			// restores), 'publicApi' => false (saves don't clear the public API's cache)
 		];
 	}
 
@@ -266,12 +268,12 @@ may fail validation; migrate the values in `afterData.php` or ask the user.
 **Manifest** (`module.ts`):
 
 ```ts
-import { IconShoppingCart } from "@tabler/icons-react"
+import { ShoppingCartIcon } from "@phosphor-icons/react"
 import { defineModule } from "@/lib/define-module"   // never from @/lib/modules (import cycle)
 
 export default defineModule({
   name: "shop",                       // = PHP const name
-  icon: IconShoppingCart,
+  icon: ShoppingCartIcon,
   to: "/$site/modules/shop",          // the sidebar name's link: the first screen
   screens: [                          // optional; several screens, the first one (`to`) first
     { title: "Dashboard", to: "/$site/modules/shop" },

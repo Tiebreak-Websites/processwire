@@ -565,6 +565,8 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Block builder | `site/modules/BlocksBuilder` (installed everywhere by `site/RockMigrations/afterData.php`) |
 | Website snapshots | `site/modules/WebsiteSnapshots` (`/api/website-snapshots/`, abilities, Setup → Website snapshots; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Revisions of pages and documents | `site/modules/WebsiteRevisions` (`/api/website-revisions/`, abilities, the page editor's Revisions tab; installed everywhere by `site/RockMigrations/afterData.php`) |
+| Inbox (form submissions and contacts of a website) | `site/modules/Inbox` (website module; endpoints call `submit()`; the shared `contact` template is Multisite's; installed everywhere by `site/RockMigrations/afterData.php`) |
+| Activity log on pages | `site/modules/PageActivity` (PHP API and hooks; templates opt in with `page_activity` in their `childTemplates`; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Passkeys, login links, 2FA | `site/modules/Login` (`/api/login/`, admin login form and Profile, CMS login and Account; installed everywhere by `site/RockMigrations/afterData.php`) |
 | Blocks on pages | `site/modules/Multisite/classes/PageBlocks.php` (format), `Websites::checkBlocksPage()` (rules); field groups for the CMS: `site/modules/Blocks` (`/api/blocks/groups/`) |
 | AI apps and agents (MCP, OAuth) | `site/modules/Mcp` (`/api/mcp/`, the network's MCP server, scoped by the user's Websites; tools in `site/modules/Multisite/abilities/`; role `ai-agent`; the user editor's AI & MCP tab) and `site/modules/Oauth` (connectors, consent screen in the CMS app); installed everywhere by `site/RockMigrations/afterData.php` |

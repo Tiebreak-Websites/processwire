@@ -117,6 +117,7 @@ export default defineConfig({
 						{ label: 'Overview', slug: 'modules/overview' },
 						{ label: 'Building a module', slug: 'modules/building' },
 						{ label: 'Sheet and costs', slug: 'modules/sheet-and-costs' },
+						{ label: 'Inbox', slug: 'modules/inbox' },
 					],
 				},
 				{

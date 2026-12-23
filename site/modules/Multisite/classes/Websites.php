@@ -32,6 +32,8 @@ class Websites extends Wire {
 	const structureTemplates = [
 		'home', 'website', 'website_pages', 'website_documents', 'website_menus', 'website_data_tables', 'website_collections',
 		'website_globals', 'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'global', 'block', 'document',
+		'contact', // contacts of modules (Inbox)
+		'page_activity', // PageActivity module
 	];
 
 	/**
@@ -180,6 +182,8 @@ class Websites extends Wire {
 			'adminOnly' => array_values((array) ($def['adminOnly'] ?? [])),
 			'adminStructure' => array_values((array) ($def['adminStructure'] ?? [])),
 			'settings' => array_values((array) ($def['settings'] ?? [])),
+			'snapshots' => (bool) ($def['snapshots'] ?? true),
+			'publicApi' => (bool) ($def['publicApi'] ?? true),
 		];
 	}
 
@@ -442,6 +446,25 @@ class Websites extends Wire {
 			$p = $p->parent;
 		}
 		return null;
+	}
+
+	/**
+	 * May the page be in its website's public API? False in the section of a website module
+	 * with `publicApi` false: its changes don't clear the website's cached responses
+	 */
+	public function inPublicApi(Page $page): bool {
+		return $this->modules()[(string) $this->sectionOf($page)]['publicApi'] ?? true;
+	}
+
+	/**
+	 * Templates of the website modules' containers that aren't part of website snapshots
+	 * (`snapshots` false)
+	 *
+	 * @return string[]
+	 *
+	 */
+	public function templatesWithoutSnapshots(): array {
+		return array_values(array_map(fn($def) => $def['template'], array_filter($this->modules(), fn($def) => !$def['snapshots'])));
 	}
 
 	/**

@@ -21,6 +21,7 @@ tree, blocks, access, APIs).
 | Block builder (developers): block types' title and schema | `src/features/blocks/api.ts` | `/api/blocks-builder/` (BlocksBuilder module) |
 | Globals: values (editors) and schema (developers) | `src/features/globals/api.ts` | JsonApi (`global` pages: `json_data`, `images`, `files`); `/api/blocks-builder/globals/` |
 | Collection builder (developers) | `src/features/collection-builder/api.ts` | `/api/collection-builder/` (CollectionBuilder module) |
+| Inbox: submissions, contacts, erasing a person, spam, CSV | `src/modules/inbox/api.ts` | `/api/inbox/{site}/` (Inbox module); JsonApi for status, priority and contacts |
 | Website snapshots (superusers) | `src/features/snapshots/api.ts` | `/api/website-snapshots/` (WebsiteSnapshots module) |
 | Revisions of pages and documents (the editors' Revisions tab: `PageEditor revisions`) | `src/features/revisions/api.ts` | `/api/website-revisions/` (WebsiteRevisions module) |
 
@@ -75,6 +76,9 @@ tree, blocks, access, APIs).
   (`SheetEditor`): a TablePress-like grid of the language's CSV (see DESIGN.md → "Sheet and
   costs"). The list is `ItemsTable` (`sheetAndCostsCollection()` in its `api.ts`); New table is the
   data tables' `NewTableButton` with its own `kind`, the title dialog their `TableSettingsDialog`.
+- `src/modules/inbox/` (a CMS module): form submissions and contacts, read from `/api/inbox/{site}/`
+  (its `api.ts`; `site/modules/Inbox/API.md`), status and priority saved through JsonApi (see DESIGN.md →
+  "Inbox").
 - `src/components/page-editor/`: the form for any page (`PageEditor`), from JsonApi's field
   descriptions (`?schema=1`).
 - `src/components/fields/`: one component per JsonApi field kind (`field-control.tsx`

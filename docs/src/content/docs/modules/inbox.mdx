@@ -1,0 +1,63 @@
+---
+title: "Inbox"
+description: "Every form a website's visitors send, in one place, with priorities, notes and contacts."
+---
+
+The inbox keeps **every form a website's visitors send**, so no message is lost in someone's
+mailbox. It sorts them by who to answer first and keeps a contact per email address. It is an
+inbox, not a CRM: there are no deals or pipelines.
+
+Inbox is a [website module](/modules/overview/) (`site/modules/Inbox/`, `cms/src/modules/inbox/`):
+a website without it deletes or unpublishes its `inbox` page. The
+[contact form endpoint](/api/network/contact-form/) saves to it.
+
+## In the CMS
+
+**Inbox** (in the sidebar's Modules group) has four screens:
+
+- **Dashboard**: who to answer first (new submissions, high priority first, the longest waiting on
+  top) and the latest ones.
+- **Submissions**: a tab for New, Done, Spam and All, with search and filters by priority and form.
+  Mark one, or several at once, as done or spam.
+- **Contacts**: everyone who wrote with an email address, and what they sent.
+- **Settings** (website admins): email notifications and who gets them. The email has a link to the
+  submission, and nothing the visitor wrote.
+
+A submission shows everything the form sent and where the visitor came from. Set its status and
+priority, reply by email, and add **notes** for your colleagues. The activity log shows who changed
+what, and when.
+
+### Priority
+
+Worked out when the form arrives, and can be changed by hand: a business email address counts 2
+points, a phone number, a company and a message of 40 characters or more 1 point each.
+
+| Points | Priority |
+|---|---|
+| 4–5 | High |
+| 2–3 | Normal |
+| 0–1 | Low |
+
+## Who can do what
+
+| | Editors | Website admins |
+|---|---|---|
+| Read submissions and contacts, change status and priority, add notes | yes | yes |
+| Change contacts | no | yes |
+| Delete, erase a person, delete spam, export, settings | no | yes |
+
+## Personal data
+
+- **Erase a person** (Contacts): finds the contact and submissions of an email address and deletes them
+  for good. Messages of other people that mention the address are listed first, and only deleted when you
+  tick them.
+- **Deleting is for good:** the inbox has no trash. Nothing is deleted on a schedule either; **Delete all
+  spam** is on the Spam tab.
+- **Export CSV** has all submissions, spam included, or all contacts.
+- The inbox is never in the public API or in website snapshots. **Database backups and sent emails do hold
+  submissions**: erasing a person doesn't reach those.
+
+## For developers
+
+Any endpoint saves a form with `$modules->get('Inbox')->submit($website, […])`. The PHP API, the
+CMS's endpoints and the rules are in `site/modules/Inbox/API.md`.

@@ -122,3 +122,6 @@ $rm->deleteField('tab_content', true);
 // One-off (2026-12): basic-page is title + rich text (+ SEO); the site profile's summary and
 // image fields are removed from it. Remove once every environment has run it.
 $rm->removeFieldsFromTemplate(['summary', 'image'], 'basic-page');
+
+// Contacts are personal data: website users view them, on their websites (access hooks); guests never
+foreach ([Websites::roleAdmin, Websites::roleEditor] as $role) $rm->setTemplateAccess('contact', $role, 'view');

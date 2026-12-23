@@ -33,6 +33,9 @@ $rm->installModule('ProcessWebsiteSnapshots');
 // the page editor's Revisions tab
 $rm->installModule('WebsiteRevisions');
 
+// An activity log on pages whose template allows page_activity children, recorded by hooks
+$rm->installModule('PageActivity');
+
 // Passkeys, login links and two-factor authentication for the admin and the CMS app (with its
 // Tfa modules TfaAuthenticator and TfaEmailCode); Auth hands 2FA logins to it
 $rm->installModule('Login');
@@ -46,6 +49,6 @@ $rm->installModule('Oauth');
 // come out of the box: installed wherever their folder is. To remove one, uninstall it (its pages
 // and templates go) and delete site/modules/{Module}/ and cms/src/modules/{name}/, or the next
 // run installs it again
-foreach (['Blueprint', 'SheetAndCosts'] as $name) {
+foreach (['Blueprint', 'SheetAndCosts', 'Inbox'] as $name) {
 	if (is_file(wire()->config->paths->siteModules . "$name/$name.module.php")) $rm->installModule($name);
 }
