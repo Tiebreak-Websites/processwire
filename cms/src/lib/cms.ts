@@ -7,7 +7,7 @@ import { api, ApiError } from "@/lib/api"
 /**
  * The websites the current user works on (`GET /api/me/websites/`, site/modules/Multisite/api/_/me/): a short
  * summary of each for the website switcher. The website being edited, with its role,
- * containers, documents, collections, menus, data tables, globals, block types and website modules, comes from
+ * containers, collections, menus, data tables, globals, block types and website modules, comes from
  * `GET /api/me/websites/{name}/`, so the app stays fast with hundreds of websites. Everything
  * else (pages, items, menu items, block types, settings) is read and written through JsonApi
  * (`lib/pw.ts`). See site/AGENTS.md for the website structure.
@@ -30,7 +30,7 @@ export type Collection = z.infer<typeof collectionSchema>
 /** The template of every collection's items (site/modules/Multisite/migrations/templates/collection_item.php) */
 export const COLLECTION_ITEM_TEMPLATE = "collection_item"
 
-/** Pages of one template under a parent, as a table (`ItemsTable`): a collection's items, documents, a website module's pages */
+/** Pages of one template under a parent, as a table (`ItemsTable`): a collection's items, a website module's pages */
 export type ItemList = Omit<Collection, "itemLabel"> & { itemTemplate: string }
 
 export const menuSchema = z.object({
@@ -81,6 +81,8 @@ export const websiteModuleSchema = z.object({
   title: z.string(),
   /** Its container */
   id: z.number(),
+  /** The order of the pages in its container (its "Children sorted by"), JsonApi format: "sort" is manual */
+  sort: z.string().default("sort"),
   /** The pages the module made in its container: name => id (null when missing) */
   pages: z.record(z.string(), z.number().nullable()),
   /** It has settings per website (its container's json_data; website admins change them) */
@@ -120,10 +122,6 @@ export const websiteSchema = websiteSummarySchema.extend({
   /** The website's containers */
   pagesId: z.number().nullable(),
   menusId: z.number().nullable(),
-  /** Null when the website has no documents: its documents page is missing or unpublished in ProcessWire */
-  documentsId: z.number().nullable(),
-  /** The documents' order (the documents page's "Children sorted by"), JsonApi format: "sort" is manual */
-  documentsSort: z.string(),
   /** Null when the website has no data tables: its data-tables page is missing or unpublished in ProcessWire */
   dataTablesId: z.number().nullable(),
   collectionsId: z.number().nullable(),
@@ -213,26 +211,6 @@ export const docsUrlQueryOptions = queryOptions({
 
 /** The template of menu items (site/modules/Multisite/migrations/templates/menu_item.php) */
 export const MENU_ITEM_TEMPLATE = "menu_item"
-
-/** The template of documents (site/modules/Multisite/migrations/templates/document.php) */
-export const DOCUMENT_TEMPLATE = "document"
-
-/**
- * The website's documents container as a list of items (its table, `ItemsTable`), or
- * null when the website has no documents
- */
-export function documentsCollection(website: Website): ItemList | null {
-  if (website.documentsId === null) return null
-  return {
-    id: website.documentsId,
-    name: "documents",
-    title: "Documents",
-    published: true,
-    itemTemplate: DOCUMENT_TEMPLATE,
-    columns: ["title", "pdf"],
-    sort: website.documentsSort,
-  }
-}
 
 /** The template of data tables (site/modules/Multisite/migrations/templates/data_table.php) */
 export const DATA_TABLE_TEMPLATE = "data_table"

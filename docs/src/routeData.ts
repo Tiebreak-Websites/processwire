@@ -12,7 +12,7 @@ export const onRequest = defineRouteMiddleware((context) => {
 	const route = context.locals.starlightRoute;
 	const topic = getTopic(route.id);
 
-	// A topic with a single group (Astro) shows that group's items at the top level
+	// A topic with a single group (Modules, Astro) shows that group's items at the top level
 	const sidebar = route.sidebar.filter((entry) => groupInTopic(entry.label, topic));
 	route.sidebar =
 		topic.groups?.length === 1 && sidebar.length === 1 && sidebar[0].type === 'group'

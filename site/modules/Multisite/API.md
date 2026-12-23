@@ -21,7 +21,7 @@ Multisite. Classes only one instance needs go in `site/classes/`.
 
 `migrations/` holds the network's core schema (MigrationHelper: the file name is the item's
 name, no prefix): `fields/`, `templates/` (website, its containers, blocks-page, basic-page,
-collection, menu, document, global, block…), `roles/` (website-admin, website-editor,
+collection, menu, global, block…), `roles/` (website-admin, website-editor,
 developer) and `permissions/`, plus two hook files:
 
 | File | Runs | Does |
@@ -49,7 +49,7 @@ MigrationHelper only runs the `migrations/` of installed modules. Workflows:
 ## Abilities
 
 `abilities/`, names `multisite/{folder}-{file}` (REST `/api/abilities/multisite/{name}/run/`):
-`pages-*`, `websites-list|get`, `blocks-types`, `documents-*`, `globals-*`, `data-tables-*`.
+`pages-*`, `websites-list|get`, `blocks-types`, `globals-*`, `data-tables-*`.
 Each sets its MCP tool name (`find_pages`, `get_website`, `list_globals`…). Helpers shared by a
 folder are its `_` files (`pages/_pages.php`: website scope).
 
@@ -60,7 +60,7 @@ All of them are in `api/_/`, which ApiRouter serves at `/api/` itself (not under
 
 | Folder | URL | Who |
 |---|---|---|
-| `api/_/[website]/` | `/api/{website}/…`: index, pages, route, static-paths, menus, collections, globals, documents, data tables, blocks, common, openapi | Anyone (published content only); responses shaped by `site/modules/Multisite/classes/WebsiteApi.php` |
+| `api/_/[website]/` | `/api/{website}/…`: index, pages, route, static-paths, menus, collections, globals, data tables, blocks, common, openapi | Anyone (published content only); responses shaped by `site/modules/Multisite/classes/WebsiteApi.php` |
 | `api/_/me/` | `/api/me/websites/…` (`…/{website}/custom-pages/` POST: copy a custom page), `/api/me/api-keys/…` | The logged-in user (the CMS app) |
 | `api/_/cms/` | `/api/cms/settings/` | Anyone: the CMS app's brand and theme, before login |
 | `api/_/network/` | `/api/network/submit-contact-form/` | Anyone (form post) |

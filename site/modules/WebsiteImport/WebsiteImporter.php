@@ -122,7 +122,7 @@ class WebsiteImporter extends Wire {
 		$database = $this->wire()->database;
 		$database->beginTransaction();
 		try {
-			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importSections', 'importCollections', 'importPages', 'importBlocks', 'importCustomPages', 'importCollectionItems', 'importDocuments', 'importGlobals', 'importMenus'] as $step) {
+			foreach(['importWebsite', 'importBlockTypes', 'importDataTables', 'importSections', 'importCollections', 'importPages', 'importBlocks', 'importCustomPages', 'importCollectionItems', 'importGlobals', 'importMenus'] as $step) {
 				$this->$step();
 				if($this->errors) break;
 			}
@@ -236,6 +236,9 @@ class WebsiteImporter extends Wire {
 			return;
 		}
 		$website->ensureContainers();
+		// JsonApi makes the page as a Page, so the hooks that add containers to a new WebsitePage
+		// skip it. Only for a new website: a module turned off on an existing one stays off
+		if(!$existing->id) foreach(array_keys(Websites::instance()->modules()) as $name) $website->ensureModuleContainer($name);
 		$this->website = $website;
 		// The website and its containers are active in its languages (containers are made by a
 		// hook, inactive in other languages)
@@ -430,7 +433,7 @@ class WebsiteImporter extends Wire {
 	 * SEO title, description and image; a title equal to the page title is left blank (the
 	 * API falls back to the page title)
 	 */
-	protected function setSeo(Page $page, array $byId, string $id, string $where): void {
+	public function setSeo(Page $page, array $byId, string $id, string $where): void {
 		$seo = $page->getUnformatted('seo');
 		if(!$seo instanceof Page) return;
 		$seo->of(false);
@@ -630,72 +633,6 @@ class WebsiteImporter extends Wire {
 	}
 
 	/* ---------------------------------------------------------------------------------- */
-	/* Documents                                                                          */
-	/* ---------------------------------------------------------------------------------- */
-
-	/**
-	 * Documents from `documents` documents ({ name, title, summary, body, pdf, seo }): text from
-	 * every language, SEO as a page's, the default language's PDF in `pdf` and another
-	 * language's in its language alternate field (`pdf_es`) when it isn't the default's (each
-	 * replaced when its name or size differs; a document without one keeps the CMS's). A
-	 * document missing from a language is inactive in it.
-	 */
-	protected function importDocuments(): void {
-		$byName = $this->byKey('documents', fn($doc) => isset($doc['name']) ? $this->wire()->sanitizer->pageName((string) $doc['name']) ?: null : null);
-		if(!count($byName[$this->defaultLanguage()] ?? [])) return;
-		$container = $this->website->container('documents');
-		if(!$container->id) {
-			$this->warnings[] = 'documents: the website has no documents page (run the migrations), skipped';
-			return;
-		}
-		if($container->isUnpublished()) $this->warnings[] = 'documents: imported, but they are turned off for this website (its documents page is unpublished)';
-		$template = $this->wire()->templates->get('document');
-		foreach($byName[$this->defaultLanguage()] as $name => $doc) {
-			$name = (string) $name;
-			$where = "document $name";
-			$fields = [];
-			foreach(['summary', 'body'] as $fieldName) {
-				$texts = [];
-				foreach($this->languages as $language) {
-					$text = $byName[$language][$name][$fieldName] ?? null;
-					$texts[$language] = is_scalar($text) ? (string) $text : null;
-				}
-				$fields[$fieldName] = $this->mergeText($texts, $this->inherits($template, $fieldName));
-			}
-			$titles = [];
-			foreach($this->languages as $language) $titles[$language] = $byName[$language][$name]['title'] ?? null;
-			if(($titles[$this->defaultLanguage()] ?? '') === '') $titles[$this->defaultLanguage()] = ucfirst($name);
-			$data = ['title' => $this->mergeText($titles, $this->inherits($template, 'title')), 'fields' => $fields];
-			if($this->languageStatusSupported()) $data['languageStatus'] = $this->languageStatus($byName, $name);
-			$page = $this->upsert($container, 'document', $name, $data, $where);
-			if(!$page) return;
-
-			$page = $this->wire()->pages->get($page->id);
-			$page->of(false);
-			$this->setSeo($page, $byName, $name, $where);
-			if(!$this->save($page, $where)) return;
-			// The default language's PDF in pdf; another language's in its language alternate field
-			// (pdf_es), unless it's the default's (the API's fallback for a language without one)
-			$defaultPdf = is_array($doc['pdf'] ?? null) ? $doc['pdf'] : null;
-			foreach($this->languages as $language) {
-				$isDefault = $language === $this->defaultLanguage();
-				$pdf = $isDefault ? $defaultPdf : ($byName[$language][$name]['pdf'] ?? null);
-				if(!is_array($pdf) || empty($pdf['url'])) continue;
-				if(!$isDefault && $defaultPdf && ($defaultPdf['url'] ?? null) === $pdf['url']) continue;
-				$fieldName = $isDefault || $this->wire()->languages->get($language)->isDefault() ? 'pdf' : 'pdf_' . str_replace(['-', '.'], '_', $language);
-				if(!$page->template->hasField($fieldName)) {
-					$this->warnings[] = "$where: no field $fieldName for the $language PDF (run the migrations), skipped";
-					continue;
-				}
-				$current = $page->getUnformatted($fieldName);
-				$current = $current instanceof Pagefiles ? $current->first() : null;
-				$same = $current && $current->basename === basename((string) ($pdf['basename'] ?? $pdf['url'])) && (int) $current->filesize === (int) ($pdf['filesize'] ?? -1);
-				if(!$same) $this->addFile($page, $fieldName, $pdf, "$where.$fieldName", true);
-			}
-		}
-	}
-
-	/* ---------------------------------------------------------------------------------- */
 	/* Globals                                                                            */
 	/* ---------------------------------------------------------------------------------- */
 
@@ -890,7 +827,7 @@ class WebsiteImporter extends Wire {
 	 * The content of website modules' sections (site/AGENTS.md → Website modules): a module
 	 * hooks after this to import its documents (hook file in its hooks/, e.g.
 	 * site/modules/SheetAndCosts/hooks/website-import.php), with the public helpers below
-	 * (website(), languages(), byKey(), upsert(), warn()…). Runs after data tables, before
+	 * (website(), languages(), byKey(), upsert(), save(), setSeo(), addFile(), warn()…). Runs after data tables, before
 	 * collections and pages.
 	 */
 	public function ___importSections(): void {
@@ -1022,7 +959,7 @@ class WebsiteImporter extends Wire {
 	}
 
 	/** Save a page (or one field of it); false on errors (added to $this->errors) */
-	protected function save(Page $page, string $where, string $field = ''): bool {
+	public function save(Page $page, string $where, string $field = ''): bool {
 		try {
 			$field === '' ? $this->wire()->pages->save($page) : $page->save($field);
 			return true;
@@ -1153,7 +1090,7 @@ class WebsiteImporter extends Wire {
 	 *
 	 * @param bool $replace Remove the field's other files first (single-image fields)
 	 */
-	protected function addFile(Page $page, string $fieldName, array $file, string $where, bool $replace = false): ?string {
+	public function addFile(Page $page, string $fieldName, array $file, string $where, bool $replace = false): ?string {
 		$url = (string) ($file['url'] ?? '');
 		if(isset($this->files[$url])) {
 			$source = $this->uploadedFile($page, $fieldName, $url, $where);

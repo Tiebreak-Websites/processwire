@@ -103,7 +103,7 @@ return WebsiteApi::forRequest($params['website'])->cached(fn(WebsiteApi $api) =>
 ```
 
 There is nothing to register. The website index (`GET /api/{website}/`) is name, title,
-url, language, languages, settings, then links: `pages`, `documents`, `menus`, `collections`,
+url, language, languages, settings, then links: `pages`, `menus`, `collections`,
 `globals`, `blocks`, `data-tables`, `sheet-and-costs`, `static-paths`
 and every other top-level GET endpoint (`site/modules/Multisite/api/_/[website]/{name}.get.php`) as a full URL,
 built from ApiRouter's route table (`WebsiteApi::links()`). Not linked: `route` (needs

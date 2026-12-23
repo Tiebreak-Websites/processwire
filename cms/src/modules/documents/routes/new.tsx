@@ -4,11 +4,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { PageEditor } from "@/components/page-editor"
 import { PageHeader } from "@/components/page-header"
 import { collectionKeys } from "@/features/collections/api"
-import { DOCUMENT_TEMPLATE, documentsCollection, useWebsite } from "@/lib/cms"
+import { useWebsite } from "@/lib/cms"
 import { templateSchemaQueryOptions } from "@/lib/pw"
+import { DOCUMENT_TEMPLATE, documentsCollection } from "../api"
 
 /** A new document: the document template's form (title, summary, text, PDF; SEO tab) */
-export const Route = createFileRoute("/_app/$site/documents/new")({
+export const Route = createFileRoute("/_app/$site/modules/documents/new")({
   staticData: { title: "New" },
   loader: ({ context }) => context.queryClient.ensureQueryData(templateSchemaQueryOptions(DOCUMENT_TEMPLATE)),
   component: NewDocument,
@@ -29,8 +30,8 @@ function NewDocument() {
         languages={website.languages}
         title={noun}
         invalidates={[collectionKeys.all]}
-        onCancel={() => navigate({ to: "/$site/documents", params: { site: website.name } })}
-        onSaved={(saved) => navigate({ to: "/$site/documents/$id", params: { site: website.name, id: saved.id } })}
+        onCancel={() => navigate({ to: "/$site/modules/documents", params: { site: website.name } })}
+        onSaved={(saved) => navigate({ to: "/$site/modules/documents/$id", params: { site: website.name, id: saved.id } })}
       />
     </>
   )

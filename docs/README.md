@@ -12,8 +12,9 @@ at `/api/openapi/ui/`: explain how things work and link to those instead of repe
 - Pages: `src/content/docs/`, sidebar in `astro.config.mjs`
 - Not indexed: `noindex, nofollow` meta on every page (`head` in `astro.config.mjs`). No robots.txt `Disallow`, or crawlers never see the tag
 - Sections: `content/` (content model), `api/` (ProcessWire API; `api/website/`: one page per website API entity), `access/` (users, login,
-  MCP, AI apps), `astro/` (the Astro starter: setup, rendering, seeding, builds,
+  MCP, AI apps), `modules/` (website modules: overview, building one, one page per module), `astro/` (the Astro starter: setup, rendering, seeding, builds,
   troubleshooting)
+- Sidebar topics (CMS and API, Modules, Astro), each with its own sidebar: `src/topics.ts`
 - API shapes in examples are copied from real responses (`/api/example/…` in DDEV): check them
   again when the API changes
 

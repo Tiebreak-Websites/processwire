@@ -30,7 +30,7 @@ Its settings:
 | Page templates | Which [page templates](/content/templates/) pages can use (empty = blocks pages only) | Network administrator |
 | Accent color | Color of buttons and highlights in the CMS while this website is open, e.g. `#0f766e` (empty = the network's) | Admins |
 
-Saving a new website creates its containers: `pages`, `documents`, `menus`, `data-tables`,
+Saving a new website creates its containers: `pages`, `menus`, `documents`, `data-tables`,
 `sheet-and-costs`, `collections`, `globals` and `blocks`. Then add a page named **home** under `pages`: it is
 the start page (`/`).
 
@@ -56,7 +56,7 @@ restore it from the trash in the ProcessWire admin.
 
 A website that doesn't need **documents**, **data tables** or **sheet and costs** can turn them
 off: a superuser unpublishes its `documents`, `data-tables` or `sheet-and-costs` page in the admin
-(sheet and costs, a module, also when the page is deleted). The CMS then hides them and
+(documents and sheet and costs, which are modules, also when the page is deleted). The CMS then hides them and
 the API returns empty lists. Every [website module](/modules/overview/) is turned off for a
 website the same way.
 

@@ -321,6 +321,10 @@ with `_` aren't abilities). Permission: superuser or a user of the website
 - **Website import** (WebsiteImport): a hook file after `WebsiteImporter::importSections()`
   importing the module's documents (`site/modules/SheetAndCosts/hooks/website-import.php`);
   never fires where WebsiteImport isn't installed.
+- **Revisions** (WebsiteRevisions): `'revisions' => ['{template}']` in `websiteModule()`, and
+  `PageEditor revisions` in its edit screen (Documents).
+- **Types in a website's OpenAPI spec**: a hook file after `WebsiteOpenApi::moduleResponse()`
+  (`site/modules/Documents/hooks/website-openapi.php`).
 - Snapshots include module pages like any page: nothing to do.
 
 ## 9. Verify

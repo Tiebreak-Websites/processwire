@@ -25,7 +25,7 @@ $report = $revisions->restore($page, $items[1]['id']); // { revision, current, w
 ## What gets revisions
 
 - Pages of the templates in `WebsiteRevisions::templates`: `blocks-page`, `basic-page`, `custom-page`,
-  `document` (fixed in code).
+  and the website modules' own (`revisions` in `websiteModule()`: Documents' `document`).
 - **Taken on save.** After a page is saved (a blocks page's blocks are its `json_data`), or its SEO
   group (FieldsetPage), the page's content becomes a revision when the request ends
   (`hooks/capture-on-save.php`, `saved()` → `flush()`): once per page per request, however

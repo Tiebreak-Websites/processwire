@@ -14,7 +14,8 @@
  *   their union, discriminated by `type`
  * - collections (`FaqCollection`), their items (`FaqItem`), globals
  *   (`CompanyInfoGlobal`), data tables with their columns and rows (`MyTableDataTable`), the
- *   names of menus and documents, website module settings (`BlueprintSettings`)
+ *   names of menus, website module settings (`BlueprintSettings`) and what modules type
+ *   themselves (moduleResponse())
  *
  * Only what the public sees: the same lists and rules as the website API (WebsiteApi:
  * publicChildren(), isPublic()), so unpublished content and hidden content (outside
@@ -228,12 +229,6 @@ class WebsiteOpenApi extends Wire {
 			case 'menus/{menu}':
 				$names = array_column($this->api->menuList(), 'name');
 				return [$this->object(['name' => $this->enum($names), 'items' => ['type' => 'array', 'items' => $ref($this->menuItem())]]), ['menu' => $names]];
-			case 'documents':
-				$names = array_column($this->api->documentList(), 'name');
-				return [$this->listOf($this->document(false, $names)), []];
-			case 'documents/{document}':
-				$names = array_column($this->api->documentList(), 'name');
-				return [$this->document(true, $names), ['document' => $names]];
 			case 'data-tables':
 				$names = array_column($this->api->dataTableList(), 'name');
 				return [$this->listOf($this->object(['name' => $this->enum($names), 'title' => ['type' => 'string'], 'api' => ['type' => 'string', 'format' => 'uri']])), []];
@@ -267,8 +262,12 @@ class WebsiteOpenApi extends Wire {
 			case 'openapi':
 				return [['type' => 'object', 'description' => 'This OpenAPI document'], []];
 		}
-		// A website module's endpoint: its `settings`, typed
+		// A website module's endpoint: typed by the module, else its `settings`
 		$first = explode('/', $rel)[0];
+		if(isset(Websites::instance()->modules()[$first])) {
+			$typed = $this->moduleResponse($rel, $operation);
+			if($typed !== null) return $typed;
+		}
 		$schema = $operation['responses']['200']['content'][self::json]['schema'] ?? null;
 		if(isset(Websites::instance()->modules()[$first]) && is_array($schema) && isset(((array) ($schema['properties'] ?? []))['settings'])) {
 			$settings = $this->moduleSettings($first);
@@ -282,8 +281,28 @@ class WebsiteOpenApi extends Wire {
 		return [null, []];
 	}
 
+	/**
+	 * The typed 200 response of a website module's endpoint, as responseOf(), or null: a module
+	 * hooks after this to type its own (hook file in its hooks/, e.g.
+	 * site/modules/Documents/hooks/website-openapi.php), with the public helpers (api(), object(),
+	 * listOf(), enum(), nullable(), ref(), seo())
+	 *
+	 * @param string $rel Path below /api/{website}/ without the trailing slash ("documents/{document}")
+	 * @param array $operation The general spec's operation
+	 * @return array|null [ schema or null (keep the general one), [ path parameter => names ] ]
+	 *
+	 */
+	public function ___moduleResponse(string $rel, array $operation): ?array {
+		return null;
+	}
+
+	/** The website API this spec is for */
+	public function api(): WebsiteApi {
+		return $this->api;
+	}
+
 	/* ---------------------------------------------------------------------------------- */
-	/* Website, pages, menus, documents                                                   */
+	/* Website, pages, menus                                                              */
 	/* ---------------------------------------------------------------------------------- */
 
 	protected function websiteInfo(): string {
@@ -396,7 +415,8 @@ class WebsiteOpenApi extends Wire {
 		});
 	}
 
-	protected function seo(): string {
+	/** Name of the schema of `seo` */
+	public function seo(): string {
 		return $this->schema('WebsiteSeo', fn() => $this->object([
 			'title' => ['type' => 'string', 'description' => 'The SEO title, else the page title'],
 			'description' => ['type' => 'string'],
@@ -425,22 +445,6 @@ class WebsiteOpenApi extends Wire {
 			'newTab' => ['type' => 'boolean'],
 			'children' => ['type' => 'array', 'items' => $this->ref('WebsiteMenuItem')],
 		]));
-	}
-
-	protected function document(bool $full, array $names): array {
-		$properties = [
-			'id' => ['type' => 'integer'],
-			'name' => $this->enum($names),
-			'title' => ['type' => 'string'],
-			'summary' => ['type' => 'string'],
-		];
-		if($full) $properties['body'] = ['type' => 'string', 'contentMediaType' => 'text/html'];
-		$properties['pdf'] = $this->nullable($this->ref('File'));
-		if($full) $properties['seo'] = $this->ref($this->seo());
-		$properties['published'] = ['type' => 'string', 'format' => 'date-time'];
-		$properties['modified'] = ['type' => 'string', 'format' => 'date-time'];
-		if(!$full) $properties['api'] = ['type' => 'string', 'format' => 'uri'];
-		return $this->object($properties);
 	}
 
 	/* ---------------------------------------------------------------------------------- */
@@ -796,11 +800,11 @@ class WebsiteOpenApi extends Wire {
 		return $unique;
 	}
 
-	protected function ref(string $name): array {
+	public function ref(string $name): array {
 		return ['$ref' => "#/components/schemas/$name"];
 	}
 
-	protected function nullable(array $schema): array {
+	public function nullable(array $schema): array {
 		return ['oneOf' => [$schema, ['type' => 'null']]];
 	}
 
@@ -809,12 +813,12 @@ class WebsiteOpenApi extends Wire {
 	}
 
 	/** A string that is one of these names, or any string when there are none */
-	protected function enum(array $names): array {
+	public function enum(array $names): array {
 		return count($names) ? ['type' => 'string', 'enum' => array_values($names)] : ['type' => 'string'];
 	}
 
 	/** { items: [ … ] } */
-	protected function listOf(array $item): array {
+	public function listOf(array $item): array {
 		return $this->object(['items' => ['type' => 'array', 'items' => $item]]);
 	}
 
@@ -826,7 +830,7 @@ class WebsiteOpenApi extends Wire {
 	/**
 	 * An object schema: required properties, then optional ones
 	 */
-	protected function object(array $required, array $optional = [], string $description = ''): array {
+	public function object(array $required, array $optional = [], string $description = ''): array {
 		$properties = $required + $optional;
 		$schema = ['type' => 'object'];
 		if($description !== '') $schema['description'] = $description;

@@ -17,7 +17,6 @@ class WebsitePage extends Page {
 	 */
 	const containers = [
 		'pages' => 'website_pages',
-		'documents' => 'website_documents',
 		'menus' => 'website_menus',
 		'data-tables' => 'website_data_tables',
 		'collections' => 'website_collections',
@@ -53,7 +52,7 @@ class WebsitePage extends Page {
 	/**
 	 * A container of this website
 	 *
-	 * @param string $name One of the keys of self::containers: pages, documents, menus, data-tables, collections, globals, blocks; or a website module's name
+	 * @param string $name One of the keys of self::containers: pages, menus, data-tables, collections, globals, blocks; or a website module's name
 	 * @return Page|NullPage
 	 *
 	 */
@@ -91,7 +90,7 @@ class WebsitePage extends Page {
 	/**
 	 * Create the containers that are missing (idempotent)
 	 *
-	 * An unpublished container is not missing: unpublishing data-tables or documents turns them off.
+	 * An unpublished container is not missing: unpublishing data-tables turns them off.
 	 * Website modules' containers are not created here (ensureModuleContainer()).
 	 *
 	 * @return int Number of containers created

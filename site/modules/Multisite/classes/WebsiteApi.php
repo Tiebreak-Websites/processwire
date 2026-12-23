@@ -40,7 +40,7 @@ class WebsiteApi extends Wire {
 	protected ?bool $showsHidden = null;
 
 	/** Top-level endpoints listed first in the website index (links()) */
-	const indexFirst = ['pages', 'documents', 'menus', 'collections', 'globals', 'blocks'];
+	const indexFirst = ['pages', 'menus', 'collections', 'globals', 'blocks'];
 
 	/** Top-level endpoints not linked from the website index: route needs ?path, common repeats the website */
 	const indexSkip = ['route', 'common'];
@@ -216,7 +216,7 @@ class WebsiteApi extends Wire {
 	 * When a page was first published (ISO 8601): ProcessWire's `published`, its creation for
 	 * pages saved before it was recorded.
 	 */
-	protected function publishedAt(Page $page): string {
+	public function publishedAt(Page $page): string {
 		return date('c', $page->published ?: $page->created);
 	}
 
@@ -1109,7 +1109,7 @@ class WebsiteApi extends Wire {
 	 * @return object
 	 *
 	 */
-	protected function fieldValues(Page $page, array $names): object {
+	public function fieldValues(Page $page, array $names): object {
 		$alternates = $this->alternateFields($page->template);
 		// Language alternates (pdf_es) aren't returned on their own: they are their field's value
 		$names = array_values(array_filter($names, fn($name) => !isset($alternates['parents'][$name])));
@@ -1231,74 +1231,6 @@ class WebsiteApi extends Wire {
 			$rows[] = (object) $out;
 		}
 		return ['name' => $table->name, 'title' => $this->titleOf($table), 'columns' => $columns, 'rows' => $rows];
-	}
-
-	/* ---------------------------------------------------------------------------------- */
-	/* Documents                                                                          */
-	/* ---------------------------------------------------------------------------------- */
-
-	/**
-	 * Does the website show documents? Its documents container exists and is published
-	 * (unpublishing it turns them off) and not hidden (or showsHidden()), as data tables.
-	 */
-	protected function documentsOn(): bool {
-		$container = $this->website->container('documents');
-		return $container->id && !$container->isUnpublished() && !$container->isTrash() && (!$container->isHidden() || $this->showsHidden());
-	}
-
-	/**
-	 * The website's public documents in their order (the container's "Children sorted by"):
-	 * [ { id, name, title, summary, pdf, modified, api } ], `pdf` being the PDF file or null,
-	 * `api` the document's endpoint. None when documents are turned off.
-	 *
-	 * @return array
-	 *
-	 */
-	public function documentList(): array {
-		$out = [];
-		if($this->documentsOn()) foreach($this->publicChildren($this->website->container('documents'), 'template=document') as $document) {
-			$data = $this->document($document);
-			unset($data['body'], $data['seo']);
-			$out[] = $data + ['api' => $this->endpoint("documents/$document->name")];
-		}
-		return $out;
-	}
-
-	/**
-	 * Find a public document by name
-	 */
-	public function findDocument(string $name): ?Page {
-		$name = $this->wire()->sanitizer->pageName($name);
-		if($name === '' || !$this->documentsOn()) return null;
-		return $this->publicChild($this->website->container('documents'), "name=$name, template=document");
-	}
-
-	/**
-	 * A document: { id, name, title, summary, body, pdf, seo, modified }
-	 *
-	 * Text in the request language (body: rich text HTML), `pdf` the PDF file (url, basename,
-	 * filesize, …) or null: the language's own (pdf_es, a language alternate field) when it has
-	 * one, else the default language's.
-	 *
-	 * @param Page $document
-	 * @return array
-	 *
-	 */
-	public function document(Page $document): array {
-		$values = $this->fieldValues($document, ['summary', 'body', 'pdf']);
-		$pdf = $values->pdf ?? null;
-		if(is_array($pdf) && array_is_list($pdf)) $pdf = $pdf[0] ?? null;
-		return [
-			'id' => $document->id,
-			'name' => $document->name,
-			'title' => $this->titleOf($document),
-			'summary' => (string) ($values->summary ?? ''),
-			'body' => (string) ($values->body ?? ''),
-			'pdf' => $pdf ?: null,
-			'seo' => $this->seo($document),
-			'published' => $this->publishedAt($document),
-			'modified' => date('c', $document->modified),
-		];
 	}
 
 	/* ---------------------------------------------------------------------------------- */

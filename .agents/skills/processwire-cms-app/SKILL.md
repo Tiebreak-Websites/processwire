@@ -115,13 +115,13 @@ A collection's items are `collection_item` pages: labels, table cells and the fo
 A collection's items and a website's documents share one table: `ItemsTable`
 (`features/collections/items-table.tsx`): the parent's columns and sort, search, sort and page
 in the URL, drag and drop in manual order, bulk actions, delete. Each route passes its
-`ItemLink` (link to the edit screen) and New button. Documents (`routes/_app/$site/documents/`)
+`ItemLink` (link to the edit screen) and New button. Documents (the module `src/modules/documents/`)
 give the documents container as a list of items (`ItemList`) with `documentsCollection(website)`
-(`lib/cms.ts`: template `document`, columns title and PDF, the sort from `documentsSort`), and
+(its `api.ts`: template `document`, columns title and PDF, the sort from the module's `sort`), and
 edit a document with `PageEditor` like a collection item. Its PDF per language: `FieldList`
 shows a field's language alternate (`pdf_es`, ProcessWire's LanguageSupportFields) in its place
 while that language is edited, and hides alternates otherwise. Turned off (no sidebar item, an
-`Empty` in the layout) when `documentsId` is null.
+`Empty` in the layout) when the module is off.
 
 ## 3b. Data tables (a grid, not a page form)
 

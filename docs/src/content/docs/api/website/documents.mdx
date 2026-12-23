@@ -4,7 +4,7 @@ description: "Website API: legal and reference texts with an optional PDF, in th
 ---
 
 A document is a text with an optional PDF version: terms, privacy policy, a price list
-([Documents](/content/documents/)). The starter shows them at `/documents/{name}/`. A website
+([Documents](/modules/documents/)). The starter shows them at `/documents/{name}/`. A website
 can turn documents off; then both endpoints return nothing.
 
 | Endpoint | Returns | SDK |
@@ -32,7 +32,7 @@ can turn documents off; then both endpoints return nothing.
 ```
 
 In the order editors set. Empty when the website's documents are turned off (its `documents`
-page is unpublished).
+page is deleted or unpublished).
 
 ### `GET /api/{website}/documents/{name}/`
 

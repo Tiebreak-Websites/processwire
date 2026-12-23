@@ -6,7 +6,6 @@ import {
   CubeIcon,
   DatabaseIcon,
   FileTextIcon,
-  FilesIcon,
   GlobeIcon,
   SquaresFourIcon,
   TableIcon,
@@ -33,14 +32,14 @@ import type { Website } from "@/lib/cms"
 import { moduleScreens, websiteModules, type CmsModule, type CmsModuleScreen } from "@/lib/modules"
 
 /**
- * The current website's parts, as Core lists them (GET /api/me/websites/{name}/): its dashboard, its pages, its
- * documents (not when the website's documents page is unpublished in ProcessWire), its menus (one screen, a tab per menu), its globals (once it has one; developers always, to add
- * them), its data tables (one screen, a tab per table; not when
- * the website's data-tables page is unpublished in ProcessWire), each collection (all under Content), for developers the block builder
- * and the collection builder, for superusers the snapshots (Website settings is in the
- * user menu), and the website modules that are on for it and have a screen here
- * (src/lib/modules.ts): an item each, linking to its (first) screen; with several screens, a chevron
- * next to it shows them all (ModuleItem). Nothing
+ * The current website's parts, as Core lists them (GET /api/me/websites/{name}/): its dashboard, its
+ * pages, its menus (one screen, a tab per menu), its globals (once it has one; developers always, to
+ * add them), its data tables (one screen, a tab per table; not when the website's data-tables page is
+ * unpublished in ProcessWire), each collection (all under Content), for developers the block builder
+ * and the collection builder, for superusers the snapshots (Website settings is in the user menu),
+ * and the website modules that are on for it and have a screen here (src/lib/modules.ts): an item
+ * each, linking to its (first) screen; with several screens, a chevron next to it shows them all
+ * (ModuleItem). Nothing
  * here is configured in the app: a collection or menu added in Core appears on the next load.
  */
 export function WebsiteSidebar({ website }: { website: Website }) {
@@ -107,18 +106,6 @@ export function WebsiteSidebar({ website }: { website: Website }) {
                 <Link to="/$site/globals" params={{ site: website.name }} />,
                 !!matchRoute({
                   to: "/$site/globals",
-                  params: { site: website.name },
-                  fuzzy: true,
-                }),
-              )}
-            {website.documentsId !== null &&
-              item(
-                "documents",
-                "Documents",
-                <FilesIcon />,
-                <Link to="/$site/documents" params={{ site: website.name }} />,
-                !!matchRoute({
-                  to: "/$site/documents",
                   params: { site: website.name },
                   fuzzy: true,
                 }),

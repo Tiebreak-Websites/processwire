@@ -394,8 +394,9 @@ Repeaters (ProcessWire repeater fields, lists inside blocks) use `ItemTabs`
 
 ## Documents
 
-- One sidebar item, **Documents**, in Content right below Pages. Not shown when the website's
-  documents are off (its `documents` page unpublished in ProcessWire).
+- A website module (`src/modules/documents/`): one sidebar item, **Documents**, in Modules. Not
+  shown when the website's documents are off (its `documents` page deleted or unpublished in
+  ProcessWire).
 - **The list** is a collection's items table (`ItemsTable`): title (up to half the table
   width, then an ellipsis), PDF, status badges, modified, row menu, search, bulk actions,
   drag and drop in manual order. The table scrolls sideways when the columns don't fit.

@@ -79,7 +79,7 @@ export default defineConfig({
 		starlight({
 			title: cmsName,
 			customCss: ['@fontsource-variable/inter', './src/styles/custom.css'],
-			// Sidebar topics (CMS and API / Astro) with a switcher on top of the sidebar: src/topics.ts
+			// Sidebar topics (CMS and API / Modules / Astro) with a switcher on top of the sidebar: src/topics.ts
 			routeMiddleware: './src/routeData.ts',
 			components: { Sidebar: './src/components/Sidebar.astro' },
 			// Internal docs: keep them out of search engines. No robots.txt Disallow: crawlers must read this tag
@@ -106,7 +106,6 @@ export default defineConfig({
 						{ label: 'Menus', slug: 'content/menus' },
 						{ label: 'Globals', slug: 'content/globals' },
 						{ label: 'Data tables', slug: 'content/data-tables' },
-						{ label: 'Documents', slug: 'content/documents' },
 						{ label: 'Published and hidden', slug: 'content/status' },
 						{ label: 'Languages', slug: 'content/languages' },
 					],
@@ -116,6 +115,8 @@ export default defineConfig({
 					items: [
 						{ label: 'Overview', slug: 'modules/overview' },
 						{ label: 'Building a module', slug: 'modules/building' },
+						{ label: 'Blueprint', slug: 'modules/blueprint' },
+						{ label: 'Documents', slug: 'modules/documents' },
 						{ label: 'Sheet and costs', slug: 'modules/sheet-and-costs' },
 						{ label: 'Inbox', slug: 'modules/inbox' },
 					],

@@ -45,6 +45,7 @@ interface WebsiteModule {
 	 *   ],
 	 *   'snapshots' => true,                // false: website snapshots leave the section out, and restoring one leaves it as it is
 	 *   'publicApi' => true,                // false: nothing of it is in the public website API (saves don't clear its cache)
+	 *   'revisions' => [],                  // templates whose pages get revisions (WebsiteRevisions module): their CMS editor's Revisions tab
 	 * ];
 	 * ~~~~~
 	 *

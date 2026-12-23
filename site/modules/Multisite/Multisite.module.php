@@ -26,7 +26,7 @@ wire()->classLoader->addNamespace('ProcessWire', __DIR__ . '/page-classes/');
  *                          roles (network-administrator, website-admin, website-editor,
  *                          developer), permissions;
  *                          beforeAssets.php and afterData.php (maintenance and one-offs)
- *   abilities/             multisite/pages-*, websites-*, blocks-types, documents-*, globals-*,
+ *   abilities/             multisite/pages-*, websites-*, blocks-types, globals-*,
  *                          data-tables-* (MCP tools find_pages, get_website…)
  *   api/_/[website]/       /api/{website}/…: the public website API (pages, menus, collections…)
  *   api/_/me/              /api/me/…: the current user's websites and API keys (the CMS app)

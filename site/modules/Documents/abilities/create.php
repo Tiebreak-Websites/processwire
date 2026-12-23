@@ -3,7 +3,7 @@
 namespace ProcessWire;
 
 /**
- * Ability: multisite/documents-create
+ * Ability: documents/create
  */
 $documents = require __DIR__ . '/_documents.php';
 return [

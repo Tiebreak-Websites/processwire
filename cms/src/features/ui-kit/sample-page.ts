@@ -284,8 +284,6 @@ export const sampleWebsite: Website = {
   pageTemplates: ["basic-page"],
   pagesId: -3,
   menusId: null,
-  documentsId: null,
-  documentsSort: "sort",
   dataTablesId: null,
   collectionsId: null,
   globalsId: null,

@@ -1,0 +1,61 @@
+---
+title: "Blueprint"
+description: "The example website module: a small list of items with its settings, screens, endpoints and AI tools, to copy when you make your own."
+---
+
+Blueprint is the [website module](/modules/overview/) to **copy when you make your own**: a list
+of items, with one small example of everything a module can have. The steps are in
+[Building a module](/modules/building/).
+
+It lives in `site/modules/Blueprint/` and `cms/src/modules/blueprint/`. A website without it
+deletes or unpublishes its `blueprint` page.
+
+## What's in it
+
+| Part | Example |
+|---|---|
+| Section | `blueprint/` in every website, with an `items/` page for the items |
+| Item | Title, summary, text and an image |
+| Settings per website | Introduction, show images, items per page |
+| Rule on save | A summary has at most 300 characters in every language; a longer one is refused with a `422` |
+| AI tools | `list_blueprint_items`, `get_blueprint_item` ([MCP server](/access/mcp/)) |
+
+## In the CMS
+
+**Blueprint** (in the sidebar's Modules group) has three screens:
+
+- **Dashboard**: how many items there are and the latest changes.
+- **Items**: add, edit, sort and delete items.
+- **Settings** (website admins): the website's settings.
+
+## Endpoints
+
+| Endpoint | For | Returns |
+|---|---|---|
+| `GET /api/{website}/blueprint/` | Public | The website's settings and its items, in order |
+| `GET /api/{website}/blueprint/items/{name}/` | Public | One item |
+| `GET /api/blueprint/` | Logged in | Your websites: whether Blueprint is on, and how many items each has |
+
+```json title="GET /api/example/blueprint/"
+{
+  "settings": { "intro": "Hello", "show_images": true, "per_page": 12 },
+  "items": [
+    {
+      "id": 7171,
+      "name": "first-item",
+      "title": "First item",
+      "summary": "…",
+      "body": "<p>…</p>",
+      "image": null,
+      "api": "https://cms.example.com/api/example/blueprint/items/first-item/"
+    }
+  ]
+}
+```
+
+One item has the same fields, without `api`. The public endpoints take `?lang` and answer `404`
+while the module is off for the website.
+
+## Reference
+
+- `site/modules/Blueprint/API.md`: every part of both folders

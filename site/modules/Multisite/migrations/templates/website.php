@@ -32,7 +32,7 @@ return [
 	// The core containers, then those already allowed: website modules' (WebsiteModule), which
 	// Websites::installModule() adds and uninstallModule() takes off
 	'childTemplates' => array_values(array_unique(array_merge(
-		['website_pages', 'website_documents', 'website_menus', 'website_data_tables', 'website_collections', 'website_globals', 'website_blocks'],
+		['website_pages', 'website_menus', 'website_data_tables', 'website_collections', 'website_globals', 'website_blocks'],
 		array_map(fn($id) => (string) wire()->templates->get((int) $id), wire()->templates->get('website')?->childTemplates ?? []),
 	))),
 	'noChangeTemplate' => 1,

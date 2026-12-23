@@ -12,7 +12,7 @@ description: Document workflows of the Astro starter - CMS documents (terms, pri
 - `src/components/documents/` (`DocumentCard`, `DocumentNav`, `PdfIcon`).
 - The API: `GET /api/{website}/documents/` and `documents/{name}/` (local:
   `src/content/documents/{lang}/{name}.json`, written by `npm run sync`).
-- In the CMS: Documents (below Pages).
+- In the CMS: Modules → Documents.
 
 If this skill disagrees with those files, the files win; update this skill.
 
@@ -68,7 +68,7 @@ The CMS doesn't know the documents' URLs. Build them from the name: `/documents/
 
 | Symptom | Check |
 |---|---|
-| `/documents/` empty | No published documents, or documents turned off for the website (its documents page unpublished in ProcessWire) |
+| `/documents/` empty | No published documents, or documents turned off for the website (its documents page deleted or unpublished in ProcessWire) |
 | A document 404s in one language | It's inactive in that language in the CMS (Active languages), or unpublished |
 | Download links to the CMS in a static build | The CMS host isn't in `IMAGE_DOMAINS` / `API_URL` (cms-files only rewrites those hosts) |
 | No sidebar on a document | There's only one document: the sidebar shows with two or more |

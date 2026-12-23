@@ -78,10 +78,10 @@ GET returns 405 (no SSE stream). An unsupported `MCP-Protocol-Version` header re
 | Tool | Ability | What |
 |---|---|---|
 | `list_websites` | `multisite/websites-list` | The user's websites, a summary of each: name, title, role, published, hidden |
-| `get_website` | `multisite/websites-get` | One website: role, URL, languages, page templates, collections, menus, globals, data tables, documents, sheet and costs, block types |
+| `get_website` | `multisite/websites-get` | One website: role, URL, languages, page templates, collections, menus, globals, data tables, block types, modules that are on (documents, sheet and costs…) |
 | `find_pages`, `get_page`, `create_page`, `update_page`, `trash_page` | `multisite/pages-*` | Pages, collection items and menu items of a website (JsonApi): values in every language, blocks with `json_data` as objects and the block type by name, field schema, child templates. New pages are **hidden** (published, left out of the public website, shown by front ends in development with `?env=dev`) unless `hidden: false` |
 | `list_block_types` | `multisite/blocks-types` | Block types with their schemas (`BlockSchema`) |
-| `list_documents`, `get_document`, `create_document`, `update_document` | `multisite/documents-*` | Documents |
+| `list_documents`, `get_document`, `create_document`, `update_document` | `documents/*` (Documents module) | Documents |
 | `list_globals`, `get_global`, `update_global` | `multisite/globals-*` | Globals (header, footer…) |
 | `list_data_tables`, `get_data_table`, `create_data_table`, `update_data_table` | `multisite/data-tables-*` | Data tables |
 | `list_sheet_and_costs_tables`, `get_sheet_and_costs_table`, `create_sheet_and_costs_table`, `update_sheet_and_costs_table` | `sheet-and-costs/*` (SheetAndCosts module) | Sheet and costs (a trading website's product sheet: one table per tab, its CSV per language; update sends the whole CSV) |

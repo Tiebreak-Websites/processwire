@@ -3,7 +3,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { z } from "zod"
 
-import { publicApi } from "@/components/api-links"
 import { DeleteCard } from "@/components/delete-card"
 import { DeletePageDialog } from "@/components/delete-page-dialog"
 import { PageEditor } from "@/components/page-editor"
@@ -14,13 +13,14 @@ import { collectionKeys } from "@/features/collections/api"
 import { ItemNameForm } from "@/features/collections/item-name-form"
 import { useWebsite } from "@/lib/cms"
 import { pageWithSchemaQueryOptions, templateSchemaQueryOptions } from "@/lib/pw"
+import { documentsApi } from "../api"
 
 /** A document: its form (title, summary, text, PDF; SEO tab), a Settings tab (name, Delete), status in the sidebar */
-export const Route = createFileRoute("/_app/$site/documents/$id")({
+export const Route = createFileRoute("/_app/$site/modules/documents/$id")({
   params: { parse: (p) => ({ ...p, id: z.coerce.number().int().positive().parse(p.id) }), stringify: (p) => ({ ...p, id: String(p.id) }) },
   loader: async ({ context, params }) => {
     const page = await context.queryClient.ensureQueryData(pageWithSchemaQueryOptions(params.id))
-    return { crumb: page.title, api: publicApi.document(params.site, page.name) }
+    return { crumb: page.title, api: documentsApi.document(params.site, page.name) }
   },
   component: EditDocument,
 })
@@ -68,7 +68,7 @@ function EditDocument() {
         noun="document"
         invalidates={[collectionKeys.all]}
         onOpenChange={setDeleting}
-        onDeleted={() => navigate({ to: "/$site/documents", params: { site: website.name } })}
+        onDeleted={() => navigate({ to: "/$site/modules/documents", params: { site: website.name } })}
       />
     </>
   )

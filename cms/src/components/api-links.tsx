@@ -34,7 +34,7 @@ export function websitePath(site: string, pwPath: string): string {
 export const publicApi = {
   website: (site: string): ApiTarget => ({
     path: `/api/${site}/`,
-    what: "the website: name, languages, settings and links to its pages, documents, menus, collections, globals and blocks",
+    what: "the website: name, languages, settings and links to its pages, menus, collections, globals and blocks",
   }),
   menus: (site: string): ApiTarget => ({ path: `/api/${site}/menus/`, what: "the website's menus, each with its endpoint" }),
   pages: (site: string): ApiTarget => ({
@@ -51,14 +51,6 @@ export const publicApi = {
     ],
   }),
   menu: (site: string, menu: string): ApiTarget => ({ path: `/api/${site}/menus/${menu}/`, what: "this menu's items, nested" }),
-  documents: (site: string): ApiTarget => ({
-    path: `/api/${site}/documents/`,
-    what: "the website's documents in their order, each with its PDF and endpoint",
-  }),
-  document: (site: string, name: string): ApiTarget => ({
-    path: `/api/${site}/documents/${name}/`,
-    what: "this document: its text, PDF and SEO",
-  }),
   dataTables: (site: string): ApiTarget => ({ path: `/api/${site}/data-tables/`, what: "the website's data tables, each with its endpoint" }),
   dataTable: (site: string, table: string): ApiTarget => ({
     path: `/api/${site}/data-tables/${table}/`,

@@ -26,7 +26,7 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   {website}/                   website              settings, options, info
     pages/                     website_pages        page tree of the website
       home/                    blocks-page, basic-page or custom-page (the website's page templates)
-    documents/                 website_documents    optional: unpublish to turn documents off
+    documents/                 website_documents    Documents module; delete or unpublish: off
       {document}/              document             title, summary, body, pdf; SEO tab
     menus/                     website_menus
       {menu}/                  menu
@@ -87,13 +87,13 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
    websites add no schema to the shared library.
 7. **Documents are their own section.** Terms, privacy policy, price lists: rich text with an
    optional PDF version, shown by the front end at its own URLs (`/documents/{name}/` in the
-   Astro starter), not in the page tree. A `document` page under `documents/`; never a page
-   template or a collection for them.
+   Astro starter), not in the page tree. A `document` page under `documents/` (the Documents website module); never a
+   page template or a collection for them.
 8. **Files per language are language alternate fields.** File fields have no values per
    language. A field named `{field}_{language}` (`pdf_es`) next to `{field}` in a template is
    that field in that language (ProcessWire's LanguageSupportFields): used when it holds a
    file, else `{field}`. Made by `site/modules/Multisite/classes/LanguageAlternates.php` for the document's `pdf`
-   (`site/modules/Multisite/migrations/afterData.php`); every migration adds a later language's. The public API returns it as `{field}` in `?lang` (never `pdf_es`
+   (`site/modules/Documents/migrations/afterData.php`); every migration adds a later language's. The public API returns it as `{field}` in `?lang` (never `pdf_es`
    itself), the CMS shows it as one field following the language switch. In block schemas
    (json_data, no ProcessWire fields) a file per language is `multilanguage: true` on the
    image/file field, its value `{ language: files }`.
@@ -199,6 +199,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 
 ## Documents
 
+- A **website module** (see "Website modules"): `site/modules/Documents/` (`API.md`) and its
+  screens `cms/src/modules/documents/`. Remove both to drop it.
 - A **document** (`document` template, under `{website}/documents/`): `title`, `summary` (the
   list of documents), `body` (rich text), `pdf` (one PDF, optional: its downloadable version)
   and the SEO tab (`tab_seo` + `seo`). Text is translatable. A PDF per language: `pdf` is the
@@ -206,19 +208,20 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   its own uses the default's.
 - **Order:** the `documents` page's "Children sorted by" (set in the admin by superusers;
   manual = drag and drop in the CMS app). The public API and the CMS list them in that order.
-- **Optional per website:** unpublish the website's `documents` page to turn them off (no
-  Documents in the CMS sidebar, none in the public API, the abilities answer 409).
+- **Optional per website:** delete or unpublish the website's `documents` page to turn them off
+  (not in `modules` in `/api/me/websites/{name}/`, none in the public API, the abilities answer 409).
 - **Website users** (admins and editors) add, edit, sort, publish, hide and delete documents
-  (CMS app → Documents, below Pages). Published, unpublished or hidden like a page; active in the
+  (CMS app → Modules → Documents). Published, unpublished or hidden like a page; active in the
   languages of the container (every language) when made in the CMS or JsonApi.
 - Public: `GET /api/{website}/documents/` (list: id, name, title, summary, pdf, modified, api)
   and `…/documents/{name}/` (also body and seo). Front ends choose their URLs: the CMS doesn't
   know them, so menu items link to them with a custom address (`link_url`, e.g. `/documents/`).
-- **Abilities** (`site/modules/Multisite/abilities/documents/`, REST `/api/abilities/multisite/documents-…/run/`, not
-  MCP tools yet): `multisite/documents-list`, `-get` (text in every language, PDF), `-create` and
-  `-update` (title, summary, body, name, published, hidden), through JsonApi. The PDF is
+- **Abilities** `documents/list|get|create|update` (the module's `abilities/`, REST
+  `/api/abilities/documents/…/run/`, MCP tools `list_documents`, `get_document`,
+  `create_document`, `update_document`): text in every language, name, published, hidden, through JsonApi. The PDF is
   uploaded in the CMS.
-- In **snapshots** (PDFs included) and **website import** (`documents` documents, the PDF
+- In **snapshots** (PDFs included) and **website import** (the module's hook on
+  `WebsiteImporter::importSections()`: `documents` documents, the PDF
   replaced when its name or size differs; the Astro starter's `src/content/documents/`).
 
 ## Data tables
@@ -283,8 +286,8 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
 - A **website module** adds a section to every website: a ProcessWire module (autoload,
   `implements WebsiteModule`, `site/modules/Multisite/classes/WebsiteModule.php`) plus its CMS screen in
   `cms/src/modules/{name}/`. Self-contained: everything it needs is in those two folders.
-  Blueprint (`site/modules/Blueprint/API.md`) is the one to copy; SheetAndCosts
-  (`site/modules/SheetAndCosts/API.md`) is a real one. How to build one: skill
+  Blueprint (`site/modules/Blueprint/API.md`) is the one to copy; Documents
+  (`site/modules/Documents/API.md`) and SheetAndCosts (`site/modules/SheetAndCosts/API.md`) are real ones. How to build one: skill
   `processwire-website-modules`.
 - Its section is a **container** under each website (`{website}/{name}/`, next to `pages/`),
   with the pages it makes inside (`pages` in `websiteModule()`) and the children its templates
@@ -316,6 +319,9 @@ or schema made in the ProcessWire admin (superusers), the CMS app or, later, MCP
   `BlueprintItemPage::problems()`).
 - **Website import** (WebsiteImport): its documents through a hook after
   `WebsiteImporter::importSections()` (never fires where WebsiteImport isn't installed).
+- **Revisions** (WebsiteRevisions): templates in `revisions` in `websiteModule()`.
+- **OpenAPI** of a website: its responses typed through a hook after
+  `WebsiteOpenApi::moduleResponse()` (Documents: `hooks/website-openapi.php`).
 
 ## Users and access
 
@@ -412,7 +418,7 @@ default `example-password-1`) on `example` only. Idempotent; development only.
 
   | Endpoint | Returns |
   |---|---|
-  | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `documents`, `menus`, `collections`, `globals`, `blocks`, `static-paths`, `openapi`: full URLs of those endpoints (any new top-level endpoint file in Multisite's `api/_/[website]/` or in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
+  | `GET /api/{website}/` | name, title, url, language, languages, settings (website fields added in the admin), then `pages`, `menus`, `collections`, `globals`, `blocks`, `static-paths`, `openapi`: full URLs of those endpoints (any new top-level endpoint file in Multisite's `api/_/[website]/` or in `site/api/[website]/` is added on its own; `route` and `common` aren't linked) |
   | `GET /api/{website}/common/` | what every page needs: `website` (as the index, without links) + URLs of global endpoints (`static-paths`) |
   | `GET /api/{website}/static-paths/` | for Astro's `getStaticPaths()`: [ { params: { slug }, props: { id, template, title, parentId, depth, api } } ]: `slug` is the full path (`about/team`), the home page has none; one `[...slug].astro` builds every level |
   | `GET /api/{website}/pages/` | `total`, `items`: id, name, template, title, path, paths per language, parentId, depth, published, modified, link (address on the website), api (the page's endpoint) |
@@ -548,7 +554,7 @@ Workflows for this CMS are in `.agents/skills/` (also `.claude/skills/`):
 | Structure, access, page classes | `site/modules/Multisite/classes/` (`Websites`, `WebsiteApi`, `WebsiteOpenApi`, `BlockSchema`, `PageBlocks`…), `site/modules/Multisite/page-classes/` (`WebsitePage`, `CollectionPage`, `DataTablePage`) |
 | This instance's classes | `site/classes/` (autoloaded from `site/init.php`) |
 | Website modules | `site/modules/Multisite/classes/WebsiteModule.php` (the interface), `site/modules/Blueprint` (the blueprint), `site/modules/SheetAndCosts`, screens in `cms/src/modules/` |
-| Network abilities | `site/modules/Multisite/abilities/` (names `multisite/…`; `pages/`, `websites/`, `blocks/`, `data-tables/`: `multisite/data-tables-list|get|create|update`; `globals/`: `multisite/globals-list|get|update`; `documents/`: `multisite/documents-list|get|create|update`); `site/abilities/` for this instance's own |
+| Network abilities | `site/modules/Multisite/abilities/` (names `multisite/…`; `pages/`, `websites/`, `blocks/`, `data-tables/`: `multisite/data-tables-list|get|create|update`; `globals/`: `multisite/globals-list|get|update`); `site/abilities/` for this instance's own |
 | Development seed | `site/seeds/example.php` |
 | OpenAPI specs | `site/modules/OpenApi` (full spec `/api/openapi/`, website spec `/api/openapi/website/`); one website's typed spec: `site/modules/Multisite/classes/WebsiteOpenApi.php` (`/api/{website}/openapi/`) |
 | CMS app | `cms/` |

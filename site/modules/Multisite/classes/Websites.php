@@ -30,8 +30,8 @@ class Websites extends Wire {
 	 * Templates of the website structure (not offered as page templates)
 	 */
 	const structureTemplates = [
-		'home', 'website', 'website_pages', 'website_documents', 'website_menus', 'website_data_tables', 'website_collections',
-		'website_globals', 'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'collection_item', 'global', 'block', 'document',
+		'home', 'website', 'website_pages', 'website_menus', 'website_data_tables', 'website_collections',
+		'website_globals', 'website_blocks', 'menu', 'menu_item', 'data_table', 'collection', 'collection_item', 'global', 'block',
 		'contact', // contacts of modules (Inbox)
 		'page_activity', // PageActivity module
 	];
@@ -180,6 +180,7 @@ class Websites extends Wire {
 			'settings' => array_values((array) ($def['settings'] ?? [])),
 			'snapshots' => (bool) ($def['snapshots'] ?? true),
 			'publicApi' => (bool) ($def['publicApi'] ?? true),
+			'revisions' => array_values((array) ($def['revisions'] ?? [])),
 		];
 	}
 
@@ -425,7 +426,7 @@ class Websites extends Wire {
 	}
 
 	/**
-	 * The container a page is in (pages, documents, menus, data-tables, collections, globals, blocks), null for the website itself
+	 * The container a page is in (pages, menus, data-tables, collections, globals, blocks or a website module's), null for the website itself
 	 *
 	 * @param Page $page
 	 * @return string|null
@@ -461,6 +462,18 @@ class Websites extends Wire {
 	 */
 	public function templatesWithoutSnapshots(): array {
 		return array_values(array_map(fn($def) => $def['template'], array_filter($this->modules(), fn($def) => !$def['snapshots'])));
+	}
+
+	/**
+	 * Templates of the website modules whose pages get revisions (`revisions`, WebsiteRevisions module)
+	 *
+	 * @return string[]
+	 *
+	 */
+	public function revisionTemplates(): array {
+		$names = [];
+		foreach($this->modules() as $def) array_push($names, ...$def['revisions']);
+		return $names;
 	}
 
 	/**
@@ -522,7 +535,6 @@ class Websites extends Wire {
 			case 'website_menus': return ['menu'];
 			case 'menu':
 			case 'menu_item': return ['menu_item'];
-			case 'website_documents': return ['document'];
 			case 'website_data_tables': return ['data_table'];
 			case 'website_collections': return ['collection'];
 			case 'website_globals': return ['global'];
@@ -1028,7 +1040,7 @@ class Websites extends Wire {
 
 	/**
 	 * Details of websites for the CMS app: role, containers, collections, menus, data tables,
-	 * documents, globals, block types and website modules
+	 * globals, block types and website modules
 	 *
 	 * @param WebsitePage[] $websites
 	 * @param string $role admin or editor
@@ -1075,10 +1087,6 @@ class Websites extends Wire {
 			if($tablesOn) foreach($children['data-tables'][$tablesContainer->id] ?? [] as $t) {
 				$dataTables[] = ['id' => $t->id, 'name' => $t->name, 'title' => $title($t), 'published' => !$t->isUnpublished(), 'hidden' => $t->isHidden()];
 			}
-			// Documents are optional too: an unpublished documents container turns them off. Their
-			// order is the container's "Children sorted by" (set in the admin)
-			$documents = $website->container('documents');
-			$documentsOn = $documents->id && !$documents->isUnpublished();
 			$globals = [];
 			foreach($children['globals'][$website->container('globals')->id] ?? [] as $g) {
 				$globals[] = ['id' => $g->id, 'name' => $g->name, 'title' => $title($g), 'published' => !$g->isUnpublished(), 'hidden' => $g->isHidden()];
@@ -1097,8 +1105,9 @@ class Websites extends Wire {
 				foreach($def['pages'] as $pageName => $page) {
 					$own[$pageName] = $this->wire()->pages->get("parent=$container, name=$pageName, template=$page[template], include=all")->id ?: null;
 				}
+				// sort: the order of its pages, the container's "Children sorted by" (set in the admin);
 				// settings: it has settings (the CMS module's Settings screen, website admins)
-				$modules[] = ['name' => $name, 'module' => $def['module'], 'title' => $def['title'], 'id' => $container->id, 'pages' => (object) $own, 'settings' => count($def['settings']) > 0];
+				$modules[] = ['name' => $name, 'module' => $def['module'], 'title' => $def['title'], 'id' => $container->id, 'sort' => (string) ($container->sortfield() ?: 'sort'), 'pages' => (object) $own, 'settings' => count($def['settings']) > 0];
 			}
 			$out[] = [
 				'id' => $website->id,
@@ -1116,9 +1125,6 @@ class Websites extends Wire {
 				'pageTemplates' => $website->pageTemplates(),
 				'pagesId' => $website->container('pages')->id ?: null,
 				'menusId' => $website->container('menus')->id ?: null,
-				// Null when the website has no documents (its container is missing or unpublished)
-				'documentsId' => $documentsOn ? $documents->id : null,
-				'documentsSort' => $documentsOn ? (string) ($documents->sortfield() ?: 'sort') : 'sort',
 				// Null when the website has no data tables (its container is missing or unpublished)
 				'dataTablesId' => $tablesOn ? $tablesContainer->id : null,
 				'collectionsId' => $website->container('collections')->id ?: null,

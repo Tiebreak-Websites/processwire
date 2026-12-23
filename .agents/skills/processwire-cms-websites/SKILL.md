@@ -54,7 +54,7 @@ unpublished page hides its subtree.
      rules reject those.
    - Title, Website URL (the front end's address), **Languages**, **Page templates**
      (empty = `blocks-page`). Languages and page templates are superuser-only.
-2. Save: the `pages/`, `documents/`, `menus/`, `data-tables/`, `collections/`, `globals/`, `blocks/` containers are created
+2. Save: the `pages/`, `menus/`, `data-tables/`, `collections/`, `globals/`, `blocks/` containers are created
    (`site/modules/Multisite/hooks/websites/create-containers.php`).
 3. In the CMS (or admin): create the home page, a page named `home` directly under
    `pages/` (its path is `/`), block types (developers), menus and collections.
@@ -150,18 +150,20 @@ collections.
 
 ## 4c. Documents
 
+A website module: `site/modules/Documents/` (`API.md`), screens in `cms/src/modules/documents/`.
+
 A document is one `document` page under the website's `documents/`: title, summary, rich text
 (`body`), an optional PDF per language (`pdf`; `pdf_es`… language alternate fields, made by the
 migrations for each language) and the SEO tab. For terms, privacy policies, price lists:
 text that front ends show at their own URLs (`/documents/{name}/` in the Astro starter), not in
 the page tree. Not a page template, not a collection.
 
-- **Turn on or off per website:** publish or unpublish the website's `documents` page in the
+- **Turn on or off per website:** publish or unpublish (or delete and add) the website's `documents` page in the
   admin. Off: no Documents in the CMS, none in the public API.
 - **Order:** the `documents` page's "Children sorted by" in the admin (superusers). Manual:
   editors drag and drop them in the CMS.
-- **Create and edit:** CMS → Documents (below Pages) → New document; website admins and
-  editors. Or the abilities `multisite/documents-create|update` (text only; the PDF is uploaded in
+- **Create and edit:** CMS → Modules → Documents → New document; website admins and
+  editors. Or the abilities `documents/create|update` (text only; the PDF is uploaded in
   the CMS).
 - **Link from a menu:** a menu item with a custom address (`link_url`, e.g. `/documents/`):
   the CMS doesn't know the front end's URLs for documents.
@@ -255,7 +257,7 @@ table: no typed columns. A website module: `site/modules/SheetAndCosts/` (`API.m
 | Collection or menu missing from the CMS | The app has an old `/api/me/websites/{name}/` (reload), or it's under another website's container. The CMS lists every collection, unpublished ones too; the public API only published ones |
 | Page template not offered in New page | Not in the website's Page templates field |
 | Website name rejected | Reserved name or taken by an ApiRouter route |
-| No Documents in the CMS sidebar | The website's `documents` page is unpublished (turned off) or missing (run the migration) |
+| No Documents in the CMS sidebar | The website's `documents` page is unpublished or deleted (turned off), or the Documents module isn't installed (run the migration) |
 | No Sheet and costs in the CMS sidebar (Modules) | The website's `sheet-and-costs` page is unpublished or deleted (turned off), or the SheetAndCosts module isn't installed (run the migration) |
 | 422 "Invalid table: At most …" saving a sheet and costs table | Its CSV has more than 2000 rows or 50 columns in some language |
 | No Data tables in the CMS sidebar | The website's `data-tables` page is unpublished (turned off) or missing (run the migration) |

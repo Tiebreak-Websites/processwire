@@ -52,6 +52,6 @@ $rm->installModule('Oauth');
 // come out of the box: installed wherever their folder is. To remove one, uninstall it (its pages
 // and templates go) and delete site/modules/{Module}/ and cms/src/modules/{name}/, or the next
 // run installs it again
-foreach (['Blueprint', 'SheetAndCosts', 'Inbox'] as $name) {
+foreach (['Blueprint', 'Documents', 'SheetAndCosts', 'Inbox'] as $name) {
 	if (is_file(wire()->config->paths->siteModules . "$name/$name.module.php")) $rm->installModule($name);
 }

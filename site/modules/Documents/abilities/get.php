@@ -3,12 +3,12 @@
 namespace ProcessWire;
 
 /**
- * Ability: multisite/documents-get
+ * Ability: documents/get
  */
 $documents = require __DIR__ . '/_documents.php';
 return [
 	'label' => 'Get a document',
-	'description' => 'One document of a website in its stored form, every language: name, title, summary, body (rich text HTML), published, hidden, pdf per language { language: { basename, url, filesize } or null; null in a language: the PDF of the default language is used there } and modified. Translatable text is { language: text } (e.g. { "default": "Terms", "es": "Términos" }). Change it with multisite/documents-update.',
+	'description' => 'One document of a website in its stored form, every language: name, title, summary, body (rich text HTML), published, hidden, pdf per language { language: { basename, url, filesize } or null; null in a language: the PDF of the default language is used there } and modified. Translatable text is { language: text } (e.g. { "default": "Terms", "es": "Términos" }). Change it with documents/update.',
 	'permission' => fn(User $user) => $user->isSuperuser() || Websites::instance()->isWebsiteUser($user),
 	'mcp' => ['name' => 'get_document', 'title' => 'Get a document'],
 	'annotations' => ['readOnly' => true, 'idempotent' => true],

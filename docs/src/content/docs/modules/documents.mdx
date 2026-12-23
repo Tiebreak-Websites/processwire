@@ -7,6 +7,12 @@ A document is a text the website offers on its own: terms and conditions, a priv
 code of conduct. Each has a title, a summary, a rich text body, an SEO tab and, optionally, a
 PDF version per language (a language without its own PDF offers the default language's).
 
+Documents is a [website module](/modules/overview/) (`site/modules/Documents/`,
+`cms/src/modules/documents/`): a website without it deletes or unpublishes its `documents` page.
+
+In the CMS, **Documents** (in the sidebar's Modules group) lists them: website admins and editors
+add, edit, sort, publish and delete them.
+
 Documents aren't in the page tree. The starter shows them in their own section:
 
 - `src/pages/documents/index.astro`: all documents, with a PDF icon where there is one.
@@ -19,7 +25,7 @@ Rename the folder for another address (`src/pages/legal/`): links follow the cur
 
 - **Order:** set on the website's `documents` page in the admin: by hand (editors drag and
   drop), by title or by date. The API returns them in that order.
-- **Off:** unpublish the website's `documents` page. The CMS hides documents and the API
+- **Off:** delete or unpublish the website's `documents` page. The CMS hides documents and the API
   returns none.
 
 ## What the API returns

@@ -5,7 +5,7 @@ namespace ProcessWire;
 use Abilities\AbilityException;
 
 /**
- * Shared by the document abilities (multisite/documents-*): find a website the user works on, its
+ * Shared by the document abilities (documents/*): find a website the user works on, its
  * documents container, a document by name, a document in its stored form; JsonApi and
  * structure-rule errors as ability errors. Access to pages is JsonApi's (the same as in the
  * CMS app).
@@ -29,11 +29,11 @@ return new class {
 		return $website;
 	}
 
-	/** The website's documents page; 409 when documents are off for it (unpublished) */
+	/** The website's documents page; 409 when documents are off for it (deleted or unpublished) */
 	public function container(WebsitePage $website): Page {
-		$container = $website->container('documents');
+		$container = $website->container(Documents::name);
 		if (!$container->id || $container->isUnpublished()) {
-			throw new AbilityException("Documents are off for \"$website->name\": its documents page is unpublished in ProcessWire", 'conflict', 409);
+			throw new AbilityException("Documents are off for \"$website->name\": its documents page is deleted or unpublished in ProcessWire", 'conflict', 409);
 		}
 		return $container;
 	}

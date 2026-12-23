@@ -29,7 +29,7 @@ if (wire()->fields->get('blocks')) {
 // Website modules' settings schemas (websiteModule() 'settings', the code is the source) in every container
 Websites::instance()->syncModuleSettings();
 
-// Containers added after websites were created (data-tables, globals and documents, 2026-12): every website gets
+// Containers added after websites were created (data-tables and globals, 2026-12): every website gets
 // the ones it misses. New websites get them when they are saved (create-containers hook)
 foreach (wire()->pages->find('parent=1, template=website, include=all') as $website) {
 	if (!$website instanceof WebsitePage) continue;
@@ -74,12 +74,12 @@ if (wire()->templates->get('collection')?->hasField('templates')) {
 // Language alternate fields (LanguageSupportFields, site/modules/Multisite/classes/LanguageAlternates.php): a field
 // per language, named {field}_{language} (pdf_es), that ProcessWire uses instead of {field} in that
 // language when it holds a value, else {field} (the default language's). For files, which have no
-// language values of their own. The document's PDF is per language; the CMS builders make other
-// file fields per language (field groups). Every field that is per language in a
+// language values of their own. The CMS builders make file fields per
+// language (field groups), a module its own (Documents' PDF). Every field that is per language in a
 // template gets the alternates it misses (a language added later), their settings the field's.
 $alternates = wire(new LanguageAlternates());
 if ($alternates->languages()) {
-	$perLanguage = ['pdf' => ['document']];
+	$perLanguage = [];
 	foreach (wire()->templates as $template) {
 		foreach (array_keys($alternates->of($template)) as $fieldName) $perLanguage[$fieldName][] = $template->name;
 	}

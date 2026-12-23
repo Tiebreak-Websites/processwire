@@ -3,12 +3,12 @@
 namespace ProcessWire;
 
 /**
- * Ability: multisite/documents-update
+ * Ability: documents/update
  */
 $documents = require __DIR__ . '/_documents.php';
 return [
 	'label' => 'Update a document',
-	'description' => 'Change a document of a website: its title, summary, body (rich text HTML), name, published or hidden. Text uses the format of multisite/documents-get; a language left out of { language: text } keeps its text; leave out what stays. Its PDF versions (one per language) are changed in the CMS. Returns the document.',
+	'description' => 'Change a document of a website: its title, summary, body (rich text HTML), name, published or hidden. Text uses the format of documents/get; a language left out of { language: text } keeps its text; leave out what stays. Its PDF versions (one per language) are changed in the CMS. Returns the document.',
 	'permission' => fn(User $user) => $user->isSuperuser() || Websites::instance()->isWebsiteUser($user),
 	'mcp' => ['name' => 'update_document', 'title' => 'Update a document'],
 	'annotations' => ['idempotent' => true],

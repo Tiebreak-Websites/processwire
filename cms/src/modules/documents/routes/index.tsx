@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button"
 import { itemSearchDefaults, itemSearchSchema, type ItemSearch } from "@/features/collections/api"
 import type { ItemLinkComponent } from "@/features/collections/columns"
 import { ItemsTable } from "@/features/collections/items-table"
-import { documentsCollection, useWebsite } from "@/lib/cms"
+import { useWebsite } from "@/lib/cms"
+import { documentsCollection } from "../api"
 
 /**
  * The website's documents as a table, like a collection's items (`ItemsTable`): in the order of
  * the documents page in ProcessWire (manual: drag and drop); search, sort and page in the URL.
  */
-export const Route = createFileRoute("/_app/$site/documents/")({
+export const Route = createFileRoute("/_app/$site/modules/documents/")({
   validateSearch: itemSearchSchema,
   search: { middlewares: [stripSearchParams(itemSearchDefaults)] },
   component: DocumentsPage,
@@ -25,7 +26,7 @@ function DocumentsPage() {
   const documents = documentsCollection(website)!
 
   const ItemLink: ItemLinkComponent = useCallback(
-    ({ item, ...props }) => <Link to="/$site/documents/$id" params={{ site: website.name, id: item.id }} {...props} />,
+    ({ item, ...props }) => <Link to="/$site/modules/documents/$id" params={{ site: website.name, id: item.id }} {...props} />,
     [website.name],
   )
 
@@ -37,7 +38,7 @@ function DocumentsPage() {
       onSearch={(next: Partial<ItemSearch>) => navigate({ search: (prev) => ({ ...prev, ...next }), replace: true })}
       ItemLink={ItemLink}
       newButton={(noun) => (
-        <Button nativeButton={false} render={<Link to="/$site/documents/new" params={{ site: website.name }} />}>
+        <Button nativeButton={false} render={<Link to="/$site/modules/documents/new" params={{ site: website.name }} />}>
           <PlusIcon data-icon="inline-start" />
           New {noun}
         </Button>

@@ -7,7 +7,7 @@ namespace ProcessWire;
  *
  * A document of a website (terms, privacy policy, price list): title, summary (listings), rich
  * text and an optional PDF version (Content tab), then the SEO tab. A PDF per language: pdf_es…,
- * language alternate fields added after pdf by afterData.php. Front ends show them
+ * language alternate fields added after pdf by the module's afterData.php. Front ends show them
  * at their own URLs (e.g. /documents/{name}/), not in the pages tree. See site/AGENTS.md.
  */
 return [

@@ -75,8 +75,8 @@ DEV=$([[ "$ENV" == "development" ]] && echo 200 || echo 404)
 
 echo "== Index and endpoints"
 status "GET /api/$SITE/" 200 "$(get /)"
-check "website fields, then links in order" "list(d)[:12] == ['name', 'title', 'url', 'language', 'languages', 'settings', 'pages', 'documents', 'menus', 'collections', 'globals', 'blocks'] and d['name'] == '$SITE'"
-check "links are full URLs of the endpoints" "all(d[k].startswith('http') and d[k].endswith('/api/$SITE/' + k + '/') for k in ['pages', 'documents', 'menus', 'collections', 'globals', 'blocks'])"
+check "website fields, then links in order" "list(d)[:11] == ['name', 'title', 'url', 'language', 'languages', 'settings', 'pages', 'menus', 'collections', 'globals', 'blocks'] and d['name'] == '$SITE'"
+check "links are full URLs of the endpoints" "all(d[k].startswith('http') and d[k].endswith('/api/$SITE/' + k + '/') for k in ['pages', 'menus', 'collections', 'globals', 'blocks'])"
 check "route and common aren't linked" "'route' not in d and 'common' not in d"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); [print(v) for k, v in d.items() if k not in ("url",) and isinstance(v, str) and v.startswith("http") and "/api/" in v]' "$TMP/body" > "$TMP/links"
 while read -r url; do status "linked endpoint $url" 200 "$(curl -sk -o "$TMP/body" -w '%{http_code}' "$url")"; done < "$TMP/links"

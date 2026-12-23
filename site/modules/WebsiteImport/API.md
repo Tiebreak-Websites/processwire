@@ -82,7 +82,7 @@ template it created, listed under `created` in the report) in the admin.
   merged from every language. An existing table's columns keep their Translatable setting;
   new text columns are translatable. A reference to a table (a block's `datatable` field, a
   `data_table` field) is the embedded table or `{ "name": "prices" }`.
-- Website modules' documents (e.g. `sheetAndCosts`): imported by the module, which hooks after
+- Website modules' documents (e.g. `documents`, `sheetAndCosts`): imported by the module, which hooks after
   `WebsiteImporter::importSections()` (public helpers `website()`, `languages()`, `byKey()`,
   `upsert()`, `mergeText()`, `warn()`…). Sheet and costs: `site/modules/SheetAndCosts/hooks/website-import.php`
   (each language's CSV rebuilt from the document's labels and rows; a language equal to the

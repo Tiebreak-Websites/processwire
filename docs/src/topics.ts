@@ -1,6 +1,6 @@
 /**
- * Sidebar topics: the docs are split into the CMS (content model, ProcessWire API, access)
- * and the Astro front end. Each page belongs to one topic by its slug; the sidebar shows only
+ * Sidebar topics: the docs are split into the CMS (content model, ProcessWire API, access),
+ * the website modules and the Astro front end. Each page belongs to one topic by its slug; the sidebar shows only
  * the current topic's groups and the switcher at the top of the sidebar (src/components/Sidebar.astro) moves between topics.
  */
 export interface Topic {
@@ -18,6 +18,7 @@ export interface Topic {
 
 export const topics: Topic[] = [
 	{ id: 'cms', label: 'CMS and API', icon: 'open-book', link: '/' },
+	{ id: 'modules', label: 'Modules', icon: 'puzzle', link: '/modules/overview/', groups: ['Modules'], prefix: 'modules/' },
 	{ id: 'astro', label: 'Astro', icon: 'astro', link: '/astro/setup/', groups: ['Astro'], prefix: 'astro/' },
 ];
 

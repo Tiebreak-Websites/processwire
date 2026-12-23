@@ -12,7 +12,7 @@ tree, blocks, access, APIs).
 | Logging in (password, passkeys, login links, 2FA step) and the Account screen (email, password, passkeys, 2FA) | `src/lib/login.ts` | `/api/auth/login/`, `/api/login/…` (Login module) |
 | AI apps: Account → AI apps (MCP address, steps, connected apps) and the OAuth consent screen (`routes/oauth.consent.tsx`) | `src/lib/mcp.ts` | `/api/mcp/connect/` (Mcp), `/api/oauth/…` (Oauth) |
 | Websites of the user (summaries for the website switcher) | `src/lib/cms.ts` (`websitesQueryOptions`) | `GET /api/me/websites/` (`site/modules/Multisite/api/_/me/`) |
-| The open website: role, containers, documents, collections, menus, data tables, sheet and costs, globals, block types | `src/lib/cms.ts` (`websiteQueryOptions`, `useWebsite()`, `ensureWebsite()` in loaders) | `GET /api/me/websites/{name}/` |
+| The open website: role, containers, collections, menus, data tables, sheet and costs, globals, block types | `src/lib/cms.ts` (`websiteQueryOptions`, `useWebsite()`, `ensureWebsite()` in loaders) | `GET /api/me/websites/{name}/` |
 | Dashboard: its widgets (`dashboardWidgets()`, modules' included) and those hidden per website (`dashboardHidden`) | `src/features/dashboard/api.ts` | `GET /api/me/websites/{name}/`; `dashboard_hidden` through JsonApi |
 | Data tables: columns and rows (`json_data` of `data_table` pages) | `src/features/data-tables/api.ts` | JsonApi (`site/modules/Multisite/page-classes/DataTablePage.php` is the format) |
 | Sheet and costs: a table's CSV per language (`csv` of `sheet_and_costs_table` pages) | `src/modules/sheet-and-costs/api.ts` | JsonApi (`site/modules/SheetAndCosts/page-classes/SheetAndCostsTablePage.php`) |
@@ -66,8 +66,8 @@ tree, blocks, access, APIs).
   new module folder needs a restart of the dev server. `src/modules/blueprint/` is the one to copy.
 - `src/features/collections/items-table.tsx`: the table of a collection's items (labels and
   values by the collection's schema, `collectionPageQueryOptions()`), also the
-  website's documents (`routes/_app/$site/documents/`, the container as an `ItemList`:
-  `documentsCollection()` in `lib/cms.ts`).
+  Documents module's (`src/modules/documents/`, the container as an `ItemList`:
+  `documentsCollection()` in its `api.ts`).
 - `src/features/data-tables/`: a table's editor (`TableEditor`: header with the title menu
   (`TableSettingsDialog`: title and name), the grid in a card with Discard / Save in its footer,
   cells per column type, paste from spreadsheets, column menus, row selection with bulk

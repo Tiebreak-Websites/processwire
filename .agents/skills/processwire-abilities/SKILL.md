@@ -12,9 +12,9 @@ description: Workflows for the Abilities module (site/modules/Abilities), the re
 - The network's abilities are in the Multisite module (`site/modules/Multisite/abilities/`,
   names `multisite/…`); `site/abilities/` is for abilities only one instance needs. Multisite has `data-tables/` (`multisite/data-tables-list|get|create|update`,
   shared `_data-tables.php` for website/table lookup and error mapping, `_schema.php` for input
-  schemas), `globals/` (`multisite/globals-list|get|update`, shared `_globals.php`; update merges
-  values by field name) and `documents/` (`multisite/documents-list|get|create|update`, shared
-  `_documents.php`; text only, the PDF is uploaded in the CMS). Module example:
+  schemas) and `globals/` (`multisite/globals-list|get|update`, shared `_globals.php`; update merges
+  values by field name). Module examples: `site/modules/Documents/abilities/` (text only, the PDF is
+  uploaded in the CMS) and
   `site/modules/WebsiteSnapshots/abilities/` (list, create, restore; shared `_website.php` maps
   module errors to `AbilityException`).
 - MCP exposure: `site/modules/Mcp/AGENTS.md` and the `processwire-mcp` skill.

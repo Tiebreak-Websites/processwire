@@ -43,8 +43,8 @@ require_once __DIR__ . '/WebsiteRevisionsCompare.php';
  */
 class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 
-	/** Templates whose pages get revisions */
-	const templates = ['blocks-page', 'basic-page', 'custom-page', 'document'];
+	/** Templates whose pages get revisions, with the website modules' own (Websites::revisionTemplates()) */
+	const templates = ['blocks-page', 'basic-page', 'custom-page'];
 
 	/** Field kinds (JsonApi::fieldKind()) never part of a revision */
 	const without = ['file', 'image'];
@@ -69,7 +69,7 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 			'icon' => 'history',
 			'singular' => true,
 			'autoload' => false,
-			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'JsonApi', 'ApiRouter', 'Validation'],
+			'requires' => ['ProcessWire>=3.0.200', 'PHP>=8.2', 'JsonApi', 'ApiRouter', 'Validation', 'Multisite'],
 		];
 	}
 
@@ -83,10 +83,12 @@ class WebsiteRevisions extends WireData implements Module, ConfigurableModule {
 	/* ---------------------------------------------------------------------------------- */
 
 	/**
-	 * Does the page get revisions? Its template is one of `templates`
+	 * Does the page get revisions? Its template is one of `templates` or a website module's `revisions`
 	 */
 	public function isRevisioned(Page $page): bool {
-		return $page->id > 0 && in_array($page->template->name, self::templates, true);
+		if($page->id < 1) return false;
+		$name = $page->template->name;
+		return in_array($name, self::templates, true) || in_array($name, Websites::instance()->revisionTemplates(), true);
 	}
 
 	/**
