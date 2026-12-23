@@ -39,7 +39,7 @@ class Websites extends Wire {
 	 * ("Blank behavior": inherit). Every other multi-language field remains blank: new ones get
 	 * it when they are created (hook multisite/websites-blank-language-values)
 	 */
-	const inheritBlankFields = ['title', 'link_url', 'contact_email'];
+	const inheritBlankFields = ['title', 'link_url', 'contact_email', 'value'];
 
 	/**
 	 * Tag of collection item templates (Setup → Templates → Basics → Tags): only templates with
@@ -47,6 +47,12 @@ class Websites extends Wire {
 	 * builder tags the templates it makes; a template made in the admin gets the tag by hand.
 	 */
 	const itemTemplateTag = 'collections';
+
+	/**
+	 * Item templates of the core schema (Multisite's migrations/), for any collection to share:
+	 * kept when no collection uses them
+	 */
+	const coreItemTemplates = ['record'];
 
 	/**
 	 * Child templates only website admins may add

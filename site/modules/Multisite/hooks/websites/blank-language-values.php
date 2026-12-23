@@ -7,7 +7,7 @@ namespace ProcessWire;
  *
  * A new multi-language field (made in the admin, by a builder or a migration) remains blank in
  * a language without a value ("Blank behavior": inherit nothing), unless it is one of
- * Websites::inheritBlankFields (title, link_url). Change it per field in the admin.
+ * Websites::inheritBlankFields (title, link_url…). Change it per field in the admin.
  */
 return [
 	'hook' => 'Fields::saveReady',

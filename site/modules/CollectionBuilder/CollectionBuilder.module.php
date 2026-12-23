@@ -302,8 +302,8 @@ class CollectionBuilder extends WireData implements Module {
 	}
 
 	/**
-	 * Delete an empty collection and its item template (when no other page uses it). Fields
-	 * stay: they are the shared field library.
+	 * Delete an empty collection and its item template (when no other page uses it and it isn't
+	 * a core one, Websites::coreItemTemplates). Fields stay: they are the shared field library.
 	 *
 	 * @param CollectionPage $collection
 	 * @throws WebsiteRuleException When it has items
@@ -315,7 +315,7 @@ class CollectionBuilder extends WireData implements Module {
 		$template = $collection->itemTemplate();
 		$pages = $this->wire()->pages;
 		$pages->delete($collection);
-		if(!$template) return;
+		if(!$template || in_array($template->name, Websites::coreItemTemplates, true)) return;
 		$used = $pages->count("template=$template->name, include=all, check_access=0")
 			+ $pages->count("template=collection, templates=$template->name, include=all, check_access=0");
 		if($used) return;

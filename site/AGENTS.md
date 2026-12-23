@@ -386,6 +386,9 @@ save that breaks the structure with `WebsiteRuleException` (JsonApi: `422` with 
   they aren't offered as page templates. The collection builder tags the templates it makes; tag
   a template made in the admin by hand. Collections may share an item template: prefer that to
   a new one per collection, so hundreds of websites don't flood the shared schema.
+- **`record` is the generic item template** (core schema): `title`, `key` (identifier for code,
+  the same in every language) and `value` (translatable, blank = the default language's). Use it
+  for simple lists such as options and types: a collection "Account types" with a record per type.
 - A data table's `json_schema` (columns) and `json_data` (rows) are valid
   (`DataTablePage::parse()`); website editors don't change
   its columns (names, types, order, translatable) or its name.

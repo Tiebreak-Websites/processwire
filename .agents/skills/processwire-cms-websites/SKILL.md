@@ -108,6 +108,9 @@ block builder's kinds. Settings: table columns. This is the CollectionBuilder mo
 (`site/modules/CollectionBuilder/API.md`, `/api/collection-builder/`), installed on every environment by `site/RockMigrations/afterData.php`.
 It gives the collection its own item template, allowed only under `collection` pages.
 
+**Simple lists (options, types):** use the existing item template **Record** (`record`, core
+schema: `title`, `key`, `value`) instead of creating one; set the table columns to `key value`.
+
 **In the admin** (same result):
 
 1. Admin → Setup → Templates: create the item template (e.g. `faq_item`: `title`, `body`).

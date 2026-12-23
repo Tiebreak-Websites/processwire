@@ -31,7 +31,7 @@ $builder->update($collection, ['fields' => [
 | `templates()` | `array` | Item templates a new collection can use (tagged `collections`, `Websites::itemTemplateTag`): `[{ name, label, fields, usedBy: ["website/collection"] }]` |
 | `create(WebsitePage $w, string $title, string $name, string $itemTemplate, string $itemLabel = '', bool $existing = false)` | `CollectionPage` | New collection and new item template (`title` only; `parentTemplates` = `collection`, no children, tagged `collections`, label `itemLabel` or "{title} item"). `$existing`: use the existing item template `$itemTemplate` (one of `templates()`), shared with the collections using it |
 | `update(CollectionPage $c, array $data)` | `void` | `{ title?, itemLabel?, columns?, fields? }` |
-| `delete(CollectionPage $c)` | `void` | Only when it has no items. Its item template is deleted when nothing else uses it; fields stay |
+| `delete(CollectionPage $c)` | `void` | Only when it has no items. Its item template is deleted when nothing else uses it, except core ones (`record`, `Websites::coreItemTemplates`); fields stay |
 | `fields()` | `CollectionFields` | Fields ↔ definitions: `read(Template)`, `available()`, `check()`, `apply()` |
 
 Rule errors are `WebsiteRuleException`s with `errors` keyed by input path (`fields.2.name`,

@@ -319,8 +319,8 @@ function DeleteCollectionDialog({ collection, onClose }: { collection: BuilderCo
         <AlertDialogHeader>
           <AlertDialogTitle>Delete "{collection?.title}"?</AlertDialogTitle>
           <AlertDialogDescription>
-            It has no items. Its item template <code>{collection?.itemTemplate}</code> is deleted too, unless other collections use it; its fields
-            stay in ProcessWire.
+            It has no items. Its item template <code>{collection?.itemTemplate}</code> is deleted too, unless other collections use it or it is
+            built in; its fields stay in ProcessWire.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
